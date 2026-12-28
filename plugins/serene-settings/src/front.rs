@@ -115,7 +115,12 @@ fn host() -> HWND { HOST.get() as HWND }
 fn tell(c: Change) { CHANGED.with(|f| if let Some(f) = f.get() { f(c) }) }
 
 /// The elevated helpers and the other jobs that need no window. True: done, the program ends.
-pub fn helper() -> bool { cli_job() }
+pub fn helper() -> bool {
+    if cli_job() { return true; }
+    serene_common::style::set_own_style(serene_common::style::tools_style());
+    serene_common::crash::log_panics("serene-settings");
+    false
+}
 
 /// Opens the hidden window. False: another one runs and was told what to open. `changed` is called on this thread, from
 /// inside the message loop.
@@ -123,6 +128,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
     let args: Vec<String> = serene_common::launch::args().collect();
     let arg = args.get(1).map(String::as_str);
     let page = start_page(arg);
+    let update = arg.and_then(serene_common::install::parse_apply_uri);
     unsafe {
         let class = wide(CLASS);
         let old = FindWindowW(class.as_ptr(), null());
@@ -153,6 +159,8 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         wifi::watch(hwnd);
         bt::refresh(ping);
         open(page.unwrap_or(0));
+        // a notification's "Update" button
+        if let Some(v) = update.filter(|v| offered(v)) { run_serene_apply(v); }
         SetTimer(hwnd, 2, 4000, None);
         SetTimer(hwnd, FILL_TIMER, 400, None);
     }
@@ -280,6 +288,15 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
     }
 }
 
+/// Options of the other window's own looks.
+fn of_the_old_window(row: &Row) -> bool {
+    match row {
+        Row::Hint(inner, _) => of_the_old_window(inner),
+        Row::Switch(_, _, op) => matches!(op, Op::MiniButton | Op::Aurora),
+        _ => false,
+    }
+}
+
 /// How many rows from `i` on are one picture; 0: this one is none.
 fn picture_rows(rows: &[Row], i: usize) -> usize {
     let part = |r: &Row| match r {
@@ -302,6 +319,7 @@ pub fn lines() -> Vec<Line> {
     let found = APP.with_borrow(find::marked_row).filter(|&i| i < rows.len());
     let (mut out, mut i) = (Vec::with_capacity(rows.len()), 0);
     while i < rows.len() {
+        if of_the_old_window(&rows[i]) { i += 1; continue; }
         let line = |label, hint, control, lead| Line { row: i, label, hint, control, lead, bin: false, folds: None, detail: false, found: found == Some(i) };
         let n = picture_rows(&rows, i);
         if n > 0 {

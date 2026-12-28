@@ -22,7 +22,7 @@ fn main() {
     if !first {
         return; // the window that is open already shows the page
     }
-    serene_kit::run("Settings", "Serene.Settings", 1010., 720., move |window, cx| {
+    serene_kit::run("Settings", "Serene.Settings", 1010., 690., move |window, cx| {
         view::Settings::new(changes, window, cx)
     });
 }

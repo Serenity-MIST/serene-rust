@@ -23,7 +23,7 @@ $built = @(Build $root '--workspace', '--exclude', 'serene-setup' # plugins befo
     Build "$root\plugins\serene-search" @()) # separate workspace (panic = unwind)
 # Serene Files, the file manager: a workspace of its own. CI builds it in a job of its own and puts the exes in place.
 $prebuilt = $env:SERENE_FILES_PREBUILT -eq '1'
-if (-not $prebuilt) { $built += @(Build "$root\files" '-p', 'arke-app', '-p', 'arke-indexd') }
+if (-not $prebuilt) { $built += @(Build "$root\files" '-p', 'arke-app', '-p', 'arke-indexd', '-p', 'serene-settings-window') }
 # Validate every expected executable against this build before changing the payload.
 $payload = foreach ($l in Get-Content "$root\payload.txt") {
     if ($l -match '^\s*(#|$)') { continue }

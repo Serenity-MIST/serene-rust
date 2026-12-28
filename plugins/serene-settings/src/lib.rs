@@ -158,6 +158,14 @@ fn cli_job() -> bool {
     false
 }
 
+/// Whether `ver` from a link is a release this installation may take.
+fn offered(ver: &str) -> bool {
+    serene_common::install::filter_stable_release(
+        Some(ver.to_string()), serene_common::install::installed_version().as_deref(),
+        serene_common::install::dev_wait_baseline().as_deref(), serene_common::install::update_channel(),
+    ).is_some()
+}
+
 /// The program: `args` are read here.
 pub fn run() {
     serene_common::style::set_own_style(serene_common::style::tools_style());
@@ -225,14 +233,7 @@ pub fn run() {
         UpdateWindow(hwnd);
         // Win+I is handled by the bar's keyboard hook, so showing alone may not grant focus (#3417).
         serene_common::fg::force(hwnd);
-        if let Some(ver) = apply_ver {
-            if serene_common::install::filter_stable_release(
-                Some(ver.clone()), serene_common::install::installed_version().as_deref(),
-                serene_common::install::dev_wait_baseline().as_deref(), serene_common::install::update_channel(),
-            ).is_some() {
-                run_serene_apply(ver);
-            }
-        }
+        if let Some(ver) = apply_ver.filter(|v| offered(v)) { run_serene_apply(ver); }
         if !mini::active() { overview::refresh(); bt::refresh(ping); }
         if let Some(page) = start {
             goto(hwnd, page); // reads the page fresh and starts what it needs (a Wi-Fi scan, the Bluetooth lists)

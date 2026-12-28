@@ -13,6 +13,6 @@ serene-files-indexd.exe = files/target/release/serene-files-indexd.exe
 serene-session.exe = target/release/serene-session.exe
 view-bar-spotify.exe = target/release/view-bar-spotify.exe
 rusty-lyrics.exe = target/release/rusty-lyrics.exe
-serene-settings.exe = target/release/serene-settings.exe
+serene-settings.exe = files/target/release/serene-settings.exe
 serene-wallpaper.exe = target/release/serene-wallpaper.exe
 debloat.exe = target/release/debloat.exe

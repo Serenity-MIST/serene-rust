@@ -39,7 +39,7 @@ if (-not $p.HasExited) {
     Start-Process $Exe -ArgumentList 'display' -Wait; Start-Sleep 1
     $r = New-Object int[] 4; [K]::GetWindowRect($p.MainWindowHandle, $r) | Out-Null; Say "window $($r -join ',')"
     [K]::Click($r[2] - 90, $r[1] + 400); Start-Sleep 2; Shot 'list'
-    Start-Process $Exe -ArgumentList 'security' -Wait; Start-Sleep 1; [K]::Click($r[0] + 420, $r[1] + 200); Start-Sleep 2; Shot 'card'
+    Start-Process $Exe -ArgumentList 'security' -Wait; Start-Sleep 1; [K]::Click($r[0] + 420, $r[1] + 160); Start-Sleep 2; Shot 'card'
     $c = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh(); Say "idle: $([math]::Round($p.TotalProcessorTime.TotalSeconds - $c, 2)) s of processor time in 10 s"
     Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord
     $p.Kill(); Start-Sleep 1

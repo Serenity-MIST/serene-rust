@@ -40,20 +40,23 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 - The taste above, in the Win32 taskbar and desktop. Folders open in Serene Files from everywhere.
 - CI builds the installer, installs it on a clean Windows, takes pictures and uninstalls it.
 
+- One file index: Serene Files searches this PC through the search service (`files/crates/app/src/suite_index.rs`); its own
+  index is only for searches by size or date alone, and off until turned on.
+- Settings is a GPUI window (`files/crates/settings`) on the logic of the Win32 one; shortcuts are changed in it.
+- Every `ms-settings:` address we have a page for opens ours.
+- An uninstall gives Windows' taskbar and Start back in seconds (`fresh_shell_host`).
+- CI also opens a full screen window (quiet, index at rest) and turns every Windows part on and off.
+
 ## Next
 To build:
-1. One file index for search and Serene Files.
-2. Settings in GPUI, with shortcuts edited in it instead of in `shortcuts.txt`.
-3. Taskbar, Start, panels and desktop in the shared look. Time from click to drawn and frames per second against GPUI.
-4. Task Manager in GPUI, all eleven pages as they are.
+1. Settings in GPUI, what is left: a first page with the most used controls; the displays, colours and wallpapers are
+   still pictures from the older drawing code (`plugins/serene-settings/src/front.rs`).
+2. Taskbar, Start, panels and desktop in the shared look. Time from click to drawn and frames per second against GPUI.
+3. Task Manager in GPUI, all eleven pages as they are.
 
 To fix or check:
-1. Settings search opens our Settings, not Windows'.
-2. Explorer's taskbar flashing over ours.
-3. Uninstall: Windows' taskbar and Start back at once.
-4. Each switch of the "Serene Shell" page, on and off again.
-5. The updater from an older version to a newer one, also when the download breaks off or the new version is broken.
-6. Signed updates: a key in `update-key.pub`, its private half in the repository's Actions secrets (the owner's step).
+1. The updater from an older version to a newer one, also when the download breaks off or the new version is broken.
+2. Signed updates: a key in `update-key.pub`, its private half in the repository's Actions secrets (the owner's step).
 
 Questions to answer for every part before it goes on the owner's PC:
 - Idle: how much memory (`processes*.txt` of the CI run), and does it use the processor or draw while nothing happens?

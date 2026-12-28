@@ -192,6 +192,11 @@ impl Settings {
             cx.drop_image(picture, Some(window));
         }
         if other {
+            // The list of pages shows the open one.
+            let sections = |i: usize| self.places.iter().take(i + 1).filter(|p| p.section.is_some()).count();
+            if let Some(i) = self.places.iter().position(|p| p.path.is_empty() && p.page == self.page.number) {
+                self.nav_scroll.scroll_to_item(i + sections(i));
+            }
             self.list = None;
             self.scroll.set_offset(point(px(0.), px(0.)));
             if self.page.filter {
@@ -389,8 +394,8 @@ impl Settings {
             let section = place.section.map(|name| {
                 theme::type_nav_group(div())
                     .px(theme::s_12())
-                    .pt(theme::s_12())
-                    .pb(theme::s_4())
+                    .pt(theme::s_8())
+                    .pb(theme::s_2())
                     .text_color(theme::text_subtle())
                     .child(name)
                     .into_any_element()

@@ -259,6 +259,9 @@ mod tests {
         const CHILD: &str = "SERENE_LETTER_GRID_PAINT_TEST_CHILD";
         if std::env::var_os(CHILD).as_deref() != Some(OsStr::new("1")) {
             let profile = TempDirGuard::create("serene-letter-grid-paint");
+            // the letters are only drawn while the list is grouped by them, which is not the default
+            std::fs::create_dir_all(profile.0.join("Serene")).unwrap();
+            std::fs::write(profile.0.join("Serene").join("start-menu.txt"), "version=1\nlayout=list\ngroup_by_initial=1\n").unwrap();
             let mut child = Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -321,7 +324,7 @@ mod tests {
         let prefs = crate::start_prefs::current();
         assert!(
             prefs.group_by_initial,
-            "isolated child must use default grouped Start preferences"
+            "isolated child must use the grouped Start of its profile"
         );
 
         let (tx, rx) = mpsc::channel();
