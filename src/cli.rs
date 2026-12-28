@@ -149,6 +149,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                 }
                 return { say(t!("Ничего не изменено. Повторите с --yes, чтобы установить.", "Nothing changed. Repeat with --yes to install.", ar: "لم يتغير شيء. كرر الأمر مع --yes للتثبيت.", ja: "何も変更していません。--yes を付けてやり直してください。", pt: "Nada foi alterado. Repita com --yes para instalar.", zh: "没有任何更改。请加上 --yes 重新执行以安装。", es: "No se cambió nada. Repite con --yes para instalar.", de: "Nichts geändert. Zum Installieren mit --yes wiederholen.", fr: "Aucune modification. Relancez avec --yes pour installer.", tr: "Hiçbirşey değişikliğe uğramadı Lütfen indirmeyi --yes yazarak tekrar deneyin.", tw: "沒有任何變更。請加上 --yes 重新執行以安裝。", uk: "Нічого не змінено. Повторіть із --yes, щоб встановити.", pl: "Nic nie zmieniono. Powtórz z --yes, aby zainstalować.")); 2 };
             }
+            if let Some(note) = rivals_note() { return { say(&note); 1 }; }
             // one that fails or is already there does not stop the rest
             let mut failed = false;
             for i in idx {

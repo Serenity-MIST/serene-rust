@@ -146,6 +146,11 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         }
         (0, ID_MAIN) => {
             let (rm, add) = diff();
+            if let Some(note) = (!add.is_empty()).then(rivals_note).flatten() {
+                *MSG.lock().unwrap() = (note, false);
+                InvalidateRect(hwnd, null(), 0);
+                return;
+            }
             if rm.is_empty() && add.iter().all(|&i| replaces_nothing(PLUGINS[i].name)) {
                 let h = hwnd as isize;
                 return start(hwnd, STARTING, move || apply(h)); // nothing in Windows changes: no questions

@@ -7,6 +7,7 @@ use windows_sys::Win32::System::Registry::{
 
 mod dword_snapshot;
 mod guests;
+mod rivals;
 mod service_control;
 mod service_state;
 use dword_snapshot::{Dword, backup_and_set, restore, restore_once};
@@ -85,12 +86,29 @@ pub(crate) fn rx_installed() -> bool {
 
 /// Installed programs that stop working once Explorer is replaced, as a note for the question before the install.
 /// Per-user installs are looked up in every signed-in user's hive: the elevated account may be another one.
-pub(crate) fn rx_guests_note() -> Option<String> {
+pub(crate) fn rx_guests_note() -> Option<String> { guests::note(installed_names()) }
+
+/// The names in the list of installed programs, of the PC and of every signed-in user.
+fn installed_names() -> impl Iterator<Item = String> {
     use i18n::reg::{get_text, subkeys};
     let list = r"Microsoft\Windows\CurrentVersion\Uninstall";
     let mut roots = vec![format!(r"HKLM\SOFTWARE\{list}"), format!(r"HKLM\SOFTWARE\WOW6432Node\{list}")];
     roots.extend(subkeys("HKU").iter().map(|user| format!(r"HKU\{user}\Software\{list}")));
-    guests::note(roots.iter().flat_map(|r| subkeys(r).into_iter().filter_map(move |k| get_text(&format!(r"{r}\{k}"), "DisplayName"))))
+    roots.into_iter().flat_map(|r| subkeys(&r).into_iter().filter_map(move |k| get_text(&format!(r"{r}\{k}"), "DisplayName")))
+}
+
+/// Why nothing can be installed yet: another shell is there. None: go on.
+pub(crate) fn rivals_note() -> Option<String> {
+    let taskbar = unsafe {
+        let (w, mut pid) = (FindWindowW(wide("Shell_TrayWnd").as_ptr(), null()), 0);
+        GetWindowThreadProcessId(w, &mut pid);
+        (!w.is_null() && pid != 0).then(|| i18n::proc::exe_name(pid)).flatten()
+    };
+    let names = rivals::found(installed_names(), |exe| !i18n::proc::pids(exe).is_empty(), taskbar);
+    (!names.is_empty()).then(|| {
+        let names = names.join(", ");
+        tf!("Сначала удалите или закройте: {names}. Две панели задач одновременно мешали бы друг другу. Затем запустите установку снова.", "Remove or close this first: {names}. Two taskbars at once would fight over the screen. Then start the installation again.", de: "Zuerst entfernen oder schließen: {names}. Zwei Taskleisten gleichzeitig würden sich stören. Danach die Installation neu starten.", fr: "Supprimez ou fermez d’abord : {names}. Deux barres des tâches se gêneraient. Relancez ensuite l’installation.", es: "Quita o cierra primero: {names}. Dos barras de tareas a la vez se estorbarían. Después, vuelve a iniciar la instalación.", pt: "Remova ou feche primeiro: {names}. Duas barras de tarefas ao mesmo tempo entrariam em conflito. Depois, inicie a instalação de novo.", uk: "Спершу видаліть або закрийте: {names}. Дві панелі завдань одночасно заважали б одна одній. Потім запустіть встановлення знову.", pl: "Najpierw usuń lub zamknij: {names}. Dwa paski zadań naraz przeszkadzałyby sobie. Potem uruchom instalację ponownie.", tr: "Önce kaldırın veya kapatın: {names}. İki görev çubuğu aynı anda çakışır. Sonra kurulumu yeniden başlatın.", ja: "先に削除または終了してください: {names}。タスク バーが 2 つあると競合します。その後もう一度インストールしてください。", zh: "请先卸载或关闭：{names}。两个任务栏会互相冲突。然后重新开始安装。", tw: "請先移除或關閉：{names}。兩個工作列會互相衝突。然後重新開始安裝。", ar: "أزل أو أغلق أولاً: {names}. شريطا مهام معًا سيتعارضان. ثم ابدأ التثبيت من جديد.")
+    })
 }
 
 fn mismatched_exports_msg() -> String {
