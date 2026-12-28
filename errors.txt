@@ -1,0 +1,6 @@
+=== Microsoft-Windows-TWinUI/Operational
+=== Microsoft-Windows-AppModel-Runtime/Admin
+=== Microsoft-Windows-Shell-Core/Operational
+=== Microsoft-Windows-Immersive-Shell/Operational
+=== Application
+=== System
