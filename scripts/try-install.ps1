@@ -45,6 +45,8 @@ function Run([string[]]$a, [int]$seconds) {
     if (-not $p.WaitForExit($seconds * 1000)) { $p.Kill(); Expect "'$a' ends in $seconds s" $false }
     Get-Content "$o.out", "$o.err" -ErrorAction SilentlyContinue | Tee-Object -Append $o
 }
+# What each program really takes: private = its own, working = with what it shares.
+function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
 function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 
 Shot '00-before'
@@ -59,7 +61,7 @@ foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'sere
 foreach ($f in 'serenetools', 'serenephotos', 'serene-diskmap', 'serene-shortcuts', 'purge', 'debloat') { Expect "$f is not installed" (-not (Test-Path "$pf\$f")) }
 Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
-Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots 'processes.txt')
+Memory 'processes.txt'
 
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # a click: our keyboard hook takes no notice of a Win key that a program presses
@@ -68,6 +70,7 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
+Memory 'processes-with-files.txt'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)

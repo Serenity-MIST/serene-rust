@@ -167,7 +167,7 @@ pub(crate) fn tail(drive: char, sh: &Mutex<Shared>) {
         drop(g);
         resolve(h, sh);
         if wait {
-            thread::sleep(GATHER);
+            thread::sleep(serene_common::gaming::rest(GATHER)); // nothing is lost: the journal keeps what is not read yet
         }
     }
 }
@@ -198,6 +198,7 @@ pub(crate) fn maintain(drive: char, sh: Arc<Mutex<Shared>>) {
         lock(&sh).idx.current = false; // nobody follows the journal until then
         backoff = next_backoff(backoff, t0.elapsed());
         thread::sleep(Duration::from_secs(backoff)); // never spin or hammer a resetting disk
+        serene_common::gaming::wait_over(); // a whole scan is the one thing a game would feel
         loop {
             match open_volume_bg(drive).and_then(|h| {
                 // cursor first, then scan: nothing is missed

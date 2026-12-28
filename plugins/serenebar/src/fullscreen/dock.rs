@@ -189,6 +189,7 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
         bar_anim(hwnd);
     }
     if FULLSCREEN.swap(fs, Relaxed) != fs {
+        serene_common::gaming::set(fs); // the file index rests meanwhile
         island::wake(); // hides over a fullscreen app, comes back after it
         notify_ui::on_fullscreen(fs);
         if fs {

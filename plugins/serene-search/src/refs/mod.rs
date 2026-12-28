@@ -68,6 +68,7 @@ pub(crate) fn start_service(drive: char) -> Result<(Arc<Mutex<Shared>>, bool, us
     thread::spawn(move || maintain(drive, bg, watch, loaded));
     let saver = sh.clone();
     thread::spawn(move || loop {
+        serene_common::gaming::wait_over();
         save(drive, &saver);
         thread::sleep(SAVE_EVERY);
     });
@@ -134,6 +135,7 @@ fn maintain(drive: char, sh: Arc<Mutex<Shared>>, mut watch: Option<DirWatch>, mu
     let mut tracker = if !rescan_now { Some(RefsTracker::from_index(&lock(&sh).idx)) } else { None };
     loop {
         if rescan_now {
+            serene_common::gaming::wait_over();
             loop {
                 match rescan_drive(drive, &sh) {
                     Ok((w, tr)) => {

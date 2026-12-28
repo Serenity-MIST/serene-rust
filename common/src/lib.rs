@@ -30,6 +30,7 @@ pub mod dwrite;
 pub mod eco;
 pub mod edits;
 pub mod fg;
+pub mod gaming;
 pub mod files;
 pub mod icons;
 pub mod install;

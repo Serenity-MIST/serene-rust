@@ -4,8 +4,13 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 
 ## Decisions
 - The whole suite is open source (AGPL-3.0-only) and uses Arke's and WinRust's code, with credit.
-- Every screen moves to GPUI and Arke's design system (`files/crates/ui`), so that all apps look alike. The programs
-  under `plugins/` still draw with Win32 until their turn.
+- One look everywhere: the colours, corners, spacing and fonts of Arke's design system (`files/crates/ui`). The owner
+  left the toolkit open, "as long as that method will be as fast as GPUI or faster", so it is picked per part:
+  - Programs that are opened and closed (Serene Files, Settings, Task Manager) are GPUI. Closed, they cost nothing.
+  - What always runs (taskbar, Start, panels, desktop) stays native: Win32, DWM and Direct2D, without a graphics
+    engine of its own. It has to open and animate at least as fast as GPUI does: measure it, and move the part to GPUI
+    if it does not.
+  - Not a web view (Tauri, Electron): a browser in memory all day. Not WinUI: large, and it leans on parts we switch off.
 - The parts are installed together and share one index, one look and one settings store, as separate processes.
 - One administrator prompt, at install. The file manager runs with normal rights.
 - Every change to Windows can be undone.
@@ -36,8 +41,27 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 - CI builds the installer, installs it on a clean Windows, takes pictures and uninstalls it.
 
 ## Next
-1. A page of off switches for each Windows part, with "Restore Windows".
-2. Task Manager, Settings, Start and the panels, then the taskbar, in GPUI.
-3. One file index for the launcher and Serene Files.
-4. Settings search opens our Settings, not Windows'. Explorer's taskbar flashing over ours.
-5. Signed updates: put a key in `update-key.pub` and its private half in the repository's Actions secrets.
+To build:
+1. One file index for search and Serene Files.
+2. Settings in GPUI, with shortcuts edited in it instead of in `shortcuts.txt`.
+3. Taskbar, Start, panels and desktop in the shared look. Time from click to drawn and frames per second against GPUI.
+4. Task Manager in GPUI, all eleven pages as they are.
+
+To fix or check:
+1. Settings search opens our Settings, not Windows'.
+2. Explorer's taskbar flashing over ours.
+3. Uninstall: Windows' taskbar and Start back at once.
+4. Each switch of the "Serene Shell" page, on and off again.
+5. The updater from an older version to a newer one, also when the download breaks off or the new version is broken.
+6. Signed updates: a key in `update-key.pub`, its private half in the repository's Actions secrets (the owner's step).
+
+Questions to answer for every part before it goes on the owner's PC:
+- Idle: how much memory (`processes*.txt` of the CI run), and does it use the processor or draw while nothing happens?
+- Game: does anything pop up, take the focus, draw, scan or write while a window is full screen? The taskbar says
+  so through `common::gaming`, the search's file index rests on it; indexing in Serene Files does not yet.
+- Keyboard: how long does the hook hold a key? It must only look up and pass on, never read a file or wait.
+- Crash: what is left on the screen if it dies, and who starts it again? Never a PC without a taskbar and a way back.
+- Start-up: what does it add to signing in?
+- Sleep, a second monitor, another scaling, a full disk, no network, a long file name, a folder without rights.
+- Uninstall: is everything back, also when a part had crashed or an update was half done?
+- Wallpaper Engine: does the wallpaper show, still pause in games, and take clicks?

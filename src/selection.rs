@@ -133,10 +133,8 @@ mod tests {
 
     #[test]
     fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["future-plugin"] {
-            assert!(!preselected(name, false, true), "{name}");
-            assert!(preselected(name, true, false), "{name}");
-        }
+        assert!(!preselected("future-plugin", false, true));
+        assert!(preselected("future-plugin", true, false));
         for name in ["serene-settings", "serene-search", "serene-tasks", "serenebar", "serene-files", RUST_EXPLORER] {
             assert!(preselected(name, false, true), "{name}");
             assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again

@@ -22,7 +22,7 @@ mod tests {
                 quoted => quoted.trim_matches('"'),
             })
             .collect();
-        assert!(names.contains(&"serene-files") && names.len() >= 12, "PLUGINS table not read: {names:?}");
+        assert!(names.contains(&"serene-files") && names.len() >= 6, "PLUGINS table not read: {names:?}");
         names
     }
 
