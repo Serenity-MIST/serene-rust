@@ -19,7 +19,7 @@ use gpui::{
 };
 use serene_settings::front::{self, Control, Lead, Line, Mood, Mouse, Part};
 
-use crate::view::{Settings, glyph};
+use crate::{panes::glyph, view::Settings};
 
 impl Settings {
     pub(crate) fn lines(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {

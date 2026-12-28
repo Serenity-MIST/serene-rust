@@ -6,7 +6,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod keys;
+#[cfg(windows)]
 mod line;
+#[cfg(windows)]
+mod panes;
 #[cfg(windows)]
 mod view;
 

@@ -82,19 +82,19 @@ pub(crate) fn render_cpu_meter_bgra(size: usize, percent: f32) -> Vec<u8> {
 pub(crate) fn tray_tooltip(cpu_pct: f32) -> String {
     let pct = rounded_percent(cpu_pct);
     tf!(
-        "Диспетчер задач (Rust) — ЦП: {}%",
-        "Task Manager (Rust) — CPU: {}%",
-        ja: "タスク マネージャー (Rust) — CPU: {}%",
-        pt: "Gerenciador de Tarefas (Rust) — CPU: {}%",
-        zh: "任务管理器（Rust）— CPU：{}%",
-        cs: "Správce úloh (Rust) — CPU: {}%",
-        es: "Administrador de tareas (Rust) — CPU: {}%",
-        de: "Task-Manager (Rust) — CPU: {}%",
-        fr: "Gestionnaire des tâches (Rust) — Processeur : {} %",
-        tr: "Görev Yöneticisi (Rust) — CPU: %{}",
-        tw: "工作管理員（Rust）— CPU：{}%",
-        ko: "작업 관리자 (Rust) — CPU: {}%",
-        uk: "Диспетчер завдань (Rust) — ЦП: {}%", pl: "Menedżer zadań (Rust) — procesor: {}%",
+        "Диспетчер задач — ЦП: {}%",
+        "Task Manager — CPU: {}%",
+        ja: "タスク マネージャー — CPU: {}%",
+        pt: "Gerenciador de Tarefas — CPU: {}%",
+        zh: "任务管理器— CPU：{}%",
+        cs: "Správce úloh — CPU: {}%",
+        es: "Administrador de tareas — CPU: {}%",
+        de: "Task-Manager — CPU: {}%",
+        fr: "Gestionnaire des tâches — Processeur : {} %",
+        tr: "Görev Yöneticisi — CPU: %{}",
+        tw: "工作管理員— CPU：{}%",
+        ko: "작업 관리자 — CPU: {}%",
+        uk: "Диспетчер завдань — ЦП: {}%", pl: "Menedżer zadań — procesor: {}%",
         pct
     )
 }
@@ -297,12 +297,12 @@ mod tests {
 
     #[test]
     fn tray_tooltip_formats_and_clamps() {
-        assert_eq!(tray_tooltip(0.0), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(42.6), "Диспетчер задач (Rust) — ЦП: 43%");
-        assert_eq!(tray_tooltip(100.0), "Диспетчер задач (Rust) — ЦП: 100%");
-        assert_eq!(tray_tooltip(f32::NAN), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(-5.0), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(150.0), "Диспетчер задач (Rust) — ЦП: 100%");
+        assert_eq!(tray_tooltip(0.0), "Диспетчер задач — ЦП: 0%");
+        assert_eq!(tray_tooltip(42.6), "Диспетчер задач — ЦП: 43%");
+        assert_eq!(tray_tooltip(100.0), "Диспетчер задач — ЦП: 100%");
+        assert_eq!(tray_tooltip(f32::NAN), "Диспетчер задач — ЦП: 0%");
+        assert_eq!(tray_tooltip(-5.0), "Диспетчер задач — ЦП: 0%");
+        assert_eq!(tray_tooltip(150.0), "Диспетчер задач — ЦП: 100%");
     }
 
     #[test]

@@ -1484,7 +1484,10 @@ impl Explorer {
                 |name| t!("scope.search_in_hint", name = name).to_string(),
             ),
             Scope::Computer => {
-                index_status_text(cx).unwrap_or_else(|| t!("scope.computer_off").into_owned())
+                let on = Self::computer_enabled(cx);
+                // Serene's search service answers without a status of its own.
+                let without = || if on { t!("scope.computer_prompt") } else { t!("scope.computer_off") };
+                index_status_text(cx).unwrap_or_else(|| without().into_owned())
             }
         };
         let status = div()

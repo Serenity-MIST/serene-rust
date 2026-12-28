@@ -82,6 +82,36 @@ jobs:
         with:
           name: Serene
           path: out
+      - name: A newer version, for the update test only
+        run: |
+          (Get-Content Cargo.toml -Raw) -replace '(?m)^version = "[^"]+"', 'version = "99.0.0"' | Set-Content Cargo.toml -NoNewline
+          [IO.File]::AppendAllText("$PWD\payload\Task manager.exe", 'newer')
+          cargo build --release -p serene-setup
+          New-Item -ItemType Directory newer | Out-Null
+          Copy-Item target\release\serene-setup.exe newer\Serene.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-test
+          path: newer
+          retention-days: 3
+
+  update:
+    name: Update
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Serene
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: update-test
+          path: newer
+      - name: Install, break two updates, update, uninstall
+        run: powershell -ExecutionPolicy Bypass -File scripts\try-update.ps1 out\Serene.exe newer\Serene.exe v99.0.0
 
   check:
     name: Check ${{ matrix.part }}
@@ -155,7 +185,7 @@ jobs:
 
   release:
     name: Release
-    needs: [installer, try]
+    needs: [installer, try, update]
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     permissions:
