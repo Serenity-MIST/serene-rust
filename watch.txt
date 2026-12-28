@@ -1,0 +1,19 @@
+﻿0 s: + serenebar 8852
+0 s: + serene-desktop 9320
+0 s: + serene-session 4024
+0 s: + ShellHost 5032
+0 s: + sihost 6552
+0 s: taskbar hidden 0,720,1024,768 drawn=False
+1 s: - serene-session 4024
+1 s: - serenebar 8852
+1 s: - serene-desktop 9320
+1 s: taskbar none drawn=False
+1 s: cure register done
+5 s: + explorer 5844
+5 s: taskbar shown 0,720,1024,768 drawn=False
+33 s: - explorer 5844
+33 s: taskbar none drawn=False
+37 s: + explorer 7832
+37 s: taskbar shown 0,720,1024,768 drawn=False
+51 s: the uninstall ended
+67 s: taskbar shown 0,720,1024,768 drawn=True
