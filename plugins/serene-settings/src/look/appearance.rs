@@ -16,7 +16,7 @@ pub(crate) fn appearance_rows() -> Vec<Row> {
     vec![
         Row::Header(t!("Оформление Serene", "Serene appearance", ar: "مظهر Serene", ja: "Serene の外観", pt: "Aparência do Serene", zh: "Serene 外观", cs: "Vzhled Sereneu", es: "Apariencia de Serene", de: "Serene-Darstellung", fr: "Apparence de Serene", tr: "Serene görünümü", tw: "Serene 外觀", ko: "Serene 모양", uk: "Вигляд Serene", pl: "Wygląd Serene").into()),
         Row::Cycle(t!("Тема", "Theme", ar: "السمة", ja: "テーマ", pt: "Tema", zh: "主题", cs: "Motiv", es: "Tema", de: "Design", fr: "Thème", tr: "Tema", tw: "佈景主題", ko: "테마", uk: "Тема", pl: "Motyw").into(), theme_name, Op::Appearance(Theme)),
-        Row::Cycle(t!("Стиль Serene", "Serene style", ar: "نمط Serene", ja: "Serene のスタイル", pt: "Estilo Serene", zh: "Serene 风格", cs: "Styl Sereneu", es: "Estilo Serene", de: "Serene-Stil", fr: "Style Serene", tr: "Serene stili", tw: "Serene 風格", ko: "Serene 스타일", uk: "Стиль Serene", pl: "Styl Serene").into(), || st::style().title().into(), Op::Gallery),
+        Row::Cycle(t!("Стиль Serene", "Serene style", ar: "نمط Serene", ja: "Serene のスタイル", pt: "Estilo Serene", zh: "Serene 风格", cs: "Styl Sereneu", es: "Estilo Serene", de: "Serene-Stil", fr: "Style Serene", tr: "Serene stili", tw: "Serene 風格", ko: "Serene 스타일", uk: "Стиль Serene", pl: "Styl Serene").into(), || st::bar_style().title().into(), Op::Gallery),
         Row::Switch(t!("Пиксельный пейзаж", "Pixel landscape", ar: "منظر طبيعي بالبكسل", ja: "ドット絵の風景", pt: "Paisagem pixelada", zh: "像素风景", cs: "Pixelová krajina", es: "Paisaje pixelado", de: "Pixellandschaft", fr: "Paysage pixelisé", tr: "Piksel manzarası", tw: "像素風景", ko: "픽셀 풍경", uk: "Піксельний пейзаж", pl: "Pikselowy krajobraz").into(), || atmos::current().map(|_| atmos::config().scenery), Op::Appearance(Landscape)),
         Row::Cycle(t!("Прозрачность", "Transparency", ar: "الشفافية", ja: "透明度", pt: "Transparência", zh: "透明度", cs: "Průhlednost", es: "Transparencia", de: "Transparenz", fr: "Transparence", tr: "Saydamlık", tw: "透明度", ko: "투명도", uk: "Прозорість", pl: "Przezroczystość").into(), || percent(atmos::config().transparency), Op::Appearance(Transparency)),
         Row::Cycle(t!("Зернистость", "Glass grain", ar: "تحبب الزجاج", ja: "ガラスの粒状感", pt: "Granulação do vidro", zh: "磨砂颗粒", cs: "Zrnitost skla", es: "Grano del vidrio", de: "Glaskörnung", fr: "Grain du verre", tr: "Cam dokusu", tw: "磨砂顆粒", ko: "유리 입자감", uk: "Зернистість", pl: "Ziarnistość szkła").into(), || percent(atmos::config().grain), Op::Appearance(Grain)),
@@ -28,7 +28,7 @@ fn original() -> &'static str {
 }
 
 fn theme_name() -> String {
-    if st::style() != Style::Normal {
+    if st::bar_style() != Style::Normal {
         return t!("Нужен стиль «Обычный»", "Requires Normal style", ar: "يتطلب النمط العادي", ja: "通常スタイルが必要です", pt: "Requer o estilo Normal", zh: "需要普通风格", cs: "Vyžaduje normální styl", es: "Requiere estilo Normal", de: "Stil Normal erforderlich", fr: "Style Normal requis", tr: "Normal stil gerekir", tw: "需要一般風格", ko: "일반 스타일 필요", uk: "Потрібен стиль «Звичайний»", pl: "Wymaga stylu Zwykły").into();
     }
     let preset = atmos::config().preset as usize;
@@ -42,7 +42,7 @@ fn percent(v: impl std::fmt::Display) -> String {
 impl Appearance {
     pub(crate) fn listed(self) -> bool {
         match self {
-            Theme => st::style() == Style::Normal,
+            Theme => st::bar_style() == Style::Normal,
             Transparency | Grain => atmos::current().is_some(),
             _ => false,
         }
@@ -79,7 +79,7 @@ impl Appearance {
 
     pub(crate) fn apply(self, index: Option<usize>) {
         // A style broadcast can arrive while a picker in this window is open.
-        if st::style() != Style::Normal {
+        if st::bar_style() != Style::Normal {
             note(theme_name());
             return;
         }

@@ -231,7 +231,7 @@ pub(super) fn reset_colors() {
 }
 
 fn shown() -> [u32; SWATCHES] {
-    let p = st::pal();
+    let p = st::shared_pal();
     [p.bg, p.line, p.hover, p.active, p.accent, p.text, p.dim, st::icon_ink()]
 }
 
@@ -257,7 +257,7 @@ pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, 
     let inset = |r: RECT, d: i32| RECT { left: r.left + d, top: r.top + d, right: r.right - d, bottom: r.bottom - d };
     let view = RECT { left: r.left + p(8), top: r.top + p(8), right: r.right - p(8), bottom: r.top + p(76) };
     unsafe {
-        if s == st::style() {
+        if s == st::bar_style() {
             draw::shape(dc, inset(view, -p(3)), t.accent, corner(11));
             draw::shape(dc, inset(view, -p(1)), t.card, corner(9));
         }
@@ -275,14 +275,14 @@ pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, 
             draw::shape(dc, RECT { left: x, top: bar.top + p(3), right: x + p(7), bottom: bar.bottom - p(2) }, c, corner(3));
         }
         let name = RECT { left: r.left, top: view.bottom + p(4), right: r.right, bottom: r.bottom };
-        ink.body(12.0, s.title(), name, if s == st::style() { t.fg } else { t.dim }, DT_CENTER);
+        ink.body(12.0, s.title(), name, if s == st::bar_style() { t.fg } else { t.dim }, DT_CENTER);
     }
 }
 
 /// The colour circles, a ring around the user's own ones.
 pub(super) unsafe fn swatches(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
     let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let mine = st::custom_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
+    let mine = st::shared_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
     let step = (r.right - r.left) / SWATCHES as i32;
     for (i, c) in shown().into_iter().enumerate() {
         let cx = r.left + step * i as i32 + step / 2;

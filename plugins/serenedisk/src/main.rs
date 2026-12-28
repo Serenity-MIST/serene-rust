@@ -71,6 +71,7 @@ fn take_note() -> Option<Vec<String>> {
 }
 
 fn main() {
+    serene_common::style::set_own_style(serene_common::style::tools_style());
     unsafe {
         let mut args: Vec<String> = serene_common::launch::args().skip(1).collect();
         if args.is_empty() {

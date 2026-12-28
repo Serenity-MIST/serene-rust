@@ -16,9 +16,9 @@ fn settings_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Serene"))
 }
 
-/// Parses `settings-no-aurora.txt`: `"1"` disables Aurora; absent or any other content keeps it enabled.
+/// Parses `settings-no-aurora.txt`: `"0"` turns Aurora on; without the file, or with anything else in it, Settings is plain.
 pub(super) fn parse_aurora_enabled(text: Option<&str>) -> bool {
-    text.map(str::trim) != Some("1")
+    text.map(str::trim) == Some("0")
 }
 
 /// Reads the Aurora preference from `dir` without touching the in-process cache or `%APPDATA%`.
@@ -27,22 +27,14 @@ pub(super) fn aurora_enabled_in(dir: Option<&Path>) -> bool {
     parse_aurora_enabled(text.as_deref())
 }
 
-/// Persists the Aurora preference in `dir` atomically (removing the flag file when re-enabled).
+/// Persists the Aurora preference in `dir` atomically .
 pub(super) fn set_aurora_enabled_in(dir: Option<&Path>, on: bool) -> io::Result<()> {
     let dir = dir.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "APPDATA"))?;
     let path = dir.join(NO_AURORA_FILE);
-    if on {
-        match std::fs::remove_file(&path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e),
-        }
-    } else {
-        style::write_atomic_bytes(&path, b"1")
-    }
+    style::write_atomic_bytes(&path, if on { b"0" } else { b"1" })
 }
 
-/// Whether the Aurora gradient backdrop is enabled in Settings (default: `true`).
+/// Whether the Aurora gradient backdrop is enabled in Settings (default: `false`).
 pub(crate) fn aurora_enabled() -> bool {
     match AURORA_CACHE.load(Relaxed) {
         0 => false,
@@ -242,8 +234,8 @@ mod tests {
     fn aurora_preference_round_trips_in_temp_dir() {
         let dir = std::env::temp_dir().join(format!("winserene-settings-aurora-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(aurora_enabled_in(Some(&dir)), "missing file defaults to aurora ON");
-        assert!(aurora_enabled_in(None));
+        assert!(!aurora_enabled_in(Some(&dir)), "plain without a choice");
+        assert!(!aurora_enabled_in(None));
         assert!(set_aurora_enabled_in(None, false).is_err());
 
         set_aurora_enabled_in(Some(&dir), false).unwrap();
@@ -252,13 +244,10 @@ mod tests {
 
         set_aurora_enabled_in(Some(&dir), true).unwrap();
         assert!(aurora_enabled_in(Some(&dir)));
-        assert!(!dir.join(NO_AURORA_FILE).exists());
-        // Calling set(true) again when already absent stays idempotent.
-        set_aurora_enabled_in(Some(&dir), true).unwrap();
 
-        assert!(parse_aurora_enabled(None));
+        assert!(!parse_aurora_enabled(None));
         assert!(parse_aurora_enabled(Some("0")));
-        assert!(parse_aurora_enabled(Some("")));
+        assert!(!parse_aurora_enabled(Some("")));
         assert!(!parse_aurora_enabled(Some("1")));
         assert!(!parse_aurora_enabled(Some(" 1\r\n")));
         let _ = std::fs::remove_dir_all(&dir);

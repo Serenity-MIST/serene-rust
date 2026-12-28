@@ -189,7 +189,7 @@ fn bar_files() -> Result<(), String> {
 
 /// The task manager's Speed page can block the Windows Start menu and widgets (boost/shell.rs), but only while the bar stands in
 /// for them: without the bar there would be no Start menu at all. Only our own value goes, not another program's debugger.
-fn unblock_start() {
+pub(crate) fn unblock_start() {
     for exe in i18n::shell_block::SHELL_EXES {
         let key = i18n::shell_block::ifeo_key(exe);
         if i18n::reg::get_text(&key, "Debugger").is_some_and(|d| i18n::shell_block::is_noop_debugger(&d)) {

@@ -58,7 +58,7 @@ pub use menus::{
 };
 pub use own::{OwnStyle, set_own_style, tools_style, try_set_tools_style};
 pub use palette::{
-    BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, WARN, card, custom_colors, icon_ink, mix, on_accent, pal,
+    BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, WARN, card, custom_colors, icon_ink, mix, on_accent, pal, shared_accent, shared_colors, shared_pal,
     reset_custom, rgb, set_custom_color, try_reset_custom, try_set_custom_color,
 };
 pub use screens::{Parts, ScreenDock, bar_screens, lend, save_screen_dock, screen_dock, screen_docks, shared_cfg, shared_parts};
@@ -237,7 +237,7 @@ pub fn set_style(s: Style) {
 /// Notify windows after the effective look changes.
 pub fn broadcast() {
     // Serene Files reads the accent as it came out of the style and the user's colours; it has its own drawing
-    let accent = pal().accent;
+    let accent = shared_accent();
     let _ = write_file("accent.txt", &format!("{:02X}{:02X}{:02X}", accent & 255, accent >> 8 & 255, accent >> 16 & 255));
     crate::terminal::sync();
     unsafe { PostMessageW(HWND_BROADCAST, msg(), 0, 0) };

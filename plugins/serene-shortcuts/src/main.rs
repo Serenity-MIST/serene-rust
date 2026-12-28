@@ -54,6 +54,7 @@ fn focus_existing(arg: &str) -> bool {
 }
 
 fn main() {
+    serene_common::style::set_own_style(serene_common::style::tools_style());
     let arg = serene_common::launch::args().nth(1).unwrap_or_default();
     if focus_existing(&arg) {
         return;

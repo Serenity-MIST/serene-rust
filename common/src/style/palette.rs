@@ -57,11 +57,37 @@ pub const BAD: u32 = rgb(255, 69, 58);
 
 pub fn pal() -> &'static Pal {
     if let Some(t) = super::atmos::current() { return &t.pal; }
-    let base = if style() == Style::Mac && mac_light() { &MAC_LIGHT } else { &PALS[ALL.iter().position(|&s| s == style()).unwrap_or(0)] };
+    let own = own::active();
     let mut o = custom_colors().unwrap_or([u32::MAX; 8]);
-    if o[4] == u32::MAX && own::active().is_none() {
+    if own.is_none() && o[4] == u32::MAX {
         o[4] = super::wallpaper::accent(style()).unwrap_or(u32::MAX);
+    } else if own::follows_windows() {
+        let accent = shared_accent();
+        o[4] = if style().light() { on_white(accent) } else { accent };
     }
+    palette_of(style(), o)
+}
+
+/// The shared look's palette, whatever style this process shows: what the pickers of Settings are about.
+pub fn shared_pal() -> &'static Pal {
+    let mut o = shared_colors().unwrap_or([u32::MAX; 8]);
+    if o[4] == u32::MAX { o[4] = super::wallpaper::accent(super::bar_style()).unwrap_or(u32::MAX); }
+    palette_of(super::bar_style(), o)
+}
+
+/// The accent of the whole suite: the user's own, the wallpaper's, or that of the shared style.
+pub fn shared_accent() -> u32 { shared_pal().accent }
+
+/// `c` dark enough to be read on white.
+fn on_white(c: u32) -> u32 {
+    let light = |c: u32| { let [r, g, b, _] = c.to_le_bytes().map(u32::from); r * 299 + g * 587 + b * 114 };
+    let mut t = 0.0;
+    while light(mix(c, 0, t)) > 115_000 && t < 0.7 { t += 0.05; }
+    mix(c, 0, t)
+}
+
+fn palette_of(style: Style, o: [u32; 8]) -> &'static Pal {
+    let base = if style == Style::Mac && mac_light() { &MAC_LIGHT } else { &PALS[ALL.iter().position(|&s| s == style).unwrap_or(0)] };
     if o.iter().all(|&v| v == u32::MAX) { return base; }
     // one leaked copy per (style, overrides): a handful at most, and pal() has to hand out a reference
     static CACHE: std::sync::Mutex<Vec<(usize, [u32; 8], &'static Pal)>> = std::sync::Mutex::new(Vec::new());
@@ -126,6 +152,11 @@ pub(super) fn colors_text(c: &[u32; 8], sep: &str) -> String {
 /// The user's colours (one per `COLOR_NAMES`, u32::MAX = not set), None when none is set. Re-read once a second.
 pub fn custom_colors() -> Option<[u32; 8]> {
     if own::active().is_some() { return None; } // they were picked for the shared style
+    shared_colors()
+}
+
+/// The user's colours for the shared style, also in a program that has a style of its own.
+pub fn shared_colors() -> Option<[u32; 8]> {
     if let Some(look) = windows_looks::active() {
         return look.colors.iter().any(|&v| v != u32::MAX).then_some(look.colors);
     }

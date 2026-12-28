@@ -110,6 +110,7 @@ fn start_app_query(start: Option<usize>, arg: Option<&str>) -> Option<String> {
 }
 
 fn main() {
+    serene_common::style::set_own_style(serene_common::style::tools_style());
     serene_common::crash::log_panics("serene-settings");
     let args: Vec<String> = serene_common::launch::args().collect();
     if args.get(1).map(String::as_str) == Some("--sec") {

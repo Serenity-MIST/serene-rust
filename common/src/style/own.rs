@@ -7,7 +7,7 @@ use std::{io, path::PathBuf, sync::atomic::{AtomicBool, AtomicU8, Ordering::Rela
 pub enum OwnStyle {
     /// No style of its own: the shared one, with the user's colours.
     Bar,
-    /// Windows 11 light or dark, whichever Windows' app mode says.
+    /// White or black, whichever Windows' app mode says, with the suite's accent.
     Windows,
     Fixed(Style),
 }
@@ -29,7 +29,7 @@ impl OwnStyle {
     fn shown(self, light: impl FnOnce() -> bool) -> Option<Style> {
         match self {
             OwnStyle::Bar => None,
-            OwnStyle::Windows => Some(if light() { Style::Win11Light } else { Style::Win11Dark }),
+            OwnStyle::Windows => Some(if light() { Style::Win11Light } else { Style::Win7Dark }),
             OwnStyle::Fixed(s) => Some(s),
         }
     }
@@ -40,9 +40,9 @@ fn tools_file() -> Option<PathBuf> {
     std::env::var_os("APPDATA").filter(|a| !a.is_empty()).map(|a| PathBuf::from(a).join(r"Serene\tools-style.txt"))
 }
 
-/// The saved look of the tools, the shared one until the user picks another.
+/// The saved look of Settings and the tools: white or black with Windows until the user picks another.
 pub fn tools_style() -> OwnStyle {
-    OwnStyle::parse(&tools_file().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default())
+    tools_file().and_then(|f| std::fs::read_to_string(f).ok()).map_or(OwnStyle::Windows, |t| OwnStyle::parse(&t))
 }
 
 /// Saves the look of the tools; telling the open ones (`broadcast`) is up to the caller.
@@ -58,6 +58,9 @@ static FOLLOWS: AtomicBool = AtomicBool::new(false); // SHOWN goes with Windows'
 pub(super) fn active() -> Option<Style> {
     ALL.get(SHOWN.load(Relaxed) as usize).copied()
 }
+
+/// Whether this process goes with Windows' app mode.
+pub(super) fn follows_windows() -> bool { active().is_some() && FOLLOWS.load(Relaxed) }
 
 /// Gives this process a style of its own; repainting is up to the caller. The SERENE_STYLE preview goes first.
 pub fn set_own_style(own: OwnStyle) {
@@ -92,7 +95,7 @@ mod tests {
     #[test]
     fn only_the_windows_choice_asks_for_the_app_mode() {
         assert_eq!(OwnStyle::Windows.shown(|| true), Some(Style::Win11Light));
-        assert_eq!(OwnStyle::Windows.shown(|| false), Some(Style::Win11Dark));
+        assert_eq!(OwnStyle::Windows.shown(|| false), Some(Style::Win7Dark));
         assert_eq!(OwnStyle::Bar.shown(|| unreachable!()), None);
         assert_eq!(OwnStyle::Fixed(Style::Road).shown(|| unreachable!()), Some(Style::Road));
     }

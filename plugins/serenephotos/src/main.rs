@@ -222,6 +222,7 @@ pub(crate) fn title(hwnd: HWND) {
 
 
 fn main() {
+    serene_common::style::set_own_style(serene_common::style::tools_style());
     unsafe {
         decode::com_init_sta();
         SetProcessDPIAware();

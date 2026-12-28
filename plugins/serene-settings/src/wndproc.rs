@@ -50,6 +50,7 @@ fn quiet(msg: u32, wp: WPARAM) -> bool {
 unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
         if msg == serene_common::style::msg() {
+            serene_common::style::set_own_style(serene_common::style::tools_style());
             serene_common::style::reload(); // the style or UI font changed: repaint in it
             glass::reload_aurora();
             frame(hwnd);
@@ -91,6 +92,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 0
             }
             WM_SIZE | WM_SETTINGCHANGE => {
+                if msg == WM_SETTINGCHANGE { serene_common::style::refresh_windows_look(); } // white or black with Windows
                 APP.with_borrow_mut(|a| a.pick = None);
                 clamp_scroll(hwnd, 0);
                 place_edits(hwnd, APP.with_borrow(|a| a.dpi));
