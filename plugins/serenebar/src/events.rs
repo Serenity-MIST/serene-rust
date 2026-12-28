@@ -171,7 +171,12 @@ pub(super) unsafe extern "system" fn win_event(_: windows_sys::Win32::UI::Access
         let mut cls = [0u16; 32];
         let n = GetClassNameW(w, cls.as_mut_ptr(), cls.len() as i32).max(0) as usize;
         matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "Shell_TrayWnd" | "Shell_SecondaryTrayWnd")
-            && ours_to_hide().contains(&w) && allow_taskbar_refresh(now_ms())
+            && ours_to_hide().contains(&w) && allow_taskbar_refresh(now_ms()) && {
+                // at once, not only at the refresh: until then it would lie over ours for some frames. Without waiting for
+                // Explorer, which may be busy with the very thing that made it show its taskbar
+                windows_sys::Win32::UI::WindowsAndMessaging::ShowWindowAsync(w, SW_HIDE);
+                true
+            }
     }) {
         WIN_DIRTY.set(true);
         SetTimer(bar, 8, 30, None);
