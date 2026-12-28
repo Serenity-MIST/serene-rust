@@ -1,0 +1,9 @@
+# name: View Bar Spotify
+# author: jefimdev
+# github: https://github.com/jefimdev
+# description: now-playing widget for the Serene taskbar, with controls, progress, volume and album art
+startup View Bar Spotify = "%LOCALAPPDATA%\Serene\spotify-widget\view-bar-spotify.exe"
+command View Bar Spotify: open = "%LOCALAPPDATA%\Serene\spotify-widget\view-bar-spotify.exe"
+command View Bar Spotify: Glass style = "%LOCALAPPDATA%\Serene\spotify-widget\view-bar-spotify.exe" --style glass
+command View Bar Spotify: bar style = "%LOCALAPPDATA%\Serene\spotify-widget\view-bar-spotify.exe" --style bar
+command View Bar Spotify: close = "%LOCALAPPDATA%\Serene\spotify-widget\view-bar-spotify.exe" --close

@@ -1,0 +1,205 @@
+# Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
+New-Item -ItemType Directory -Force $Shots | Out-Null
+$Installer = (Resolve-Path $Installer).Path
+$script:bad = @()
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class K {
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
+  public static void ModeChanged() { IntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 3000, out r); }
+  public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
+  public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  public static void Chord(params byte[] ks) {
+    foreach (var k in ks) keybd_event(k, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(60);
+    for (int i = ks.Length - 1; i >= 0; i--) keybd_event(ks[i], 0, 2, UIntPtr.Zero);
+  }
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+}
+'@
+function Shot([string]$name) {
+    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path (Resolve-Path $Shots) "$name.png")) }
+    catch { Write-Host "no picture ${name}: $_" } finally { $g.Dispose(); $bmp.Dispose() }
+}
+function Expect([string]$what, [bool]$ok) {
+    Write-Host ("{0}  {1}" -f $(if ($ok) { 'ok  ' } else { 'FAIL' }), $what)
+    if (-not $ok) { $script:bad += $what }
+}
+function Run([string[]]$a, [int]$seconds) {
+    $o = Join-Path $Shots 'installer.txt'
+    $p = Start-Process $Installer -ArgumentList $a -PassThru -RedirectStandardOutput "$o.out" -RedirectStandardError "$o.err"
+    if (-not $p.WaitForExit($seconds * 1000)) { $p.Kill(); Expect "'$a' ends in $seconds s" $false }
+    Get-Content "$o.out", "$o.err" -ErrorAction SilentlyContinue | Tee-Object -Append $o
+}
+# What each program really takes: private = its own, working = with what it shares.
+function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
+function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
+
+Shot '00-before'
+Write-Host "Windows taskbar before: $([K]::Tray())"
+$w = Start-Process $Installer -PassThru; Start-Sleep 6; Shot '00-installer'; Stop-Process $w -Force -ErrorAction SilentlyContinue; Start-Sleep 1
+Run @('install', 'all', '--yes') 420
+Start-Sleep 25
+Get-Process WindowsTerminal, conhost -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [K]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }; Start-Sleep 2
+Shot '01-desktop'
+$pf = $env:ProgramFiles
+foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-tasks.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
+foreach ($f in 'serenetools', 'serenephotos', 'serene-diskmap', 'serene-shortcuts', 'purge', 'debloat') { Expect "$f is not installed" (-not (Test-Path "$pf\$f")) }
+Expect 'the taskbar runs' (Up serenebar)
+Expect 'the desktop runs' (Up serene-desktop)
+Memory 'processes.txt'
+
+$s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+# a click: our keyboard hook takes no notice of a Win key that a program presses
+[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
+[K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
+Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
+Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
+Expect 'folders open in Serene Files' (Up serene-files)
+Memory 'processes-with-files.txt'
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+# the whole computer is searched through the search service: Serene Files has no index of its own then
+Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
+Expect 'Task Manager opens ours' (Up serene-tasks)
+Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
+# Windows' app mode is switched while Settings is open: it has to follow
+$mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord; [K]::ModeChanged()
+Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings-light'
+Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
+Expect 'Settings opens' (Up serene-settings)
+Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+$s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+[K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
+
+# how long from the click until it is on the screen (one pixel is watched)
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Runtime.InteropServices; using System.Diagnostics;
+public static class T {
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr d, int x, int y);
+  public static uint At(int x, int y) { var d = GetDC(IntPtr.Zero); var c = GetPixel(d, x, y); ReleaseDC(IntPtr.Zero, d); return c; }
+  public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
+}
+'@
+function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
+    $all = foreach ($n in 1..6) {
+        [K]::Click($s.Width / 2, 150); Start-Sleep -Milliseconds 900
+        [K]::SetCursorPos($cx, $s.Height - 22) | Out-Null; Start-Sleep -Milliseconds 400
+        $was = [T]::At($px, $py)
+        [T]::Until($px, $py, $was, [Action]{ [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) })
+        Start-Sleep -Milliseconds 500
+    }
+    [K]::Click($s.Width / 2, 150); Start-Sleep 1
+    $line = "$what is on the screen after " + (($all | ForEach-Object { [int]$_ }) -join ', ') + ' ms'
+    Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
+    Expect "$what opens at once" (($all | Sort-Object)[2] -lt 200)
+}
+Quick 'Start' 26 120 ($s.Height - 160)
+Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
+Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
+
+function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
+# a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
+$live = Join-Path $env:RUNNER_TEMP 'live.ps1'
+Set-Content $live @'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public static class W {
+ [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+ [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+ [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+ [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr c, IntPtr p);
+ [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); }'
+$none = [NullString]::Value # a plain $null arrives as an empty title
+$p = [W]::FindWindow('Progman', $none); $r = [IntPtr]::Zero
+[void][W]::SendMessageTimeout($p, 0x052C, [IntPtr]0xD, [IntPtr]1, 0, 1000, [ref]$r)
+$w = [W]::FindWindowEx($p, [IntPtr]::Zero, 'WorkerW', $none)
+"Progman $p, WorkerW $w" | Set-Content "$env:RUNNER_TEMP\live.txt"
+$f = New-Object System.Windows.Forms.Form
+$f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.BackColor = 'DarkOrange'
+$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$f.Add_Shown({ [void][W]::SetParent($f.Handle, $w); [void][W]::MoveWindow($f.Handle, 0, 0, $b.Width, $b.Height, $true) })
+[System.Windows.Forms.Application]::Run($f)
+'@
+function Orange([int]$x, [int]$y) { $c = [T]::At($x, $y); ($c -band 0xFF) -gt 250 -and [math]::Abs((($c -shr 8) -band 0xFF) - 140) -lt 4 -and (($c -shr 16) -band 0xFF) -lt 4 } # the compositor rounds
+Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$wall = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $live
+Start-Sleep 9; Shot '11-live-wallpaper'
+Write-Host (Get-Content "$env:RUNNER_TEMP\live.txt" -ErrorAction SilentlyContinue)
+Expect 'a live wallpaper shows on the desktop' (Orange ($s.Width / 2) 150)
+$icon = 0; foreach ($x in 8..58) { if (-not (Orange $x 32)) { $icon++ } }
+Expect 'the icons stay in front of it' ($icon -gt 8 -and $icon -lt 48)
+Expect 'the taskbar stays with a live wallpaper' (-not (Orange ($s.Width / 2) ($s.Height - 20)))
+Expect 'a live wallpaper is not taken for a game' (-not (Resting))
+Stop-Process $wall -Force -ErrorAction SilentlyContinue; Start-Sleep 4; Shot '12-after-live-wallpaper'
+Expect 'the usual wallpaper is back after it' (-not (Orange ($s.Width / 2) 150))
+
+# what dies comes back by itself
+foreach ($n in 'serenebar', 'serene-desktop') {
+    $old = @((Get-Process $n -ErrorAction SilentlyContinue).Id)
+    Stop-Process -Name $n -Force -ErrorAction SilentlyContinue
+    $w = [Diagnostics.Stopwatch]::StartNew(); $back = $false
+    while ($w.Elapsed.TotalSeconds -lt 30 -and -not $back) { Start-Sleep -Milliseconds 200; $back = [bool](Get-Process $n -ErrorAction SilentlyContinue | Where-Object Id -notin $old) }
+    Write-Host ("$n was back after {0:n1} s" -f $w.Elapsed.TotalSeconds)
+    Expect "$n comes back after a crash" ($back -and $w.Elapsed.TotalSeconds -lt 12)
+}
+Start-Sleep 5; Shot '10-after-crash'
+
+# a full screen window, as a game has: our taskbar goes, the file index is told to rest, and both end with it
+Expect 'nothing rests on the desktop' (-not (Resting))
+$game = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; `$f = New-Object System.Windows.Forms.Form; `$f.FormBorderStyle = 'None'; `$f.BackColor = 'DarkGreen'; `$f.StartPosition = 'Manual'; `$f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; `$f.TopMost = `$true; `$f.Add_Shown({ `$f.Activate() }); [System.Windows.Forms.Application]::Run(`$f)"
+Start-Sleep 7; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 3; Shot '08-fullscreen'
+$cpu = (Get-Process serenebar, serene-desktop, serene-index, serene-launcher, serene-session, serenekeys -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum
+Expect 'the file index rests during a full screen window' (Resting)
+Start-Sleep 20
+$used = (Get-Process serenebar, serene-desktop, serene-index, serene-launcher, serene-session, serenekeys -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum - $cpu
+Write-Host ("our programs used {0:n2} s of processor time in 20 s behind a full screen window" -f $used)
+Expect 'our programs are quiet behind a full screen window' ($used -lt 0.6)
+Stop-Process $game -Force; Start-Sleep 4; Shot '09-after-fullscreen'
+Expect 'the rest is over with it' (-not (Resting))
+
+# each switch for a part of Windows, on and off again
+$ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
+function Blocked([string]$exe) { [bool](Get-ItemProperty "$ifeo\$exe" -Name Debugger -ErrorAction SilentlyContinue) }
+foreach ($part in @(@('start', 'StartMenuExperienceHost.exe'), @('search', 'SearchHost.exe'), @('widgets', 'Widgets.exe'), @('phonelink', 'PhoneExperienceHost.exe'), @('taskmanager', 'taskmgr.exe'))) {
+    $was = Blocked $part[1]
+    Run @('windows', $part[0], 'on') 60; Expect "Windows' $($part[0]) comes back on" (-not (Blocked $part[1]))
+    Run @('windows', $part[0], 'off') 60; Expect "Windows' $($part[0]) goes off" (Blocked $part[1])
+    if (-not $was) { Run @('windows', $part[0], 'on') 60 }
+}
+
+Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
+Copy-Item "$env:LOCALAPPDATA\Serene Files\*.log" $Shots -ErrorAction SilentlyContinue
+# Serene Files made itself the program for folders (its setting writes this): Windows has to have them back afterwards
+$verb = 'HKCU:\Software\Classes\Folder\shell\open\command'
+New-Item $verb -Force | Out-Null; Set-ItemProperty $verb '(default)' "`"$pf\serene-files\serene-files.exe`" `"%1`""; Set-ItemProperty $verb DelegateExecute ''
+Run @('rollback', '--yes') 300
+Expect 'folders open in Windows again' (-not (Test-Path $verb) -or (Get-ItemProperty $verb).'(default)' -notmatch 'serene')
+Copy-Item "$env:ProgramData\serene-setup\install.log" (Join-Path $Shots 'uninstall.log') -ErrorAction SilentlyContinue
+Start-Sleep 12
+Shot '07-after-uninstall'
+Expect 'the taskbar is gone' (-not (Up serenebar))
+Expect 'Windows Explorer is back' (Up explorer)
+$tray = [K]::Tray(); Write-Host "Windows taskbar after: $tray"
+Expect 'the Windows taskbar is shown' ($tray -match '^shown \S*,(\d+),\d+,\d+$' -and [int]$Matches[1] -lt $s.Height - 10)
+Expect 'the Windows taskbar is drawn' ([K]::Drawn())
+Expect 'Windows'' Start is running' (Up StartMenuExperienceHost)
+Expect 'Task Manager is Windows'' again' (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe' -Name Debugger -ErrorAction SilentlyContinue))
+if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }

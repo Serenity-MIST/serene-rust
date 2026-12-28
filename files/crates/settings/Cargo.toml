@@ -1,0 +1,29 @@
+[package]
+name = "serene-settings-window"
+description = "Serene Shell's Settings, drawn by GPUI"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "serene-settings"
+path = "src/main.rs"
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+arke-ui.workspace = true
+flume.workspace = true
+gpui.workspace = true
+image.workspace = true
+serene-kit = { path = "../kit" }
+# Everything that reads and changes Windows, shared with the older window
+serene-settings = { path = "../../../plugins/serene-settings" }
+
+[build-dependencies]
+embed-resource = "3"
+
+[lints]
+workspace = true
