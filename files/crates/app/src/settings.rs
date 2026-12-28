@@ -297,7 +297,8 @@ pub(crate) enum ThemeMode {
     Dark,
 }
 
-/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (default orange),
+/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (the default: the
+/// accent of the whole Serene Shell, `workspace::look::suite_accent`),
 /// `"windows"` (system accent) or `"#rrggbb"`. Anything else falls back to the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
@@ -1540,7 +1541,7 @@ impl Default for Settings {
             favorite_files: Vec::new(),
             favorite_groups: Vec::new(),
             theme: ThemeMode::default(),
-            accent: Accent::Color(0x0a84ff), // the blue of the rest of Serene Shell
+            accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
             dark_shade: DarkShade::default(),

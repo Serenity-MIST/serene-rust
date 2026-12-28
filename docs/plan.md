@@ -20,7 +20,7 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 - File manager: Arke's look and behaviour in full.
 - Task Manager: the owner prefers WinRust's (`plugins/serene-tasks`) to the first GPUI one (`files/crates/monitor`, not
   installed). A GPUI version has to keep all eleven pages, the blue heat map and the graphs as they are.
-- One accent: the blue #0A84FF.
+- One accent for every app, blue #0A84FF until another is picked in Settings; Serene Files follows it (`accent.txt`).
 - Wallpaper Engine is used on the owner's PC and has to work with our desktop.
 
 ## Done

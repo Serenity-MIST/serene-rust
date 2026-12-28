@@ -234,6 +234,9 @@ pub fn set_style(s: Style) {
 
 /// Notify windows after the effective look changes.
 pub fn broadcast() {
+    // Serene Files reads the accent as it came out of the style and the user's colours; it has its own drawing
+    let accent = pal().accent;
+    let _ = write_file("accent.txt", &format!("{:02X}{:02X}{:02X}", accent & 255, accent >> 8 & 255, accent >> 16 & 255));
     crate::terminal::sync();
     unsafe { PostMessageW(HWND_BROADCAST, msg(), 0, 0) };
 }

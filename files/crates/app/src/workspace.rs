@@ -42,7 +42,7 @@ mod grain;
 mod highlights_page;
 mod home_page;
 mod kept_search;
-mod look;
+pub(crate) mod look;
 mod menu_editor;
 pub(crate) mod menuprefs;
 mod nav;

@@ -658,6 +658,7 @@ fn app_main(mut args: Args) {
         );
         // Keys, with the shortcuts changed in Settings
         commands::init(&store, cx);
+        workspace::look::follow_suite(cx);
         // Per-folder views, next to the settings file; benchmarks keep them in memory only
         folder_views::FolderViewStore::init(
             if bench.is_some() {

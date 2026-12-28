@@ -582,23 +582,23 @@ material.solid:
   sk: Plný
   cs: Plný
 accent.arke:
-  en: Serene Files orange
-  zh-TW: Serene Files 橘
-  zh-CN: Serene Files 橙
-  de: Serene Files-Orange
-  es: Naranja Serene Files
-  pt-BR: Laranja Serene Files
-  ja: Serene Files オレンジ
-  ru: "Оранжевый Serene Files"
-  fr: "Orange Serene Files"
-  ko: "Serene Files 주황"
-  th: "ส้ม Serene Files"
-  vi: Cam Serene Files
-  it: Arancione Serene Files
-  pl: Pomarańczowy Serene Files
-  uk: Помаранчевий Serene Files
-  sk: Oranžová Serene Files
-  cs: Oranžová Serene Files
+  en: Serene Shell
+  zh-TW: Serene Shell
+  zh-CN: Serene Shell
+  de: Serene Shell
+  es: Serene Shell
+  pt-BR: Serene Shell
+  ja: Serene Shell
+  ru: Serene Shell
+  fr: Serene Shell
+  ko: Serene Shell
+  th: Serene Shell
+  vi: Serene Shell
+  it: Serene Shell
+  pl: Serene Shell
+  uk: Serene Shell
+  sk: Serene Shell
+  cs: Serene Shell
 accent.blue:
   en: Blue
   zh-TW: "藍色"

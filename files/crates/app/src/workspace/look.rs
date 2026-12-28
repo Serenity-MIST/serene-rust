@@ -12,10 +12,53 @@ use crate::explorer::Explorer;
 use crate::settings::SettingsStore;
 use crate::theme;
 
-/// Actual accent color for the setting; `None` is the default Arke orange.
+/// Serene Shell's blue, until another accent is picked.
+const SUITE_ACCENT: u32 = 0x0a_84ff;
+static SUITE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(SUITE_ACCENT);
+
+/// The accent of the whole Serene Shell, picked in its Settings or on its taskbar.
+pub(crate) fn suite_accent() -> u32 {
+    SUITE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// `accent.txt`, which the other programs of Serene Shell write with each change of their look.
+fn read_suite_accent() -> u32 {
+    std::env::var_os("ProgramData")
+        .map(|dir| std::path::PathBuf::from(dir).join("Serene").join("accent.txt"))
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| crate::settings::Accent::parse_hex(&text))
+        .unwrap_or(SUITE_ACCENT)
+}
+
+/// Keeps [`suite_accent`] in step while Serene Files runs: one small file is read every two seconds,
+/// away from the UI thread, and the windows are drawn again only when it changed.
+pub(crate) fn follow_suite(cx: &mut App) {
+    use std::sync::atomic::Ordering;
+    SUITE.store(read_suite_accent(), Ordering::Relaxed);
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(std::time::Duration::from_secs(2)).await;
+            let now = cx.background_executor().spawn(async { read_suite_accent() }).await;
+            if SUITE.swap(now, Ordering::Relaxed) == now {
+                continue;
+            }
+            cx.update(|cx| {
+                for handle in cx.windows() {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        apply_theme(window, cx);
+                        window.refresh();
+                    });
+                }
+            });
+        }
+    })
+    .detach();
+}
+
+/// Actual accent color for the setting.
 pub(crate) fn chosen_accent(accent: crate::settings::Accent) -> Option<u32> {
     match accent {
-        crate::settings::Accent::Arke => None,
+        crate::settings::Accent::Arke => Some(suite_accent()),
         // Fall back to the default if the system color cannot be read.
         crate::settings::Accent::Windows => crate::platform::sys::system_accent(),
         crate::settings::Accent::Color(color) => Some(color),

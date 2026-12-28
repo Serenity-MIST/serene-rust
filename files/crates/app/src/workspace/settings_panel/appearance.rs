@@ -398,7 +398,7 @@ fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let mut options: Vec<(String, Accent, gpui::Background)> = vec![(
         t!("accent.arke").into_owned(),
         Accent::Arke,
-        theme::accent_default().into(),
+        theme::accent_preview(crate::workspace::look::suite_accent()).into(),
     )];
     options.extend(theme::ACCENT_PRESETS.iter().map(|&(name, color)| {
         (
