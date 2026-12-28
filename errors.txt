@@ -1,0 +1,8 @@
+=== Microsoft-Windows-TWinUI/Operational
+1 s 1621 Activation of app Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy!App attempted. Execution state: Attempted activation of the app, 0, Class not registered.
+=== Microsoft-Windows-AppModel-Runtime/Admin
+=== Microsoft-Windows-Shell-Core/Operational
+=== Microsoft-Windows-Immersive-Shell/Operational
+=== Application
+=== System
+248 s 10016 The application-specific permission settings do not grant Local Activation permission for the COM Server application with CLSID {9EA82395-E31B-41CA-8DF7-EC1CEE7194DF} and APPID {2ED83BAA-B2FD-43B1-99BF-E6149C622692} to the user NT AUTHORITY\NETWORK SERVICE SID (S-1-5-20) from address LocalHost (Using LRPC) running in the application container Unavailable SID (Unavailable). This security permission can be modified using the Component Services administrative tool.
