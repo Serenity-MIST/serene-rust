@@ -1,6 +1,6 @@
 use super::*;
 
-use super::detect::{fullscreen_now, fs_settled};
+use super::detect::{fullscreen_now, fs_settled, on_the_desktop};
 
 /// A window in the way of a bar at `bar` ([left, top, right, bottom]). Our file manager and the desktop share a class
 /// and the desktop is as big as the screen, so those count only maximized.
@@ -69,7 +69,7 @@ pub(crate) unsafe fn front_covers(bar_wnd: HWND, bar: [i32; 4]) -> bool {
         GetWindowRect(w, &mut r);
         Front {
             monitor: MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) as isize,
-            class: String::from_utf16_lossy(&cls[..n]),
+            class: if on_the_desktop(w) { "WorkerW".into() } else { String::from_utf16_lossy(&cls[..n]) },
             zoomed: IsZoomed(w) != 0,
             rect: [r.left, r.top, r.right, r.bottom],
         }

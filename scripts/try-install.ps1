@@ -116,6 +116,7 @@ Quick 'Start' 26 120 ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 
+function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
 $live = Join-Path $env:RUNNER_TEMP 'live.ps1'
 Set-Content $live @'
@@ -137,15 +138,18 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $f.Add_Shown({ [void][W]::SetParent($f.Handle, $w); [void][W]::MoveWindow($f.Handle, 0, 0, $b.Width, $b.Height, $true) })
 [System.Windows.Forms.Application]::Run($f)
 '@
-$orange = 0x008CFF; Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+function Orange([int]$x, [int]$y) { $c = [T]::At($x, $y); ($c -band 0xFF) -gt 250 -and [math]::Abs((($c -shr 8) -band 0xFF) - 140) -lt 4 -and (($c -shr 16) -band 0xFF) -lt 4 } # the compositor rounds
+Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $wall = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $live
 Start-Sleep 9; Shot '11-live-wallpaper'
 Write-Host (Get-Content "$env:RUNNER_TEMP\live.txt" -ErrorAction SilentlyContinue)
-Expect 'a live wallpaper shows on the desktop' ([T]::At($s.Width / 2, 150) -eq $orange)
-$icon = 0; foreach ($x in 8..58) { if ([T]::At($x, 32) -ne $orange) { $icon++ } }
+Expect 'a live wallpaper shows on the desktop' (Orange ($s.Width / 2) 150)
+$icon = 0; foreach ($x in 8..58) { if (-not (Orange $x 32)) { $icon++ } }
 Expect 'the icons stay in front of it' ($icon -gt 8 -and $icon -lt 48)
+Expect 'the taskbar stays with a live wallpaper' (-not (Orange ($s.Width / 2) ($s.Height - 20)))
+Expect 'a live wallpaper is not taken for a game' (-not (Resting))
 Stop-Process $wall -Force -ErrorAction SilentlyContinue; Start-Sleep 4; Shot '12-after-live-wallpaper'
-Expect 'the usual wallpaper is back after it' ([T]::At($s.Width / 2, 150) -ne $orange)
+Expect 'the usual wallpaper is back after it' (-not (Orange ($s.Width / 2) 150))
 
 # what dies comes back by itself
 foreach ($n in 'serenebar', 'serene-desktop') {
@@ -159,7 +163,6 @@ foreach ($n in 'serenebar', 'serene-desktop') {
 Start-Sleep 5; Shot '10-after-crash'
 
 # a full screen window, as a game has: our taskbar goes, the file index is told to rest, and both end with it
-function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Expect 'nothing rests on the desktop' (-not (Resting))
 $game = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; `$f = New-Object System.Windows.Forms.Form; `$f.FormBorderStyle = 'None'; `$f.BackColor = 'DarkGreen'; `$f.StartPosition = 'Manual'; `$f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; `$f.TopMost = `$true; `$f.Add_Shown({ `$f.Activate() }); [System.Windows.Forms.Application]::Run(`$f)"
 Start-Sleep 7; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 3; Shot '08-fullscreen'

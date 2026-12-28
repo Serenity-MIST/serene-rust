@@ -41,6 +41,12 @@ pub(crate) unsafe fn desktop_class(w: HWND) -> bool {
     matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "Progman" | "WorkerW")
 }
 
+/// A window inside the desktop: a live wallpaper's (Wallpaper Engine). As big as the screen, it can even have the front
+/// after a click on the desktop, and is no more a game than the desktop itself is.
+pub(crate) unsafe fn on_the_desktop(w: HWND) -> bool {
+    std::iter::successors(Some(w), |&w| Some(GetAncestor(w, GA_PARENT)).filter(|p| !p.is_null())).skip(1).take(8).any(|p| desktop_class(p))
+}
+
 fn counts_as_cover(
     desktop_class: bool, owned_by_held: bool, same_process_as_bar: bool,
     ex: u32, held_topmost: bool, width: i32, height: i32,
@@ -88,7 +94,7 @@ pub(crate) unsafe fn fullscreen_monitors(bar: HWND) -> Vec<[i32; 4]> {
     thread_local!(static HELD: RefCell<Vec<isize>> = const { RefCell::new(Vec::new()) });
     let now = fg_covers(bar);
     let fg = GetForegroundWindow();
-    let desktop = fg.is_null() || fg == GetShellWindow() || desktop_class(fg);
+    let desktop = fg.is_null() || fg == GetShellWindow() || desktop_class(fg) || on_the_desktop(fg);
     let fg_mon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
     let mut found: Vec<[i32; 4]> = now.iter().map(|m| [m.left, m.top, m.right, m.bottom]).collect();
     HELD.with_borrow_mut(|held| {
@@ -268,7 +274,7 @@ pub(crate) unsafe fn covers_own_monitor(w: HWND) -> bool {
 }
 
 unsafe fn window_covers_monitor(w: HWND, monitor: RECT, style: u32, zoomed: bool) -> bool {
-    if zoomed && !bare(style) {
+    if zoomed && !bare(style) || on_the_desktop(w) {
         return false;
     }
     let mut outer: RECT = zeroed();
