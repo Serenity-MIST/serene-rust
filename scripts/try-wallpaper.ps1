@@ -46,14 +46,14 @@ foreach ($n in 1..5) {
     $p = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $live
     $t = [Diagnostics.Stopwatch]::StartNew(); $was = ''; $seen = $false
     while ($t.Elapsed.TotalSeconds -lt 20) {
-        $now = "pixel $([W]::At($b.Width / 2, 150)) bar $([W]::At($b.Width / 2, $b.Height - 20)) script $(Test-Path "$env:RUNNER_TEMP\live.txt")"
+        $now = "pixel $([W]::At($b.Width / 2, $b.Height - 60)) bar $([W]::At($b.Width / 2, $b.Height - 20)) script $(Test-Path "$env:RUNNER_TEMP\live.txt")"
         if ($now -ne $was) { Write-Host ("{0}: {1:n1} s {2}" -f $n, $t.Elapsed.TotalSeconds, $now); $was = $now }
         if (-not $seen -and $now -match 'pixel 00[89]' ) { $seen = $true; $t0 = $t.Elapsed.TotalSeconds }
         if ($seen -and $t.Elapsed.TotalSeconds -gt $t0 + 3) { break }
         Start-Sleep -Milliseconds 300
     }
     Shot "live-$n"; if (-not $seen) { $bad++ }
-    if ($n -eq 1 -or -not $seen) { Write-Host ([W]::Tree()) }
+    if (-not $seen) { Write-Host ([W]::Tree()) }
     Stop-Process $p -Force -ErrorAction SilentlyContinue; Start-Sleep 3
 }
 Write-Host "not shown: $bad of 5"; exit $bad

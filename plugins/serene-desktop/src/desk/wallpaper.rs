@@ -15,7 +15,9 @@ pub unsafe fn spawn_workerw(h: HWND) {
     let mut r: RECT = std::mem::zeroed();
     GetClientRect(h, &mut r);
     // clipped to what the icon list leaves free; created hidden and shown at HWND_BOTTOM so it never flashes above icons (#3771)
-    let ww = CreateWindowExW(0, w("WorkerW").as_ptr(), ptr::null(), WS_CHILD | WS_CLIPSIBLINGS, 0, 0, r.right, r.bottom, h, 0 as _, GetModuleHandleW(ptr::null()), ptr::null());
+    // and to what a live wallpaper in it leaves free, as Explorer's: painted after that one had drawn itself, our picture
+    // stayed over it until its next frame, for a paused one for good
+    let ww = CreateWindowExW(0, w("WorkerW").as_ptr(), ptr::null(), WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, 0, 0, r.right, r.bottom, h, 0 as _, GetModuleHandleW(ptr::null()), ptr::null());
     if !ww.is_null() {
         SetWindowPos(ww, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); // under the icon list
         WORKERW.set(ww as isize);

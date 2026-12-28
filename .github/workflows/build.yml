@@ -144,6 +144,25 @@ jobs:
       - name: Install, break two updates, update, uninstall
         run: powershell -ExecutionPolicy Bypass -File scripts\try-update.ps1 out\Serene.exe newer\Serene.exe v99.0.0
 
+  wallpaper:
+    name: Live wallpaper
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Serene
+          path: out
+      - name: Attach one five times
+        run: powershell -ExecutionPolicy Bypass -File scripts\try-wallpaper.ps1 out\Serene.exe shots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: wallpaper-shots
+          path: shots
+
   check:
     name: Check ${{ matrix.part }}
     runs-on: windows-latest
@@ -216,7 +235,7 @@ jobs:
 
   release:
     name: Release
-    needs: [installer, try, update]
+    needs: [installer, try, update, wallpaper]
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     permissions:

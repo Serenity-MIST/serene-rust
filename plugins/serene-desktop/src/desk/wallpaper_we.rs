@@ -170,7 +170,7 @@ pub(super) unsafe fn adopt_wpe_wall(h: HWND, list: HWND) {
     if !has_wpe_content(wall) { return; }
     if SetParent(wall, h).is_null() { return; }
     let style = GetWindowLongW(wall, GWL_STYLE) as u32;
-    SetWindowLongW(wall, GWL_STYLE, ((style | WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS) & !(WS_POPUP | WS_CAPTION)) as i32);
+    SetWindowLongW(wall, GWL_STYLE, ((style | WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN) & !(WS_POPUP | WS_CAPTION)) as i32);
     // make the folded-in wallpaper host opaque again so WE's renderer shows at full strength above the static picture
     let ex = GetWindowLongW(wall, GWL_EXSTYLE) as u32;
     SetWindowLongW(wall, GWL_EXSTYLE, (ex & !(WS_EX_LAYERED | WS_EX_TRANSPARENT_U)) as i32);
