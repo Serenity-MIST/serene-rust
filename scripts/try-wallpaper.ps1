@@ -31,7 +31,9 @@ function Shot([string]$name) {
     $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp)
     try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path (Resolve-Path $Shots) "$name.png")) } catch { } finally { $g.Dispose(); $bmp.Dispose() }
 }
-Start-Process (Resolve-Path $Installer).Path -ArgumentList 'install', 'all', '--yes' -Wait
+# not -Wait: that waits for the taskbar too, which the installer starts
+$i = Start-Process (Resolve-Path $Installer).Path -ArgumentList 'install', 'all', '--yes' -PassThru
+if (-not $i.WaitForExit(300000)) { throw 'the installer does not end' }
 Start-Sleep 15
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 # the wallpaper program is taken out of try-install.ps1: both try the same one
