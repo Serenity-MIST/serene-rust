@@ -297,10 +297,12 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     }
     // Explorer comes back in the first steps below: started while Start and Search are blocked, it waits half a minute
     // for them before it draws its taskbar, and Start does not open in it at all.
+    let start_was_blocked = i18n::parts::Part::Start.is_off();
     unblock_start();
     if i18n::reg::get_text(&sh_key(), "Debugger").is_some_and(|d| i18n::shell_block::is_search_block_debugger(&d)) {
         soft("SearchHost", reg_del_val(&sh_key(), "Debugger"));
     }
+    if start_was_blocked { fresh_shell_host(); }
     let mut errs = Vec::new();
     for (i, p) in PLUGINS.iter().enumerate().rev() {
         if !((p.installed)() || leftovers(p.name)) { continue; }

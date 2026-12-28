@@ -26,7 +26,13 @@ pub(crate) fn windows_part(part: Part, off: bool) -> Result<(), String> {
         }
         Part::Search => set_keep_windows_search(!off),
         Part::TaskManager => tm_replace(off),
-        _ => part.exes().iter().try_for_each(|exe| block(exe, off)),
+        _ => {
+            let was_off = part.is_off();
+            part.exes().iter().try_for_each(|exe| block(exe, off))?;
+            // with our own shell in its place there is no Explorer that waits for it
+            if part == Part::Start && was_off && !off && !i18n::proc::pids("explorer.exe").is_empty() { fresh_shell_host(); }
+            Ok(())
+        }
     }
 }
 

@@ -198,6 +198,16 @@ pub(crate) fn unblock_start() {
     }
 }
 
+/// Windows gives up on its Start menu for minutes after it was ended a few times, also once nothing blocks it any more:
+/// Explorer then waits half a minute for it before it draws a taskbar, and Start does not open. Who gave up is this user's
+/// `sihost.exe`; Windows starts a new one at once, which knows nothing of it. Measured: 67 seconds became 4.
+pub(crate) fn fresh_shell_host() {
+    use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
+    let session = |pid| { let mut s = 0; (unsafe { ProcessIdToSessionId(pid, &mut s) } != 0).then_some(s) };
+    let mine = session(std::process::id());
+    i18n::proc::pids("sihost.exe").into_iter().filter(|&p| mine.is_some() && session(p) == mine).for_each(i18n::proc::kill);
+}
+
 fn wait_for(ms: u64, mut done: impl FnMut() -> bool) -> bool {
     let end = std::time::Instant::now() + std::time::Duration::from_millis(ms);
     while std::time::Instant::now() < end {
@@ -232,6 +242,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
         soft("feeds-policy", j.give_back());
     }
     unblock_start();
+    if start_was_blocked { fresh_shell_host(); }
     let _ = reg_del_val(RUN_KEY, "serenebar");
     let _ = crate::task::delete("serenebar");
     let _ = reg_del_val(RUN_KEY, "serenekeys");

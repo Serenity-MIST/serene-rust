@@ -278,3 +278,23 @@ pub(super) unsafe fn held_mods(k: &KBDLLHOOKSTRUCT) -> u32 {
     let held = |vk: u16| GetAsyncKeyState(vk as i32) < 0;
     (if held(VK_MENU) || k.flags & LLKHF_ALTDOWN != 0 { sc::MOD_ALT } else { 0 }) | (if held(VK_CONTROL) { sc::MOD_CONTROL } else { 0 }) | (if held(VK_SHIFT) { sc::MOD_SHIFT } else { 0 }) | (if held(VK_LWIN) || held(VK_RWIN) || WIN_DOWN.load(Relaxed) != 0 { sc::MOD_WIN } else { 0 })
 }
+
+/// Windows waits for this hook at every key, in games too: it may only look things up and pass the key on.
+#[cfg(test)]
+#[test]
+fn an_ordinary_key_is_passed_on_at_once() {
+    let press = |vk: u32, message: u32| {
+        let k = KBDLLHOOKSTRUCT { vkCode: vk, scanCode: 17, flags: 0, time: 0, dwExtraInfo: 0 };
+        unsafe { kb_hook(0, message as usize, (&raw const k) as isize) }
+    };
+    press(b'W' as u32, WM_KEYDOWN); // the first one reads the shortcuts
+    press(b'W' as u32, WM_KEYUP);
+    let start = std::time::Instant::now();
+    for _ in 0..1000 {
+        press(b'W' as u32, WM_KEYDOWN);
+        press(b'W' as u32, WM_KEYUP);
+    }
+    let each = start.elapsed() / 2000;
+    println!("the keyboard hook takes {each:?} a key");
+    assert!(each < std::time::Duration::from_micros(500), "{each:?} a key");
+}
