@@ -19,6 +19,8 @@ public static class K {
   public delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, Each e, IntPtr l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder b, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Look() {
     var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "no taskbar window";
     int cloak; DwmGetWindowAttribute(h, 14, out cloak, 4); uint pid; GetWindowThreadProcessId(h, out pid); uint shell; GetWindowThreadProcessId(GetShellWindow(), out shell);
@@ -66,11 +68,23 @@ function Look([string]$name) {
 }
 function Ifeo { foreach ($e in 'StartMenuExperienceHost.exe', 'SearchHost.exe', 'Widgets.exe', 'WidgetService.exe', 'taskmgr.exe') { "$e : $((Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\$e" -ErrorAction SilentlyContinue).Debugger)" } ; "AutoRestartShell $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon').AutoRestartShell)"; $b = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3' -ErrorAction SilentlyContinue).Settings; "StuckRects3 $(($b | ForEach-Object { $_.ToString('x2') }) -join ' ')" }
 Look '0-before'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
-# a plain restart of Explorer first: does its taskbar come back by itself on this machine at all?
-Stop-Process -Name explorer -Force; Start-Sleep 15; if (-not (Up explorer)) { Start-Process explorer }; Start-Sleep 10; Look '1-explorer-restarted'
 Run @('install', 'all', '--yes') 420; Start-Sleep 20; Look '2-installed'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
-Run @('rollback', '--yes') 300; Look '3-uninstalled'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
-Start-Sleep 30; Look '4-later'
-Stop-Process -Name explorer -Force; Start-Sleep 12; Look '5-explorer-killed'; if (-not (Up explorer)) { Start-Process explorer }; Start-Sleep 15; Look '6-explorer-again'
-Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction SilentlyContinue | Select-Object -First 12 TimeCreated, ProviderName, Message | Format-List | Out-String | Set-Content (Join-Path $Shots 'errors.txt')
+# the uninstall, watched every second: which of Windows' own programs is there, since when, and is the taskbar drawn
+$t0 = Get-Date
+$p = Start-Process $Installer -ArgumentList 'rollback', '--yes' -PassThru
+$seen = @{}; $drawn = ''; $gone = $false
+while (((Get-Date) - $t0).TotalSeconds -lt 150) {
+    $now = [int]((Get-Date) - $t0).TotalSeconds
+    foreach ($q in Get-Process explorer, sihost, StartMenuExperienceHost, SearchHost, ShellExperienceHost, ShellHost, serenebar, serene-session, serene-desktop -ErrorAction SilentlyContinue) { if (-not $seen[$q.Id]) { $seen[$q.Id] = $q.ProcessName; "$now s: + $($q.ProcessName) $($q.Id)" | Tee-Object -Append (Join-Path $Shots 'watch.txt') } }
+    foreach ($id in @($seen.Keys)) { if ($seen[$id] -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { "$now s: - $($seen[$id]) $id" | Tee-Object -Append (Join-Path $Shots 'watch.txt'); $seen[$id] = '' } }
+    $d = "$([K]::Tray()) drawn=$([K]::Drawn())"; if ($d -ne $drawn) { $drawn = $d; "$now s: taskbar $d" | Tee-Object -Append (Join-Path $Shots 'watch.txt') }
+    if ($p.HasExited -and -not $gone) { $gone = $true; "$now s: the uninstall ended" | Tee-Object -Append (Join-Path $Shots 'watch.txt') }
+    Start-Sleep 1
+}
+Look '3-uninstalled'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
+[K]::Click(265, 744); Start-Sleep 4; Look '4-start-clicked'
+foreach ($l in 'Microsoft-Windows-TWinUI/Operational', 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-Shell-Core/Operational', 'Microsoft-Windows-Immersive-Shell/Operational', 'Application', 'System') {
+    "=== $l" | Add-Content (Join-Path $Shots 'errors.txt')
+    Get-WinEvent -FilterHashtable @{ LogName = $l; StartTime = $t0 } -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Level -in 1, 2, 3 -or $_.Message -match 'StartMenu' } | Select-Object -Last 40 | ForEach-Object { "$([int]($_.TimeCreated - $t0).TotalSeconds) s $($_.Id) $($_.Message -replace '\s+', ' ')" } | Add-Content (Join-Path $Shots 'errors.txt')
+}
 Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
