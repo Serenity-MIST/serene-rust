@@ -88,6 +88,30 @@ Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 
+# a full screen window, as a game has: our taskbar goes, the file index is told to rest, and both end with it
+function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
+Expect 'nothing rests on the desktop' (-not (Resting))
+$game = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; `$f = New-Object System.Windows.Forms.Form; `$f.FormBorderStyle = 'None'; `$f.BackColor = 'DarkGreen'; `$f.StartPosition = 'Manual'; `$f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; `$f.TopMost = `$true; `$f.Add_Shown({ `$f.Activate() }); [System.Windows.Forms.Application]::Run(`$f)"
+Start-Sleep 7; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 3; Shot '08-fullscreen'
+$cpu = (Get-Process serenebar, serene-desktop, serene-index, serene-launcher, serene-session, serenekeys -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum
+Expect 'the file index rests during a full screen window' (Resting)
+Start-Sleep 20
+$used = (Get-Process serenebar, serene-desktop, serene-index, serene-launcher, serene-session, serenekeys -ErrorAction SilentlyContinue | Measure-Object CPU -Sum).Sum - $cpu
+Write-Host ("our programs used {0:n2} s of processor time in 20 s behind a full screen window" -f $used)
+Expect 'our programs are quiet behind a full screen window' ($used -lt 0.6)
+Stop-Process $game -Force; Start-Sleep 4; Shot '09-after-fullscreen'
+Expect 'the rest is over with it' (-not (Resting))
+
+# each switch for a part of Windows, on and off again
+$ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
+function Blocked([string]$exe) { [bool](Get-ItemProperty "$ifeo\$exe" -Name Debugger -ErrorAction SilentlyContinue) }
+foreach ($part in @(@('start', 'StartMenuExperienceHost.exe'), @('search', 'SearchHost.exe'), @('widgets', 'Widgets.exe'), @('phonelink', 'PhoneExperienceHost.exe'), @('taskmanager', 'taskmgr.exe'))) {
+    $was = Blocked $part[1]
+    Run @('windows', $part[0], 'on') 60; Expect "Windows' $($part[0]) comes back on" (-not (Blocked $part[1]))
+    Run @('windows', $part[0], 'off') 60; Expect "Windows' $($part[0]) goes off" (Blocked $part[1])
+    if (-not $was) { Run @('windows', $part[0], 'on') 60 }
+}
+
 Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
 Copy-Item "$env:LOCALAPPDATA\Serene Files\*.log" $Shots -ErrorAction SilentlyContinue
 Run @('rollback', '--yes') 300
