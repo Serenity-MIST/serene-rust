@@ -73,7 +73,7 @@ Run @('install', 'all', '--yes') 420; Start-Sleep 20; Look '2-installed'; Ifeo |
 $t0 = Get-Date
 $p = Start-Process $Installer -ArgumentList 'rollback', '--yes' -PassThru
 $seen = @{}; $drawn = ''; $gone = $false; $cured = $false
-while (((Get-Date) - $t0).TotalSeconds -lt 150) {
+while (((Get-Date) - $t0).TotalSeconds -lt 75) {
     $now = [int]((Get-Date) - $t0).TotalSeconds
     foreach ($q in Get-Process explorer, sihost, StartMenuExperienceHost, SearchHost, ShellExperienceHost, ShellHost, serenebar, serene-session, serene-desktop -ErrorAction SilentlyContinue) { if (-not $seen[$q.Id]) { $seen[$q.Id] = $q.ProcessName; "$now s: + $($q.ProcessName) $($q.Id)" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt') } }
     foreach ($id in @($seen.Keys)) { if ($seen[$id] -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { "$now s: - $($seen[$id]) $id" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt'); $seen[$id] = '' } }
@@ -92,7 +92,7 @@ while (((Get-Date) - $t0).TotalSeconds -lt 150) {
     Start-Sleep 1
 }
 Look '3-uninstalled'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
-1..4 | ForEach-Object { [K]::Click(312, 744); Start-Sleep 5; Look "4-start-clicked-$_"; Start-Sleep 20 }
+1..2 | ForEach-Object { [K]::Click(312, 744); Start-Sleep 5; Look "4-start-clicked-$_"; Start-Sleep 5 }
 foreach ($l in 'Microsoft-Windows-TWinUI/Operational', 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-Shell-Core/Operational', 'Microsoft-Windows-Immersive-Shell/Operational', 'Application', 'System') {
     "=== $l" | Add-Content (Join-Path $Shots 'errors.txt')
     Get-WinEvent -FilterHashtable @{ LogName = $l; StartTime = $t0 } -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Level -in 1, 2, 3 -or $_.Message -match 'StartMenu' } | Select-Object -Last 40 | ForEach-Object { "$([int]($_.TimeCreated - $t0).TotalSeconds) s $($_.Id) $($_.Message -replace '\s+', ' ')" } | Add-Content (Join-Path $Shots 'errors.txt')

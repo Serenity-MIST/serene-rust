@@ -205,7 +205,14 @@ pub(crate) fn fresh_shell_host() {
     use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
     let session = |pid| { let mut s = 0; (unsafe { ProcessIdToSessionId(pid, &mut s) } != 0).then_some(s) };
     let mine = session(std::process::id());
-    i18n::proc::pids("sihost.exe").into_iter().filter(|&p| mine.is_some() && session(p) == mine).for_each(i18n::proc::kill);
+    let hosts = || i18n::proc::pids("sihost.exe").into_iter().filter(|&p| mine.is_some() && session(p) == mine).collect::<Vec<_>>();
+    let old = hosts();
+    if old.is_empty() { return; }
+    old.iter().copied().for_each(i18n::proc::kill);
+    // an Explorer that starts before the new one is there finds no Start again
+    let came = wait_for(10_000, || hosts().iter().any(|p| !old.contains(p)));
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    log(&format!("Windows' shell host was ended{}", if came { ", a new one runs" } else { " and did not come back in 10 s" }));
 }
 
 fn wait_for(ms: u64, mut done: impl FnMut() -> bool) -> bool {
