@@ -180,7 +180,11 @@ pub(crate) enum Cmd {
     Wallpaper, LockWallpaper, LockFromDesktop,
     /// Opens a site with free wallpapers in the browser.
     WallpaperSite(&'static str),
-    OpenShortcuts(Option<&'static str>),
+    /// The Shortcuts page.
+    ShortcutsPage,
+    /// Waits for the new keys of a shortcut on its row.
+    EditShortcut(serene_common::shortcuts::Action),
+    ResetShortcuts,
     /// A live wallpaper (a video of the user's own, or one of Wallpaper Engine's): a click plays it.
     Video(live::Video),
     LiveOff,

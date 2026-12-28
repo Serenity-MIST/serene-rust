@@ -144,20 +144,17 @@ pub(crate) fn menu_rows() -> Vec<Row> {
 
 pub(crate) fn shortcuts_rows() -> Vec<Row> {
     use serene_common::shortcuts::{self as sc, TOOLS};
-    let installed = sc::tool_exe().is_some();
     let custom = sc::ALL.iter().filter(|&&a| sc::get(a) != a.default()).count();
     let status = if custom == 0 {
         t!("По умолчанию", "Defaults", ar: "الافتراضيات", ja: "既定", pt: "Padrão", zh: "默认", es: "Predeterminados", tw: "預設", uk: "За замовчуванням", fr: "Valeurs par défaut", de: "Standardwerte", tr: "Varsayılanlar", pl: "Domyślne").into()
     } else {
         tf!("Изменено: {}", "Modified: {}", ar: "تاريخ التعديل: {}", ja: "変更: {}", pt: "Alterados: {}", zh: "已修改：{}", es: "Modificados: {}", tw: "已修改：{}", uk: "Змінено: {}", fr: "Modifiés : {}", de: "Geändert: {}", tr: "Değiştirilen: {}", pl: "Zmienione: {}", custom)
     };
-    let action_label = if installed {
-        t!("Открыть настройку клавиш…", "Open Serene Shortcuts…", ar: "فتح اختصارات Serene…", ja: "ショートカット設定を開く…", pt: "Abrir Atalhos da Serene…", zh: "打开快捷键设置工具…", es: "Abrir Atajos de Serene…", tw: "開啟 Serene 快速鍵…", uk: "Відкрити налаштування клавіш…", fr: "Ouvrir les raccourcis Serene…", de: "Serene-Tastenkürzel öffnen…", tr: "Serene Kısayolları'nı aç…", pl: "Otwórz Skróty Serene…")
-    } else {
-        t!("Открыть shortcuts.txt в Блокноте…", "Edit shortcuts.txt in Notepad…", ar: "تحرير shortcuts.txt في Notepad…", ja: "メモ帳で shortcuts.txt を編集…", pt: "Editar shortcuts.txt no Bloco de Notas…", zh: "用记事本编辑 shortcuts.txt…", es: "Editar shortcuts.txt en el Bloc de notas…", tw: "以記事本編輯 shortcuts.txt…", uk: "Відкрити shortcuts.txt у Блокноті…", fr: "Modifier shortcuts.txt dans le Bloc-notes…", de: "shortcuts.txt im Editor bearbeiten…", tr: "shortcuts.txt dosyasını Not Defteri'nde düzenle…", pl: "Edytuj shortcuts.txt w Notatniku…")
-    };
     let mut rows = vec![
-        Row::Item(action_label.into(), status, Cmd::OpenShortcuts(None)),
+        Row::Hint(
+            Box::new(Row::Item(t!("Вернуть клавиши Serene", "Reset all shortcuts", ar: "إعادة تعيين كل الاختصارات", ja: "すべてのショートカットをリセット", pt: "Redefinir todos os atalhos", zh: "重置所有快捷键", es: "Restablecer todos los atajos", tw: "重設所有快速鍵", uk: "Скинути всі клавіші", fr: "Réinitialiser tous les raccourcis", de: "Alle Tastenkürzel zurücksetzen", tr: "Tüm kısayolları sıfırla", pl: "Przywróć wszystkie skróty").into(), status, Cmd::ResetShortcuts)),
+            t!("Щёлкните по строке и нажмите новые клавиши. Backspace отключает, Delete возвращает клавиши Serene, Esc отменяет.", "Click a shortcut, then press its new keys. Backspace turns it off, Delete puts Serene's keys back, Esc cancels.", ar: "انقر اختصارًا ثم اضغط مفاتيحه الجديدة. Backspace للتعطيل وDelete للإعادة وEsc للإلغاء.", ja: "項目をクリックして新しいキーを押します。Backspace で無効、Delete で既定、Esc で取り消し。", pt: "Clique em um atalho e pressione as novas teclas. Backspace desativa, Delete restaura, Esc cancela.", zh: "点击一项并按下新按键。Backspace 禁用，Delete 恢复默认，Esc 取消。", es: "Haz clic en un atajo y pulsa las teclas nuevas. Retroceso lo desactiva, Supr lo restablece, Esc cancela.", tw: "按一下項目再按新按鍵。Backspace 停用，Delete 還原預設，Esc 取消。", uk: "Клацніть рядок і натисніть нові клавіші. Backspace вимикає, Delete повертає клавіші Serene, Esc скасовує.", fr: "Cliquez sur un raccourci puis appuyez sur les touches. Retour arrière désactive, Suppr rétablit, Échap annule.", de: "Kürzel anklicken und neue Tasten drücken. Rücktaste schaltet aus, Entf setzt zurück, Esc bricht ab.", tr: "Bir kısayola tıklayıp yeni tuşlara basın. Backspace kapatır, Delete sıfırlar, Esc iptal eder.", pl: "Kliknij skrót i naciśnij nowe klawisze. Backspace wyłącza, Delete przywraca, Esc anuluje.").into(),
+        ),
         Row::Info(
             t!("Когда подействует", "Takes effect", ar: "يسري مفعوله", ja: "反映されるタイミング", pt: "Quando vale", zh: "生效时间", es: "Cuándo surte efecto", tw: "生效時機", uk: "Коли подіє", fr: "Prise en compte", de: "Wirksam", tr: "Şu zaman uygulanır", pl: "Kiedy zadziała").into(),
             t!("сразу в запущенных инструментах, перезапуск не нужен", "immediately in running tools, no restart needed", ar: "فورًا في الأدوات قيد التشغيل، دون حاجة إلى إعادة التشغيل", ja: "実行中のツールに即座に反映（再起動不要）", pt: "imediatamente nas ferramentas abertas, sem reiniciar", zh: "在运行中的工具里立即生效，无需重启", es: "inmediatamente en las herramientas abiertas, sin reiniciar", tw: "立即套用至執行中的工具，無需重新啟動", uk: "одразу в запущених інструментах, перезапуск не потрібен", fr: "immédiate dans les programmes ouverts, sans redémarrage", de: "sofort in laufenden Programmen, ohne Neustart", tr: "çalışan programlarda hemen, yeniden başlatmaya gerek yok", pl: "od razu w działających narzędziach, bez ponownego uruchamiania").into(),
@@ -172,7 +169,7 @@ pub(crate) fn shortcuts_rows() -> Vec<Row> {
         rows.push(Row::Header(tool.name().into()));
         for &act in &sc::ALL {
             if act.tool() == tool {
-                rows.push(Row::Item(act.label().into(), sc::get(act).display(), Cmd::OpenShortcuts(Some(tool.id()))));
+                rows.push(Row::Item(act.label().into(), shortcut_keys::shown(act), Cmd::EditShortcut(act)));
             }
         }
     }

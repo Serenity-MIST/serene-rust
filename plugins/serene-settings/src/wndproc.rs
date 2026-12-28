@@ -14,6 +14,7 @@ thread_local! {
 
 pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
+        if shortcut_keys::takes(hwnd, msg, wp, lp) { return 0; }
         match msg {
             WM_DISPLAYCHANGE | WM_DEVICECHANGE | WM_SETTINGCHANGE => frame::forget_rate(),
             WM_SIZE if !mini::active() && wp as u32 == SIZE_MINIMIZED => {

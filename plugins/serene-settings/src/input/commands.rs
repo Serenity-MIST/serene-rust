@@ -180,15 +180,9 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::DefaultApps(app, _) => default_apps::open(hwnd, &app),
-                    Cmd::OpenShortcuts(tool) => {
-                        if !serene_common::shortcuts::open_tool(tool) {
-                            if serene_common::shortcuts::open_file_in_notepad() {
-                                say(t!("serene-shortcuts не установлен — файл shortcuts.txt открыт в Блокноте.", "serene-shortcuts is not installed — opened shortcuts.txt in Notepad.", ar: "serene-shortcuts غير مثبت — فُتح shortcuts.txt في المفكرة.", ja: "serene-shortcuts が未導入のため、shortcuts.txt をメモ帳で開きました。", pt: "serene-shortcuts não está instalado — shortcuts.txt aberto no Bloco de Notas.", zh: "未安装 serene-shortcuts，已用记事本打开 shortcuts.txt。", es: "serene-shortcuts no está instalado; se abrió shortcuts.txt en el Bloc de notas.", tw: "尚未安裝 serene-shortcuts，已用記事本開啟 shortcuts.txt。", uk: "serene-shortcuts не встановлено — файл shortcuts.txt відкрито в Блокноті.", fr: "serene-shortcuts n’est pas installé — shortcuts.txt a été ouvert dans le Bloc-notes.", de: "serene-shortcuts ist nicht installiert — shortcuts.txt wurde im Editor geöffnet.", tr: "serene-shortcuts yüklü değil — shortcuts.txt Not Defteri'nde açıldı.", pl: "serene-shortcuts nie jest zainstalowany — otwarto shortcuts.txt w Notatniku.").into());
-                            } else {
-                                say(t!("Установите serene-shortcuts через установщик Serene.", "Install serene-shortcuts from the Serene setup.", ar: "ثبّت serene-shortcuts من إعداد Serene.", ja: "Serene セットアップから serene-shortcuts をインストールしてください。", pt: "Instale o serene-shortcuts pelo instalador da Serene.", zh: "请先通过 Serene 安装程序安装 serene-shortcuts。", es: "Instala serene-shortcuts desde el instalador de Serene.", tw: "請透過 Serene 安裝程式安裝 serene-shortcuts。", uk: "Установіть serene-shortcuts через інсталятор Serene.", fr: "Installez serene-shortcuts depuis le programme d’installation de Serene.", de: "Installieren Sie serene-shortcuts über das Serene-Setup.", tr: "serene-shortcuts'ı Serene kurulumundan yükle.", pl: "Zainstaluj serene-shortcuts z instalatora Serene.").into());
-                            }
-                        }
-                    }
+                    Cmd::ShortcutsPage => goto(hwnd, SHORTCUTS_PAGE),
+                    Cmd::EditShortcut(act) => shortcut_keys::click(hwnd, act),
+                    Cmd::ResetShortcuts => shortcut_keys::reset(hwnd),
                     Cmd::EmptyBin => {
                         if ext::empty_bin(hwnd) {
                             say(t!("Корзина очищена", "Recycle Bin emptied", ar: "أُفرغت سلة المحذوفات", ja: "ごみ箱を空にしました", pt: "Lixeira esvaziada", zh: "回收站已清空", es: "Papelera de reciclaje vaciada", de: "Papierkorb geleert", fr: "Corbeille vidée", tr: "Geri Dönüşüm Kutusu boşaltıldı", tw: "資源回收筒已清空", uk: "Кошик очищено", pl: "Opróżniono Kosz").into());
