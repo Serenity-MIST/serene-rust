@@ -1,12 +1,17 @@
 # Builds the Windows installer, checks the code, installs the result on a clean Windows and takes pictures of it.
-# A commit whose message has [release] also makes a draft release of the version in Cargo.toml: Serene.exe and the manifest
-# the updater reads. The draft is published by hand once the pictures on ci-shots look right.
+# A release is made by a person: "Run workflow" with "release" ticked makes a draft of the version in Cargo.toml
+# (Serene.exe and the manifest the updater reads), which they then publish.
 name: build
 on:
   push:
     branches: [main, serene-shell]
     paths-ignore: ['**.md', 'docs/**', 'credits/**']
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
@@ -136,7 +141,7 @@ jobs:
   release:
     name: Release
     needs: [installer, try]
-    if: contains(github.event.head_commit.message, '[release]')
+    if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     permissions:
       contents: write
