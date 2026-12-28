@@ -213,15 +213,20 @@ fn taskbar() -> Option<HWND> {
     (!w.is_null()).then_some(w)
 }
 
-/// Shown, and on the screen: one that hides itself keeps only a line of itself there.
+/// Shown, and on the screen: one that hides itself keeps only a line of itself there. Windows 11 makes the window first
+/// and what is seen in it (the content bridge) later.
 fn taskbar_stands() -> bool {
     taskbar().is_some_and(|w| unsafe {
         let mut r: RECT = zeroed();
+        if i18n::win11() && FindWindowExW(w, null_mut(), wide("Windows.UI.Composition.DesktopWindowContentBridge").as_ptr(), null()).is_null() {
+            return false;
+        }
         IsWindowVisible(w) != 0 && GetWindowRect(w, &mut r) != 0 && r.top < GetSystemMetrics(SM_CYSCREEN) - 10 && r.bottom > 10 && r.left < GetSystemMetrics(SM_CXSCREEN) - 10 && r.right > 10
     })
 }
 
 pub(crate) fn bar_uninstall() -> Result<(), String> {
+    let start_was_blocked = i18n::parts::Part::Start.is_off();
     let journal = serenebar_journal().ok();
     if let Some(ref j) = journal {
         soft("feeds-policy", j.give_back());
@@ -262,6 +267,11 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
     // with serene-desktop still there, serene-session keeps the session
     let explorer = !rx_dir().join("serene-desktop.exe").is_file();
     if explorer {
+        if start_was_blocked {
+            // one that started without Windows' Start has a broken one (see rollback_with)
+            serene_common::proc::kill_shell_explorers();
+            std::thread::sleep(std::time::Duration::from_millis(800));
+        }
         serene_common::settings::ensure_explorer_shell();
         wait_for(12_000, || taskbar().is_some()); // an Explorer that is only starting has no taskbar to give back yet
         std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -270,7 +280,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
     if explorer && exe.is_file() {
         // Explorer may still be laying its taskbar out and hide it again: looked at, not assumed
         for _ in 0..4 {
-            if wait_for(2_500, taskbar_stands) { break; }
+            if wait_for(6_000, taskbar_stands) { break; }
             let _ = run(exe.to_str().unwrap(), &["--restore"]);
         }
         if !taskbar_stands() {
@@ -280,7 +290,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
             serene_common::settings::ensure_explorer_shell();
             wait_for(12_000, || taskbar().is_some());
             let _ = run(exe.to_str().unwrap(), &["--restore"]);
-            if !wait_for(4_000, taskbar_stands) {
+            if !wait_for(12_000, taskbar_stands) {
                 WARN.lock().unwrap().push("Windows taskbar: sign out and in again to see it".into());
             }
         }

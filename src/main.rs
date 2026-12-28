@@ -280,7 +280,14 @@ fn main() {
         let mut r = RECT { left: 0, top: 0, right: (WIN_W * s) as i32, bottom: (WIN_H * s) as i32 };
         AdjustWindowRect(&mut r, style, 0);
         let title = wide("Serene");
-        let hwnd = CreateWindowExW(0, cls.as_ptr(), title.as_ptr(), style | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, null_mut(), null_mut(), hi, null());
+        // in the middle of the room above the taskbar: Windows' own cascade put the Install button below a 768 px screen
+        let mut wa: RECT = zeroed();
+        let (x, y) = if SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut wa as *mut _ as *mut _, 0) != 0 {
+            (wa.left + ((wa.right - wa.left - (r.right - r.left)) / 2).max(0), wa.top + ((wa.bottom - wa.top - (r.bottom - r.top)) / 2).max(0))
+        } else {
+            (CW_USEDEFAULT, CW_USEDEFAULT)
+        };
+        let hwnd = CreateWindowExW(0, cls.as_ptr(), title.as_ptr(), style | WS_VISIBLE, x, y, r.right - r.left, r.bottom - r.top, null_mut(), null_mut(), hi, null());
         serene_common::icons::apply(hwnd, 1);
         let h = hwnd as isize;
         thread::spawn(move || {

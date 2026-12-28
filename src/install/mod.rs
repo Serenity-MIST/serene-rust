@@ -298,6 +298,12 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     for n in ["serene-session.exe", "serenekeys.exe", "serenebar.exe"] { // the first two would start it again
         let _ = run("taskkill", &["/f", "/im", n]);
     }
+    // Explorer comes back in the first steps below: started while Start and Search are blocked, it waits half a minute
+    // for them before it draws its taskbar, and Start does not open in it at all.
+    unblock_start();
+    if i18n::reg::get_text(&sh_key(), "Debugger").is_some_and(|d| i18n::shell_block::is_search_block_debugger(&d)) {
+        soft("SearchHost", reg_del_val(&sh_key(), "Debugger"));
+    }
     let mut errs = Vec::new();
     for (i, p) in PLUGINS.iter().enumerate().rev() {
         if !((p.installed)() || leftovers(p.name)) { continue; }

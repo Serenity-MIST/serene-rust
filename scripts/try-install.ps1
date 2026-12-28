@@ -12,6 +12,8 @@ public static class K {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -82,5 +84,7 @@ Expect 'the taskbar is gone' (-not (Up serenebar))
 Expect 'Windows Explorer is back' (Up explorer)
 $tray = [K]::Tray(); Write-Host "Windows taskbar after: $tray"
 Expect 'the Windows taskbar is shown' ($tray -match '^shown \S*,(\d+),\d+,\d+$' -and [int]$Matches[1] -lt $s.Height - 10)
+Expect 'the Windows taskbar is drawn' ([K]::Drawn())
+Expect 'Windows'' Start is running' (Up StartMenuExperienceHost)
 Expect 'Task Manager is Windows'' again' (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe' -Name Debugger -ErrorAction SilentlyContinue))
 if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }
