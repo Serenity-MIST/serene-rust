@@ -60,5 +60,21 @@ pub(crate) fn files_install() -> Result<(), String> {
 }
 
 pub(crate) fn files_uninstall() -> Result<(), String> {
+    let exe = files_dir().join(FILES_EXE);
+    if exe.is_file() {
+        // Its own settings can have made it the program that opens folders: without it they would open in nothing. The choice
+        // is in the user's part of the registry, so it runs as they do.
+        i18n::proc::kill_exe(&exe);
+        if serene_common::launch::executable_args(&exe, &["--restore-explorer"]) {
+            for _ in 0..50 {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                if i18n::proc::pids(FILES_EXE).is_empty() { break; }
+            }
+        }
+        // and its search service, when it was turned on there
+        if i18n::reg::exists(r"HKLM\SYSTEM\CurrentControlSet\Services\SereneFilesIndex", Some("ImagePath")) {
+            soft("Serene Files Index", run(&exe.display().to_string(), &["--indexd", "uninstall"]));
+        }
+    }
     tool_remove("serene-files")
 }

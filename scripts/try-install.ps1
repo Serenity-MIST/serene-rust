@@ -152,7 +152,11 @@ foreach ($part in @(@('start', 'StartMenuExperienceHost.exe'), @('search', 'Sear
 
 Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
 Copy-Item "$env:LOCALAPPDATA\Serene Files\*.log" $Shots -ErrorAction SilentlyContinue
+# Serene Files made itself the program for folders (its setting writes this): Windows has to have them back afterwards
+$verb = 'HKCU:\Software\Classes\Folder\shell\open\command'
+New-Item $verb -Force | Out-Null; Set-ItemProperty $verb '(default)' "`"$pf\serene-files\serene-files.exe`" `"%1`""; Set-ItemProperty $verb DelegateExecute ''
 Run @('rollback', '--yes') 300
+Expect 'folders open in Windows again' (-not (Test-Path $verb) -or (Get-ItemProperty $verb).'(default)' -notmatch 'serene')
 Copy-Item "$env:ProgramData\serene-setup\install.log" (Join-Path $Shots 'uninstall.log') -ErrorAction SilentlyContinue
 Start-Sleep 12
 Shot '07-after-uninstall'
