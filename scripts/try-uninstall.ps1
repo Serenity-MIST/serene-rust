@@ -1,5 +1,5 @@
 # What an uninstall leaves behind, looked at closely: pictures and window states over time. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [string]$Cure = 'none')
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [string]$Cure = 'desktop')
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -71,6 +71,7 @@ Look '0-before'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
 Run @('install', 'all', '--yes') 420; Start-Sleep 20; Look '2-installed'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
 # the uninstall, watched every second: which of Windows' own programs is there, since when, and is the taskbar drawn
 $t0 = Get-Date
+if ($Cure -eq 'desktop') { Stop-Process -Name serene-session, serene-desktop -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500 }
 $p = Start-Process $Installer -ArgumentList 'rollback', '--yes' -PassThru
 $seen = @{}; $drawn = ''; $gone = $false; $cured = $false
 while (((Get-Date) - $t0).TotalSeconds -lt 75) {

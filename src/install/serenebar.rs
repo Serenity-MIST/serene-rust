@@ -205,6 +205,11 @@ pub(crate) fn fresh_shell_host() {
     use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
     let session = |pid| { let mut s = 0; (unsafe { ProcessIdToSessionId(pid, &mut s) } != 0).then_some(s) };
     let mine = session(std::process::id());
+    // ended, but maybe not gone yet: an Explorer that meets their windows does not become the shell
+    wait_for(4_000, || {
+        let gone = |n| i18n::proc::pids(n).is_empty();
+        gone("serenebar.exe") && (gone("serene-desktop.exe") || !gone("serene-session.exe")) // with the session our desktop stays
+    });
     let hosts = || i18n::proc::pids("sihost.exe").into_iter().filter(|&p| mine.is_some() && session(p) == mine).collect::<Vec<_>>();
     let old = hosts();
     if old.is_empty() { return; }
@@ -249,13 +254,13 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
         soft("feeds-policy", j.give_back());
     }
     unblock_start();
-    if start_was_blocked { fresh_shell_host(); }
     let _ = reg_del_val(RUN_KEY, "serenebar");
     let _ = crate::task::delete("serenebar");
     let _ = reg_del_val(RUN_KEY, "serenekeys");
     let _ = crate::task::delete("serenekeys");
     let _ = run("taskkill", &["/f", "/im", "serenekeys.exe"]);
     let _ = run("taskkill", &["/f", "/im", "serenebar.exe"]);
+    if start_was_blocked { fresh_shell_host(); } // after our taskbar is gone, see rollback_with
     serene_common::calm::wake_all(); // the bar was the one to wake the programs it had slowed
     let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
     let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
