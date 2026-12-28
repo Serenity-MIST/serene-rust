@@ -327,7 +327,7 @@ mod tests {
         assert!(Style::Win7.is_win7() && Style::Win7Dark.is_win7());
         assert!(!Style::Win98.is_win7() && !Style::Win11Dark.is_win7());
         let pal = &PALS[ALL.iter().position(|&s| s == Style::Win7Dark).unwrap()];
-        assert_eq!((pal.bg, pal.accent), (rgb(24, 25, 27), rgb(251, 146, 60)));
+        assert_eq!((pal.bg, pal.accent), (rgb(22, 22, 24), rgb(10, 132, 255)));
         assert!(!Style::Win7Dark.light() && !Style::Win7Dark.glass() && !Style::Win7Dark.beta());
     }
 

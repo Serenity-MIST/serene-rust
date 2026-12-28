@@ -1540,7 +1540,7 @@ impl Default for Settings {
             favorite_files: Vec::new(),
             favorite_groups: Vec::new(),
             theme: ThemeMode::default(),
-            accent: Accent::default(),
+            accent: Accent::Color(0x0a84ff), // the blue of the rest of Serene Shell
             tint: Tint::default(),
             material: Material::default(),
             dark_shade: DarkShade::default(),

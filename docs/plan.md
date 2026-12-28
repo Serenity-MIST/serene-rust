@@ -19,7 +19,8 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 - Desktop: no names under icons, icons close together; both are choices in the desktop's View menu.
 - File manager: Arke's look and behaviour in full.
 - Task Manager: the owner prefers WinRust's (`plugins/serene-tasks`) to the first GPUI one (`files/crates/monitor`, not
-  installed). A GPUI version has to keep WinRust's layout and features.
+  installed). A GPUI version has to keep all eleven pages, the blue heat map and the graphs as they are.
+- One accent: the blue #0A84FF.
 - Wallpaper Engine is used on the owner's PC and has to work with our desktop.
 
 ## Done
