@@ -200,6 +200,10 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
+        Op::AccentWallpaper => {
+            let on = !serene_common::style::accent_follows_wallpaper();
+            if let Err(e) = serene_common::style::try_set_accent_follows_wallpaper(on) { note(e.to_string()); }
+        }
         Op::Aurora if serene_common::style::atmos::current().is_some() => note(look::colors::original_hint().into()),
         Op::Aurora => {
             if let Err(e) = glass::set_aurora_enabled(!glass::aurora_enabled()) {

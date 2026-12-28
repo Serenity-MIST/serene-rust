@@ -22,6 +22,8 @@ mod palette;
 mod screens;
 mod storage;
 mod themes;
+mod wallpaper;
+pub use wallpaper::{accent_follows_wallpaper, pick_accent, set_wallpaper_accent, try_set_accent_follows_wallpaper};
 mod windows_looks;
 mod classic;
 pub use classic::finish;

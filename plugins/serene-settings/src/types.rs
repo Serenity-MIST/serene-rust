@@ -129,6 +129,7 @@ pub(crate) enum Op {
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
     WindowsPart(serene_common::parts::Part), // a part of Windows that Serene stands in for
     WindowsRestore,
+    AccentWallpaper, // the accent colour comes from the wallpaper
     SereneNotifyOnly, // switch between silent auto-install and notify-before-install
     SereneDevChannel, // opt-in Developer update channel toggle
     SereneDevAuto, // Developer auto-update toggle (independent from Stable)

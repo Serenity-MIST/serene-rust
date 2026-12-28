@@ -35,6 +35,14 @@ pub(super) fn personal_rows() -> Vec<Row> {
     vec![
         Row::Hint(
             Box::new(Row::Switch(
+                t!("Цвет акцента с обоев", "Accent color from the wallpaper", de: "Akzentfarbe vom Hintergrundbild", es: "Color de acento del fondo", fr: "Couleur d’accentuation du fond d’écran", pt: "Cor de destaque do papel de parede", zh: "从壁纸获取强调色", ja: "壁紙からアクセント カラーを取得").into(),
+                || Some(serene_common::style::accent_follows_wallpaper()),
+                Op::AccentWallpaper,
+            )),
+            t!("Для всех программ Serene, и с Wallpaper Engine. Свой цвет акцента важнее", "In every Serene program, with Wallpaper Engine too. An accent you pick yourself comes first").into(),
+        ),
+        Row::Hint(
+            Box::new(Row::Switch(
                 t!("Фон «Аврора»", "Aurora background", ja: "オーロラ背景", pt: "Fundo Aurora", zh: "极光背景", cs: "Pozadí Aurora", es: "Fondo Aurora", de: "Aurora-Hintergrund", fr: "Arrière-plan Aurora", tr: "Aurora arka planı", tw: "極光背景", ko: "오로라 배경", uk: "Тло «Аврора»", pl: "Tło „Zorza”").into(),
                 aurora_switch,
                 Op::Aurora,
