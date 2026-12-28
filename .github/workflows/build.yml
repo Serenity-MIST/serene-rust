@@ -98,7 +98,7 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: cargo clippy --locked ${{ matrix.args }} --all-targets -- -D warnings
       - name: Tests
-        if: always()
+        if: ${{ !cancelled() }}
         working-directory: ${{ matrix.dir }}
         run: cargo test --locked ${{ matrix.args }} --no-fail-fast
 
@@ -118,7 +118,7 @@ jobs:
       - name: Install, take pictures, uninstall
         run: powershell -ExecutionPolicy Bypass -File scripts\try-install.ps1 out\Serene.exe shots
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: shots
           path: shots
