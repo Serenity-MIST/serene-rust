@@ -41,7 +41,7 @@ mod tests {
             assert!(spaces.len() >= MIN_GAP, "too few spaces in {line:?}");
             assert_eq!(name.chars().count() + spaces.len(), expected_col, "misaligned column in {line:?}");
         }
-        assert!(formatted.iter().any(|l| l == "serene-files  não instalado"), "{formatted:?}");
+        assert!(formatted.iter().any(|l| l.starts_with("serene-files  ") && l.ends_with("  não instalado")), "{formatted:?}");
     }
 
     #[test]

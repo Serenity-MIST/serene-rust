@@ -19,7 +19,7 @@ pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
         "serene-desktop" => vec![pf.join(r"serene-desktop\serene-session.exe"), pf.join(r"serene-desktop\serene-desktop.exe")],
         "serene-files" => vec![pf.join(r"serene-files\serene-files.exe"), pf.join(r"serene-files\serene-files-indexd.exe")],
         "serene-search" => vec![pf.join(r"serene-index\serene-launcher.exe"), pf.join(r"serene-index\serene-index.exe")],
-        "serene-tasks" => vec![pf.join(r"serenetasks\serene-tasks.exe")],
+        "serene-tasks" => vec![pf.join(r"serenetasks\serene-tasks.exe"), pf.join(r"serenetasks\serene-monitor.exe")],
         "serene-settings" => vec![pf.join(r"serene-settings\serene-settings.exe"), pf.join(r"serene-settings\serene-wallpaper.exe")],
         "serene-shortcuts" => vec![pf.join(r"serene-shortcuts\serene-shortcuts.exe")],
         "serenephotos" => vec![pf.join(r"serenephotos\serenephotos.exe")],

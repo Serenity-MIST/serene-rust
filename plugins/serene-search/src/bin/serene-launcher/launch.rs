@@ -120,6 +120,11 @@ pub(crate) unsafe fn start_cmd(file: String, args: String, admin: bool, line: Op
     if !admin && args.is_empty() && serene_common::open_this_pc(&file) {
         return true;
     }
+    // Settings addresses open our Settings (Windows' own when "Win+I opens" says so, or ours is not installed)
+    if !admin && args.is_empty() && file.trim().get(..12).is_some_and(|s| s.eq_ignore_ascii_case("ms-settings:")) {
+        serene_common::settings::open(file.trim());
+        return true;
+    }
     let (file, args) = run::control_applet(file, args);
     let file = run::past_alias(&file);
     if !admin && let Some(rx) = serene_common::replacement_file_manager() {

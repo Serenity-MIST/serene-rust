@@ -1,0 +1,19 @@
+[package]
+name = "serene-kit"
+description = "What Serene Shell's own GPUI programs share: the window, its title bar and the page list, on arke-ui"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+arke-ui.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+log.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform = { workspace = true, features = ["wayland", "x11"] }
+
+[lints]
+workspace = true

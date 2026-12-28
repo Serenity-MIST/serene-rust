@@ -7368,6 +7368,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "serene-kit"
+version = "0.0.0"
+dependencies = [
+ "arke-ui",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "log",
+]
+
+[[package]]
+name = "serene-monitor"
+version = "0.1.0"
+dependencies = [
+ "arke-ui",
+ "gpui-pre",
+ "serene-kit",
+ "sysinfo",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "sevenz-rust2"
 version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

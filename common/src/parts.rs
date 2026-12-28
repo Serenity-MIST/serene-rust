@@ -46,7 +46,7 @@ impl Part {
         match self {
             Part::Explorer => reg::get_dword(REPLACE_KEY, "ReplaceExplorer") == Some(1),
             Part::Search => shell_block::debugger(shell_block::search_host_exe(crate::windows_build())).is_some_and(|d| shell_block::is_search_block_debugger(&d)),
-            Part::TaskManager => shell_block::debugger(TASKMGR).is_some_and(|d| d.to_lowercase().contains("serene-tasks")),
+            Part::TaskManager => shell_block::debugger(TASKMGR).is_some_and(|d| d.to_lowercase().contains("serene-monitor")),
             _ => self.exes().iter().all(|e| shell_block::debugger(e).is_some_and(|d| shell_block::is_noop_debugger(&d))),
         }
     }

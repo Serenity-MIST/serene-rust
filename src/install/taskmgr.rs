@@ -8,7 +8,7 @@ pub(crate) const TM_STATE: &str = r"HKLM\SOFTWARE\serene-setup\serene-tasks";
 
 /// Ours only: a Debugger set by another program is not this plugin.
 pub(crate) fn tm_installed() -> bool {
-    reg_str(TM_KEY, "Debugger").is_some_and(|d| d.to_lowercase().contains("serene-tasks"))
+    reg_str(TM_KEY, "Debugger").is_some_and(|d| d.to_lowercase().contains("serene-monitor"))
 }
 
 pub(crate) fn tm_dir() -> PathBuf {
@@ -20,24 +20,29 @@ pub(crate) fn tm_install() -> Result<(), String> {
     if let Some(old) = i18n::reg::get_text(TM_KEY, "Debugger").filter(|_| !tm_installed() && reg_str(TM_STATE, "Debugger").is_none()) {
         reg_add_str(TM_STATE, "Debugger", &old)?;
     }
-    with_payload(&["Task manager.exe", "serene-clean.exe", "debloat.exe"], |d| {
+    with_payload(&["serene-monitor.exe", "Task manager.exe", "serene-clean.exe", "debloat.exe"], |d| {
         let dst = tm_dir().join("serene-tasks.exe");
-        let _ = run("taskkill", &["/f", "/im", "serene-tasks.exe"]); // an update: a running exe cannot be overwritten
+        let monitor = tm_dir().join("serene-monitor.exe");
+        for n in ["serene-tasks.exe", "serene-monitor.exe"] {
+            let _ = run("taskkill", &["/f", "/im", n]); // an update: a running exe cannot be overwritten
+        }
         fs::create_dir_all(tm_dir()).map_err(|e| e.to_string())?;
+        put(&d.join("serene-monitor.exe"), &monitor)?;
         put(&d.join("Task manager.exe"), &dst)?;
         put(&d.join("serene-clean.exe"), &tm_dir().join("serene-clean.exe"))?;
         put(&d.join("debloat.exe"), &tm_dir().join("debloat.exe"))?; // the Speed page's optional groups (updaters, Defender, NTFS, hosts)
         // the search (and the bar's Start panel) lists Start Menu shortcuts only, so without one the task manager is invisible to them
-        soft(t!("ярлык в меню Пуск не создан, поиск не увидит диспетчер", "Start menu shortcut was not created, search will not find the task manager", ar: "لم يُنشأ اختصار قائمة ابدأ، فلن يجد البحث إدارة المهام", ja: "スタート メニューのショートカットを作成できませんでした。検索でタスク マネージャーが見つかりません", pt: "O atalho do menu Iniciar não foi criado; a pesquisa não encontrará o gerenciador de tarefas", zh: "开始菜单快捷方式未创建，搜索将找不到任务管理器", es: "no se creó el acceso directo del menú Inicio; la búsqueda no encontrará el administrador de tareas", de: "Die Startmenü-Verknüpfung wurde nicht erstellt, die Suche findet den Task-Manager nicht", fr: "le raccourci du menu Démarrer n’a pas été créé ; le Gestionnaire des tâches ne sera pas trouvé par la recherche", tr: "Başlat menüsü kısayolu oluşturulamadı; arama Görev Yöneticisi'ni bulamayacak", tw: "未建立「開始」功能表捷徑，搜尋將找不到工作管理員", uk: "ярлик у меню «Пуск» не створено, пошук не побачить диспетчер завдань", pl: "nie utworzono skrótu w menu Start, wyszukiwanie nie znajdzie menedżera zadań"), shortcut(&start_lnk("Task manager"), &dst, ""));
+        soft(t!("ярлык в меню Пуск не создан, поиск не увидит диспетчер", "Start menu shortcut was not created, search will not find the task manager", ar: "لم يُنشأ اختصار قائمة ابدأ، فلن يجد البحث إدارة المهام", ja: "スタート メニューのショートカットを作成できませんでした。検索でタスク マネージャーが見つかりません", pt: "O atalho do menu Iniciar não foi criado; a pesquisa não encontrará o gerenciador de tarefas", zh: "开始菜单快捷方式未创建，搜索将找不到任务管理器", es: "no se creó el acceso directo del menú Inicio; la búsqueda no encontrará el administrador de tareas", de: "Die Startmenü-Verknüpfung wurde nicht erstellt, die Suche findet den Task-Manager nicht", fr: "le raccourci du menu Démarrer n’a pas été créé ; le Gestionnaire des tâches ne sera pas trouvé par la recherche", tr: "Başlat menüsü kısayolu oluşturulamadı; arama Görev Yöneticisi'ni bulamayacak", tw: "未建立「開始」功能表捷徑，搜尋將找不到工作管理員", uk: "ярлик у меню «Пуск» не створено, пошук не побачить диспетчер завдань", pl: "nie utworzono skrótu w menu Start, wyszukiwanie nie znajdzie menedżera zadań"), shortcut(&start_lnk("Task manager"), &monitor, ""));
         // elevated start without a UAC prompt (the exe re-launches itself through this task), so it can end protected processes
         soft(t!("задача serenetasks не создана, запуск от администратора будет через UAC", "serenetasks task was not created, launching as administrator will go through UAC", ar: "لم تُنشأ مهمة serenetasks، وسيمر التشغيل كمسؤول عبر UAC", ja: "serenetasks タスクを作成できませんでした。管理者として起動すると UAC が表示されます", pt: "a tarefa serenetasks não foi criada; abrir como administrador passará pelo UAC", zh: "serenetasks 计划任务未创建，以管理员身份启动时会经过 UAC", es: "no se creó la tarea serenetasks; abrirlo como administrador pasará por el UAC", de: "Die Aufgabe serenetasks wurde nicht erstellt, der Start als Administrator läuft über die Benutzerkontensteuerung", fr: "la tâche serenetasks n’a pas été créée ; son lancement en tant qu’administrateur passera par l’UAC", tr: "serenetasks görevi oluşturulamadı; yönetici olarak açarken UAC devreye girecek", tw: "未建立 serenetasks 排程工作，以系統管理員身分啟動時將會經過 UAC 提示", uk: "завдання serenetasks не створено, запуск від імені адміністратора відбуватиметься через UAC", pl: "nie utworzono zadania serenetasks, uruchamianie jako administrator będzie wymagać UAC"), user_task("serenetasks", &dst, "", true, crate::task::When::OnDemand));
-        reg_add_str(TM_KEY, "Debugger", &format!("\"{}\"", dst.display()))
+        soft("serene-monitor", user_task("serene-monitor", &monitor, "--from-task", true, crate::task::When::OnDemand));
+        reg_add_str(TM_KEY, "Debugger", &format!("\"{}\"", monitor.display()))
     })
 }
 
 /// The switch for Windows' Task Manager, with ours left installed: off = every start of it opens ours.
 pub(crate) fn tm_replace(on: bool) -> Result<(), String> {
-    let exe = tm_dir().join("serene-tasks.exe");
+    let exe = tm_dir().join("serene-monitor.exe");
     match (on, tm_installed()) {
         (true, false) if exe.is_file() => {
             if let Some(old) = i18n::reg::get_text(TM_KEY, "Debugger") {
@@ -72,6 +77,9 @@ pub(crate) fn tm_uninstall() -> Result<(), String> {
     let _ = fs::remove_file(tm_dir().join("debloat.exe"));
     let _ = fs::remove_file(start_lnk("Task manager"));
     let _ = crate::task::delete("serenetasks");
+    let _ = crate::task::delete("serene-monitor");
+    let _ = run("taskkill", &["/f", "/im", "serene-monitor.exe"]);
+    let _ = fs::remove_file(tm_dir().join("serene-monitor.exe"));
     let _ = run("taskkill", &["/f", "/im", "serene-tasks.exe"]);
     let _ = fs::remove_file(tm_dir().join("serene-tasks.exe"));
     cleaner_release(bar_dir().join("serenebar.exe").is_file());

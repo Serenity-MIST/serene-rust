@@ -43,7 +43,7 @@ Run @('install', 'all') 420
 Start-Sleep 25
 Shot '01-desktop'
 $pf = $env:ProgramFiles
-foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-tasks.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
+foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-monitor.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
 Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
 Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots 'processes.txt')
@@ -53,8 +53,8 @@ Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'
 Expect 'folders open in Serene Files' (Up serene-files)
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
-Expect 'Task Manager opens ours' (Up serene-tasks)
-Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
+Expect 'Task Manager opens ours' (Up serene-monitor)
+Get-Process serene-monitor -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force

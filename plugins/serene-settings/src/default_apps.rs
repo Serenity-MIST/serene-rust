@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn debugger_counts_as_serenetools_only_when_it_names_our_exe() {
         assert!(redirected(Some("\"C:\\Program Files\\serenetools\\serenetools.exe\"")));
-        assert!(redirected(Some("\"C:\\Program Files\\serenetools\\WINTOOLS.EXE\"")));
+        assert!(redirected(Some("\"C:\\Program Files\\serenetools\\SERENETOOLS.EXE\"")));
         assert!(!redirected(Some("\"C:\\Program Files\\other\\other.exe\"")));
         assert!(!redirected(None));
     }

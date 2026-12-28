@@ -39,6 +39,7 @@ mod tests {
             return;
         }
         let set = |k: Opt, v| opt_vals()[k as usize].store(v, Relaxed);
+        for shown in [Opt::NoSearch, Opt::NoTaskView, Opt::NoBarHibernate] { set(shown, 0); }
         set(Opt::RecycleBin, 1);
         set(Opt::NavigationIconPx, 24);
         set(Opt::TrayIconPx, 22);

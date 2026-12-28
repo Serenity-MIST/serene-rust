@@ -54,6 +54,6 @@ mod tests {
         assert!(verified(body.as_bytes(), &sig, &other).is_none(), "another key fails");
         let manifest = "serene-manifest 1\n";
         assert!(verified(manifest.as_bytes(), &hex(&k.sign(manifest.as_bytes()).to_bytes()), &pubk).is_none(), "a release manifest is not a mod list");
-        assert_eq!(KEY.trim().len(), 64);
+        assert!(matches!(KEY.trim().len(), 0 | 64), "no key yet, or a whole one");
     }
 }

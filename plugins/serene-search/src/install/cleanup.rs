@@ -58,7 +58,7 @@ mod tests {
             fs::create_dir(dir.join("documents")).unwrap();
             fs::write(dir.join("documents/keep.txt"), b"personal").unwrap();
         }
-        let remove = ["serene-index.exe", "serene-launcher.exe", "serene-index.exe.old", "RS.EXE.OLD42", "serene-launcher.exe.new"];
+        let remove = ["serene-index.exe", "serene-launcher.exe", "serene-index.exe.old", "SERENE-INDEX.EXE.OLD42", "serene-launcher.exe.new"];
         let keep = ["other.exe", "serene-index.exe.old01", "serene-index.exe.old+2", "serene-index.exe.old.notes", "index-C.bin"];
         for file in remove.into_iter().chain(keep) { fs::write(bin.join(file), b"test").unwrap(); }
         let indexes = ["index-C.bin", "index-z.bin.tmp"];

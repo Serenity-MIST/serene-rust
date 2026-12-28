@@ -36,13 +36,14 @@ jobs:
           cache-on-failure: true
       - name: Build
         working-directory: files
-        run: cargo build --release --locked -p arke-app -p arke-indexd
+        run: cargo build --release --locked -p arke-app -p arke-indexd -p serene-monitor
       - uses: actions/upload-artifact@v4
         with:
           name: serene-files
           path: |
             files/target/release/serene-files.exe
             files/target/release/serene-files-indexd.exe
+            files/target/release/serene-monitor.exe
 
   installer:
     name: Installer

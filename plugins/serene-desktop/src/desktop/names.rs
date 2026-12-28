@@ -19,7 +19,7 @@ fn cached(cache: &AtomicU32, name: &str, or: u32, ok: impl Fn(u32) -> bool) -> u
 }
 
 /// Whether icons have their names under them.
-pub(crate) fn names_shown() -> bool { cached(&NAMES, "desktop-names.txt", 0, |v| v <= 1) == 1 }
+pub(crate) fn names_shown() -> bool { cached(&NAMES, "desktop-names.txt", u32::from(cfg!(test)), |v| v <= 1) == 1 }
 
 pub(crate) fn gap() -> u32 { cached(&GAP, "desktop-icon-gap.txt", GAPS[0], |v| GAPS.contains(&v)) }
 

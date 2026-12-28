@@ -9,6 +9,7 @@ serenekeys.exe = target/release/serenekeys.exe
 oxid-settings.exe = target/release/oxid-settings.exe
 serene-desktop.exe = target/release/serene-desktop.exe
 serene-files.exe = files/target/release/serene-files.exe
+serene-monitor.exe = files/target/release/serene-monitor.exe
 serene-files-indexd.exe = files/target/release/serene-files-indexd.exe
 serene-session.exe = target/release/serene-session.exe
 serenedisk.exe = target/release/serenedisk.exe

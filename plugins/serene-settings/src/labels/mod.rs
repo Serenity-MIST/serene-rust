@@ -36,7 +36,7 @@ pub(super) fn page_for_with(arg: &str, has_serenebar: bool) -> usize {
         return DEFAULT_APPS_PAGE;
     }
     // "serene-update://..." and "ms-settings:serene-updates" also contain Windows Update's word "update"
-    if a.contains("serene") {
+    if a.contains("serene") && !a.contains("serenebar") {
         return SERENE_UPDATE_PAGE;
     }
     if a.contains("personalization-background") || a.contains("lockscreen") {
