@@ -134,6 +134,18 @@ fn widget_install(src: &Path) {
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
+    // our bar brings Start: Windows' own, and Widgets, stop running on a first install. An update keeps the choice (Settings, "Windows parts").
+    let first = !bar_dir().join("serenebar.exe").is_file();
+    bar_files()?;
+    if first {
+        for part in [i18n::parts::Part::Start, i18n::parts::Part::Widgets] {
+            soft(part.name(), windows_part(part, true));
+        }
+    }
+    Ok(())
+}
+
+fn bar_files() -> Result<(), String> {
     with_payload(&["serenebar.exe", "serene-clean.exe", "serenekeys.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);

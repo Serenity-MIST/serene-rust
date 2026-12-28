@@ -21,6 +21,10 @@ pub(super) fn run_elevated_hidden(exe: &std::path::Path, args_str: &str) -> Resu
     if !exe.is_file() {
         return Err(ElevatedErr::Missing);
     }
+    // what the installed copy may do through its task needs no prompt
+    if exe == serene_common::install::self_exe() && let Some(code) = serene_common::parts::run_silently(args_str) {
+        return Ok(code);
+    }
     let verb = wide("runas");
     let file = wide(&exe.to_string_lossy());
     let args = wide(args_str);

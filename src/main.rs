@@ -259,6 +259,9 @@ fn main() {
     if notify_ui::handle_mode_args(&args) {
         return;
     }
+    if args == ["admin-request"] {
+        std::process::exit(admin_request());
+    }
     if !args.is_empty() {
         std::process::exit(cli(&args));
     }

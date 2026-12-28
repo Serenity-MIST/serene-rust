@@ -85,6 +85,8 @@ pub(crate) fn updater_sync() {
     } else {
         let _ = crate::task::stop(TASK); // fails when the watcher is not running; what matters is that home() goes below
         let _ = crate::task::delete(TASK);
+        let _ = crate::task::delete(i18n::parts::TASK);
+        soft("windows", windows_restore()); // nothing of ours is left to stand in for Windows' parts
         let _ = fs::remove_file(start_lnk(UPDATER_LNK));
         let _ = fs::remove_file(i18n::install::updater_exe());
         let _ = fs::remove_file(i18n::install::dev_dl_exe());

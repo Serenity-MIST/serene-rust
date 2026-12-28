@@ -8,7 +8,7 @@ pub(crate) const TM_STATE: &str = r"HKLM\SOFTWARE\serene-setup\serene-tasks";
 
 /// Ours only: a Debugger set by another program is not this plugin.
 pub(crate) fn tm_installed() -> bool {
-    reg_str(TM_KEY, "Debugger").is_some_and(|d| d.to_lowercase().contains("serenetasks"))
+    reg_str(TM_KEY, "Debugger").is_some_and(|d| d.to_lowercase().contains("serene-tasks"))
 }
 
 pub(crate) fn tm_dir() -> PathBuf {
@@ -33,6 +33,24 @@ pub(crate) fn tm_install() -> Result<(), String> {
         soft(t!("задача serenetasks не создана, запуск от администратора будет через UAC", "serenetasks task was not created, launching as administrator will go through UAC", ar: "لم تُنشأ مهمة serenetasks، وسيمر التشغيل كمسؤول عبر UAC", ja: "serenetasks タスクを作成できませんでした。管理者として起動すると UAC が表示されます", pt: "a tarefa serenetasks não foi criada; abrir como administrador passará pelo UAC", zh: "serenetasks 计划任务未创建，以管理员身份启动时会经过 UAC", es: "no se creó la tarea serenetasks; abrirlo como administrador pasará por el UAC", de: "Die Aufgabe serenetasks wurde nicht erstellt, der Start als Administrator läuft über die Benutzerkontensteuerung", fr: "la tâche serenetasks n’a pas été créée ; son lancement en tant qu’administrateur passera par l’UAC", tr: "serenetasks görevi oluşturulamadı; yönetici olarak açarken UAC devreye girecek", tw: "未建立 serenetasks 排程工作，以系統管理員身分啟動時將會經過 UAC 提示", uk: "завдання serenetasks не створено, запуск від імені адміністратора відбуватиметься через UAC", pl: "nie utworzono zadania serenetasks, uruchamianie jako administrator będzie wymagać UAC"), user_task("serenetasks", &dst, "", true, crate::task::When::OnDemand));
         reg_add_str(TM_KEY, "Debugger", &format!("\"{}\"", dst.display()))
     })
+}
+
+/// The switch for Windows' Task Manager, with ours left installed: off = every start of it opens ours.
+pub(crate) fn tm_replace(on: bool) -> Result<(), String> {
+    let exe = tm_dir().join("serene-tasks.exe");
+    match (on, tm_installed()) {
+        (true, false) if exe.is_file() => {
+            if let Some(old) = i18n::reg::get_text(TM_KEY, "Debugger") {
+                reg_add_str(TM_STATE, "Debugger", &old)?;
+            }
+            reg_add_str(TM_KEY, "Debugger", &format!("\"{}\"", exe.display()))
+        }
+        (false, true) => match i18n::reg::get_text(TM_STATE, "Debugger") {
+            Some(old) => reg_add_str(TM_KEY, "Debugger", &old),
+            None => reg_del_val(TM_KEY, "Debugger"),
+        },
+        _ => Ok(()),
+    }
 }
 
 pub(crate) fn tm_uninstall() -> Result<(), String> {

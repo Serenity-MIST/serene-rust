@@ -170,6 +170,8 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 set_serene_autoupdate(!on);
             }
         }
+        Op::WindowsPart(p) => rows::windows_parts::flip(p),
+        Op::WindowsRestore => rows::windows_parts::restore(),
         Op::SereneNotifyOnly => {
             if let Some(on) = serene_notify_only_on() {
                 set_serene_notify_only(!on);

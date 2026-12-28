@@ -127,6 +127,8 @@ pub(crate) enum Op {
     BarOpt(u8), // a %APPDATA% choice of serenebar, see serenebar_opts
     BarFlag(u8), StartList, StartGroups, // serenebar flag; Start list and letter groups
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
+    WindowsPart(serene_common::parts::Part), // a part of Windows that Serene stands in for
+    WindowsRestore,
     SereneNotifyOnly, // switch between silent auto-install and notify-before-install
     SereneDevChannel, // opt-in Developer update channel toggle
     SereneDevAuto, // Developer auto-update toggle (independent from Stable)

@@ -229,6 +229,11 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                 None => uninstall_plugin(i),
             },
         },
+        ["windows", "restore"] => windows_restore().map(|()| "windows: on".into()),
+        ["windows", part, state @ ("on" | "off")] => match i18n::parts::Part::parse(part) {
+            Some(p) => windows_part(p, *state == "off").map(|()| format!("windows {part}: {state}")),
+            None => return { say(&unknown_plugin(part)); 2 },
+        },
         ["autoupdate"] => autoupdate(None),
         ["autoupdate", "apply"] => autoupdate_apply(),
         ["autoupdate", "approved", ver] => autoupdate(Some(ver)),

@@ -50,6 +50,7 @@ pub mod motion;
 pub mod msg;
 pub mod place;
 pub mod window_memory;
+pub mod parts; // Windows' own parts and their switches
 pub mod policy;
 pub mod portal;
 pub mod power;

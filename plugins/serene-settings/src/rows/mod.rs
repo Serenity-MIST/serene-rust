@@ -14,6 +14,7 @@ mod serene_channel;
 mod serene_channel_io;
 mod serene_dev_install;
 mod serene_updates;
+pub(super) mod windows_parts;
 
 pub(super) use layout::{max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops};
 

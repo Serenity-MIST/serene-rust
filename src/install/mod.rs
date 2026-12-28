@@ -15,9 +15,10 @@ mod taskmgr;
 mod tools;
 mod serenebar;
 mod trial;
+mod windows_parts;
 mod winreg;
 mod serenetools_links;
-pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, serenebar::*, trial::*, winreg::*};
+pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, serenebar::*, trial::*, windows_parts::*, winreg::*};
 
 /// True when a registry `add` or `delete` targets an Image File Execution Options (IFEO) key.
 pub(crate) fn is_ifeo_mutation(op: &str, key: &str) -> bool {
@@ -191,6 +192,7 @@ pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
         return Err(format!("{e} ({rollback})"));
     }
     soft("licenses.txt", write_licenses());
+    soft("Serene-admin", admin_task());
     updater_sync(); // first install: the Serene-update task appears (a failure is a warning)
     let w = WARN.lock().unwrap().clone();
     log(&format!("{}: {} {}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено", pl: "zaktualizowano") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено", pl: "zainstalowano") }, w.join(" | ")));
