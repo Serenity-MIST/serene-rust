@@ -39,7 +39,7 @@ function Run([string[]]$a, [int]$seconds) {
 function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 
 Shot '00-before'
-Run @('install', 'all') 420
+Run @('install', 'all', '--yes') 420
 Start-Sleep 25
 Shot '01-desktop'
 $pf = $env:ProgramFiles

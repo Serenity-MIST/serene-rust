@@ -134,6 +134,7 @@ pub(super) fn give_back_services() {
     }
 }
 
+#[allow(dead_code)] // Serene Shell leaves Windows' services as they are; what an older copy trimmed is still given back
 pub(super) fn apply_service_trim() {
     apply_service_trim_services(&WinServiceOps, |name, msg| soft(name, Err(msg)));
     soft(SPLIT_VALUE, backup_and_set((SPLIT_KEY, SPLIT_VALUE), (RX_STATE, SPLIT_VALUE),

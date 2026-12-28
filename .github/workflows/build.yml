@@ -108,6 +108,8 @@ jobs:
     needs: installer
     runs-on: windows-latest
     timeout-minutes: 25
+    permissions:
+      contents: write # the pictures go to the branch ci-shots
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -121,6 +123,16 @@ jobs:
         with:
           name: shots
           path: shots
+      - name: Put the pictures on the branch ci-shots
+        if: always() && github.event_name == 'push'
+        run: |
+          Set-Location shots
+          git init -q -b ci-shots
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Pictures of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
 
   release:
     name: Release

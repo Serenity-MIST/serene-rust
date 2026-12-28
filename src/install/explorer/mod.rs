@@ -48,7 +48,7 @@ mod service_trim;
 pub(crate) use folder_bindings::rx_folders_bak;
 use folder_bindings::{clear_remaining_our_bindings, clear_user_switches, ensure_user_hive_loaded, export_folder_binding, export_sids, folder_verb_exists, our_folder_binding, restore_folder_bindings};
 use service_trim::{
-    apply_service_trim, give_back_services, restore_service_trim, trim_read, trim_registry_error, trim_subkey,
+    give_back_services, restore_service_trim, trim_read, trim_registry_error, trim_subkey,
     trim_write,
 };
 
@@ -188,7 +188,6 @@ pub(crate) fn rx_install() -> Result<(), String> {
         }
         give_back_services();
         if first_setup {
-            apply_service_trim();
             remove_dword(RX_SETUP_PENDING)?;
         }
         // the bar's Start panel and the search list Start Menu shortcuts only: without one serene-desktop has no entry (and no icon) there
