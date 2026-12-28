@@ -154,7 +154,7 @@ pub(crate) fn program_files() -> PathBuf {
 pub(crate) fn checkpoint() -> Result<(), String> {
     // a stuck System Restore must not hold the whole install (#331); powershell is left to finish on its own
     let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || tx.send(run("powershell", &["-NoProfile", "-Command", "Checkpoint-Computer -Description 'Plugin Launcher' -RestorePointType MODIFY_SETTINGS"])));
+    std::thread::spawn(move || tx.send(run("powershell", &["-NoProfile", "-Command", "Checkpoint-Computer -Description 'Before Serene Shell' -RestorePointType MODIFY_SETTINGS"])));
     rx.recv_timeout(std::time::Duration::from_secs(120)).unwrap_or_else(|_| Err("Checkpoint-Computer: > 120 s".into()))
 }
 

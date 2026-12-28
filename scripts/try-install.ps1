@@ -9,6 +9,7 @@ Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class K {
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   public static void Chord(params byte[] ks) {
@@ -41,6 +42,7 @@ function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 Shot '00-before'
 Run @('install', 'all', '--yes') 420
 Start-Sleep 25
+Get-Process WindowsTerminal, conhost -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [K]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }; Start-Sleep 2
 Shot '01-desktop'
 $pf = $env:ProgramFiles
 foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-tasks.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
@@ -48,7 +50,11 @@ Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
 Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots 'processes.txt')
 
-[K]::Chord(0x5B); Start-Sleep 3; Shot '02-start'; [K]::Chord(0x1B); Start-Sleep 1
+$s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+# a click: our keyboard hook takes no notice of a Win key that a program presses
+[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
+[K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
+Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
