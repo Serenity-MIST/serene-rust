@@ -33,13 +33,42 @@ jobs:
       # the release profile's fat LTO takes too long for each push
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
+      # A quarter of an hour saved when nothing they are made of changed: the programs of an earlier run are taken
+      - name: Look for programs built from the same files
+        id: earlier
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=serene-files&per_page=5" \
+            --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | "\(.workflow_run.id) \(.workflow_run.head_sha)"' > earlier.txt || true
+          while read -r id sha; do
+            git fetch -q --depth 1 origin "$sha" || continue
+            if git diff --quiet "$sha" HEAD -- files common assets vendor plugins/serene-settings plugins/serene-desktop/picker; then
+              echo "the same as in run $id ($sha)"
+              echo "id=$id" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done < <(tr -d '\r' < earlier.txt)
+      - if: steps.earlier.outputs.id
+        uses: actions/download-artifact@v4
+        with:
+          name: serene-files
+          path: files/target/release
+          run-id: ${{ steps.earlier.outputs.id }}
+          github-token: ${{ github.token }}
+      - if: ${{ !steps.earlier.outputs.id }}
+        uses: Swatinem/rust-cache@v2
         with:
           workspaces: files
           cache-on-failure: true
       - name: Build
+        if: ${{ !steps.earlier.outputs.id }}
         working-directory: files
         run: cargo build --release --locked -p arke-app -p arke-indexd -p serene-settings-window
       - uses: actions/upload-artifact@v4
