@@ -294,6 +294,10 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     WARN.lock().unwrap().clear();
     init_soft();
     // reverse install order: serene-desktop (which switched Explorer off) goes before serenebar, else the session is left with no panel and no shell
+    // The bar goes first when everything goes: running on, it would hide the taskbar of the Explorer that comes back.
+    for n in ["serene-session.exe", "serenekeys.exe", "serenebar.exe"] { // the first two would start it again
+        let _ = run("taskkill", &["/f", "/im", n]);
+    }
     let mut errs = Vec::new();
     for (i, p) in PLUGINS.iter().enumerate().rev() {
         if !((p.installed)() || leftovers(p.name)) { continue; }

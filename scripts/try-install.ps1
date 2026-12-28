@@ -9,6 +9,10 @@ Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class K {
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r);
+  public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
@@ -40,6 +44,8 @@ function Run([string[]]$a, [int]$seconds) {
 function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 
 Shot '00-before'
+Write-Host "Windows taskbar before: $([K]::Tray())"
+$w = Start-Process $Installer -PassThru; Start-Sleep 6; Shot '00-installer'; Stop-Process $w -Force -ErrorAction SilentlyContinue; Start-Sleep 1
 Run @('install', 'all', '--yes') 420
 Start-Sleep 25
 Get-Process WindowsTerminal, conhost -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [K]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }; Start-Sleep 2
@@ -74,5 +80,7 @@ Start-Sleep 12
 Shot '07-after-uninstall'
 Expect 'the taskbar is gone' (-not (Up serenebar))
 Expect 'Windows Explorer is back' (Up explorer)
+$tray = [K]::Tray(); Write-Host "Windows taskbar after: $tray"
+Expect 'the Windows taskbar is shown' ($tray -match '^shown \S*,(\d+),\d+,\d+$' -and [int]$Matches[1] -lt $s.Height - 10)
 Expect 'Task Manager is Windows'' again' (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe' -Name Debugger -ErrorAction SilentlyContinue))
 if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }

@@ -14,9 +14,9 @@ pub(crate) fn win7_aero() -> bool {
     style() == Style::Win7
 }
 
-/// Windows 7 two-column Start menu: always on in the Windows 7 style, or opt-in on any other style.
+/// Windows 7 two-column Start menu: only when it is picked. The Windows 7 style has the app list like the others.
 pub(crate) fn start_win7() -> bool { start_win7_of(win7(), opt(Opt::StartWin7)) }
-pub(crate) fn start_win7_of(style_win7: bool, opt_val: u32) -> bool { style_win7 || opt_val != 0 }
+pub(crate) fn start_win7_of(_style_win7: bool, opt_val: u32) -> bool { opt_val != 0 }
 /// macOS Start layout: active in the macOS style unless the Windows 7 Start menu is enabled.
 pub(crate) fn start_mac() -> bool { start_mac_of(mac(), start_win7()) }
 pub(crate) fn start_mac_of(is_mac: bool, is_win7: bool) -> bool { is_mac && !is_win7 }
@@ -134,7 +134,7 @@ mod tests {
     fn start_win7_is_on_for_win7_style_or_opt() {
         assert!(!start_win7_of(false, 0));
         assert!(start_win7_of(false, 1));
-        assert!(start_win7_of(true, 0));
+        assert!(!start_win7_of(true, 0));
         assert!(start_win7_of(true, 1));
     }
 
