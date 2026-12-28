@@ -1,0 +1,23 @@
+# The exes embedded into serene-setup.exe: <name in payload\> = <where the build puts it>.
+# The one list for build.rs (what gets embedded) and scripts\build-plugins.ps1 (what gets copied into payload\).
+serene-index.exe = plugins/serene-search/target/release/serene-index.exe
+serene-launcher.exe = plugins/serene-search/target/release/serene-launcher.exe
+Task manager.exe = target/release/serene-tasks.exe
+serene-clean.exe = target/release/serene-clean.exe
+serenebar.exe = target/release/serenebar.exe
+serenekeys.exe = target/release/serenekeys.exe
+oxid-settings.exe = target/release/oxid-settings.exe
+serene-desktop.exe = target/release/serene-desktop.exe
+serene-files.exe = files/target/release/serene-files.exe
+serene-files-indexd.exe = files/target/release/serene-files-indexd.exe
+serene-session.exe = target/release/serene-session.exe
+serenedisk.exe = target/release/serenedisk.exe
+serenephotos.exe = target/release/serenephotos.exe
+view-bar-spotify.exe = target/release/view-bar-spotify.exe
+rusty-lyrics.exe = target/release/rusty-lyrics.exe
+serene-settings.exe = target/release/serene-settings.exe
+serene-shortcuts.exe = target/release/serene-shortcuts.exe
+serene-wallpaper.exe = target/release/serene-wallpaper.exe
+serenetools.exe = target/release/serenetools.exe
+debloat.exe = target/release/debloat.exe
+purge.exe = target/release/purge.exe

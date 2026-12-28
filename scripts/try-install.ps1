@@ -1,0 +1,72 @@
+# Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
+New-Item -ItemType Directory -Force $Shots | Out-Null
+$Installer = (Resolve-Path $Installer).Path
+$script:bad = @()
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class K {
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  public static void Chord(params byte[] ks) {
+    foreach (var k in ks) keybd_event(k, 0, 0, UIntPtr.Zero);
+    System.Threading.Thread.Sleep(60);
+    for (int i = ks.Length - 1; i >= 0; i--) keybd_event(ks[i], 0, 2, UIntPtr.Zero);
+  }
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+}
+'@
+function Shot([string]$name) {
+    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save((Join-Path (Resolve-Path $Shots) "$name.png")) }
+    catch { Write-Host "no picture ${name}: $_" } finally { $g.Dispose(); $bmp.Dispose() }
+}
+function Expect([string]$what, [bool]$ok) {
+    Write-Host ("{0}  {1}" -f $(if ($ok) { 'ok  ' } else { 'FAIL' }), $what)
+    if (-not $ok) { $script:bad += $what }
+}
+function Run([string[]]$a, [int]$seconds) {
+    $o = Join-Path $Shots 'installer.txt'
+    $p = Start-Process $Installer -ArgumentList $a -PassThru -RedirectStandardOutput "$o.out" -RedirectStandardError "$o.err"
+    if (-not $p.WaitForExit($seconds * 1000)) { $p.Kill(); Expect "'$a' ends in $seconds s" $false }
+    Get-Content "$o.out", "$o.err" -ErrorAction SilentlyContinue | Tee-Object -Append $o
+}
+function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
+
+Shot '00-before'
+Run @('install', 'all') 420
+Start-Sleep 25
+Shot '01-desktop'
+$pf = $env:ProgramFiles
+foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-tasks.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
+Expect 'the taskbar runs' (Up serenebar)
+Expect 'the desktop runs' (Up serene-desktop)
+Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots 'processes.txt')
+
+[K]::Chord(0x5B); Start-Sleep 3; Shot '02-start'; [K]::Chord(0x1B); Start-Sleep 1
+Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
+Expect 'folders open in Serene Files' (Up serene-files)
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
+Expect 'Task Manager opens ours' (Up serene-tasks)
+Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings'
+Expect 'Settings opens' (Up serene-settings)
+Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+$s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+[K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
+
+Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
+Copy-Item "$env:LOCALAPPDATA\Serene Files\*.log" $Shots -ErrorAction SilentlyContinue
+Run @('rollback', '--yes') 300
+Start-Sleep 12
+Shot '07-after-uninstall'
+Expect 'the taskbar is gone' (-not (Up serenebar))
+Expect 'Windows Explorer is back' (Up explorer)
+Expect 'Task Manager is Windows'' again' (-not (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe' -Name Debugger -ErrorAction SilentlyContinue))
+if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }
