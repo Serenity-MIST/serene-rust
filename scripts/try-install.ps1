@@ -88,6 +88,44 @@ Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 
+# how long from the click until it is on the screen (one pixel is watched)
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Runtime.InteropServices; using System.Diagnostics;
+public static class T {
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr d, int x, int y);
+  public static uint At(int x, int y) { var d = GetDC(IntPtr.Zero); var c = GetPixel(d, x, y); ReleaseDC(IntPtr.Zero, d); return c; }
+  public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
+}
+'@
+function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
+    $all = foreach ($n in 1..6) {
+        [K]::Click($s.Width / 2, 150); Start-Sleep -Milliseconds 900
+        [K]::SetCursorPos($cx, $s.Height - 22) | Out-Null; Start-Sleep -Milliseconds 400
+        $was = [T]::At($px, $py)
+        [T]::Until($px, $py, $was, [Action]{ [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) })
+        Start-Sleep -Milliseconds 500
+    }
+    [K]::Click($s.Width / 2, 150); Start-Sleep 1
+    $line = "$what is on the screen after " + (($all | ForEach-Object { [int]$_ }) -join ', ') + ' ms'
+    Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
+    Expect "$what opens at once" (($all | Sort-Object)[2] -lt 200)
+}
+Quick 'Start' 26 120 ($s.Height - 160)
+Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
+Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
+
+# what dies comes back by itself
+foreach ($n in 'serenebar', 'serene-desktop') {
+    $old = (Get-Process $n -ErrorAction SilentlyContinue).Id
+    Stop-Process -Name $n -Force -ErrorAction SilentlyContinue
+    $w = 0; while ($w -lt 30 -and -not (Up $n)) { Start-Sleep 1; $w++ }
+    Write-Host "$n was back after $w s"
+    Expect "$n comes back after a crash" ((Up $n) -and (Get-Process $n).Id -notcontains $old)
+}
+Start-Sleep 5; Shot '10-after-crash'
+
 # a full screen window, as a game has: our taskbar goes, the file index is told to rest, and both end with it
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Expect 'nothing rests on the desktop' (-not (Resting))

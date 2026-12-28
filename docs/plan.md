@@ -6,7 +6,8 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 - The whole suite is open source (AGPL-3.0-only) and uses Arke's and WinRust's code, with credit.
 - One look everywhere: the colours, corners, spacing and fonts of Arke's design system (`files/crates/ui`). The owner
   left the toolkit open, "as long as that method will be as fast as GPUI or faster", so it is picked per part:
-  - Programs that are opened and closed (Serene Files, Settings, Task Manager) are GPUI. Closed, they cost nothing.
+  - Programs that are opened and closed (Serene Files, Settings) are GPUI. Closed, they cost nothing. The Task Manager
+    stays native: liked as it is.
   - What always runs (taskbar, Start, panels, desktop) stays native: Win32, DWM and Direct2D, without a graphics
     engine of its own. It has to open and animate at least as fast as GPUI does: measure it, and move the part to GPUI
     if it does not.
@@ -52,7 +53,7 @@ To build:
 1. Settings in GPUI, what is left: a first page with the most used controls; the displays, colours and wallpapers are
    still pictures from the older drawing code (`plugins/serene-settings/src/front.rs`).
 2. Taskbar, Start, panels and desktop in the shared look. Time from click to drawn and frames per second against GPUI.
-3. Task Manager in GPUI, all eleven pages as they are.
+3. Task Manager stays WinRust's native one: the owner loves it as it is, and it is fast. Only its colours follow the suite.
 
 To fix or check:
 1. The updater from an older version to a newer one, also when the download breaks off or the new version is broken.
