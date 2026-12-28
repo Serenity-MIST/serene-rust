@@ -22,7 +22,7 @@ use gpui::{
     AppContext as _, Bounds, Context, Entity, FocusHandle, Focusable as _,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
     Render, RenderImage, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, point, px, 
+    Window, div, point, px,
 };
 use serene_kit::{root, title_bar};
 use serene_settings::front::{self, Bar, Change, Line, Place};

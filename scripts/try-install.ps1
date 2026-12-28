@@ -116,6 +116,36 @@ Quick 'Start' 26 120 ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 
+# a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
+$live = Join-Path $env:RUNNER_TEMP 'live.ps1'
+Set-Content $live @'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public static class W {
+ [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+ [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+ [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+ [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr c, IntPtr p);
+ [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); }'
+$p = [W]::FindWindow('Progman', $null); $r = [IntPtr]::Zero
+[void][W]::SendMessageTimeout($p, 0x052C, [IntPtr]0xD, [IntPtr]1, 0, 1000, [ref]$r)
+$w = [W]::FindWindowEx($p, [IntPtr]::Zero, 'WorkerW', $null)
+"Progman $p, WorkerW $w" | Set-Content "$env:RUNNER_TEMP\live.txt"
+$f = New-Object System.Windows.Forms.Form
+$f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.BackColor = 'DarkOrange'
+$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$f.Add_Shown({ [void][W]::SetParent($f.Handle, $w); [void][W]::MoveWindow($f.Handle, 0, 0, $b.Width, $b.Height, $true) })
+[System.Windows.Forms.Application]::Run($f)
+'@
+$orange = 0x008CFF
+$wall = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $live
+Start-Sleep 9; Shot '11-live-wallpaper'
+Write-Host (Get-Content "$env:RUNNER_TEMP\live.txt" -ErrorAction SilentlyContinue)
+Expect 'a live wallpaper shows on the desktop' ([T]::At($s.Width / 2, $s.Height / 2) -eq $orange)
+$icon = 0; foreach ($x in 8..58) { if ([T]::At($x, 32) -ne $orange) { $icon++ } }
+Expect 'the icons stay in front of it' ($icon -gt 8 -and $icon -lt 48)
+Stop-Process $wall -Force -ErrorAction SilentlyContinue; Start-Sleep 4; Shot '12-after-live-wallpaper'
+Expect 'the usual wallpaper is back after it' ([T]::At($s.Width / 2, $s.Height / 2) -ne $orange)
+
 # what dies comes back by itself
 foreach ($n in 'serenebar', 'serene-desktop') {
     $old = (Get-Process $n -ErrorAction SilentlyContinue).Id
