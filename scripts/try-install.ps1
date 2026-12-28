@@ -126,9 +126,10 @@ Add-Type 'using System; using System.Runtime.InteropServices; public static clas
  [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
  [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr c, IntPtr p);
  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool r); }'
-$p = [W]::FindWindow('Progman', $null); $r = [IntPtr]::Zero
+$none = [NullString]::Value # a plain $null arrives as an empty title
+$p = [W]::FindWindow('Progman', $none); $r = [IntPtr]::Zero
 [void][W]::SendMessageTimeout($p, 0x052C, [IntPtr]0xD, [IntPtr]1, 0, 1000, [ref]$r)
-$w = [W]::FindWindowEx($p, [IntPtr]::Zero, 'WorkerW', $null)
+$w = [W]::FindWindowEx($p, [IntPtr]::Zero, 'WorkerW', $none)
 "Progman $p, WorkerW $w" | Set-Content "$env:RUNNER_TEMP\live.txt"
 $f = New-Object System.Windows.Forms.Form
 $f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.BackColor = 'DarkOrange'
@@ -136,23 +137,24 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $f.Add_Shown({ [void][W]::SetParent($f.Handle, $w); [void][W]::MoveWindow($f.Handle, 0, 0, $b.Width, $b.Height, $true) })
 [System.Windows.Forms.Application]::Run($f)
 '@
-$orange = 0x008CFF
+$orange = 0x008CFF; Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $wall = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $live
 Start-Sleep 9; Shot '11-live-wallpaper'
 Write-Host (Get-Content "$env:RUNNER_TEMP\live.txt" -ErrorAction SilentlyContinue)
-Expect 'a live wallpaper shows on the desktop' ([T]::At($s.Width / 2, $s.Height / 2) -eq $orange)
+Expect 'a live wallpaper shows on the desktop' ([T]::At($s.Width / 2, 150) -eq $orange)
 $icon = 0; foreach ($x in 8..58) { if ([T]::At($x, 32) -ne $orange) { $icon++ } }
 Expect 'the icons stay in front of it' ($icon -gt 8 -and $icon -lt 48)
 Stop-Process $wall -Force -ErrorAction SilentlyContinue; Start-Sleep 4; Shot '12-after-live-wallpaper'
-Expect 'the usual wallpaper is back after it' ([T]::At($s.Width / 2, $s.Height / 2) -ne $orange)
+Expect 'the usual wallpaper is back after it' ([T]::At($s.Width / 2, 150) -ne $orange)
 
 # what dies comes back by itself
 foreach ($n in 'serenebar', 'serene-desktop') {
-    $old = (Get-Process $n -ErrorAction SilentlyContinue).Id
+    $old = @((Get-Process $n -ErrorAction SilentlyContinue).Id)
     Stop-Process -Name $n -Force -ErrorAction SilentlyContinue
-    $w = 0; while ($w -lt 30 -and -not (Up $n)) { Start-Sleep 1; $w++ }
-    Write-Host "$n was back after $w s"
-    Expect "$n comes back after a crash" ((Up $n) -and (Get-Process $n).Id -notcontains $old)
+    $w = [Diagnostics.Stopwatch]::StartNew(); $back = $false
+    while ($w.Elapsed.TotalSeconds -lt 30 -and -not $back) { Start-Sleep -Milliseconds 200; $back = [bool](Get-Process $n -ErrorAction SilentlyContinue | Where-Object Id -notin $old) }
+    Write-Host ("$n was back after {0:n1} s" -f $w.Elapsed.TotalSeconds)
+    Expect "$n comes back after a crash" ($back -and $w.Elapsed.TotalSeconds -lt 12)
 }
 Start-Sleep 5; Shot '10-after-crash'
 

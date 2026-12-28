@@ -1178,7 +1178,7 @@ fn accent_swatches_and_custom(cx: &mut TestAppContext) {
     );
     // The theme's tiles, the dark style, then the swatches.
     cx.simulate_keystrokes("tab tab tab");
-    assert_eq!(focus_desc(&tree(cx)), Some(format!("RadioButton {serene-files}")));
+    assert_eq!(focus_desc(&tree(cx)), Some(format!("RadioButton {arke}")));
     cx.simulate_keystrokes("right");
     assert_eq!(
         settings_now(cx).accent,
