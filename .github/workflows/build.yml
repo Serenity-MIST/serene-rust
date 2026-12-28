@@ -139,6 +139,8 @@ jobs:
         with:
           name: update-test
           path: newer
+      - name: Install, and update from the installer's window
+        run: powershell -ExecutionPolicy Bypass -File scripts\try-again.ps1 out\Serene.exe again
       - name: Install, break two updates, update, uninstall
         run: powershell -ExecutionPolicy Bypass -File scripts\try-update.ps1 out\Serene.exe newer\Serene.exe v99.0.0
 
