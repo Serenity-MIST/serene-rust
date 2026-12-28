@@ -67,6 +67,11 @@ or are separate projects. More in `docs/agents/gotchas.md`.
 
 Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-test.md`.
 
+## Commits
+
+`type(part): what changes`, with `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `ci` or `chore`; the part (`taskbar`, `desktop`, `files`,
+`settings`, `install`, …) may be left out. The owner is the author; no co-author lines. `[skip ci]` goes in the body.
+
 ## Code shape
 
 - Follow `docs/adr/0001-module-size-and-structure.md` (ADR-0001): aim for 300 lines or fewer in new and refactored Rust source files, never over 500 (excluding `#[cfg(test)]`, static/generated data tables, and necessary cohesive tables or FFI/Win32 glue), and group multi-file features into submodules rather than flat files in `src/`.
