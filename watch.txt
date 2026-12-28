@@ -1,0 +1,21 @@
+﻿0 s: + SearchHost 2752
+0 s: + serenebar 9000
+0 s: + serene-desktop 1840
+0 s: + serene-session 7148
+0 s: + ShellHost 3276
+0 s: + sihost 7984
+0 s: taskbar hidden 0,720,1024,768 drawn=False
+1 s: - serene-session 7148
+1 s: - serenebar 9000
+1 s: - serene-desktop 1840
+1 s: taskbar none drawn=False
+1 s: cure sihost done
+2 s: + explorer 1872
+2 s: + SearchHost 8976
+2 s: + sihost 7988
+2 s: + StartMenuExperienceHost 5064
+2 s: - SearchHost 2752
+2 s: - sihost 7984
+2 s: taskbar shown 0,720,1024,768 drawn=False
+4 s: taskbar shown 0,720,1024,768 drawn=True
+10 s: the uninstall ended
