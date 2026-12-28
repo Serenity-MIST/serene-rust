@@ -255,6 +255,7 @@ mod fly_tests {
 
     #[test]
     fn wheel_only_scrolls_the_start_flyout() {
+        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use super::*;
         if crate::mac() {
             return; // this PC runs the Oxid style, whose Start scrolls by rows
@@ -289,7 +290,7 @@ mod fly_tests {
     /// The Win button always opens Start: a press right after a close is not dropped, and a state left saying "open" with no
     /// window behind it (CreateWindowExW failed) does not turn the button into a close-only no-op.
     // Both live Start-panel tests share process-global START_HW and Win32 foreground state.
-    static START_PANEL_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    pub(super) static START_PANEL_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn win_button_always_opens_start() {
@@ -337,6 +338,7 @@ mod fly_tests {
 
     #[test]
     fn oxid_close_destroys_window_immediately_without_ghost() {
+        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use super::*;
         unsafe {
             let class = crate::wide("STATIC");
@@ -938,6 +940,7 @@ mod classic_flyout_tests {
 
     #[test]
     fn overdue_ghost_is_swept_and_external_destroy_clears_open_state() {
+        let _guard = super::fly_tests::START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         assert!(!panel::ghost_overdue(0, 10_000));
         assert!(!panel::ghost_overdue(1_000, 1_499));
         assert!(panel::ghost_overdue(1_000, 1_500));
