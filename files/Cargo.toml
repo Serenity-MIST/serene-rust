@@ -12,6 +12,7 @@ members = [
     "crates/notes",
     "crates/platform",
     "crates/remote",
+    "crates/settings",
     "crates/ui",
     "crates/video",
     "crates/video-host",

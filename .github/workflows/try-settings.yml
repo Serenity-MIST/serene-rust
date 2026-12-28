@@ -1,0 +1,33 @@
+# Builds only the GPUI Settings and takes pictures of its pages. Push to the branch `try-settings`; the pictures go to `ci-settings`.
+name: try-settings
+on:
+  push:
+    branches: [try-settings]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: files
+          cache-on-failure: true
+      - working-directory: files
+        run: cargo build --release -p serene-settings-window
+      - run: powershell -ExecutionPolicy Bypass -File scripts\try-settings.ps1 files\target\release\serene-settings.exe shots
+      - if: ${{ !cancelled() }}
+        run: |
+          if (-not (Test-Path shots)) { exit 0 }
+          Set-Location shots
+          git init -q -b ci-settings
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Settings of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-settings

@@ -5,8 +5,8 @@ use super::*;
 
 mod groups;
 mod header;
-use groups::{Entry, GROUP_GAP, entry_tops, resolve_item, scroll_to, step_item};
-pub(super) use groups::{entries, max_scroll};
+use groups::{GROUP_GAP, entry_tops, resolve_item, scroll_to, step_item};
+pub(super) use groups::{Entry, entries, max_scroll};
 #[cfg(test)]
 use groups::{entries_with, first_item, page_group, total_height};
 use header::header;

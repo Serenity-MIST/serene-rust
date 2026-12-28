@@ -157,6 +157,11 @@ pub(crate) fn card_at(cw: i32, dpi: i32, scroll: i32, x: i32, y: i32) -> Option<
     })
 }
 
+/// The cards as text: title, line below, glyph, colour (0x00BBGGRR).
+pub(crate) fn card_texts() -> Vec<(String, String, &'static str, u32)> {
+    VIEWS.iter().map(|&v| { let (glyph, color, title, sub) = card_meta(v); (title, sub, glyph, color) }).collect()
+}
+
 pub(crate) fn click_card(idx: usize) -> bool {
     let Some(&v) = VIEWS.get(idx) else { return false };
     VIEW.set(v);

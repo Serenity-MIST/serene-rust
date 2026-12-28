@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 
+# The logic and its own window; `src/front.rs` lets the GPUI window (files/crates/settings) use the same logic
+[lib]
+doctest = false
+
 [dependencies]
 windows-collections = "0.3"
 serene-picker = { path = "../serene-desktop/picker" }

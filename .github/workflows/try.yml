@@ -11,6 +11,10 @@ jobs:
   try:
     runs-on: windows-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cure: [none, sihost, activate, register]
     steps:
       - uses: actions/checkout@v4
       - id: run
@@ -22,13 +26,13 @@ jobs:
           path: out
           run-id: ${{ steps.run.outputs.id }}
           github-token: ${{ github.token }}
-      - run: powershell -ExecutionPolicy Bypass -File scripts\try-uninstall.ps1 out\Serene.exe shots
+      - run: powershell -ExecutionPolicy Bypass -File scripts\try-uninstall.ps1 out\Serene.exe shots ${{ matrix.cure }}
       - if: ${{ !cancelled() }}
         run: |
           Set-Location shots
-          git init -q -b ci-try
+          git init -q -b ci-try-${{ matrix.cure }}
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git commit -q -m "Try ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-try
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-try-${{ matrix.cure }}

@@ -2,7 +2,6 @@
 
 use super::cache::SURFACE;
 use super::popups::{paint_bar, paint_pick};
-use super::rows::paint_rows;
 use super::*;
 use std::cell::Cell;
 

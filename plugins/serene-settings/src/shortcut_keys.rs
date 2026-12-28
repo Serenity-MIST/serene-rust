@@ -18,6 +18,8 @@ fn say(hwnd: HWND, m: String) {
     }
 }
 
+pub(super) fn waiting() -> bool { WAITING.get().is_some() }
+
 /// What stands at the right of the row.
 pub(super) fn shown(act: Action) -> String {
     if WAITING.get() == Some(act) {

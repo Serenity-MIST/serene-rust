@@ -132,6 +132,12 @@ pub(super) fn place(rows: &[Row], section: &str, name: &str) -> Option<usize> {
     other
 }
 
+/// The row of the open page that a result opened.
+pub(super) fn marked_row(a: &App) -> Option<usize> {
+    let (section, name) = a.found.as_ref()?;
+    place(&a.pages.get(a.page)?.rows, section, name)
+}
+
 /// Opens the page of a result with its row in view and marked.
 pub(super) unsafe fn open(hwnd: HWND, page: usize, section: String, name: String) {
     unsafe {

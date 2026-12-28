@@ -181,6 +181,14 @@ pub(crate) fn card_at(cw: i32, dpi: i32, scroll: i32, x: i32, y: i32) -> Option<
     })
 }
 
+/// The cards as text: title, line below, glyph, colour (0x00BBGGRR; green or amber when they have a state).
+pub(crate) fn card_texts() -> Vec<(String, String, &'static str, u32)> {
+    shown_cards().iter().map(|c| {
+        let (glyph, color) = match c.badge { Badge::Ok => ("\u{E73E}", rgb(48, 209, 88)), Badge::Warn => ("\u{E7BA}", rgb(255, 159, 10)), Badge::None => ("\u{E72E}", rgb(142, 142, 147)) };
+        (c.title.clone(), c.sub.clone(), glyph, color)
+    }).collect()
+}
+
 pub(crate) fn click_card(hwnd: HWND, idx: usize) -> bool {
     let list = shown_cards();
     let Some(c) = list.get(idx) else { return false };

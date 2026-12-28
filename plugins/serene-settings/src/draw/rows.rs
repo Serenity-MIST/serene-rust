@@ -5,7 +5,7 @@ use super::values::{Value, groups, value, value_switch, value_text};
 use super::video::walls_row;
 use super::*;
 
-pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll: i32, hover: Option<usize>, ink: &mut Ink) {
+pub(crate) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll: i32, hover: Option<usize>, ink: &mut Ink) {
     unsafe {
         let Some(pg) = a.pages.get(a.page) else { return };
         let cw = view.right;
@@ -34,7 +34,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
         });
         let mut playing: Option<serene_common::live_wallpaper::Live> = None;
         let mut preview: Option<(Option<std::path::PathBuf>, Option<std::time::SystemTime>)> = None;
-        let found = a.found.as_ref().and_then(|(section, name)| find::place(&pg.rows, section, name));
+        let found = find::marked_row(a);
         let first_row = (0..pg.rows.len()).find(|&i| row_y(i) + p(row_height(&pg.rows[i])) > view.top).unwrap_or(pg.rows.len());
         for (i, row) in pg.rows.iter().enumerate().skip(first_row) {
             let y = row_y(i);

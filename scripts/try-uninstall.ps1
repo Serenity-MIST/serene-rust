@@ -1,5 +1,5 @@
 # What an uninstall leaves behind, looked at closely: pictures and window states over time. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [string]$Cure = 'none')
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -72,17 +72,27 @@ Run @('install', 'all', '--yes') 420; Start-Sleep 20; Look '2-installed'; Ifeo |
 # the uninstall, watched every second: which of Windows' own programs is there, since when, and is the taskbar drawn
 $t0 = Get-Date
 $p = Start-Process $Installer -ArgumentList 'rollback', '--yes' -PassThru
-$seen = @{}; $drawn = ''; $gone = $false
+$seen = @{}; $drawn = ''; $gone = $false; $cured = $false
 while (((Get-Date) - $t0).TotalSeconds -lt 150) {
     $now = [int]((Get-Date) - $t0).TotalSeconds
-    foreach ($q in Get-Process explorer, sihost, StartMenuExperienceHost, SearchHost, ShellExperienceHost, ShellHost, serenebar, serene-session, serene-desktop -ErrorAction SilentlyContinue) { if (-not $seen[$q.Id]) { $seen[$q.Id] = $q.ProcessName; "$now s: + $($q.ProcessName) $($q.Id)" | Tee-Object -Append (Join-Path $Shots 'watch.txt') } }
-    foreach ($id in @($seen.Keys)) { if ($seen[$id] -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { "$now s: - $($seen[$id]) $id" | Tee-Object -Append (Join-Path $Shots 'watch.txt'); $seen[$id] = '' } }
-    $d = "$([K]::Tray()) drawn=$([K]::Drawn())"; if ($d -ne $drawn) { $drawn = $d; "$now s: taskbar $d" | Tee-Object -Append (Join-Path $Shots 'watch.txt') }
-    if ($p.HasExited -and -not $gone) { $gone = $true; "$now s: the uninstall ended" | Tee-Object -Append (Join-Path $Shots 'watch.txt') }
+    foreach ($q in Get-Process explorer, sihost, StartMenuExperienceHost, SearchHost, ShellExperienceHost, ShellHost, serenebar, serene-session, serene-desktop -ErrorAction SilentlyContinue) { if (-not $seen[$q.Id]) { $seen[$q.Id] = $q.ProcessName; "$now s: + $($q.ProcessName) $($q.Id)" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt') } }
+    foreach ($id in @($seen.Keys)) { if ($seen[$id] -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { "$now s: - $($seen[$id]) $id" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt'); $seen[$id] = '' } }
+    $d = "$([K]::Tray()) drawn=$([K]::Drawn())"; if ($d -ne $drawn) { $drawn = $d; "$now s: taskbar $d" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt') }
+    # the cure, as soon as the bar is gone: before Explorer starts
+    if (-not $cured -and -not (Up serenebar) -and $now -ge 1) {
+        $cured = $true
+        switch ($Cure) {
+            'sihost' { Stop-Process -Name sihost -Force }
+            'activate' { Start-Process 'shell:AppsFolder\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy!App' }
+            'register' { Add-AppxPackage -DisableDevelopmentMode -Register 'C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\AppxManifest.xml' -ErrorAction SilentlyContinue }
+        }
+        "$now s: cure $Cure done" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt')
+    }
+    if ($p.HasExited -and -not $gone) { $gone = $true; "$now s: the uninstall ended" | ForEach-Object { Write-Host $_; $_ } | Add-Content -Encoding utf8 (Join-Path $Shots 'watch.txt') }
     Start-Sleep 1
 }
 Look '3-uninstalled'; Ifeo | Tee-Object -Append (Join-Path $Shots 'look.txt')
-[K]::Click(265, 744); Start-Sleep 4; Look '4-start-clicked'
+1..4 | ForEach-Object { [K]::Click(312, 744); Start-Sleep 5; Look "4-start-clicked-$_"; Start-Sleep 20 }
 foreach ($l in 'Microsoft-Windows-TWinUI/Operational', 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-Shell-Core/Operational', 'Microsoft-Windows-Immersive-Shell/Operational', 'Application', 'System') {
     "=== $l" | Add-Content (Join-Path $Shots 'errors.txt')
     Get-WinEvent -FilterHashtable @{ LogName = $l; StartTime = $t0 } -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Level -in 1, 2, 3 -or $_.Message -match 'StartMenu' } | Select-Object -Last 40 | ForEach-Object { "$([int]($_.TimeCreated - $t0).TotalSeconds) s $($_.Id) $($_.Message -replace '\s+', ' ')" } | Add-Content (Join-Path $Shots 'errors.txt')
