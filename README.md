@@ -15,7 +15,8 @@ settings, Task Manager and search, in one installer.
 
 Download `Serene.exe` from the [latest release](https://github.com/Serenity-MIST/serene-rust/releases/latest) and
 run it. Windows asks once for administrator rights; the parts that need them start without asking after that.
-The file is not signed, so SmartScreen may warn: "More info", then "Run anyway". Remove WinRust first if you have it.
+The file is not signed, so SmartScreen may warn: "More info", then "Run anyway". Remove WinRust, Seelen UI or another
+taskbar replacement first: the installer stops while one is there.
 
 To go back: Windows Settings, Apps, Serene, Uninstall, or `Serene.exe rollback --yes`.
 

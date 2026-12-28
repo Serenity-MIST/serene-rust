@@ -56,13 +56,14 @@ To build:
 3. Task Manager stays WinRust's native one: the owner loves it as it is, and it is fast. Only its colours follow the suite.
 
 To fix or check:
-1. The updater from an older version to a newer one, also when the download breaks off or the new version is broken.
+1. The updater: CI updates from a server of its own (`scripts/try-update.ps1`: cut off, changed, good). Still open: a new
+   version that installs well but does not start.
 2. Signed updates: a key in `update-key.pub`, its private half in the repository's Actions secrets (the owner's step).
 
 Questions to answer for every part before it goes on the owner's PC:
 - Idle: how much memory (`processes*.txt` of the CI run), and does it use the processor or draw while nothing happens?
 - Game: does anything pop up, take the focus, draw, scan or write while a window is full screen? The taskbar says
-  so through `common::gaming`, the search's file index rests on it; indexing in Serene Files does not yet.
+  so through `common::gaming`; the search's file index and the one of Serene Files rest on it.
 - Keyboard: how long does the hook hold a key? It must only look up and pass on, never read a file or wait.
 - Crash: what is left on the screen if it dies, and who starts it again? Never a PC without a taskbar and a way back.
 - Start-up: what does it add to signing in?

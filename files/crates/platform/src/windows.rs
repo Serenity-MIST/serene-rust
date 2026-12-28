@@ -171,8 +171,21 @@ fn set_thread_ecoqos(on: bool) -> windows::core::Result<()> {
     }
 }
 
-/// Whether heavy background work (rebuilding the search index) is OK now: memory isn't low and
-/// Windows isn't saving energy (`windows/power.rs`). Cheap system query; called from a background
+/// Whether something is full screen, a game most likely: Serene's taskbar holds this event as long
+/// (`common/src/gaming.rs` in this repository).
+fn full_screen() -> bool {
+    use windows::Win32::System::Threading::{OpenEventW, SYNCHRONIZATION_SYNCHRONIZE};
+    let name = windows::core::w!("Global\\SereneFullScreen");
+    // SAFETY: the name is a static string; the handle is closed right away.
+    unsafe {
+        OpenEventW(SYNCHRONIZATION_SYNCHRONIZE, false, name)
+            .and_then(|event| windows::Win32::Foundation::CloseHandle(event))
+            .is_ok()
+    }
+}
+
+/// Whether heavy background work (rebuilding the search index) is OK now: memory isn't low,
+/// Windows isn't saving energy (`windows/power.rs`) and nothing is full screen. Cheap system query; called from a background
 /// thread.
 pub fn background_work_ok() -> bool {
     use windows::Win32::System::Memory::{
@@ -200,7 +213,7 @@ pub fn background_work_ok() -> bool {
             return false;
         }
     }
-    !crate::windows::power::saving_energy()
+    !crate::windows::power::saving_energy() && !full_screen()
 }
 
 /// Why [`run_elevated`] did not get an exit code.
