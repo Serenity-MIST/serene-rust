@@ -172,6 +172,11 @@ mod os {
         hidden(r"System32\schtasks.exe", &["/Run", "/TN", "serene-monitor"])
     }
 
+    /// A program's icon, 32 px wide, as RGBA.
+    pub fn icon(exe: &std::path::Path) -> Option<(u32, u32, Vec<u8>)> {
+        arke_platform::windows::icons::resource_icon(exe, 0, 32).map(|i| (i.width, i.height, i.rgba))
+    }
+
     /// Whether this is the only one; else the window that is open already comes to the front.
     pub fn only_one(title: &str) -> bool {
         use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
@@ -226,12 +231,13 @@ mod os {
     pub const fn end(_: u32) -> bool { false }
     pub const fn elevated() -> bool { true }
     pub const fn through_task() -> bool { false }
+    pub const fn icon(_: &std::path::Path) -> Option<(u32, u32, Vec<u8>)> { None }
     pub const fn only_one(_: &str) -> bool { true }
     pub const fn more_tools() {}
     pub const fn show_file(_: &std::path::Path) {}
 }
 
-pub use os::{elevated, end, more_tools, only_one, set_startup, show_file, startup, through_task};
+pub use os::{elevated, end, icon, more_tools, only_one, set_startup, show_file, startup, through_task};
 
 #[cfg(test)]
 mod tests {

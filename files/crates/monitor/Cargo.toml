@@ -14,8 +14,13 @@ path = "src/main.rs"
 [dependencies]
 arke-ui.workspace = true
 gpui.workspace = true
+image.workspace = true
 serene-kit = { path = "../kit" }
 sysinfo = { version = "0.31.4", default-features = false, features = ["system", "disk", "network", "component"] }
+
+# The programs' icons
+[target.'cfg(windows)'.dependencies]
+arke-platform.workspace = true
 
 [target.'cfg(windows)'.dependencies.windows]
 workspace = true

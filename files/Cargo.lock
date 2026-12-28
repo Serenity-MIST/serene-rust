@@ -7381,8 +7381,10 @@ dependencies = [
 name = "serene-monitor"
 version = "0.1.0"
 dependencies = [
+ "arke-platform",
  "arke-ui",
  "gpui-pre",
+ "image",
  "serene-kit",
  "sysinfo",
  "windows 0.62.2",

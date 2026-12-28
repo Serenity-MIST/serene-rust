@@ -3,8 +3,10 @@
 
 //! The window: its pages, the list of programs and the graphs.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use arke_ui::{
@@ -16,9 +18,9 @@ use arke_ui::{
 };
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
-    IntoElement, ParentElement as _, PathBuilder, Pixels, Render, Rgba, ScrollHandle,
+    IntoElement, ParentElement as _, PathBuilder, Pixels, Render, RenderImage, Rgba, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window,
-    canvas, div, point, prelude::FluentBuilder as _, px, relative, uniform_list,
+    canvas, div, img, point, prelude::FluentBuilder as _, px, relative, uniform_list,
 };
 use serene_kit::{figure, glyph, nav_item, pages, root, title_bar};
 
@@ -56,6 +58,8 @@ pub struct Monitor {
     picked: Option<(String, Option<u32>)>,
     startup: Vec<Startup>,
     note: Option<SharedString>,
+    /// Read once for each program file; `None` when it has no icon, or while it is being read.
+    icons: HashMap<PathBuf, Option<Arc<RenderImage>>>,
     list: UniformListScrollHandle,
     list_drag: ScrollbarDrag,
     scroll: ScrollHandle,
@@ -108,6 +112,7 @@ impl Monitor {
             picked: None,
             startup: system::startup(),
             note: None,
+            icons: HashMap::new(),
             list: UniformListScrollHandle::new(),
             list_drag: Rc::new(ScrollbarState::default()),
             scroll: ScrollHandle::new(),
@@ -122,8 +127,30 @@ impl Monitor {
         self.up.push(sample.up as f32);
         self.sample = sample;
         self.ready = true;
+        self.read_icons(cx);
         self.sort(cx);
         cx.notify();
+    }
+
+    fn read_icons(&mut self, cx: &mut Context<Self>) {
+        let mut new = vec![];
+        for exe in self.sample.procs.iter().filter_map(|p| p.exe.as_ref()) {
+            if !self.icons.contains_key(exe) {
+                self.icons.insert(exe.clone(), None);
+                new.push(exe.clone());
+            }
+        }
+        if new.is_empty() {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let read = cx.background_spawn(async move { new.into_iter().filter_map(|exe| picture(&exe).map(|i| (exe, i))).collect::<Vec<_>>() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.icons.extend(read.into_iter().map(|(exe, image)| (exe, Some(image))));
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn sort(&mut self, cx: &Context<Self>) {
@@ -347,7 +374,10 @@ impl Monitor {
                         } else {
                             div().w(theme::s_20()).flex_none().into_any_element()
                         })
-                        .child(glyph(Icon::Window).text_color(theme::text_subtle()))
+                        .child(match group.procs.iter().find_map(|p| self.icons.get(p.exe.as_ref()?)?.clone()) {
+                            Some(image) => img(image).size(theme::icon()).flex_none().into_any_element(),
+                            None => glyph(Icon::Window).text_color(theme::text_subtle()).into_any_element(),
+                        })
                     })
                     .child(div().min_w_0().truncate().when(process.is_some(), |d| d.text_color(theme::text_muted())).child(label)),
             )
@@ -454,6 +484,16 @@ impl Render for Monitor {
             .child(title_bar(crate::TITLE, self.search_box(window, cx), window))
             .child(pages(nav, page))
     }
+}
+
+/// A program's icon as GPUI draws it (BGRA).
+fn picture(exe: &std::path::Path) -> Option<Arc<RenderImage>> {
+    let (width, height, rgba) = system::icon(exe)?;
+    let mut pixels = image::RgbaImage::from_raw(width, height, rgba)?;
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(pixels)])))
 }
 
 /// The width of a number's column.
