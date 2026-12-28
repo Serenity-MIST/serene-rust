@@ -107,6 +107,20 @@ jobs:
         working-directory: ${{ matrix.dir }}
         run: cargo test --locked ${{ matrix.args }} --no-fail-fast
 
+  check-files:
+    name: Check Serene Files
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: files
+          cache-on-failure: true
+      - name: Tests of what Serene adds to Arke
+        working-directory: files
+        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank::
+
   try:
     name: Install and look
     needs: installer

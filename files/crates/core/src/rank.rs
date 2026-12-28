@@ -24,6 +24,7 @@
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
 use crate::frecency::FrecencySnapshot;
@@ -242,30 +243,50 @@ pub fn frecent_hits(
     covers: impl Fn(&Path) -> bool,
     stat: impl Fn(&Path) -> Option<Stat>,
 ) -> Vec<IndexHit> {
+    // Visited items are looked for by name only.
+    if PathMatcher::new(query).is_none() {
+        return Vec::new();
+    }
+    let visited = snapshot
+        .items()
+        .iter()
+        .map(|item| item.path.as_path())
+        .filter(|path| covers(path));
+    hits_among(visited, query, show_hidden, max, &AtomicBool::new(false), stat)
+}
+
+/// The `paths` that match `query`, as hits: for paths another program's index named, which knows
+/// neither sizes nor dates. `stat` reads the item (dropped if gone); only items whose name matches
+/// are read, at most `max` are returned. Stops when `cancel` is set.
+pub fn hits_among<'a>(
+    paths: impl IntoIterator<Item = &'a Path>,
+    query: &Query,
+    show_hidden: bool,
+    max: usize,
+    cancel: &AtomicBool,
+    stat: impl Fn(&Path) -> Option<Stat>,
+) -> Vec<IndexHit> {
     let mut out = Vec::new();
-    let Some(mut matcher) = PathMatcher::new(query) else {
-        return out;
-    };
-    for item in snapshot.items() {
-        if out.len() >= max {
+    // Without a name part (`*.png`, `ext:pdf`) the filters alone decide.
+    let mut matcher = PathMatcher::new(query);
+    for path in paths {
+        if out.len() >= max || cancel.load(Ordering::Relaxed) {
             break;
         }
-        if !covers(&item.path) {
-            continue;
-        }
-        let Some((score, highlights)) = matcher.matches(&item.path) else {
-            continue;
+        let (score, highlights) = match &mut matcher {
+            None => (0, Vec::new()),
+            Some(matcher) => match matcher.matches(path) {
+                Some(found) => found,
+                None => continue,
+            },
         };
-        let Some(st) = stat(&item.path) else {
+        let Some(st) = stat(path) else {
             continue;
         };
         if st.hidden && !show_hidden {
             continue;
         }
-        let name = item
-            .path
-            .file_name()
-            .map_or_default(|n| n.to_string_lossy());
+        let name = path.file_name().map_or_default(|n| n.to_string_lossy());
         let modified = st
             .modified
             .and_then(|m| m.duration_since(SystemTime::UNIX_EPOCH).ok())
@@ -273,8 +294,11 @@ pub fn frecent_hits(
         if query.has_filters() && !query.accepts(&name, st.is_dir, st.size, modified) {
             continue;
         }
+        // Picked by date or size, the score is that (as the index's own scores are).
+        let dated = u32::try_from(modified).unwrap_or(0);
+        let score = query.best.place(dated, st.size).unwrap_or(score);
         out.push(IndexHit::new(
-            item.path.clone(),
+            path.to_path_buf(),
             st.is_dir,
             st.size,
             st.modified,

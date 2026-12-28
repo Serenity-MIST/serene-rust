@@ -53,6 +53,35 @@ pub(crate) const fn search_service_from_config() -> bool {
     false
 }
 
+/// The drives Serene's search service answers for (`suite_index.rs`).
+pub(crate) fn suite_drives() -> Vec<char> {
+    #[cfg(windows)]
+    return arke_platform::windows::suite_search::drives();
+    #[cfg(not(windows))]
+    Vec::new()
+}
+
+/// What Serene's search service lists on `drive` for `needle`.
+pub(crate) fn suite_names(
+    drive: char,
+    needle: &crate::suite_index::Needle,
+) -> Vec<std::path::PathBuf> {
+    #[cfg(windows)]
+    return match needle {
+        crate::suite_index::Needle::Text(text) => {
+            arke_platform::windows::suite_search::named(drive, text)
+        }
+        crate::suite_index::Needle::Extensions(extensions) => {
+            arke_platform::windows::suite_search::with_extension(drive, extensions)
+        }
+    };
+    #[cfg(not(windows))]
+    {
+        let _ = (drive, needle);
+        Vec::new()
+    }
+}
+
 // Remote places: where remembered passwords go (Windows: Credential Manager), and phones and
 // other portable devices (Windows: WPD, in a process of its own, `phone_host.rs`)
 #[cfg(not(windows))]

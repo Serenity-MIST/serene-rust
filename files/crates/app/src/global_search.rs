@@ -226,6 +226,7 @@ impl GlobalSearch {
                 worker: None,
             };
             this.sync(cx);
+            this.look_for_suite(cx);
             this
         });
         cx.set_global(GlobalSearchHandle(entity.clone()));
@@ -266,8 +267,34 @@ impl GlobalSearch {
         cx.try_global::<GlobalSearchHandle>().map(|h| h.0.clone())
     }
 
-    pub(crate) const fn enabled(&self) -> bool {
-        self.enabled
+    /// Whether the whole computer can be searched: with the own index, or with Serene's search
+    /// service ([`crate::suite_index`]).
+    pub(crate) fn enabled(&self) -> bool {
+        self.enabled || self.uses_suite()
+    }
+
+    /// Whether Serene's search service answers instead of an index of our own.
+    pub(crate) fn uses_suite(&self) -> bool {
+        !self.enabled && matches!(self.roots, Roots::LocalDrives) && crate::suite_index::present()
+    }
+
+    /// Looks again whether Serene's search service runs.
+    fn look_for_suite(&self, cx: &mut Context<Self>) {
+        if self.enabled || !matches!(self.roots, Roots::LocalDrives) {
+            return;
+        }
+        let before = self.uses_suite();
+        let looked = crate::ask::on_thread("suite-index", crate::suite_index::look);
+        cx.spawn(async move |this, cx| {
+            let _ = looked.await;
+            let _ = this.update(cx, |this, cx| {
+                if this.uses_suite() != before {
+                    this.searches.all_changed();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// The "this PC" searches on screen, for one to join.
@@ -618,6 +645,7 @@ impl GlobalSearch {
     /// Arke regained focus: probe previously unreachable network locations and restart the ones
     /// that respond.
     pub(crate) fn recheck_network(&mut self, cx: &mut Context<Self>) {
+        self.look_for_suite(cx);
         let offline: Vec<PathBuf> = self
             .net
             .iter()
@@ -686,6 +714,9 @@ impl GlobalSearch {
         best: BestBy,
         cx: &App,
     ) -> Option<Task<Found>> {
+        if self.uses_suite() {
+            return Some(self.search_suite(query, limit, best, cx));
+        }
         let service = self.service.clone()?;
         let net: Vec<Arc<IndexService>> =
             self.net.iter().filter_map(|n| n.service.clone()).collect();
@@ -713,6 +744,31 @@ impl GlobalSearch {
             let _cancel_on_drop = CancelOnDrop(cancel);
             found.await.flatten().unwrap_or_default()
         }))
+    }
+
+    /// [`Self::search`] through Serene's search service. No similar names: it can't look for them.
+    fn search_suite(&self, input: String, limit: usize, best: BestBy, cx: &App) -> Task<Found> {
+        let fs = Arc::clone(&self.fs);
+        let history = crate::search_history::SearchHistory::snapshot_for_search(cx);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&cancel);
+        let found = crate::ask::on_thread("suite-search", move || {
+            let query = iq::Query {
+                names: NameMatch::Exact,
+                best,
+                ..iq::Query::parse(&input, crate::platform::sys::clock())
+            };
+            let hits = crate::suite_index::hits(fs.as_ref(), &input, &query, limit, &flag);
+            let signals = rank_signals(history);
+            Found {
+                exact: arke_core::rank::merge(hits, Vec::new(), &query, &signals, limit),
+                similar: None,
+            }
+        });
+        cx.background_executor().spawn(async move {
+            let _cancel_on_drop = CancelOnDrop(cancel);
+            found.await.unwrap_or_default()
+        })
     }
 
     /// Install or remove the background service (Windows: UAC's prompt, Linux: `pkexec`'s).

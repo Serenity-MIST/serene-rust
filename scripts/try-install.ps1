@@ -72,6 +72,9 @@ Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'
 Expect 'folders open in Serene Files' (Up serene-files)
 Memory 'processes-with-files.txt'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+# the whole computer is searched through the search service: Serene Files has no index of its own then
+Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -88,6 +91,7 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Copy-Item "$env:ProgramData\serene-setup\install.log" $Shots -ErrorAction SilentlyContinue
 Copy-Item "$env:LOCALAPPDATA\Serene Files\*.log" $Shots -ErrorAction SilentlyContinue
 Run @('rollback', '--yes') 300
+Copy-Item "$env:ProgramData\serene-setup\install.log" (Join-Path $Shots 'uninstall.log') -ErrorAction SilentlyContinue
 Start-Sleep 12
 Shot '07-after-uninstall'
 Expect 'the taskbar is gone' (-not (Up serenebar))

@@ -979,6 +979,18 @@ impl Explorer {
         GlobalSearch::global(cx).is_some_and(|g| g.read(cx).enabled())
     }
 
+    /// Whether the search names neither a name nor an extension (`size:>1gb`) and Serene's search
+    /// service, which knows names only, is all there is to ask.
+    fn needs_own_index(query: &str, cx: &App) -> bool {
+        !query.trim().is_empty()
+            && GlobalSearch::global(cx).is_some_and(|g| g.read(cx).uses_suite())
+            && crate::suite_index::needle(
+                query,
+                &iq::Query::parse(query, crate::platform::sys::clock()),
+            )
+            .is_none()
+    }
+
     /// Left side of the context bar (this PC): match count and index status.
     pub(super) fn computer_info(&self, cx: &App) -> Vec<String> {
         let mut parts = Vec::new();
@@ -1035,6 +1047,9 @@ impl Explorer {
                 Some(t!("scope.contents_unavailable_hint").into_owned()),
                 cx,
             ));
+        }
+        if Self::needs_own_index(&self.query, cx) && !self.searches_tags() {
+            return Some(Self::computer_off_state(cx));
         }
         if self.query.trim().is_empty() {
             return Some(Self::empty_state(
@@ -1632,7 +1647,7 @@ impl Explorer {
 fn index_incomplete(cx: &App) -> bool {
     GlobalSearch::global(cx).is_some_and(|g| {
         let g = g.read(cx);
-        g.enabled() && g.status.count.is_none()
+        g.enabled() && !g.uses_suite() && g.status.count.is_none()
     })
 }
 
@@ -1640,7 +1655,8 @@ fn index_incomplete(cx: &App) -> bool {
 fn index_status_text(cx: &App) -> Option<String> {
     let global = GlobalSearch::global(cx)?;
     let global = global.read(cx);
-    if !global.enabled() {
+    // Serene's search service has no status to show.
+    if !global.enabled() || global.uses_suite() {
         return None;
     }
     let status = global.status;
@@ -1683,7 +1699,7 @@ fn index_control_state(cx: &App) -> (Option<(bool, bool)>, bool) {
         return (None, false);
     };
     let g = global.read(cx);
-    if !g.enabled() {
+    if !g.enabled() || g.uses_suite() {
         return (None, false);
     }
     let status = g.status;
