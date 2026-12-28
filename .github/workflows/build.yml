@@ -119,7 +119,7 @@ jobs:
           cache-on-failure: true
       - name: Tests of what Serene adds to Arke
         working-directory: files
-        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank::
+        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank
 
   try:
     name: Install and look
