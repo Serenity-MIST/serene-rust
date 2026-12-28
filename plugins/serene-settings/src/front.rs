@@ -288,10 +288,12 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
     }
 }
 
-/// Options of the other window's own looks.
+/// Options of the other window's own looks, and those of a style that is not chosen (they only said which one it takes).
 fn of_the_old_window(row: &Row) -> bool {
     match row {
         Row::Hint(inner, _) => of_the_old_window(inner),
+        Row::Switch(_, _, Op::Appearance(_)) => serene_common::style::atmos::current().is_none(),
+        Row::Cycle(_, _, op @ Op::Appearance(_)) => !listed(*op),
         Row::Switch(_, _, op) => matches!(op, Op::MiniButton | Op::Aurora),
         _ => false,
     }

@@ -1,38 +1,38 @@
-# Tries scripts/try-uninstall.ps1 with the installer of an earlier run (its id is in scripts/try-run.txt), without building.
-# For finding out what an install or uninstall does to Windows: push to the branch `try`.
+# Tries a script with the installer of an earlier run, without building: for finding out what an install or uninstall does to
+# Windows, or for a changed scripts/try-install.ps1. scripts/try-run.txt has two words: the id of the run and the script.
+# Push to the branch `try`; the pictures go to the branch `ci-try`.
 name: try
 on:
   push:
     branches: [try]
 permissions:
-  contents: write # the pictures go to the branch ci-try
+  contents: write
   actions: read
 jobs:
   try:
     runs-on: windows-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        cure: [none, sihost, activate, register]
     steps:
       - uses: actions/checkout@v4
       - id: run
         shell: bash
-        run: echo "id=$(tr -d '\r\n' < scripts/try-run.txt)" >> "$GITHUB_OUTPUT"
+        run: |
+          read -r id script < <(tr -d '\r' < scripts/try-run.txt)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "script=$script" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: Serene
           path: out
           run-id: ${{ steps.run.outputs.id }}
           github-token: ${{ github.token }}
-      - run: powershell -ExecutionPolicy Bypass -File scripts\try-uninstall.ps1 out\Serene.exe shots ${{ matrix.cure }}
+      - run: powershell -ExecutionPolicy Bypass -File scripts\${{ steps.run.outputs.script }}.ps1 out\Serene.exe shots
       - if: ${{ !cancelled() }}
         run: |
           Set-Location shots
-          git init -q -b ci-try-${{ matrix.cure }}
+          git init -q -b ci-try
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git commit -q -m "Try ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-try-${{ matrix.cure }}
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-try
