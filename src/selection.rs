@@ -86,7 +86,7 @@ pub(crate) fn replaces_nothing(name: &str) -> bool {
 
 /// The programs that are made to work together: a fresh install brings them all. Not the clean-up tools.
 fn part_of_the_suite(name: &str) -> bool {
-    matches!(name, "serene-search" | "serene-tasks" | "serenebar" | "serene-files" | "serene-settings") || name == RUST_EXPLORER
+    matches!(name, "serene-search" | "serene-tasks" | "serenebar" | "serene-files" | "serene-settings" | "serene-shortcuts") || name == RUST_EXPLORER
 }
 
 /// What the window has picked when it opens: what is installed, and on a system without Serene the tools that replace nothing.
