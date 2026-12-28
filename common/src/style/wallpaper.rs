@@ -73,7 +73,7 @@ pub fn pick_accent(pixels: &[[u8; 3]]) -> Option<u32> {
     let best = (0..BUCKETS).max_by(|&a, &b| weight(a).total_cmp(&weight(b)))?;
     let best = [best, (best + 1) % BUCKETS, (best + BUCKETS - 1) % BUCKETS].into_iter().max_by(|&a, &b| sums[a].0.total_cmp(&sums[b].0))?;
     let (w, h, s, l) = sums[best];
-    if w < pixels.len() as f32 * 0.004 { return None; }
+    if w <= pixels.len() as f32 * 0.004 { return None; }
     Some(from_hsl(best as f32 * 15.0 + h / w, (s / w).clamp(0.55, 0.95), (l / w).clamp(0.52, 0.66)))
 }
 
