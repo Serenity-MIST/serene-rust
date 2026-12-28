@@ -1,4 +1,4 @@
-# Installs Serene Shell twice, the second time over the running first one. For CI's throwaway Windows only.
+# Installs Serene Shell, then again over the running one as the installer's window does it (`update all`). For CI's throwaway Windows only.
 param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
@@ -15,7 +15,7 @@ function Expect([string]$what, [bool]$ok) { Write-Host ("{0}  {1}" -f $(if ($ok)
 foreach ($n in 1, 2) {
     $old = @((Get-Process serenebar -ErrorAction SilentlyContinue).Id)
     $o = Join-Path $Shots "installer-$n"
-    $p = Start-Process $Installer -ArgumentList 'install', 'all', '--yes' -PassThru -RedirectStandardOutput "$o.out" -RedirectStandardError "$o.err"; $null = $p.Handle
+    $p = Start-Process $Installer -ArgumentList $(if ($n -eq 1) { 'install', 'all', '--yes' } else { 'update', 'all' }) -PassThru -RedirectStandardOutput "$o.out" -RedirectStandardError "$o.err"; $null = $p.Handle
     if (-not $p.WaitForExit(300000)) { $p.Kill(); Expect "install $n ends" $false }
     Get-Content "$o.out", "$o.err" -ErrorAction SilentlyContinue
     Expect "install $n succeeds (exit $($p.ExitCode))" ($p.ExitCode -eq 0)
