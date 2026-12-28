@@ -2292,15 +2292,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
-name = "purge"
-version = "0.1.0"
-dependencies = [
- "embed-resource",
- "serene-common",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "pxfm"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2707,15 +2698,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serene-shortcuts"
-version = "0.1.0"
-dependencies = [
- "embed-resource",
- "serene-common",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "serene-sign"
 version = "0.1.0"
 dependencies = [
@@ -2763,41 +2745,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "serenedisk"
-version = "0.1.0"
-dependencies = [
- "embed-resource",
- "serene-common",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "serenekeys"
 version = "0.1.0"
 dependencies = [
  "embed-resource",
  "serene-common",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "serenephotos"
-version = "0.1.0"
-dependencies = [
- "embed-resource",
- "serene-common",
- "windows 0.62.2",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "serenetools"
-version = "0.1.0"
-dependencies = [
- "embed-resource",
- "serene-common",
- "serene-picker",
- "windows 0.62.2",
  "windows-sys 0.61.2",
 ]
 

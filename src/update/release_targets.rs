@@ -1,6 +1,6 @@
 use super::*;
 
-/// Where a released file lives once installed (debloat.exe in two places). Names are the ones in payload.txt.
+/// Where a released file lives once installed. Names are the ones in payload.txt.
 /// Not view-bar-spotify.exe: it lives in the user's profile (`update_widget`).
 pub(super) fn targets(name: &str) -> Vec<PathBuf> {
     let pf = program_files();
@@ -10,15 +10,13 @@ pub(super) fn targets(name: &str) -> Vec<PathBuf> {
         "serene-index.exe" | "serene-launcher.exe" => vec![prog_dir().join(name)],
         "Task manager.exe" => vec![tm_dir().join("serene-tasks.exe")],
         "serene-clean.exe" => vec![tm_dir().join(name)],
-        "debloat.exe" => vec![tm_dir().join(name), db_dir().join(name)],
+        "debloat.exe" => vec![tm_dir().join(name)],
         "serenebar.exe" | "serenekeys.exe" | "oxid-settings.exe" | "rusty-lyrics.exe" => vec![bar_dir().join(name)],
         "serene-desktop.exe" => vec![rx_dir().join(name)],
         FILES_EXE | FILES_INDEXD => vec![files_dir().join(name)],
         "serene-session.exe" => vec![rx_dir().join(name)],
         "serene-wallpaper.exe" => vec![st_dir().join(name)],
-        "serenetools.exe" => vec![wt_dir().join(name)],
-        "serenedisk.exe" => vec![wz_dir().join(name)], // never Program Files\serenedisk: that path is also the real SereneDisk.exe (#410)
-        "serenephotos.exe" | "serene-settings.exe" | "serene-shortcuts.exe" | "purge.exe" => vec![pf.join(name.trim_end_matches(".exe")).join(name)],
+        "serene-settings.exe" => vec![pf.join(name.trim_end_matches(".exe")).join(name)],
         _ => vec![],
     }
 }
@@ -36,11 +34,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
         }
         "serene-desktop" => vec![("serene-desktop.exe", rx_dir().join("serene-desktop.exe")), ("serene-session.exe", rx_dir().join("serene-session.exe"))],
         "serene-files" => vec![(FILES_EXE, files_dir().join(FILES_EXE)), (FILES_INDEXD, files_dir().join(FILES_INDEXD))],
-        "serenetools" => vec![("serenetools.exe", wt_dir().join("serenetools.exe"))],
-        "serenedisk" => vec![("serenedisk.exe", wz_dir().join("serenedisk.exe"))],
-        "serenephotos" => vec![("serenephotos.exe", pv_dir().join("serenephotos.exe"))],
         "serene-settings" => vec![("serene-settings.exe", st_dir().join("serene-settings.exe")), ("serene-wallpaper.exe", st_dir().join("serene-wallpaper.exe"))],
-        "serene-shortcuts" => vec![("serene-shortcuts.exe", ks_dir().join("serene-shortcuts.exe"))],
         _ => vec![],
     }
 }

@@ -99,5 +99,4 @@ Used by `plugins/serenebar/src/run.rs`.
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p serene-common
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p <plugin>
-powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p serene-shortcuts
 ```

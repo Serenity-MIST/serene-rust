@@ -13,8 +13,6 @@ pub(crate) const ID_UPDATE: usize = 9; // "update available" link in the footer
 pub(crate) const ID_BACK: usize = 10;
 pub(crate) const ID_TRY: usize = 13; // "try without installing" on the first page, nothing installed yet
 pub(crate) const ID_UPD_PAGE: usize = 15; // "Update" picks among the installed components (#539)
-pub(crate) const ID_SHORTCUTS: usize = 16; // opens serene-shortcuts.exe when installed
-pub(crate) const ID_DEFAULT_APPS: usize = 17; // done page: opens Default apps for Serene Notepad
 pub(crate) const ID_GEAR: usize = 50; // + plugin index: its settings panel
 pub(crate) const ID_CHECK: usize = 100; // + plugin index: the whole window toggles it
 pub(crate) const STARTING: usize = usize::MAX - 1; // JOB before apply() picks its first step
@@ -41,7 +39,7 @@ pub(crate) fn open_update_page() {
 }
 
 pub(crate) fn updatable() -> impl Iterator<Item = usize> {
-    rows().filter(|&i| PLUGINS[i].group != CLEANUP && INSTALLED[i].load(Relaxed))
+    rows().filter(|&i| INSTALLED[i].load(Relaxed))
 }
 
 /// Whether an installed component differs from the copy this installer carries: what the Update page offers (#1411).
@@ -74,62 +72,8 @@ pub(crate) fn rows() -> impl Iterator<Item = usize> {
 /// What the button would do now: (to remove, to install).
 pub(crate) fn diff() -> (Vec<usize>, Vec<usize>) {
     let list: Vec<usize> = rows().collect();
-    let (rm, mut add) = plan(&list, |i| INSTALLED[i].load(Relaxed), |i| SELECTED[i].load(Relaxed));
-    if wt_action() == WtAction::Reconfigure {
-        if let Some(wt) = wt_index() {
-            if !add.contains(&wt) && !rm.contains(&wt) {
-                add.push(wt);
-            }
-        }
-    }
+    let (rm, add) = plan(&list, |i| INSTALLED[i].load(Relaxed), |i| SELECTED[i].load(Relaxed));
     (rm, add)
-}
-
-/// Per-app selection state for the `serenetools` bundle, shared with the background install thread.
-static WT_UI: Mutex<WtUiState> = Mutex::new(WtUiState::empty());
-
-pub(crate) fn wt_index() -> Option<usize> {
-    PLUGINS.iter().position(|p| p.name == "serenetools")
-}
-
-pub(crate) fn wt_selected() -> serene_common::serenetools::WtSelection {
-    WT_UI.lock().unwrap().selected
-}
-
-pub(crate) fn wt_action() -> WtAction {
-    WT_UI.lock().unwrap().action()
-}
-
-pub(crate) fn wt_sync_installed_from_disk() {
-    let installed = wt_index().is_some_and(|i| INSTALLED[i].load(Relaxed));
-    let saved = wt_installed_selection();
-    WT_UI.lock().unwrap().refresh_installed(installed, saved);
-}
-
-pub(crate) fn wt_toggle_bundle() -> bool {
-    let on = WT_UI.lock().unwrap().toggle_bundle();
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
-}
-
-pub(crate) fn wt_toggle_tool(tool: serene_common::serenetools::WtTool) -> bool {
-    let on = WT_UI.lock().unwrap().toggle_tool(tool);
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
-}
-
-pub(crate) fn wt_toggle_all() -> bool {
-    let mut g = WT_UI.lock().unwrap();
-    let on = if g.selected.is_all() { g.clear_all() } else { g.select_all() };
-    drop(g);
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
 }
 
 /// The desktop starts as the system is, so a click there is a change the user makes. Only on a system without Serene the
@@ -141,12 +85,6 @@ pub(crate) fn reset_selection() {
     let fresh = !rows().any(|i| INSTALLED[i].load(Relaxed));
     for i in rows() {
         SELECTED[i].store(preselected(PLUGINS[i].name, INSTALLED[i].load(Relaxed), fresh), Relaxed);
-    }
-    if let Some(wt) = wt_index() {
-        let on_disk = INSTALLED[wt].load(Relaxed);
-        let st = WtUiState::init(on_disk, wt_installed_selection());
-        SELECTED[wt].store(st.bundle_checked(), Relaxed);
-        *WT_UI.lock().unwrap() = st;
     }
 }
 

@@ -1,8 +1,8 @@
 //! Colours, the painter and the small controls.
 use super::*;
 
-/// The installer window's accent, Rust's own colour. It shadows the crate's lime one, which the update windows keep.
-pub(crate) const ACCENT: u32 = rgb(206, 66, 43);
+/// The installer window's accent: the suite's blue. It shadows the crate's lime one, which the update windows keep.
+pub(crate) const ACCENT: u32 = rgb(10, 132, 255);
 
 // ---------- drawing ----------
 //
@@ -58,14 +58,6 @@ impl Ui {
         } else {
             self.shape(b, rad, argb(fill, 255));
         }
-    }
-    /// A box filled from its top left to its bottom right corner.
-    pub(crate) unsafe fn gradient(&self, b: Box4, from: u32, to: u32) {
-        let r = RectF { X: b[0] * self.s, Y: b[1] * self.s, Width: (b[2] - b[0]) * self.s, Height: (b[3] - b[1]) * self.s };
-        let mut br = null_mut::<GpLineGradient>();
-        GdipCreateLineBrushFromRect(&r, argb(from, 255), argb(to, 255), LinearGradientModeForwardDiagonal, WrapModeTileFlipXY, &mut br);
-        GdipFillRectangle(self.g, br as *mut GpBrush, r.X, r.Y, r.Width, r.Height);
-        GdipDeleteBrush(br as *mut GpBrush);
     }
     pub(crate) unsafe fn polygon(&self, pts: &[(f32, f32)], color: u32) {
         let p = self.points(pts);
@@ -145,12 +137,6 @@ pub(crate) fn tile_color(name: &str) -> u32 {
         "serene-tasks" => rgb(48, 209, 88),
         "serenebar" => rgb(94, 92, 230),
         "serene-desktop" | "serene-files" => rgb(255, 159, 10),
-        "serenedisk" => rgb(191, 90, 242),
-        "serenephotos" => rgb(255, 55, 95),
-        "serene-shortcuts" => rgb(50, 173, 230),
-        "serenetools" => rgb(48, 176, 199),
-        "debloat" => rgb(100, 210, 255),
-        "purge" => rgb(255, 69, 58),
         _ => rgb(142, 142, 147),
     }
 }

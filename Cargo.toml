@@ -14,10 +14,6 @@ name = "install-owned"
 path = "common/src/install/owned.rs"
 
 [[test]]
-name = "serenetools-links"
-path = "src/install/serenetools_links.rs"
-
-[[test]]
 name = "install-selection"
 path = "src/selection.rs"
 
@@ -36,14 +32,6 @@ path = "src/cli/list.rs"
 [[test]]
 name = "install-preview"
 path = "src/cli/preview.rs"
-
-[[test]]
-name = "cli-serenetools"
-path = "src/cli/serenetools.rs"
-
-[[test]]
-name = "ui-serenetools-state"
-path = "src/ui/serenetools_state.rs"
 
 [[test]]
 name = "update-manifest"
@@ -126,15 +114,10 @@ members = [
     "plugins/serene-desktop/picker",
     "plugins/serene-session",
     "plugins/serene-wallpaper",
-    "plugins/serenedisk",
-    "plugins/serenephotos",
     "plugins/view-bar-spotify",
     "plugins/rusty-lyrics",
     "plugins/debloat",
-    "plugins/purge",
     "plugins/serene-settings",
-    "plugins/serene-shortcuts",
-    "plugins/serenetools",
     "plugins/oxid-settings",
     "tools/serene-sign",
 ]

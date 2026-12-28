@@ -1,75 +1,12 @@
-//! serenedisk, serenephotos, serene-settings, debloat, purge: small stand-alone tools, one exe each in its own Program Files folder.
+//! serene-settings and serene-files: programs, one exe each in its own Program Files folder.
 use crate::*;
 use super::owned;
 
 mod apps;
-mod serenetools;
 
 pub(crate) use apps::*;
-pub(crate) use serenetools::{
-    set_wt_target, wt_dir, wt_leftovers, wt_effective_selection, wt_install, wt_installed_selection, wt_uninstall, wt_warning,
-};
-
-// ---------- serenedisk, serenephotos, debloat: small stand-alone tools, one exe each in its own Program Files folder ----------
-
-/// Serene Disk's own folder. It used to be Program Files\serenedisk, which on a case-blind file system is the folder of the
-/// real SereneDisk: installing overwrote its SereneDisk.exe, the updater kept doing so, and removing deleted the folder (#410).
-pub(crate) fn wz_dir() -> PathBuf {
-    program_files().join("serene-diskmap")
-}
-
-/// Where v0.8.1 and older put Serene Disk.
-fn wz_old() -> PathBuf {
-    program_files().join(r"serenedisk\serenedisk.exe")
-}
-
-/// Our serenedisk.exe, not the real SereneDisk.exe that may share its path: ours carries the Serene name in its texts.
-fn ours(exe: &Path) -> bool {
-    fs::read(exe).is_ok_and(|b| has_mark(&b))
-}
-
-fn has_mark(b: &[u8]) -> bool {
-    b.windows(7).any(|w| w == b"Serene")
-}
-
-/// An install of v0.8.1 or older is still in Program Files\serenedisk.
-pub(crate) fn wz_old_install() -> bool {
-    wz_old().is_file() && ours(&wz_old())
-}
-
-/// Takes our old exe out of Program Files\serenedisk. Only that file: the folder goes only if it is empty afterwards, so the
-/// real SereneDisk living there keeps everything of its own.
-pub(super) fn wz_drop_old() -> Result<(), String> {
-    let old = wz_old();
-    if !wz_old_install() {
-        return Ok(());
-    }
-    i18n::proc::kill_exe(&old);
-    owned::remove_file(&old).map_err(|e| format!("{}: {e}", old.display()))?;
-    if let Some(d) = old.parent() {
-        let _ = fs::remove_dir(d); // fails while anything else is in there, as it should
-    }
-    Ok(())
-}
-
-pub(crate) fn pv_dir() -> PathBuf {
-    program_files().join("serenephotos")
-}
-
 pub(crate) fn st_dir() -> PathBuf {
     program_files().join("serene-settings")
-}
-
-pub(crate) fn ks_dir() -> PathBuf {
-    program_files().join("serene-shortcuts")
-}
-
-pub(crate) fn pu_dir() -> PathBuf {
-    program_files().join("purge")
-}
-
-pub(crate) fn db_dir() -> PathBuf {
-    program_files().join("debloat")
 }
 
 /// Copies `exe` out of the payload into `dir` (an update: the running copy is killed first) and adds the Start Menu shortcut `lnk`.
@@ -94,8 +31,6 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
     let mut files: Vec<_> = exes.iter().flat_map(|exe| crate::update::target_files(exe)).collect();
     let extra = match name {
         "serenebar" => cfg_path(),
-        "serenetools" => serenetools::wt_selection_file(),
-        "serenephotos" => dir.join("register.reg"),
         _ => return Ok(files),
     };
     // Generic filenames alone are weak evidence, especially after a failed first install.
@@ -103,23 +38,18 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
         && let Ok(text) = fs::read_to_string(&extra) {
         let ours = match name {
             "serenebar" => matches!(text.trim(), "hide_onedrive=0" | "hide_onedrive=1"),
-            "serenetools" => !text.is_empty() && i18n::serenetools::WtSelection::parse_saved(&text).format_lines() == text,
-            "serenephotos" => text == pv_registration(),
-            _ => false,
+                    _ => false,
         };
         if ours { files.push(extra); }
     }
     Ok(files)
 }
 
-/// A Start Menu shortcut can outlive its exe. Check the target, especially for generic names like "Photo viewer".
+/// A Start Menu shortcut can outlive its exe. Check the target.
 pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
     let label = match name {
         "serene-settings" => "Serene Settings",
-        "serene-shortcuts" => "Serene Shortcuts",
         "serene-files" => "Serene Files",
-        "serenedisk" => "Serene Disk",
-        "serenephotos" => "Photo viewer",
         _ => return None,
     };
     let link = start_lnk(label);
@@ -130,7 +60,7 @@ pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
         let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); if ($s.TargetPath -ne '{}') {{exit 1}}", quote(&link), quote(target));
         run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &check]).is_ok()
     };
-    (matches(&exe) || (name == "serenedisk" && wz_old_install() && matches(&wz_old()))).then_some(link)
+    matches(&exe).then_some(link)
 }
 
 pub(crate) fn tool_remove(name: &str) -> Result<(), String> {

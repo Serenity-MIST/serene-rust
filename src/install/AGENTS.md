@@ -17,7 +17,7 @@ What each plugin changes in Windows and how that is undone. Used by the window a
 | `sweep.rs` | after the last plugin: which files of the user go, which only when the user says so, which never (test target) |
 | `lyrics.rs` | the mod file that starts Rusty lyrics, installed with serenebar (test target) |
 | `explorer/` | serene-desktop as folder handler and (with serene-session) shell (`mod.rs`, `service_trim.rs`, `folder_bindings.rs`, `folder_backup.rs`, `service_control.rs`, `service_state.rs`, `dword_snapshot.rs`, `guests.rs`) |
-| `tools/` | serenedisk, serenephotos, serene-settings, debloat, purge, serenetools (`mod.rs` shared helpers, `serenetools.rs`, `apps.rs`) |
+| `tools/` | serene-settings, serene-files (`mod.rs` shared helpers, `apps.rs`) |
 | `trial.rs` | serenebar trial: runs for a while, then the taskbar is put back |
 
 ## Rules

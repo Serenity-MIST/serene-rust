@@ -32,17 +32,11 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
             if let Some(i) = desk::gear_at(inside).filter(|_| !upd) {
                 return Some(ID_GEAR + i);
             }
-            if !upd && inside(wt_pill_box()) {
-                return Some(ID_WT_PILL);
-            }
             if let Some(i) = desk::part_at(inside) {
                 return (!upd || STALE[i].load(Relaxed)).then_some(ID_CHECK + i);
             }
             if !upd && n_inst && inside(rollback_box()) {
                 return Some(ID_ROLLBACK);
-            }
-            if !upd && n_inst && serene_common::shortcuts::tool_exe().is_some() && inside(shortcuts_box()) {
-                return Some(ID_SHORTCUTS);
             }
             if !upd && !n_inst && inside(wide_link_box()) {
                 return Some(ID_TRY);
@@ -56,9 +50,6 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
             // a failed component shows its own error when pointed at
             if let Some(i) = desk::part_at(inside) {
                 return RESULTS.lock().unwrap().iter().any(|r| r.0 == i && r.2.is_some()).then_some(ID_CHECK + i);
-            }
-            if show_default_link() && inside(wide_link_box()) {
-                return Some(ID_DEFAULT_APPS);
             }
             if inside(back_box()) {
                 return Some(ID_BACK);
@@ -92,9 +83,6 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         (_, ID_UPDATE) => {
             let _ = Command::new(serene_common::launch::system_program("explorer.exe")).arg(format!("{}/latest", update::BASE)).spawn();
         }
-        (_, ID_SHORTCUTS) => {
-            let _ = serene_common::shortcuts::open_tool(None);
-        }
         (0, ID_UPD_PAGE) => {
             open_update_page();
             repaint();
@@ -123,9 +111,6 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             HOVER.set(None);
             repaint();
         }
-        (0, ID_WT_PILL) => {
-            if let Some(wt) = wt_index() { SETTINGS.set(Some(wt)); HOVER.set(None); repaint(); }
-        }
         (0, i) if (ID_GEAR..ID_CHECK).contains(&i) => {
             SETTINGS.set(Some(i - ID_GEAR));
             HOVER.set(None);
@@ -149,16 +134,14 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         }
         (0, i) if (ID_CHECK..ID_CHECK + PLUGINS.len()).contains(&i) => {
             let i = i - ID_CHECK;
-            if !locked(i) {
-                MSG.lock().unwrap().0.clear(); // an old error would hide what the choice does
-                let on = if PLUGINS[i].name == "serenetools" { wt_toggle_bundle() } else { !SELECTED[i].fetch_xor(true, Relaxed) };
-                let link = linked(PLUGINS[i].name, on).and_then(|(other, v)| Some((PLUGINS.iter().position(|p| p.name == other)?, v)));
-                let (set, memory) = drag(DRAGGED.get(), i, link, |o| SELECTED[o].load(Relaxed));
-                if let Some((o, v)) = set {
-                    SELECTED[o].store(v, Relaxed);
-                }
-                DRAGGED.set(memory);
+            MSG.lock().unwrap().0.clear(); // an old error would hide what the choice does
+            let on = !SELECTED[i].fetch_xor(true, Relaxed);
+            let link = linked(PLUGINS[i].name, on).and_then(|(other, v)| Some((PLUGINS.iter().position(|p| p.name == other)?, v)));
+            let (set, memory) = drag(DRAGGED.get(), i, link, |o| SELECTED[o].load(Relaxed));
+            if let Some((o, v)) = set {
+                SELECTED[o].store(v, Relaxed);
             }
+            DRAGGED.set(memory);
             repaint();
         }
         (0, ID_MAIN) => {
@@ -178,10 +161,9 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
                 text.push_str(&tf!("Будет удалено: {} (вернутся стандартные части Windows).", "To be removed: {} (the stock Windows parts come back).", ar: "ستُزال: {} (وتعود أجزاء Windows الأصلية).", ja: "削除されるもの: {} (Windows 標準の部品が元に戻ります)。", pt: "Serão removidos: {} (as partes originais do Windows voltam).", zh: "将移除：{}（系统自带的 Windows 部件会恢复）。", es: "Se quitará: {} (vuelven las partes originales de Windows).", de: "Wird entfernt: {} (die Standardteile von Windows kommen zurück).", fr: "À supprimer : {} (les composants Windows d’origine seront restaurés).", tr: "Kaldırılacak: {} (Windows'un kendi bileşenleri geri gelir).", tw: "將移除：{}（Windows 原廠元件將會還原）。", uk: "Буде видалено: {} (повернуться стандартні компоненти Windows).", pl: "Do usunięcia: {} (wrócą oryginalne elementy Windows).", names(&rm)));
             }
             // what the big ones change gets its own warning
-            let mut big: Vec<usize> = add.iter().copied().filter(|&i| PLUGINS[i].name == RUST_EXPLORER || !PLUGINS[i].bulk).collect();
-            big.sort_by_key(|&i| PLUGINS[i].name != "purge"); // the one that cannot be undone is read first
+            let big: Vec<usize> = add.iter().copied().filter(|&i| PLUGINS[i].name == RUST_EXPLORER || !PLUGINS[i].bulk).collect();
             for i in big {
-                let warn = if PLUGINS[i].name == "serenetools" { wt_warning(wt_selected(), PLUGINS[i].warn.get()) } else { PLUGINS[i].warn.get().to_string() };
+                let warn = PLUGINS[i].warn.get();
                 text.push_str(&format!("\n\n{}: {warn}", PLUGINS[i].title.get()));
                 if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
                     text.push_str(&format!("\n{note}"));
@@ -190,10 +172,7 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             if !add.is_empty() {
                 text.push_str(t!("\n\nТочка восстановления создаётся, если включена защита системы.", "\n\nA restore point is made if System Protection is on.", ar: "\n\nتُنشأ نقطة استعادة إذا كانت حماية النظام مفعّلة.", ja: "\n\nシステムの保護が有効なら復元ポイントを作成します。", pt: "\n\nUm ponto de restauração é criado se a Proteção do Sistema estiver ativa.", zh: "\n\n如果已开启系统保护，安装前会创建还原点。", es: "\n\nSe crea un punto de restauración si la Protección del sistema está activada.", de: "\n\nEin Wiederherstellungspunkt wird erstellt, wenn der Systemschutz aktiviert ist.", fr: "\n\nUn point de restauration est créé si la protection du système est activée.", tr: "\n\nSistem Koruması açıksa geri yükleme noktası oluşturulur.", tw: "\n\n如果已開啟系統保護，將會建立還原點。", uk: "\n\nТочка відновлення створюється, якщо увімкнено захист системи.", pl: "\n\nPunkt przywracania zostanie utworzony, jeśli Ochrona systemu jest włączona."));
             }
-            let purge = add.iter().any(|&i| PLUGINS[i].name == "purge");
-            let (title, ok, danger) = if purge {
-                (t!("Удалить приложения навсегда?", "Remove apps for good?", ar: "هل تريد إزالة التطبيقات نهائيًا؟", ja: "アプリを完全に削除しますか?", pt: "Remover os apps de vez?", zh: "永久删除应用？", es: "¿Quitar las aplicaciones para siempre?", de: "Apps dauerhaft entfernen?", fr: "Supprimer définitivement les applications ?", tr: "Uygulamalar kalıcı olarak silinsin mi?", tw: "要永久移除應用程式嗎？", uk: "Видалити програми назавжди?", pl: "Usunąć aplikacje na zawsze?"), t!("Удалить навсегда", "Remove for good", ar: "إزالة نهائية", ja: "完全に削除", pt: "Remover de vez", zh: "永久删除", es: "Quitar para siempre", de: "Dauerhaft entfernen", fr: "Supprimer définitivement", tr: "Kalıcı olarak sil", tw: "永久移除", uk: "Видалити назавжди", pl: "Usuń na zawsze"), true)
-            } else if add.is_empty() {
+            let (title, ok, danger) = if add.is_empty() {
                 (t!("Удалить выбранное?", "Remove the selected?", ar: "هل تريد إزالة المحددة؟", ja: "選択したものを削除しますか?", pt: "Remover os selecionados?", zh: "移除所选项目？", es: "¿Quitar lo seleccionado?", de: "Auswahl entfernen?", fr: "Supprimer les éléments sélectionnés ?", tr: "Seçilenler kaldırılsın mı?", tw: "要移除選取的項目嗎？", uk: "Видалити вибране?", pl: "Usunąć wybrane?"), t!("Удалить", "Remove", ar: "إزالة", ja: "削除", pt: "Remover", zh: "移除", es: "Quitar", de: "Entfernen", fr: "Supprimer", tr: "Kaldır", tw: "移除", uk: "Видалити", pl: "Usuń"), true)
             } else if rm.is_empty() {
                 (t!("Установить выбранное?", "Install the selected?", ar: "هل تريد تثبيت المحددة؟", ja: "選択したものをインストールしますか?", pt: "Instalar os selecionados?", zh: "安装所选项目？", es: "¿Instalar lo seleccionado?", de: "Auswahl installieren?", fr: "Installer les éléments sélectionnés ?", tr: "Seçilenler yüklensin mi?", tw: "要安裝選取的項目嗎？", uk: "Установити вибране?", pl: "Zainstalować wybrane?"), t!("Установить", "Install", ar: "تثبيت", ja: "インストール", pt: "Instalar", zh: "安装", es: "Instalar", de: "Installieren", fr: "Installer", tr: "Yükle", tw: "安裝", ko: "설치", uk: "Установити", pl: "Zainstaluj"), false)
@@ -201,12 +180,6 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
                 (t!("Применить изменения?", "Apply the changes?", ar: "هل تريد تطبيق التغييرات؟", ja: "変更を適用しますか?", pt: "Aplicar as alterações?", zh: "应用更改？", es: "¿Aplicar los cambios?", de: "Änderungen anwenden?", fr: "Appliquer les modifications ?", tr: "Değişiklikler uygulansın mı?", tw: "要套用變更嗎？", uk: "Застосувати зміни?", pl: "Zastosować zmiany?"), t!("Применить", "Apply", ar: "تطبيق", ja: "適用", pt: "Aplicar", zh: "应用", es: "Aplicar", de: "Anwenden", fr: "Appliquer", tr: "Uygula", tw: "套用", uk: "Застосувати", pl: "Zastosuj"), false)
             };
             ask(hwnd, Dialog { title: title.into(), text, ok: ok.into(), danger, act: Act::InstallAll });
-        }
-        (3, ID_DEFAULT_APPS) => {
-            // the installer runs elevated: explorer.exe opens Settings as the desktop user; one click there sets the default
-            // RegisteredApplications keeps the English name in every UI language
-            let uri = serene_common::settings::default_apps_uri("Serene Notepad");
-            let _ = Command::new(serene_common::launch::system_program("explorer.exe")).arg(uri).spawn();
         }
         (3, ID_BACK) => {
             reset_selection();

@@ -20,7 +20,7 @@ pub struct StartPrefs {
 }
 
 impl Default for StartPrefs {
-    fn default() -> Self { Self { layout: StartLayout::List, group_by_initial: true } }
+    fn default() -> Self { Self { layout: StartLayout::List, group_by_initial: false } }
 }
 
 impl StartPrefs {
@@ -110,10 +110,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_are_list_with_grouping_enabled() {
+    fn defaults_are_the_two_column_list() {
         let p = StartPrefs::default();
         assert_eq!(p.layout, StartLayout::List);
-        assert!(p.group_by_initial);
+        assert!(!p.group_by_initial);
         assert_eq!(parse(""), p);
         assert_eq!(parse("version=1\ngarbage\nlayout=sideways\n"), p);
     }
@@ -134,9 +134,9 @@ mod tests {
     fn toggles_are_independent() {
         let mut p = StartPrefs::default();
         p.toggle_group();
-        assert_eq!(p, StartPrefs { layout: StartLayout::List, group_by_initial: false });
+        assert_eq!(p, StartPrefs { layout: StartLayout::List, group_by_initial: true });
         p.toggle_list();
-        assert_eq!(p, StartPrefs { layout: StartLayout::Grid, group_by_initial: false });
+        assert_eq!(p, StartPrefs { layout: StartLayout::Grid, group_by_initial: true });
         p.toggle_list();
         assert_eq!(p.layout, StartLayout::List);
     }

@@ -1,8 +1,8 @@
 //! The page: a small Windows desktop. Every component is a window on it (serenebar is the taskbar): a click swaps the grey
 use super::*;
 
-pub(crate) const LIT: u32 = rgb(255, 150, 125); // the accent as text on a dark ground
-pub(crate) const SOFT: u32 = rgb(222, 232, 242); // small text on the desktop and the footer
+pub(crate) const LIT: u32 = rgb(110, 184, 255); // the accent as text on a dark ground
+pub(crate) const SOFT: u32 = rgb(200, 200, 205); // small text on the desktop and the footer
 pub(crate) const INK: u32 = rgb(52, 59, 66); // text on a grey, not chosen part
 pub(crate) const GREY: u32 = rgb(154, 163, 173);
 
@@ -32,7 +32,7 @@ impl State {
 
     pub(crate) fn look(&self, i: usize) -> Look {
         let installed = INSTALLED[i].load(Relaxed);
-        let here = || if PLUGINS[i].group != CLEANUP { t!("Установлен", "Installed", ar: "المثبتة", ja: "インストール済み", pt: "Instalado", zh: "已安装", es: "Instalado", de: "Installiert", fr: "Installé", tr: "Yüklü", tw: "已安裝", uk: "Установлено", pl: "Zainstalowano") } else { t!("Применён", "Applied", ar: "تم التطبيق", ja: "適用済み", pt: "Aplicado", zh: "已应用", es: "Aplicado", de: "Angewendet", fr: "Appliqué", tr: "Uygulandı", tw: "已套用", uk: "Застосовано", pl: "Zastosowano") };
+        let here = || t!("Установлен", "Installed", ar: "المثبتة", ja: "インストール済み", pt: "Instalado", zh: "已安装", es: "Instalado", de: "Installiert", fr: "Installé", tr: "Yüklü", tw: "已安裝", uk: "Установлено", pl: "Zainstalowano");
         let mut l = Look { on: installed, word: None, faded: false, now: false };
         if self.page != 0 {
             if let Some((_, install, err)) = self.results.iter().find(|r| r.0 == i) {
@@ -49,7 +49,7 @@ impl State {
             let stale = STALE[i].load(Relaxed);
             l.faded = !stale;
             l.on = if stale { PICK[i].load(Relaxed) } else { installed };
-            if installed && PLUGINS[i].group != CLEANUP {
+            if installed {
                 l.word = Some((if !stale { t!("Актуально", "Up to date", ar: "محدّث", ja: "最新です", pt: "Atualizado", zh: "已是最新", es: "Al día", de: "Aktuell", fr: "À jour", tr: "Güncel", tw: "已是最新版本", ko: "최신 상태입니다", uk: "Актуально", pl: "Aktualne") } else if l.on { t!("Будет обновлён", "Will be updated", ar: "سيُحدّث", ja: "更新されます", pt: "Será atualizado", zh: "将被更新", es: "Se actualizarán", tw: "將會更新", uk: "Буде оновлено", de: "Wird aktualisiert", pl: "Zostanie zaktualizowane") } else { t!("Не меняется", "Left as it is", ar: "تُرك كما هو", ja: "変更なし", pt: "Fica como está", zh: "保持不变", es: "Se deja como está", tw: "保持不變", uk: "Не змінюється", de: "Bleibt unverändert", pl: "Bez zmian") }, false));
             }
         } else {
@@ -57,11 +57,7 @@ impl State {
             l.word = if self.rm.contains(&i) {
                 Some((t!("Будет удалён", "Will be removed", ar: "سيُزال", ja: "削除されます", pt: "Será removido", zh: "将被移除", es: "Se quitará", de: "Wird entfernt", fr: "Sera supprimé", tr: "Kaldırılacak", tw: "將會移除", uk: "Буде видалено", pl: "Zostanie usunięte"), true))
             } else if self.add.contains(&i) {
-                let msg = if PLUGINS[i].name == "serenetools" && wt_action() == WtAction::Reconfigure {
-                    t!("Будет обновлён", "Will be updated", ja: "更新されます", pt: "Será atualizado", zh: "将被更新", es: "Se actualizarán", tw: "將會更新", uk: "Буде оновлено", de: "Wird aktualisiert", pl: "Zostanie zaktualizowane")
-                } else {
-                    t!("Будет установлен", "Will be installed", ar: "سيُثبّت", ja: "インストールされます", pt: "Será instalado", zh: "将被安装", es: "Se instalará", de: "Wird installiert", fr: "Sera installé", tr: "Yüklenecek", tw: "將會安裝", uk: "Буде встановлено", pl: "Zostanie zainstalowane")
-                };
+                let msg = t!("Будет установлен", "Will be installed", ar: "سيُثبّت", ja: "インストールされます", pt: "Será instalado", zh: "将被安装", es: "Se instalará", de: "Wird installiert", fr: "Sera installé", tr: "Yüklenecek", tw: "將會安裝", uk: "Буде встановлено", pl: "Zostanie zainstalowane");
                 Some((msg, false))
             } else {
                 installed.then(|| (here(), false))
@@ -107,7 +103,6 @@ pub(super) fn primary() -> (String, u8) {
         (0, 0) if !rows().any(|i| INSTALLED[i].load(Relaxed)) => (t!("Ничего не выбрано", "Nothing selected", de: "Nichts ausgewählt", ar: "لم يُحدّد شيء", ja: "未選択", pt: "Nada selecionado", zh: "未选择", es: "No hay nada seleccionado", tw: "未選取任何項目", uk: "Нічого не вибрано", pl: "Nic nie wybrano").into(), 3),
         (0, 0) if any_stale() => (t!("Обновить…", "Update…", de: "Aktualisieren…", ar: "تحديث…", ja: "更新…", pt: "Atualizar…", zh: "更新…", es: "Actualizar…", tw: "更新…", uk: "Оновити…", pl: "Zaktualizuj…").into(), 0), // not a dead button on an installed set (#932)
         (0, 0) => (t!("Всё актуально", "Up to date", ar: "محدّث", ja: "最新です", pt: "Atualizado", zh: "已是最新", es: "Al día", de: "Aktuell", fr: "À jour", tr: "Güncel", tw: "已是最新版本", ko: "최신 상태입니다", uk: "Усе актуально", pl: "Aktualne").into(), 3),
-        (0, 1) if wt_action() == WtAction::Reconfigure && wt_index() == Some(add[0]) => (t!("Применить", "Apply", ja: "適用", pt: "Aplicar", zh: "应用", es: "Aplicar", de: "Anwenden", fr: "Appliquer", tr: "Uygula", tw: "套用", uk: "Застосувати", pl: "Zastosuj").into(), 0),
         (0, a) => (tf!("Установить ({a})", "Install ({a})", ar: "تثبيت ({a})", ja: "インストール ({a})", pt: "Instalar ({a})", zh: "安装（{a}）", es: "Instalar ({a})", de: "Installieren ({a})", fr: "Installer ({a})", tr: "Yükle ({a})", tw: "安裝（{a}）", uk: "Установити ({a})", pl: "Zainstaluj ({a})"), 0),
         (r, 0) => (tf!("Удалить ({r})", "Remove ({r})", ar: "إزالة ({r})", ja: "削除 ({r})", pt: "Remover ({r})", zh: "移除（{r}）", es: "Quitar ({r})", de: "Entfernen ({r})", fr: "Supprimer ({r})", tr: "Kaldır ({r})", tw: "移除（{r}）", uk: "Видалити ({r})", pl: "Usuń ({r})"), 2),
         (r, a) => (tf!("Применить +{a} −{r}", "Apply +{a} −{r}", ar: "تطبيق +{a} −{r}", ja: "適用 +{a} −{r}", pt: "Aplicar +{a} −{r}", zh: "应用 +{a} −{r}", es: "Aplicar +{a} −{r}", de: "Anwenden +{a} −{r}", fr: "Appliquer +{a} −{r}", tr: "Uygula +{a} -{r}", tw: "套用 +{a} −{r}", uk: "Застосувати +{a} −{r}", pl: "Zastosuj +{a} −{r}"), 0),
@@ -126,12 +121,9 @@ pub(super) fn secondary() -> Option<(usize, &'static str)> {
 
 pub(super) unsafe fn paint(ui: &Ui, hover: Option<usize>) {
     let s = State::read();
-    ui.gradient([0.0, 0.0, DESK_W, DESK_H], rgb(15, 42, 71), rgb(40, 112, 160));
+    ui.shape([0.0, 0.0, DESK_W, DESK_H], 0.0, argb(rgb(22, 22, 24), 255));
     for i in rows().filter(|&i| place(PLUGINS[i].name).is_some()) {
         window(ui, i, &s.look(i), hover == Some(ID_CHECK + i));
-        if PLUGINS[i].name == "serenetools" && s.page == 0 && !s.upd {
-            paint_wt_pill(ui, s.look(i).on, hover == Some(ID_WT_PILL));
-        }
         if PLUGINS[i].settings && s.page == 0 && !s.upd {
             let fg = match (s.look(i).on, hover == Some(ID_GEAR + i)) {
                 (true, false) => ON_ACCENT,
@@ -144,7 +136,7 @@ pub(super) unsafe fn paint(ui: &Ui, hover: Option<usize>) {
     if let Some(i) = PLUGINS.iter().position(|p| p.name == "serenebar") {
         taskbar(ui, i, &s, hover);
     }
-    let over = if hover == Some(ID_WT_PILL) { wt_index() } else { hover.filter(|&h| (ID_CHECK..ID_CHECK + PLUGINS.len()).contains(&h)).map(|h| h - ID_CHECK) };
+    let over = hover.filter(|&h| (ID_CHECK..ID_CHECK + PLUGINS.len()).contains(&h)).map(|h| h - ID_CHECK);
     headline(ui, &s, over);
     footer(ui, &s, hover);
 }
@@ -173,7 +165,7 @@ pub(crate) unsafe fn window(ui: &Ui, i: usize, l: &Look, hot: bool) {
     } else if hot {
         ui.shape(grow(2.0), 8.0, argb(rgb(255, 255, 255), 200));
     }
-    let (body, cap, fg) = if l.on { (rgb(28, 31, 34), ACCENT, ON_ACCENT) } else { (rgb(233, 236, 239), rgb(211, 216, 221), INK) };
+    let (body, cap, fg) = if l.on { (rgb(38, 38, 41), ACCENT, ON_ACCENT) } else { (rgb(233, 236, 239), rgb(211, 216, 221), INK) };
     // the caption: one line, or two when the name is long
     let name = p.title.get();
     let cap_r = b[2] - if p.settings { 49.0 } else { 25.0 };
@@ -185,13 +177,13 @@ pub(crate) unsafe fn window(ui: &Ui, i: usize, l: &Look, hot: bool) {
     let top = if cap_h > 30.0 { 3.0 } else { 0.0 };
     ui.text(name, [b[0] + 9.0, b[1] + top, cap_r, b[1] + cap_h], 12.0, 600, fg, DT_LEFT | DT_END_ELLIPSIS | one_line);
     ui.text_in(mark(l), [b[2] - 25.0, b[1], b[2] - 7.0, b[1] + 25.0], 11.0, 400, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE, serene_common::style::icon_face());
-    let foot = if p.name == "serenetools" && PAGE.get() == 0 && !UPD_ONLY.get() { 46.0 } else if l.word.is_some() { 22.0 } else { 8.0 };
+    let foot = if l.word.is_some() { 22.0 } else { 8.0 };
     art(ui, p, [b[0] + 8.0, b[1] + cap_h + 6.0, b[2] - 8.0, b[3] - foot], l.on);
     if let Some((word, bad)) = l.word {
         ui.text(word, [b[0] + 6.0, b[3] - 21.0, b[2] - 6.0, b[3] - 4.0], 11.0, 600, word_color(l.on, bad), DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     }
     if l.faded {
-        ui.shape(b, 7.0, argb(rgb(22, 62, 98), 170));
+        ui.shape(b, 7.0, argb(rgb(22, 22, 24), 170));
     }
 }
 
@@ -228,7 +220,7 @@ pub(crate) unsafe fn taskbar(ui: &Ui, i: usize, s: &State, hover: Option<usize>)
         ui.text(word, [600.0, b[1], gear[0] - 8.0, b[3]], 12.0, 600, word_color(l.on, bad), DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     if l.faded {
-        ui.shape(b, 0.0, argb(rgb(22, 62, 98), 170));
+        ui.shape(b, 0.0, argb(rgb(22, 22, 24), 170));
     }
     if s.page == 0 && !s.upd {
         ui.text_in("\u{E713}", gear, 15.0, 400, if hover == Some(ID_GEAR + i) { ACCENT } else { fg }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
@@ -244,7 +236,7 @@ pub(crate) unsafe fn headline(ui: &Ui, s: &State, over: Option<usize>) {
         0 => {
             let head = if s.upd { t!("Обновление", "Update", ja: "更新", pt: "Atualização", zh: "更新", es: "Actualizar", tw: "更新", uk: "Оновлення", ar: "التحديث", de: "Update", pl: "Aktualizacja") } else { t!("Щёлкните по тому, что хотите заменить", "Click what you want to replace", ja: "置き換えたいものをクリックしてください", pt: "Clique no que você quer substituir", zh: "点击想要替换的部分", cs: "Klikněte na to, co chcete nahradit", es: "Haz clic en lo que quieras reemplazar", de: "Klicken Sie auf das, was Sie ersetzen möchten", fr: "Cliquez sur ce que vous voulez remplacer", tr: "Değiştirmek istediğinize tıklayın", tw: "點選想要取代的部分", ko: "바꾸고 싶은 것을 클릭하세요", uk: "Клацніть те, що хочете замінити", ar: "انقر على ما تريد استبداله", pl: "Kliknij to, co chcesz zastąpić") };
             let (sub, fg) = if let Some(i) = over {
-                let d = if PLUGINS[i].name == "serenetools" { wt_hover_desc(PLUGINS[i].desc.get()) } else { kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string() };
+                let d = kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string();
                 (d, SOFT)
             } else if !msg.is_empty() {
                 (msg, if ok { SOFT } else { red })
@@ -254,8 +246,6 @@ pub(crate) unsafe fn headline(ui: &Ui, s: &State, over: Option<usize>) {
                 (t!("Отмеченное обновится из этой версии установщика. Настройки сохраняются.", "The ticked components are updated from this installer. Settings are kept.", ar: "تُحدّث المكونات المحددة من هذا المثبّت. وتبقى الإعدادات كما هي.", ja: "チェックしたものをこのインストーラーから更新します。設定は保持されます。", pt: "Os marcados são atualizados a partir deste instalador. As configurações são mantidas.", zh: "勾选的组件将用此安装程序更新，设置会保留。", es: "Los componentes marcados se actualizan desde este instalador. La configuración se conserva.", tw: "已勾選的元件將由此安裝程式進行更新，設定將會保留。", uk: "Позначені компоненти оновляться з цієї версії інсталятора. Параметри зберігаються.", de: "Die angehakten Komponenten werden aus diesem Installer aktualisiert. Einstellungen bleiben erhalten.", pl: "Zaznaczone składniki zostaną zaktualizowane z tego instalatora. Ustawienia zostaną zachowane.").into(), SOFT)
             } else if s.add.is_empty() {
                 (t!("Наведите на компонент, чтобы прочитать, что он меняет.", "Point at a component to read what it changes.", ar: "أشِر إلى مكوّن لقراءة ما يغيّره.", ja: "コンポーネントにポインターを合わせると、何が変わるかが表示されます。", pt: "Aponte para um componente para ler o que ele altera.", zh: "将指针移到组件上，即可查看它会更改什么。", es: "Pasa el puntero por un componente para leer qué cambia.", de: "Zeigen Sie auf eine Komponente, um zu lesen, was sie ändert.", fr: "Survolez un composant pour voir les modifications qu’il apporte.", tr: "Neyi değiştirdiğini görmek için bileşenin üzerine gel.", tw: "將游標移至元件上方，即可檢視其變更內容。", uk: "Наведіть на компонент, щоб прочитати, що він змінює.", pl: "Wskaż składnik, aby przeczytać, co zmienia.").into(), SOFT)
-            } else if s.add.iter().any(|&i| PLUGINS[i].name == "purge") {
-                (t!("Удалённые приложения Windows не вернуть. Остальное можно отменить.", "The removed Windows apps do not come back. Everything else can be undone.", ar: "لا تعود تطبيقات Windows المزالة. ويمكن التراجع عن كل ما عداها.", ja: "削除した Windows アプリは元に戻せません。それ以外は元に戻せます。", pt: "Os apps do Windows removidos não voltam. O resto pode ser desfeito.", zh: "移除的 Windows 应用无法恢复，其他更改都可以撤销。", cs: "Odebrané aplikace Windows se nevrátí. Vše ostatní lze vrátit zpět.", es: "Las aplicaciones de Windows quitadas no vuelven. Lo demás se puede deshacer.", de: "Entfernte Windows-Apps kommen nicht zurück. Alles andere lässt sich rückgängig machen.", fr: "Les applications Windows supprimées ne reviennent pas. Le reste peut être annulé.", tr: "Kaldırılan Windows uygulamaları geri gelmez. Geri kalan her şey geri alınabilir.", tw: "移除的 Windows 應用程式無法復原，其他變更都可以還原。", ko: "제거한 Windows 앱은 되돌릴 수 없습니다. 나머지는 모두 되돌릴 수 있습니다.", uk: "Видалені програми Windows не повернути. Решту можна скасувати.", pl: "Usunięte aplikacje Windows nie wrócą. Wszystko inne można cofnąć.").into(), red)
             } else if s.rm.is_empty() && s.add.iter().all(|&i| PLUGINS[i].group == APPS) {
                 (t!("Windows не меняется, добавятся только программы.", "Windows stays as it is, only programs are added.", ar: "يبقى Windows كما هو، وتُضاف البرامج فقط.", ja: "Windows は変更されず、プログラムが追加されるだけです。", pt: "O Windows não muda, só são adicionados programas.", zh: "Windows 保持不变，只会添加程序。", cs: "Windows se nemění, pouze přibudou programy.", es: "Windows no cambia, solo se agregan programas.", de: "Windows bleibt unverändert, es kommen nur Programme hinzu.", fr: "Windows ne change pas, seuls des programmes sont ajoutés.", tr: "Windows değişmez, yalnızca programlar eklenir.", tw: "Windows 保持不變，只會新增程式。", ko: "Windows는 그대로이고 프로그램만 추가됩니다.", uk: "Windows не змінюється, додадуться лише програми.", pl: "Windows pozostaje bez zmian, dodawane są tylko programy.").into(), SOFT)
             } else {

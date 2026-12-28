@@ -24,6 +24,12 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
   the wallpaper has no colour. The taskbar stays black by default, its transparency is a setting. Serene Files follows it (`accent.txt`).
 - Wallpaper Engine is used on the owner's PC and has to work with our desktop.
 
+- Settings is plain: white in Windows' light mode, black in dark mode, no aurora
+  (it stays a switch).
+- Start is the app list in two compact columns under letters, as in the owner's screenshot, not the Windows 7 menu.
+- Only the shell's own parts ship: taskbar with Start and panels, desktop, file manager, search, Task Manager, Settings.
+  WinRust's Notepad/Calculator bundle, photo viewer, disk map, shortcut editor and clean-up tools were taken out.
+
 ## Done
 - Both projects in one repository under Serene names, own logo, own updater (releases of this repository).
 - The taste above, in the Win32 taskbar and desktop. Folders open in Serene Files from everywhere.

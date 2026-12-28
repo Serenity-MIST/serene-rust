@@ -13,6 +13,8 @@ public static class K {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
+  public static void ModeChanged() { IntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 3000, out r); }
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
@@ -54,6 +56,7 @@ Get-Process WindowsTerminal, conhost -ErrorAction SilentlyContinue | Where-Objec
 Shot '01-desktop'
 $pf = $env:ProgramFiles
 foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'serene-desktop\serene-desktop.exe', 'serene-settings\serene-settings.exe', 'serenetasks\serene-tasks.exe') { Expect "$f is installed" (Test-Path "$pf\$f") }
+foreach ($f in 'serenetools', 'serenephotos', 'serene-diskmap', 'serene-shortcuts', 'purge', 'debloat') { Expect "$f is not installed" (-not (Test-Path "$pf\$f")) }
 Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
 Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'MB'; e = { [int]($_.WorkingSet64 / 1MB) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots 'processes.txt')
@@ -69,7 +72,11 @@ Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.Clo
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings'
+# Windows' app mode is switched while Settings is open: it has to follow
+$mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord; [K]::ModeChanged()
+Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings-light'
+Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

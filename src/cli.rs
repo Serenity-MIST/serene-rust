@@ -3,10 +3,9 @@ use crate::*;
 
 mod list;
 mod preview;
-mod serenetools;
 
 fn preview_usage() -> &'static str {
-    t!("Usage: serene-setup install <plugin>...|all [--serenetools <list>] --dry-run --json", "Usage: serene-setup install <plugin>...|all [--serenetools <list>] --dry-run --json", tw: "用法：serene-setup install <外掛程式>...|all [--serenetools <清單>] --dry-run --json", uk: "Використання: serene-setup install <plugin>...|all [--serenetools <list>] --dry-run --json", es: "Uso: serene-setup install <plugin>...|all [--serenetools <lista>] --dry-run --json", de: "Verwendung: serene-setup install <plugin>...|all [--serenetools <list>] --dry-run --json", pl: "Użycie: serene-setup install <plugin>...|all [--serenetools <lista>] --dry-run --json")
+    t!("Usage: serene-setup install <plugin>...|all --dry-run --json", "Usage: serene-setup install <plugin>...|all --dry-run --json", tw: "用法：serene-setup install <外掛程式>...|all --dry-run --json", uk: "Використання: serene-setup install <plugin>...|all --dry-run --json", es: "Uso: serene-setup install <plugin>...|all --dry-run --json", de: "Verwendung: serene-setup install <plugin>...|all --dry-run --json", pl: "Użycie: serene-setup install <plugin>...|all --dry-run --json")
 }
 
 fn plugin_index(name: &str) -> Option<usize> {
@@ -28,11 +27,6 @@ fn install_preview(args: Result<preview::PreviewArgs<'_>, preview::PreviewError>
             eprintln!("{}", preview_usage());
             return 2;
         }
-        Err(preview::PreviewError::InvalidWintools(bad)) => {
-            let err = if bad.is_empty() { serenetools::WtArgError::MissingValue } else { serenetools::WtArgError::InvalidTool(bad) };
-            eprintln!("{}", serenetools::format_serenetools_error(&err));
-            return 2;
-        }
     };
     let indices = match install_indices(&req.names) {
         Ok(indices) => indices,
@@ -42,19 +36,12 @@ fn install_preview(args: Result<preview::PreviewArgs<'_>, preview::PreviewError>
         }
     };
 
-    let wt_sel = req.serenetools.unwrap_or_else(wt_effective_selection);
-    let rows: Vec<(&str, String, Option<Vec<&'static str>>)> = indices.into_iter().map(|i| {
+    let rows: Vec<(&str, &str)> = indices.into_iter().map(|i| {
         let plugin = &PLUGINS[i];
-        let (warning, tools) = if plugin.name == "serenetools" {
-            (wt_warning(wt_sel, plugin.warn.get()), Some(wt_sel.ids()))
-        } else if plugin.actions.is_some() {
-            (kept_text(plugin.name).unwrap_or(plugin.warn.get()).to_string(), None)
-        } else {
-            (plugin.desc.get().to_string(), None)
-        };
-        (plugin.name, warning, tools)
+        let warning = if plugin.actions.is_some() { kept_text(plugin.name).unwrap_or(plugin.warn.get()) } else { plugin.desc.get() };
+        (plugin.name, warning)
     }).collect();
-    let document = preview::json_with_tools(rows.iter().map(|(n, w, t)| (*n, w.as_str(), t.clone())));
+    let document = preview::json(rows);
     let mut stdout = std::io::stdout().lock();
     match writeln!(stdout, "{document}").and_then(|_| stdout.flush()) {
         Ok(()) => 0,
@@ -111,14 +98,9 @@ pub(crate) fn cli(args: &[String]) -> i32 {
         None if a == "--lang" => args.get(i + 1).cloned(),
         None => None,
     });
-    let (wt_sel, raw_words) = match serenetools::extract_serenetools_arg(args) {
-        Ok(v) => v,
-        Err(e) => return { say(&serenetools::format_serenetools_error(&e)); 2 },
-    };
-    set_wt_target(wt_sel);
     let mut words: Vec<&str> = Vec::new();
     let mut skip = false;
-    for a in raw_words {
+    for a in args {
         if skip {
             skip = false;
         } else if a == "--yes" || a.starts_with("--lang=") {
@@ -134,7 +116,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
         i18n::set_lang(l);
         say(&tf!("Язык: {}", "Language: {}", ar: "اللغة: {}", ja: "言語: {}", pt: "Idioma: {}", zh: "语言：{}", es: "Idioma: {}", de: "Sprache: {}", fr: "Langue\u{00a0}: {}", tr: "Dil: {}", tw: "語言：{}", ko: "언어: {}", uk: "Мова: {}", pl: "Język: {}", l.name()));
     }
-    let usage = t!("использование: serene-setup list | install <плагин>...|all [--serenetools <список>] --yes | update <плагин>|all [--serenetools <список>] | uninstall <плагин> | rollback --yes [--settings] | try [минут] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", "usage: serene-setup list | install <plugin>...|all [--serenetools <list>] --yes | update <plugin>|all [--serenetools <list>] | uninstall <plugin> | rollback --yes [--settings] | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", ar: "الاستخدام: serene-setup list | install <plugin>...|all [--serenetools <list>] --yes | update <plugin>|all [--serenetools <list>] | uninstall <plugin> | rollback --yes [--settings] | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", ja: "使い方: serene-setup list | install <プラグイン>...|all [--serenetools <一覧>] --yes | update <プラグイン>|all | uninstall <プラグイン> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", pt: "uso: serene-setup list | install <plugin>...|all [--serenetools <lista>] --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", zh: "用法：serene-setup list | install <插件>...|all [--serenetools <列表>] --yes | update <插件>|all | uninstall <插件> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", es: "uso: serene-setup list | install <plugin>...|all [--serenetools <lista>] --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] | try [minutos] [--lang en|ru|ja|pt|zh|cs|es|uk|ar|pl]", de: "Verwendung: serene-setup list | install <Plugin>...|all [--serenetools <Liste>] --yes | update <Plugin>|all [--serenetools <Liste>] | uninstall <Plugin> | rollback --yes [--settings] | try [Minuten] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", tw: "用法：serene-setup list | install <外掛程式>...|all [--serenetools <清單>] --yes | update <外掛程式>|all [--serenetools <清單>] | uninstall <外掛程式> | rollback --yes [--settings] | try [分鐘] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", uk: "використання: serene-setup list | install <плагін>...|all [--serenetools <список>] --yes | update <плагін>|all [--serenetools <список>] | uninstall <плагін> | rollback --yes [--settings] | try [хвилин] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", pl: "użycie: serene-setup list | install <plugin>...|all [--serenetools <lista>] --yes | update <plugin>|all [--serenetools <lista>] | uninstall <plugin> | rollback --yes [--settings] | try [minuty] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]");
+    let usage = t!("использование: serene-setup list | install <плагин>...|all --yes | update <плагин>|all | uninstall <плагин> | rollback --yes [--settings] | try [минут] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", "usage: serene-setup list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", ar: "الاستخدام: serene-setup list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", ja: "使い方: serene-setup list | install <プラグイン>...|all --yes | update <プラグイン>|all | uninstall <プラグイン> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", pt: "uso: serene-setup list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", zh: "用法：serene-setup list | install <插件>...|all --yes | update <插件>|all | uninstall <插件> | rollback --yes [--settings] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", es: "uso: serene-setup list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] | try [minutos] [--lang en|ru|ja|pt|zh|cs|es|uk|ar|pl]", de: "Verwendung: serene-setup list | install <Plugin>...|all --yes | update <Plugin>|all | uninstall <Plugin> | rollback --yes [--settings] | try [Minuten] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", tw: "用法：serene-setup list | install <外掛程式>...|all --yes | update <外掛程式>|all | uninstall <外掛程式> | rollback --yes [--settings] | try [分鐘] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", uk: "використання: serene-setup list | install <плагін>...|all --yes | update <плагін>|all | uninstall <плагін> | rollback --yes [--settings] | try [хвилин] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]", pl: "użycie: serene-setup list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--settings] | try [minuty] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko|uk|ar|pl]");
     let result = match words.as_slice() {
         ["list"] => {
             let rows: Vec<(&str, &str)> = PLUGINS.iter().map(|p| {
@@ -159,11 +141,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             };
             if !yes {
                 for &i in &idx {
-                    let warn = if PLUGINS[i].name == "serenetools" {
-                        wt_warning(wt_sel.unwrap_or_else(wt_effective_selection), PLUGINS[i].warn.get())
-                    } else {
-                        kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get()).to_string()
-                    };
+                    let warn = kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get());
                     say(&format!("{}: {}", PLUGINS[i].name, warn));
                     if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
                         say(&note);
@@ -174,7 +152,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             // one that fails or is already there does not stop the rest
             let mut failed = false;
             for i in idx {
-                if (PLUGINS[i].installed)() && !(PLUGINS[i].name == "serenetools" && wt_sel.is_some()) {
+                if (PLUGINS[i].installed)() {
                     say(&tf!("{} уже установлен", "{} is already installed", ar: "{} مثبّت بالفعل", ja: "{} はインストール済みです", pt: "{} já está instalado", zh: "{} 已经安装", es: "{} ya está instalado", de: "{} ist bereits installiert", fr: "{} est déjà installé", tr: "{} zaten inik aslanım", tw: "{} 已經安裝", uk: "{} уже встановлено", pl: "{} jest już zainstalowany", PLUGINS[i].name));
                     continue;
                 }
@@ -188,10 +166,10 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             }
             return if failed { 1 } else { 0 };
         }
-        // every installed non-cleanup plugin in table order (one UAC prompt for all); cleanup tools like purge/debloat are skipped
+        // every installed non-cleanup plugin in table order (one UAC prompt for all)
         ["update", "all"] => {
             let mut failed = false;
-            for i in updatable_all((0..PLUGINS.len()).map(|i| (i, PLUGINS[i].actions.is_some(), PLUGINS[i].group != CLEANUP, (PLUGINS[i].installed)()))) {
+            for i in updatable_all((0..PLUGINS.len()).map(|i| (i, PLUGINS[i].actions.is_some(), (PLUGINS[i].installed)()))) {
                 match install_plugin(i) {
                     Ok(m) => say(&m),
                     Err(e) => {
@@ -205,20 +183,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
         ["update", n] => match plugin_index(n) {
             None => return { say(&tf!("неизвестный плагин: {n}", "unknown plugin: {n}", ar: "مكوّن إضافي غير معروف: {n}", ja: "不明なプラグイン: {n}", pt: "plugin desconhecido: {n}", zh: "未知插件：{n}", es: "plugin desconocido: {n}", de: "unbekanntes Plugin: {n}", fr: "composant inconnu : {n}", tr: "bilinmeyen plugin(sanırım): {n}", tw: "未知的外掛程式：{n}", uk: "невідомий плагін: {n}", pl: "nieznana wtyczka: {n}")); 2 },
             Some(i) if !(PLUGINS[i].installed)() => return { say(&tf!("{n} не установлен (используйте install)", "{n} is not installed (use install)", ar: "{n} غير مثبّت (استخدم install)", ja: "{n} はインストールされていません (install を使用してください)", pt: "{n} não está instalado (use install)", zh: "{n} 未安装（请使用 install）", es: "{n} no está instalado (usa install)", de: "{n} ist nicht installiert (install verwenden)", fr: "{n} n’est pas installé (utilisez install)", tr: "{n} inik değil (indirmeyi kullansana :( )", tw: "{n} 尚未安裝（請使用 install）", uk: "{n} не встановлено (використовуйте install)", pl: "{n} nie jest zainstalowany (użyj install)")); 2 },
-            Some(i) => match update_action(n, PLUGINS[i].group != CLEANUP, yes) {
-                UpdateAction::Confirm => {
-                    let warn = if PLUGINS[i].name == "serenetools" {
-                        wt_warning(wt_sel.unwrap_or_else(wt_effective_selection), PLUGINS[i].warn.get())
-                    } else {
-                        PLUGINS[i].warn.get().to_string()
-                    };
-                    say(&format!("{}: {}", PLUGINS[i].name, warn));
-                    return { say(t!("Ничего не изменено. Повторите с --yes, чтобы обновить.", "Nothing changed. Repeat with --yes to update.", ar: "لم يتغير شيء. كرر الأمر مع --yes للتحديث.", ja: "何も変更していません。--yes を付けてやり直してください。", pt: "Nada foi alterado. Repita com --yes para atualizar.", zh: "没有任何更改。请加上 --yes 重新执行以更新。", es: "No se cambió nada. Repite con --yes para actualizar.", de: "Nichts geändert. Zum Aktualisieren mit --yes wiederholen.", fr: "Aucune modification. Relancez avec --yes pour mettre à jour.", tr: "Hiçbir şey değiştirilmedi. Güncellemek için --yes ile tekrar deneyin.", tw: "沒有任何變更。請加上 --yes 重新執行以更新。", uk: "Нічого не змінено. Повторіть із --yes, щоб оновити.", pl: "Nic nie zmieniono. Powtórz z --yes, aby zaktualizować.")); 2 };
-                }
-                UpdateAction::RefreshPurge => tool_install("purge.exe", &pu_dir(), None).map(|_| n.to_string()),
-                UpdateAction::RefreshDebloat => tool_install("debloat.exe", &db_dir(), None).map(|_| n.to_string()),
-                UpdateAction::Install => install_plugin(i),
-            },
+            Some(i) => install_plugin(i),
         },
         ["uninstall", n] => match plugin_index(n) {
             None => return { say(&tf!("неизвестный плагин: {n}", "unknown plugin: {n}", ar: "مكوّن إضافي غير معروف: {n}", ja: "不明なプラグイン: {n}", pt: "plugin desconhecido: {n}", zh: "未知插件：{n}", es: "plugin desconocido: {n}", de: "unbekanntes Plugin: {n}", fr: "composant inconnu : {n}", tr: "bilinmeyen plugin(sanırım): {n}", tw: "未知的外掛程式：{n}", uk: "невідомий плагін: {n}", pl: "nieznana wtyczka: {n}")); 2 },

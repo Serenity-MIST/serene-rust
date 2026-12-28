@@ -24,12 +24,8 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | `serenebar` | `serenebar.exe`, `serenekeys.exe` | The taskbar replacement and its hotkey helper. `plugins/serenebar/AGENTS.md`. |
 | `serene-desktop` | `serene-desktop.exe`, `serene-session.exe` | File manager, desktop and shell replacement. `plugins/serene-desktop/AGENTS.md`. |
 | `serene-files` | `serene-desktop.exe` | The same file manager without replacing Explorer. |
-| `serenedisk` | `serenedisk.exe` | Disk usage treemap from the NTFS MFT, or a directory walk on ReFS and other file systems (`common::mft`). |
-| `serenephotos` | `serenephotos.exe` | Image viewer (WIC). |
 | `serene-settings` | `serene-settings.exe`, `serene-wallpaper.exe` | Settings app. `plugins/serene-settings/AGENTS.md`. `serene-wallpaper.exe` plays video wallpapers behind the desktop icons; the two talk through `%APPDATA%\Serene\wallpaper.txt` (`common/src/live_wallpaper.rs`). |
-| `serene-shortcuts` | `serene-shortcuts.exe` | Keyboard shortcut settings UI backed by `%APPDATA%\Serene\shortcuts.txt` (`common/src/shortcuts.rs`). See `docs/agents/shortcuts.md`. |
-| `serenetools` | `serenetools.exe` | Notepad, calculator, registry editor, event viewer and other small tools. `plugins/serenetools/AGENTS.md`. |
-| `debloat`, `purge` | `debloat.exe`, `purge.exe` | Turn off / remove Windows junk. `purge` has no undo. |
+| `debloat` | `debloat.exe` | The optional groups of the Task Manager's Speed page, with undo. Not a component of its own. |
 | (no entry) | `oxid-settings.exe` | Settings dock for the glass style, installed with serenebar. `plugins/oxid-settings/src/bg.rs` debounces `save_glass`/`write_accent`/`broadcast` (140 ms, flushed on close and bar switch) and runs wallpaper decoding and `dock_seen()` polling off the UI thread (headless `--shot` stays synchronous). |
 | (no entry) | `rusty-lyrics.exe` | Synced Spotify lyrics over the bar, installed with serenebar, off until the user switches it on. `plugins/rusty-lyrics/README.md`. |
 

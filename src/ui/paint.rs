@@ -56,12 +56,9 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         button(&ui, okb, &ok_label, if danger { 2 } else { 0 }, hot(ID_OK));
     }
 
-    // settings panel of a plugin (serenebar: the OneDrive icon, serene-search: Windows' own search, serenetools: app list)
+    // settings panel of a plugin (serenebar: the OneDrive icon, serene-search: Windows' own search)
     if let Some(i) = SETTINGS.get() {
         ui.shape([0.0, 0.0, w, WIN_H + 1.0], 0.0, argb(0, 160));
-        if PLUGINS[i].name == "serenetools" {
-            paint_wt_panel(&ui, w, i, hover);
-        } else {
         let two_rows = PLUGINS[i].name == "serenebar" && feeds_policy_supported();
         let (d, _, closeb) = settings_boxes_for(w, two_rows);
         ui.round(d, 4.0, PANEL, BORDER);
@@ -90,7 +87,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             switch(&ui, sw2, feeds_hidden(), BUSY.load(Relaxed));
         }
         button(&ui, closeb, t!("Готово", "Done", ar: "تم", ja: "完了", pt: "Concluído", zh: "完成", es: "Listo", de: "Fertig", fr: "Terminé", tr: "Tamamlandı", tw: "完成", uk: "Готово", pl: "Gotowe"), 0, hot(ID_CANCEL));
-        }
     }
 
     GdipDeleteGraphics(g);
@@ -118,12 +114,8 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
         0 if s.upd => {}
         0 if rows().any(|i| INSTALLED[i].load(Relaxed)) => {
             ui.text(t!("Удалить Serene", "Remove Serene", ar: "إزالة Serene", ja: "Serene を削除", pt: "Remover a Serene", zh: "移除 Serene", es: "Quitar Serene", de: "Serene entfernen", fr: "Désinstaller Serene", tr: "Serene'u kaldır", tw: "移除 Serene", ko: "Serene 제거", uk: "Видалити Serene", pl: "Usuń Serene"), rollback_box(), 13.0, 400, if hot(ID_ROLLBACK) { TEXT } else { rgb(255, 138, 128) }, left);
-            if serene_common::shortcuts::tool_exe().is_some() {
-                ui.text(t!("Горячие клавиши…", "Shortcuts…", de: "Tastenkürzel…", ar: "الاختصارات…", ja: "ショートカット…", pt: "Atalhos…", zh: "快捷键设置…", es: "Atajos…", tw: "快速鍵…", uk: "Гарячі клавіші…", pl: "Skróty…"), shortcuts_box(), 13.0, 600, link(ID_SHORTCUTS), left);
-            }
         }
         0 => ui.text(t!("Попробовать 15 минут без установки", "Try for 15 minutes without installing", ar: "التجربة لمدة 15 دقيقة دون تثبيت", ja: "インストールせずに 15 分間試す", pt: "Testar por 15 minutos sem instalar", zh: "免安装试用 15 分钟", es: "Probar 15 minutos sin instalar", de: "15 Minuten ohne Installation testen", fr: "Essayer pendant 15 minutes sans installer", tr: "Yüklemeden 15 dakika dene", tw: "免安裝試用 15 分鐘", ko: "설치 없이 15분 동안 사용해 보기", uk: "Спробувати 15 хвилин без встановлення", pl: "Wypróbuj przez 15 minut bez instalacji"), wide_link_box(), 13.0, 600, link(ID_TRY), left),
-        3 if show_default_link() => ui.text(t!("Сделать Блокнот Serene программой по умолчанию…", "Make Serene Notepad the default app…", ar: "جعل Serene Notepad التطبيق الافتراضي…", ja: "Serene メモ帳を既定のアプリにする…", pt: "Definir o Bloco de Notas Serene como padrão…", zh: "将 Serene 记事本设为默认应用…", es: "Hacer de Serene Bloc de notas la app predeterminada…", de: "Serene Editor als Standard-App festlegen…", fr: "Faire de Serene Bloc-notes l’app par défaut…", tr: "Serene Not Defteri'ni varsayılan uygulama yap…", tw: "將 Serene 記事本設為預設應用程式…", uk: "Зробити Блокнот Serene програмою за замовчуванням…", pl: "Ustaw Notatnik Serene jako aplikację domyślną…"), wide_link_box(), 13.0, 600, link(ID_DEFAULT_APPS), left),
         _ => {}
     }
 

@@ -12,17 +12,11 @@ const _: () = assert!(SAY_T < BAR_T && BAR_T < DESK_H);
 /// A component's window on the desktop: left, top, right, bottom. None = the taskbar (serenebar), or a component nobody placed.
 pub(crate) fn place(name: &str) -> Option<[f32; 4]> {
     let (l, t, w, h) = match name {
-        "serene-settings" => (20.0, 20.0, 190.0, 130.0),
-        "serene-shortcuts" => (20.0, 164.0, 190.0, 126.0),
-        "serenetools" => (20.0, 304.0, 190.0, 140.0),
-        "serene-desktop" => (226.0, 20.0, 262.0, 190.0),
-        "serene-files" => (226.0, 224.0, 172.0, 140.0),
-        "serene-search" => (414.0, 224.0, 200.0, 156.0),
-        "serene-tasks" => (504.0, 20.0, 210.0, 190.0),
-        "serenephotos" => (730.0, 20.0, 230.0, 160.0),
-        "serenedisk" => (630.0, 224.0, 180.0, 156.0),
-        "debloat" => (826.0, 194.0, 134.0, 122.0),
-        "purge" => (826.0, 330.0, 134.0, 118.0),
+        "serene-desktop" => (20.0, 20.0, 300.0, 200.0),
+        "serene-files" => (340.0, 20.0, 300.0, 200.0),
+        "serene-tasks" => (660.0, 20.0, 300.0, 200.0),
+        "serene-settings" => (180.0, 236.0, 300.0, 204.0),
+        "serene-search" => (500.0, 236.0, 300.0, 204.0),
         _ => return None,
     };
     Some([l, t, l + w, t + h])
@@ -39,7 +33,7 @@ mod tests {
             "RUST_EXPLORER" => "serene-desktop",
             quoted => quoted.trim_matches('"'),
         }).collect();
-        assert!(names.contains(&"serenebar") && names.len() >= 12, "the PLUGINS table was not read: {names:?}");
+        assert!(names.contains(&"serenebar") && names.len() >= 6, "the PLUGINS table was not read: {names:?}");
         names
     }
 

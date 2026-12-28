@@ -1,5 +1,4 @@
 use super::*;
-use serene_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
 
 pub(crate) fn st_install() -> Result<(), String> {
     let r = tool_install("serene-settings.exe", &st_dir(), Some("Serene Settings")).and_then(|_| tool_install("serene-wallpaper.exe", &st_dir(), None));
@@ -36,14 +35,6 @@ pub(crate) fn st_uninstall() -> Result<(), String> {
     removed
 }
 
-pub(crate) fn ks_install() -> Result<(), String> {
-    tool_install("serene-shortcuts.exe", &ks_dir(), Some("Serene Shortcuts"))
-}
-
-pub(crate) fn ks_uninstall() -> Result<(), String> {
-    tool_remove("serene-shortcuts")
-}
-
 /// serene-desktop as a plain file manager next to the Windows taskbar (#196): nothing replaced, no serenebar needed.
 /// The copy has its own name: installing or removing it must not end the serene-desktop that is the shell.
 pub(crate) fn files_dir() -> PathBuf {
@@ -70,86 +61,4 @@ pub(crate) fn files_install() -> Result<(), String> {
 
 pub(crate) fn files_uninstall() -> Result<(), String> {
     tool_remove("serene-files")
-}
-
-/// Also moves an old install out of the real SereneDisk's folder: the shortcut then points at the new place.
-pub(crate) fn wz_install() -> Result<(), String> {
-    tool_install("serenedisk.exe", &wz_dir(), Some("Serene Disk"))?;
-    soft("serenedisk", wz_drop_old());
-    Ok(())
-}
-
-pub(crate) fn wz_uninstall() -> Result<(), String> {
-    match (tool_remove("serenedisk"), wz_drop_old()) {
-        (Ok(()), r) | (r, Ok(())) => r,
-        (Err(a), Err(b)) => Err(format!("{a}; {b}")),
-    }
-}
-
-/// "Open with" entry and a Default apps entry; the default itself stays the user's choice (Windows does not allow setting it from code).
-pub(crate) fn pv_install() -> Result<(), String> {
-    tool_install("serenephotos.exe", &pv_dir(), Some("Photo viewer"))?;
-    // Keep the import in the protected staging directory. A pre-existing register.reg can belong to someone else.
-    with_payload(&[], |dir| {
-        let f = dir.join("register.reg");
-        fs::write(&f, pv_registration()).map_err(|e| format!("{}: {e}", f.display()))?;
-        run("reg", &["import", &f.display().to_string()])
-    })
-}
-
-pub(super) fn pv_registration() -> String {
-    let exe = pv_dir().join("serenephotos.exe").display().to_string().replace('\\', r"\\");
-    let mut reg = format!(
-        "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}]\r\n@=\"Picture\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\shell\\open\\command]\r\n@=\"\\\"{exe}\\\" \\\"%1\\\"\"\r\n\r\n\
-         [HKEY_LOCAL_MACHINE\\SOFTWARE\\Serene\\PhotoView\\Capabilities]\r\n\"ApplicationName\"=\"{PV_APP}\"\r\n\"ApplicationDescription\"=\"Fast picture viewer\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Serene\\PhotoView\\Capabilities\\FileAssociations]\r\n"
-    );
-    for e in PV_EXTS {
-        reg += &format!("\".{e}\"=\"{PV_PROG}\"\r\n");
-    }
-    reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\RegisteredApplications]\r\n\"{PV_APP}\"=\"SOFTWARE\\\\Serene\\\\PhotoView\\\\Capabilities\"\r\n");
-    for e in PV_EXTS {
-        reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\.{e}\\OpenWithProgids]\r\n\"{PV_PROG}\"=hex(0):\r\n");
-    }
-    reg
-}
-
-pub(crate) fn pv_uninstall() -> Result<(), String> {
-    for e in PV_EXTS {
-        let _ = reg_del_val(&format!(r"HKLM\SOFTWARE\Classes\.{e}\OpenWithProgids"), PV_PROG);
-    }
-    let _ = reg_del_val(r"HKLM\SOFTWARE\RegisteredApplications", PV_APP);
-    let _ = reg_del_tree(&format!(r"HKLM\SOFTWARE\Classes\{PV_PROG}"));
-    let _ = reg_del_tree(r"HKLM\SOFTWARE\Serene\PhotoView");
-    tool_remove("serenephotos")
-}
-
-/// Installing = applying: debloat.exe --apply writes an undo file first, uninstalling plays it back.
-pub(crate) fn db_install() -> Result<(), String> {
-    tool_install("debloat.exe", &db_dir(), None)?;
-    out(&db_dir().join("debloat.exe").display().to_string(), &["--apply"]).map(|_| ())
-}
-
-pub(crate) fn db_uninstall() -> Result<(), String> {
-    let exe = db_dir().join("debloat.exe");
-    if exe.is_file() {
-        out(&exe.display().to_string(), &["--undo"])?; // on failure the exe and the undo file stay, so it can be repeated
-    }
-    tool_remove("debloat")
-}
-
-/// Installing = removing: purge.exe --apply deletes the bundled apps and telemetry tasks FOR GOOD. Uninstalling only deletes
-/// purge.exe itself; there is nothing to put back. OneDrive, Edge and the apps in everyday use are not part of it (`purge.exe --apply --onedrive --edge --all`).
-pub(crate) fn pu_install() -> Result<(), String> {
-    let update = pu_dir().join("purge.exe").is_file();
-    tool_install("purge.exe", &pu_dir(), None)?;
-    // an update only replaces the exe: removing apps again would take the ones the person has reinstalled since
-    if !update {
-        // Windows refuses some apps on some builds (#296). What is gone is gone: a rollback would only take purge.exe away
-        soft("purge", out(&pu_dir().join("purge.exe").display().to_string(), &["--apply"]).map(|_| ()));
-    }
-    Ok(())
-}
-
-pub(crate) fn pu_uninstall() -> Result<(), String> {
-    tool_remove("purge")
 }

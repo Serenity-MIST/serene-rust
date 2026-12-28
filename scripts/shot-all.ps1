@@ -1,6 +1,5 @@
 # A PNG of the ordinary windows in the light and dark styles, for QA to look through (docs/agents/qa.md).
 # Uses SERENE_STYLE, so neither Windows nor the saved Serene style changes.
-# Not serenedisk: it asks for admin rights (UAC).
 #   shot-all.ps1 [-Styles win11-light,win11-dark,oxid]
 param([string[]]$Styles = @('win11-light', 'win11-dark'))
 $ErrorActionPreference = 'Stop'
@@ -21,8 +20,7 @@ function Test-Black($png) {
 }
 
 $windows = @(
-    @{ Name = 'serene-settings' }, @{ Name = 'serene-desktop' }, @{ Name = 'serenephotos' },
-    @{ Name = 'serenetools'; Tool = 'notepad' }, @{ Name = 'serenetools'; Tool = 'calc' })
+    @{ Name = 'serene-settings' }, @{ Name = 'serene-desktop' })
 $old = $env:SERENE_STYLE
 $failed = @()
 try {

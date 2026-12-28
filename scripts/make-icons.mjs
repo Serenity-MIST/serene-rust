@@ -12,16 +12,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const art = readFileSync(join(root, "scripts/icons/art.js"), "utf8").replace(/^module\.exports.*$/m, "");
 
 // [id in art.js, exe icon file, .rc file, resource id of the program's icon (0: exe icon only)]
-const tool = (id, n) => [id, `plugins/serenetools/icons/${id}.ico`, "plugins/serenetools/app.rc", n];
 const app = (id, dir, n = 1) => [id, `${dir}app.ico`, `${dir}app.rc`, n];
 const APPS = [
   app("app", ""), app("explorer", "plugins/serene-desktop/"), app("settings", "plugins/serene-settings/"),
-  app("serenebar", "plugins/serenebar/"), app("serenedisk", "plugins/serenedisk/"), app("serenephotos", "plugins/serenephotos/"),
+  app("serenebar", "plugins/serenebar/"),
   app("serenetasks", "plugins/serene-tasks/"), app("serene-search", "plugins/serene-search/"),
-  tool("notepad", 1), tool("calc", 2), tool("regedit", 3), tool("events", 4), tool("devices", 5), tool("disks", 6),
-  tool("player", 7), tool("notify", 8),
   app("serenekeys", "SereneKeys/", 0), app("debloat", "plugins/debloat/", 0),
-  app("purge", "plugins/purge/", 0), app("serene-clean", "plugins/serene-clean/", 0), app("serene-session", "plugins/serene-session/", 0),
+  app("serene-clean", "plugins/serene-clean/", 0), app("serene-session", "plugins/serene-session/", 0),
   ["oxid-settings", "plugins/oxid-settings/oxid.ico", "plugins/oxid-settings/app.rc", 0],
 ];
 

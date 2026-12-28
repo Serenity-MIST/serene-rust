@@ -94,13 +94,6 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
         return Ok(already_running());
     };
     sweep();
-    // an older release left Serene Disk in the real SereneDisk's folder (#410): move it to its own before anything else
-    if wz_old_install() {
-        match wz_install() {
-            Ok(()) => log(&format!("autoupdate: Serene Disk -> {}", wz_dir().display())),
-            Err(e) => log(&format!("autoupdate: Serene Disk: {e}")),
-        }
-    }
     let work = home().join(format!("update-{}", std::process::id())); // under Program Files: a normal user cannot swap a file between check and copy
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;

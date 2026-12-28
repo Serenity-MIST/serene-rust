@@ -56,37 +56,19 @@ pub(crate) fn drag(memory: Dragged, i: usize, link: Option<(usize, bool)>, ticke
     }
 }
 
-/// Which installed plugins `update all` refreshes: non-cleanup components only (debloat/purge would re-apply).
-pub(crate) fn updatable_all(plugins: impl IntoIterator<Item = (usize, bool, bool, bool)>) -> Vec<usize> {
-    plugins.into_iter().filter(|&(_, has_actions, updatable, installed)| has_actions && updatable && installed).map(|(i, ..)| i).collect()
-}
-
-/// Whether `update <plugin>` must require `--yes` and print the plugin's warning first.
-pub(crate) fn update_needs_yes(updatable: bool) -> bool {
-    !updatable
-}
-
-#[derive(Debug, Eq, PartialEq)]
-pub(crate) enum UpdateAction { Confirm, RefreshPurge, RefreshDebloat, Install }
-
-pub(crate) fn update_action(name: &str, updatable: bool, yes: bool) -> UpdateAction {
-    if update_needs_yes(updatable) && !yes { return UpdateAction::Confirm; }
-    // These installers invoke --apply. An update may replace the tool but must not run it.
-    match name {
-        "purge" => UpdateAction::RefreshPurge,
-        "debloat" => UpdateAction::RefreshDebloat,
-        _ => UpdateAction::Install,
-    }
+/// Which installed plugins `update all` refreshes, from (index, has actions, installed).
+pub(crate) fn updatable_all(plugins: impl IntoIterator<Item = (usize, bool, bool)>) -> Vec<usize> {
+    plugins.into_iter().filter(|&(_, has_actions, installed)| has_actions && installed).map(|(i, ..)| i).collect()
 }
 
 /// The tools that replace nothing in Windows: the window installs them without questions.
 pub(crate) fn replaces_nothing(name: &str) -> bool {
-    matches!(name, "serenedisk" | "serenephotos" | "serene-settings")
+    name == "serene-settings"
 }
 
-/// The programs that are made to work together: a fresh install brings them all. Not the clean-up tools.
+/// The programs that are made to work together: a fresh install brings them all.
 fn part_of_the_suite(name: &str) -> bool {
-    matches!(name, "serene-search" | "serene-tasks" | "serenebar" | "serene-files" | "serene-settings" | "serene-shortcuts") || name == RUST_EXPLORER
+    matches!(name, "serene-search" | "serene-tasks" | "serenebar" | "serene-files" | "serene-settings") || name == RUST_EXPLORER
 }
 
 /// What the window has picked when it opens: what is installed, and on a system without Serene the tools that replace nothing.
@@ -100,11 +82,11 @@ mod tests {
 
     #[test]
     fn install_order_expands_defaults_and_deduplicates_in_table_order() {
-        let plugins = ["serene-search", "serenebar", RUST_EXPLORER, "purge"];
+        let plugins = ["serene-search", "serenebar", RUST_EXPLORER, "extra"];
         let defaults = || [0, 1].into_iter();
         let find = |name: &str| plugins.iter().position(|&plugin| plugin == name);
         assert_eq!(install_order(&[RUST_EXPLORER, "all", "serenebar"], defaults, find), Ok(vec![0, 1, 2]));
-        assert_eq!(install_order(&["purge", "unknown"], defaults, find), Err("unknown"));
+        assert_eq!(install_order(&["extra", "unknown"], defaults, find), Err("unknown"));
     }
 
     #[test]
@@ -151,39 +133,18 @@ mod tests {
 
     #[test]
     fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["debloat", "purge", "future-plugin"] {
+        for name in ["future-plugin"] {
             assert!(!preselected(name, false, true), "{name}");
             assert!(preselected(name, true, false), "{name}");
         }
-        for name in ["serenedisk", "serenephotos", "serene-settings", "serene-search", "serene-tasks", "serenebar", "serene-files", RUST_EXPLORER] {
+        for name in ["serene-settings", "serene-search", "serene-tasks", "serenebar", "serene-files", RUST_EXPLORER] {
             assert!(preselected(name, false, true), "{name}");
             assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again
         }
     }
 
     #[test]
-    fn explicit_cleanup_updates_never_apply_cleanup() {
-        use UpdateAction::*;
-        for (name, action) in [("purge", RefreshPurge), ("debloat", RefreshDebloat)] {
-            assert_eq!(update_action(name, false, false), Confirm);
-            assert_eq!(update_action(name, false, true), action);
-        }
-        assert_eq!(update_action("serenebar", true, false), Install);
-        assert_eq!(update_action("extra", false, false), Confirm);
-        assert_eq!(update_action("extra", false, true), Install);
-    }
-
-    #[test]
-    fn update_all_skips_cleanup_extras_and_single_extra_needs_yes() {
-        // (index, has_actions, updatable, installed)
-        let plugins = [
-            (0, true, true, true),    // installed non-cleanup plugin (including serenetools / serene-files) -> updated
-            (1, true, true, false),   // not installed -> skipped
-            (2, false, true, true),   // stub -> skipped
-            (3, true, false, true),   // cleanup (debloat / purge) installed -> skipped by `update all`
-        ];
-        assert_eq!(updatable_all(plugins), vec![0]);
-        assert!(!update_needs_yes(true));
-        assert!(update_needs_yes(false));
+    fn update_all_takes_what_is_installed() {
+        assert_eq!(updatable_all([(0, true, true), (1, true, false), (2, false, true)]), vec![0]);
     }
 }

@@ -1,17 +1,14 @@
 //! Read-only install preview arguments and JSON output.
 use std::fmt::Write;
-use serene_common::serenetools::WtSelection;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct PreviewArgs<'a> {
     pub(crate) names: Vec<&'a str>,
-    pub(crate) serenetools: Option<WtSelection>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum PreviewError {
     Usage,
-    InvalidWintools(String),
 }
 
 /// None means this is an ordinary command. Either preview flag claims the command,
@@ -30,57 +27,21 @@ pub(crate) fn install_args(args: &[String]) -> Option<Result<PreviewArgs<'_>, Pr
     }
 
     let mut names = Vec::new();
-    let mut serenetools = None;
-    let mut i = 0;
-    while i < rest.len() {
-        let arg = rest[i].as_str();
-        if matches!(arg, "--dry-run" | "--json") {
-            i += 1;
-            continue;
-        }
-        if let Some(val) = arg.strip_prefix("--serenetools=") {
-            match WtSelection::parse_list(val) {
-                Ok(sel) => serenetools = Some(sel),
-                Err(bad) => return Some(Err(PreviewError::InvalidWintools(bad))),
-            }
-            i += 1;
-            continue;
-        }
-        if arg == "--serenetools" {
-            let Some(next) = rest.get(i + 1).map(String::as_str).filter(|s| !s.starts_with('-')) else {
-                return Some(Err(PreviewError::InvalidWintools(String::new())));
-            };
-            match WtSelection::parse_list(next) {
-                Ok(sel) => serenetools = Some(sel),
-                Err(bad) => return Some(Err(PreviewError::InvalidWintools(bad))),
-            }
-            i += 2;
-            continue;
-        }
-        if arg.starts_with('-') {
-            return Some(Err(PreviewError::Usage));
-        }
+    for arg in rest.iter().map(String::as_str).filter(|a| !matches!(*a, "--dry-run" | "--json")) {
+        if arg.starts_with('-') { return Some(Err(PreviewError::Usage)); }
         names.push(arg);
-        i += 1;
     }
 
     Some(if names.is_empty() {
         Err(PreviewError::Usage)
     } else {
-        Ok(PreviewArgs { names, serenetools })
+        Ok(PreviewArgs { names })
     })
 }
 
-#[cfg(test)]
 pub(crate) fn json<'a>(components: impl IntoIterator<Item = (&'a str, &'a str)>) -> String {
-    json_with_tools(components.into_iter().map(|(name, warning)| (name, warning, None)))
-}
-
-pub(crate) fn json_with_tools<'a>(
-    components: impl IntoIterator<Item = (&'a str, &'a str, Option<Vec<&'static str>>)>,
-) -> String {
     let mut out = String::from("{\"components\":[");
-    for (index, (name, warning, tools)) in components.into_iter().enumerate() {
+    for (index, (name, warning)) in components.into_iter().enumerate() {
         if index > 0 {
             out.push(',');
         }
@@ -88,16 +49,6 @@ pub(crate) fn json_with_tools<'a>(
         json_string(&mut out, name);
         out.push_str(",\"warning\":");
         json_string(&mut out, warning);
-        if let Some(tools) = tools {
-            out.push_str(",\"tools\":[");
-            for (ti, tool) in tools.into_iter().enumerate() {
-                if ti > 0 {
-                    out.push(',');
-                }
-                json_string(&mut out, tool);
-            }
-            out.push(']');
-        }
         out.push('}');
     }
     out.push_str("]}");
@@ -120,7 +71,6 @@ fn json_string(out: &mut String, value: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serene_common::serenetools::WtTool;
 
     #[test]
     fn preview_flags_never_fall_through_to_normal_commands() {
@@ -128,25 +78,7 @@ mod tests {
         assert!(install_args(&args(&["install", "all", "--yes"])).is_none());
         assert_eq!(
             install_args(&args(&["install", "serene-desktop", "--dry-run", "serenebar", "--json"])),
-            Some(Ok(PreviewArgs { names: vec!["serene-desktop", "serenebar"], serenetools: None })),
-        );
-        assert_eq!(
-            install_args(&args(&["install", "serenetools", "--serenetools=notepad,calc", "--dry-run", "--json"])),
-            Some(Ok(PreviewArgs {
-                names: vec!["serenetools"],
-                serenetools: Some(WtSelection::EMPTY.with(WtTool::Notepad, true).with(WtTool::Calc, true)),
-            })),
-        );
-        assert_eq!(
-            install_args(&args(&["install", "serenetools", "--serenetools", "notify", "--dry-run", "--json"])),
-            Some(Ok(PreviewArgs {
-                names: vec!["serenetools"],
-                serenetools: Some(WtSelection::EMPTY.with(WtTool::Notify, true)),
-            })),
-        );
-        assert_eq!(
-            install_args(&args(&["install", "serenetools", "--serenetools=bogus", "--dry-run", "--json"])),
-            Some(Err(PreviewError::InvalidWintools("bogus".into()))),
+            Some(Ok(PreviewArgs { names: vec!["serene-desktop", "serenebar"] })),
         );
         for words in [
             &["install", "all", "--json", "--yes"][..],
@@ -165,10 +97,6 @@ mod tests {
         assert_eq!(
             json([("serenebar", "Hide the taskbar."), ("serene-desktop", "\"変更\"\tC:\\Temp\n\u{000b}")]),
             r#"{"components":[{"order":1,"name":"serenebar","warning":"Hide the taskbar."},{"order":2,"name":"serene-desktop","warning":"\"変更\"\u0009C:\\Temp\u000a\u000b"}]}"#,
-        );
-        assert_eq!(
-            json_with_tools([("serenetools", "Selected.", Some(vec!["notepad", "calc"]))]),
-            r#"{"components":[{"order":1,"name":"serenetools","warning":"Selected.","tools":["notepad","calc"]}]}"#,
         );
     }
 }

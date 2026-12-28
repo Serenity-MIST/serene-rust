@@ -38,8 +38,8 @@ use windows_sys::Win32::{
         Dwm::DwmSetWindowAttribute,
         Gdi::*,
         GdiPlus::{
-            FillModeAlternate, GdipAddPathArc, GdipClosePathFigure, GdipCreateFromHDC, GdipCreateLineBrushFromRect, GdipCreatePath, GdipCreatePen1, GdipCreateSolidFill, GdipDeleteBrush, GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDrawLines, GdipFillPath, GdipFillPolygon, GdipFillRectangle,
-            GdipSetSmoothingMode, GdiplusStartup, GdiplusStartupInput, GpBrush, GpGraphics, GpLineGradient, GpPath, GpPen, GpSolidFill, LinearGradientModeForwardDiagonal, PointF, RectF, SmoothingModeAntiAlias, UnitPixel, WrapModeTileFlipXY,
+            FillModeAlternate, GdipAddPathArc, GdipClosePathFigure, GdipCreateFromHDC, GdipCreatePath, GdipCreatePen1, GdipCreateSolidFill, GdipDeleteBrush, GdipDeleteGraphics, GdipDeletePath, GdipDeletePen, GdipDrawLines, GdipFillPath, GdipFillPolygon,
+            GdipSetSmoothingMode, GdiplusStartup, GdiplusStartupInput, GpBrush, GpGraphics, GpPath, GpPen, GpSolidFill, PointF, SmoothingModeAntiAlias, UnitPixel,
         },
     },
     System::{Console::{ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_OUTPUT_HANDLE}, LibraryLoader::GetModuleHandleW},
@@ -80,13 +80,12 @@ struct Plugin {
     bulk: bool, // visible in the window and eligible for bulk install; false = command line only
     glyph: &'static str, // Segoe MDL2 Assets icon
     title: Tr,
-    group: u8, // the window's section: SHELL, REPLACE, APPS or CLEANUP
+    group: u8, // the window's section: SHELL, REPLACE or APPS
 }
 // the window's sections, top down
 const SHELL: u8 = 0; // the bar and the Explorer replacement
 const REPLACE: u8 = 1; // open in place of Windows programs
 const APPS: u8 = 2; // change nothing in Windows
-const CLEANUP: u8 = 3; // turn off or remove parts of Windows
 const PLUGINS: &[Plugin] = &[
     Plugin {
         name: "serene-search",
@@ -137,30 +136,6 @@ const PLUGINS: &[Plugin] = &[
         glyph: "\u{E8B7}", // folder
     },
     Plugin {
-        name: "serenedisk",
-        title: Tr("Анализ диска", "Disk analysis", "ディスク分析", "Análise de disco", "磁盘分析"),
-        group: APPS,
-        desc: Tr("Анализ диска: карта занятого места (treemap) по MFT за секунды. Ярлык «Serene Disk» в меню Пуск, запускается от администратора.", "Disk analysis: a treemap of used space from the MFT in seconds. A 'Serene Disk' shortcut in the Start menu, runs as administrator.", "ディスク分析: MFT から使用領域のツリーマップを数秒で表示します。スタート メニューに「Serene Disk」のショートカットが作られ、管理者として実行されます。", "Análise de disco: um treemap do espaço usado, a partir da MFT, em segundos. Um atalho 'Serene Disk' no menu Iniciar, executado como administrador.", "磁盘分析：几秒内从 MFT 画出已用空间的矩形树图。开始菜单里有「Serene Disk」快捷方式，以管理员身份运行。"),
-        warn: Tr("Ничего системного не меняется: файл в Program Files и ярлык в меню Пуск.", "Nothing in the system is changed: a file in Program Files and a Start menu shortcut.", "システムは何も変更されません: Program Files 内のファイルとスタート メニューのショートカットのみです。", "Nada no sistema é alterado: um arquivo em Program Files e um atalho no menu Iniciar.", "不更改系统里的任何东西：只在 Program Files 里放一个文件，并建一个开始菜单快捷方式。"),
-        installed: || wz_dir().join("serenedisk.exe").is_file() || wz_old_install(),
-        actions: Some((wz_install, wz_uninstall)),
-        settings: false,
-        bulk: true,
-        glyph: "\u{EDA2}", // hard drive
-    },
-    Plugin {
-        name: "serenephotos",
-        title: Tr("Просмотр фото", "Photo viewer", "フォト ビューアー", "Visualizador de fotos", "图片查看器"),
-        group: APPS,
-        desc: Tr("Просмотр фото: открывается мгновенно, листает папку стрелками, учитывает поворот из EXIF. Появляется в «Открыть с помощью» (по умолчанию не назначается).", "Photo viewer: opens instantly, browses the folder with the arrow keys, honors EXIF rotation. Appears in 'Open with' (not set as the default).", "フォト ビューアー: 一瞬で開き、矢印キーでフォルダー内を移動し、EXIF の回転情報に対応します。「プログラムから開く」に表示されます (既定にはなりません)。", "Visualizador de fotos: abre na hora, percorre a pasta com as setas e respeita a rotação EXIF. Aparece em 'Abrir com' (não vira o padrão).", "图片查看器：瞬间打开，用方向键浏览整个文件夹，遵循 EXIF 旋转信息。会出现在「打开方式」里（不会设为默认程序）。"),
-        warn: Tr("Программа добавляется в «Открыть с помощью» для jpg, png, bmp, gif, tiff, webp, heic, avif. Приложением по умолчанию её делаете вы сами в Параметрах.", "The program is added to 'Open with' for jpg, png, bmp, gif, tiff, webp, heic, avif. You make it the default app yourself in Settings.", "jpg、png、bmp、gif、tiff、webp、heic、avif の「プログラムから開く」にプログラムが追加されます。既定のアプリにするのは設定で自分で行ってください。", "O programa é adicionado a 'Abrir com' para jpg, png, bmp, gif, tiff, webp, heic e avif. Você mesmo o define como app padrão nas Configurações.", "程序会被加入 jpg、png、bmp、gif、tiff、webp、heic、avif 的「打开方式」。要不要设为默认应用，由你在「设置」里决定。"),
-        installed: || pv_dir().join("serenephotos.exe").is_file(),
-        actions: Some((pv_install, pv_uninstall)),
-        settings: false,
-        bulk: true,
-        glyph: "\u{E91B}", // picture
-    },
-    Plugin {
         name: "serene-settings",
         title: Tr("Параметры", "Settings", "設定", "Configurações", "设置"),
         group: APPS,
@@ -171,18 +146,6 @@ const PLUGINS: &[Plugin] = &[
         settings: false,
         bulk: true,
         glyph: "\u{E713}", // settings
-    },
-    Plugin {
-        name: "serene-shortcuts",
-        title: Tr("Горячие клавиши", "Shortcuts", "ショートカット", "Atalhos", "快捷键设置"),
-        group: APPS,
-        desc: Tr("Настройка горячих клавиш для всех установленных программ Serene: глобальные и внутри окон, с проверкой конфликтов.", "Shortcut settings for every installed Serene tool: global and in-window keys, with conflict checks.", "インストール済みのすべての Serene ツールのショートカット設定: グローバルとウィンドウ内、競合チェック付き。", "Configuração de atalhos para todos os programas da Serene instalados: globais e por janela, com detecção de conflitos.", "为所有已安装的 Serene 工具调整快捷键：涵盖全局热键与窗口内快捷键，并支持冲突检测。"),
-        warn: Tr("Ничего системного не меняется: файл в Program Files и ярлык «Serene Shortcuts» в меню Пуск.", "Nothing in the system is changed: a file in Program Files and a 'Serene Shortcuts' Start menu shortcut.", "システムは何も変更されません: Program Files 内のファイルと、スタート メニューの「Serene Shortcuts」ショートカットのみです。", "Nada no sistema é alterado: um arquivo em Program Files e um atalho 'Serene Shortcuts' no menu Iniciar.", "不更改系统里的任何东西：只在 Program Files 里放一个文件，并建一个「Serene Shortcuts」开始菜单快捷方式。"),
-        installed: || ks_dir().join("serene-shortcuts.exe").is_file(),
-        actions: Some((ks_install, ks_uninstall)),
-        settings: false,
-        bulk: true,
-        glyph: "\u{E765}", // keyboard
     },
     Plugin {
         name: "serene-files",
@@ -196,42 +159,6 @@ const PLUGINS: &[Plugin] = &[
         bulk: true,
         glyph: "\u{E8B7}", // folder
     },
-    Plugin {
-        name: "serenetools",
-        title: Tr("Блокнот, Калькулятор и др.", "Notepad, Calculator & co.", "メモ帳、電卓など", "Bloco de Notas, Calculadora e mais", "记事本、计算器等"),
-        group: REPLACE,
-        desc: Tr("Свои Блокнот, Калькулятор, редактор реестра, Просмотр событий, Диспетчер устройств, Управление дисками, плеер и уведомления: ярлыки «Serene …» в меню Пуск.", "Own Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, media player and notifications: 'Serene ...' Start menu shortcuts.", "独自のメモ帳、電卓、レジストリ エディター、イベント ビューアー、デバイス マネージャー、ディスクの管理、メディア プレーヤー、通知: スタート メニューの「Serene …」ショートカットです。", "Bloco de Notas, Calculadora, Editor do Registro, Visualizador de Eventos, Gerenciador de Dispositivos, Gerenciamento de Disco, player e notificações próprios: atalhos 'Serene ...' no menu Iniciar.", "自带的记事本、计算器、注册表编辑器、事件查看器、设备管理器、磁盘管理、媒体播放器和通知：开始菜单中的「Serene …」快捷方式。"),
-        warn: Tr("Блокнот, Калькулятор, regedit, Просмотр событий, Диспетчер устройств, Управление дисками и Windows Media Player будут ЗАМЕНЕНЫ на программы Serene (через реестр, системные файлы не меняются). Удаление serenetools всё возвращает.", "Notepad, Calculator, regedit, Event Viewer, Device Manager, Disk Management and Windows Media Player will be REPLACED by the Serene ones (through the registry, system files stay). Uninstalling serenetools brings them back.", "メモ帳、電卓、regedit、イベント ビューアー、デバイス マネージャー、ディスクの管理、Windows Media Player は Serene のものに置き換えられます (レジストリ経由、システム ファイルは変更しません)。serenetools を削除すると元に戻ります。", "Bloco de Notas, Calculadora, regedit, Visualizador de Eventos, Gerenciador de Dispositivos, Gerenciamento de Disco e Windows Media Player serão SUBSTITUÍDOS pelos do Serene (pelo registro, os arquivos do sistema não mudam). Desinstalar o serenetools restaura tudo.", "记事本、计算器、regedit、事件查看器、设备管理器、磁盘管理和 Windows Media Player 将被 Serene 版本替换（通过注册表，系统文件不变）。卸载 serenetools 即可恢复。"),
-        installed: || wt_dir().join("serenetools.exe").is_file(),
-        actions: Some((wt_install, wt_uninstall)),
-        settings: true,
-        bulk: false, // new and barely tried: only on request
-        glyph: "\u{E71D}", // apps
-    },
-    Plugin {
-        name: "debloat",
-        title: Tr("Отключить лишнее", "Turn off the junk", "不要な機能をオフ", "Desativar o lixo", "关闭多余功能"),
-        group: CLEANUP,
-        desc: Tr("Отключает мусор Windows: телеметрию, Copilot, Recall, рекламу в Пуске, фон Edge. Только обратимое, старые значения запоминаются.", "Disables Windows junk: telemetry, Copilot, Recall, Start menu ads, the Edge background. Reversible changes only, old values are remembered.", "Windows の不要なものを無効にします: テレメトリ、Copilot、Recall、スタート メニューの広告、Edge のバックグラウンド動作。元に戻せる変更のみで、元の値は記憶されます。", "Desativa o lixo do Windows: telemetria, Copilot, Recall, anúncios no menu Iniciar, o segundo plano do Edge. Apenas alterações reversíveis; os valores antigos são lembrados.", "关闭 Windows 的垃圾功能：遥测、Copilot、Recall、开始菜单广告、后台 Edge。只做可逆的改动，旧值会被记住。"),
-        warn: Tr("Будут ОТКЛЮЧЕНЫ несколько служб (телеметрия, карты, отчёты об ошибках, диагностика и средства устранения неполадок, AI Fabric) и выставлены политики реестра (Copilot, Recall, реклама, фон Edge; Edge покажет «управляется организацией»). Старые значения сохраняются, uninstall debloat возвращает всё. Приложения не удаляются.", "Several services will be DISABLED (telemetry, maps, error reporting, diagnostics and troubleshooters, AI Fabric) and registry policies set (Copilot, Recall, ads, Edge background; Edge will show 'managed by your organization'). Old values are saved, uninstall debloat restores everything. No apps are removed.", "いくつかのサービス (テレメトリ、マップ、エラー報告、診断とトラブルシューティング ツール、AI Fabric) が無効になり、レジストリ ポリシー (Copilot、Recall、広告、Edge のバックグラウンド動作) が設定されます (Edge には「組織によって管理されています」と表示されます)。元の値は保存され、debloat をアンインストールするとすべて元に戻ります。アプリは削除されません。", "Vários serviços serão DESATIVADOS (telemetria, mapas, relatório de erros, diagnósticos e solucionadores de problemas, AI Fabric) e políticas de registro serão definidas (Copilot, Recall, anúncios, segundo plano do Edge; o Edge mostrará 'gerenciado pela sua organização'). Os valores antigos são salvos; desinstalar o debloat restaura tudo. Nenhum app é removido.", "将停用若干服务（遥测、地图、错误报告、诊断与疑难解答、AI Fabric），并设置注册表策略（Copilot、Recall、广告、后台 Edge；Edge 会显示「由你的组织管理」）。旧值会被保存，卸载 debloat 会全部还原。不会删除任何应用。"),
-        installed: || db_dir().join("debloat.exe").is_file(),
-        actions: Some((db_install, db_uninstall)),
-        settings: false,
-        bulk: false, // changes system behaviour: only on request, never as part of "install everything"
-        glyph: "\u{EA18}", // shield
-    },
-    Plugin {
-        name: "purge",
-        title: Tr("Удалить приложения", "Remove apps", "アプリを削除", "Remover apps", "移除应用"),
-        group: CLEANUP,
-        desc: Tr("БЕЗВОЗВРАТНО удаляет предустановленный мусор, как Tiny11: Clipchamp, Новости, Погода, Xbox-оверлеи, Cortana, виджеты, Skype, Solitaire и др., а также задачи телеметрии. Отката нет.", "PERMANENTLY removes the bundled junk like Tiny11 does: Clipchamp, News, Weather, Xbox overlays, Cortana, Widgets, Skype, Solitaire and more, plus telemetry tasks. There is no undo.", "Tiny11 のように、プリインストールの不要なアプリを完全に削除します: Clipchamp、ニュース、天気、Xbox オーバーレイ、Cortana、ウィジェット、Skype、ソリティアなどと、テレメトリ タスク。元に戻すことはできません。", "Remove DE VEZ o lixo pré-instalado, como o Tiny11 faz: Clipchamp, Notícias, Clima, sobreposições do Xbox, Cortana, Widgets, Skype, Paciência e mais, além de tarefas de telemetria. Não há como desfazer.", "像 Tiny11 那样永久移除捆绑的垃圾：Clipchamp、新闻、天气、Xbox 覆盖层、Cortana、小组件、Skype、纸牌等等，还有遥测任务。无法撤销。"),
-        warn: Tr("НЕОБРАТИМО: приложения будут удалены для всех пользователей и из образа (новые пользователи их тоже не получат), задачи телеметрии удалены. Вернуть можно только из Store или winget. Магазин, Параметры, Пуск, Калькулятор, Фото и среды выполнения не затрагиваются. OneDrive, Edge и приложения, которыми часто пользуются (Outlook, Teams, «Связь с телефоном» и др.), не входят: purge.exe --apply --onedrive --edge --all. Сначала посмотрите список: purge.exe без параметров ничего не меняет.", "IRREVERSIBLE: apps are removed for all users and from the image (new users will not get them), telemetry tasks are deleted. They come back only from the Store or winget. The Store, Settings, Start, Calculator, Photos and runtimes are not touched. OneDrive, Edge and apps in everyday use (Outlook, Teams, Phone Link and others) are not included: purge.exe --apply --onedrive --edge --all. Look at the list first: purge.exe with no arguments changes nothing.", "元に戻せません: アプリはすべてのユーザーから、およびイメージから削除され (新しいユーザーにも入りません)、テレメトリ タスクも削除されます。復活するのは Store または winget からのみです。Store、設定、スタート、電卓、フォト、ランタイムは対象外です。OneDrive、Edge、よく使われるアプリ (Outlook、Teams、スマートフォン連携など) は含まれません: purge.exe --apply --onedrive --edge --all。まず一覧を確認してください: 引数なしの purge.exe は何も変更しません。", "IRREVERSÍVEL: os apps são removidos para todos os usuários e da imagem (novos usuários não os receberão) e as tarefas de telemetria são excluídas. Eles só voltam pela Store ou pelo winget. A Store, as Configurações, o Iniciar, a Calculadora, o Fotos e os runtimes não são afetados. OneDrive, Edge e os apps de uso diário (Outlook, Teams, Vincular ao Celular e outros) não estão incluídos: purge.exe --apply --onedrive --edge --all. Veja a lista primeiro: o purge.exe sem argumentos não altera nada.", "不可逆：应用会对所有用户并从镜像中移除（新用户也不会再得到它们），遥测任务会被删除。只能从应用商店或 winget 装回来。应用商店、设置、开始菜单、计算器、照片和运行库不受影响。不包括 OneDrive、Edge 和常用应用（Outlook、Teams、手机连接等）：`purge.exe --apply --onedrive --edge --all`。先看清单：不带参数的 purge.exe 不会改动任何东西。"),
-        installed: || pu_dir().join("purge.exe").is_file(),
-        actions: Some((pu_install, pu_uninstall)),
-        settings: false,
-        bulk: false, // destructive and permanent: only on request, never as part of "install everything"
-        glyph: "\u{E74D}", // delete
-    },
 ];
 
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -244,7 +171,7 @@ fn refresh() {
     for ((p, f), stale) in PLUGINS.iter().zip(&INSTALLED).zip(&STALE) {
         let on = (p.installed)();
         f.store(on, Relaxed);
-        stale.store(on && p.actions.is_some() && p.group != CLEANUP && check.is_stale(p.name), Relaxed);
+        stale.store(on && p.actions.is_some() && check.is_stale(p.name), Relaxed);
     }
 }
 // Initialized when the window opens. Refreshing installed state preserves the user's checkbox choices.

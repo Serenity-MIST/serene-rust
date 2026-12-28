@@ -42,7 +42,7 @@ All of them in light and dark at once, into `target\shots`: `scripts\shot-all.ps
 ## Update an installed plugin (needs a person)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\update-plugin.ps1 <serene-search|serene-tasks|serenebar|serene-desktop|serenedisk|serenephotos|serene-settings|debloat>
+powershell -ExecutionPolicy Bypass -File scripts\update-plugin.ps1 <serene-search|serene-tasks|serenebar|serene-desktop|serene-settings>
 ```
 
 It rebuilds the plugins, refreshes `payload\` and runs `serene-setup update <plugin>` through `explorer.exe`. A UAC window opens:

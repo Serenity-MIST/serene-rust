@@ -1,8 +1,8 @@
 ﻿# Rebuilds the plugins (cargo only recompiles what changed), refreshes payload\ and runs `serene-setup update`: no launcher rebuild.
-#   scripts\update-plugin.ps1 serene-search|serene-tasks|serenebar|serene-desktop|serenedisk|serenephotos|serene-settings|serene-shortcuts|serenetools|debloat
+#   scripts\update-plugin.ps1 serene-search|serene-tasks|serenebar|serene-desktop|serene-settings
 # Build + copy need no admin. The update step does: from a normal shell this script asks for it via a UAC prompt (the user clicks Yes),
 # then prints the last lines of %ProgramData%\serene-setup\install.log (the elevated window's own output is lost).
-param([Parameter(Mandatory)][ValidateSet('serene-search', 'serene-tasks', 'serenebar', 'serene-desktop', 'serenedisk', 'serenephotos', 'serene-settings', 'serene-shortcuts', 'serenetools', 'debloat')][string]$name)
+param([Parameter(Mandatory)][ValidateSet('serene-search', 'serene-tasks', 'serenebar', 'serene-desktop', 'serene-settings')][string]$name)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 & "$PSScriptRoot\build-plugins.ps1" # rebuilds what changed (and what ships with the plugin), refreshes payload\

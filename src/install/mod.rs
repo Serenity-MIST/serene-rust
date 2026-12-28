@@ -17,7 +17,6 @@ mod serenebar;
 mod trial;
 mod windows_parts;
 mod winreg;
-mod serenetools_links;
 pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, serenebar::*, trial::*, windows_parts::*, winreg::*};
 
 /// True when a registry `add` or `delete` targets an Image File Execution Options (IFEO) key.
@@ -239,7 +238,7 @@ fn starts_at_logon(name: &str, exe: &Path, args: &str) -> bool {
 pub(crate) fn leftovers(name: &str) -> bool {
     match name {
         "serene-search" => program_files().join(r"Serene\journal\serene-search.txt").is_file(),
-        "serenebar" | "serenedisk" | "serenephotos" | "serene-settings" | "serene-shortcuts" | "serene-files" | "serenetools" | "purge" => {
+        "serenebar" | "serene-settings" | "serene-files" => {
             tool_files(name).is_ok_and(|files| !files.is_empty()) || tool_link(name).is_some() || match name {
                 "serenebar" => ["serenebar", "serenekeys"].iter().any(|n| {
                     let exe = bar_dir().join(format!("{n}.exe"));
@@ -247,8 +246,6 @@ pub(crate) fn leftovers(name: &str) -> bool {
                 }),
                 "serene-settings" => starts_at_logon("SereneWallpaper", &st_dir().join("serene-wallpaper.exe"), "")
                     || starts_at_logon("SereneNightLight", &st_dir().join("serene-settings.exe"), " --nightlight"),
-                "serenetools" => wt_leftovers(),
-                "serenephotos" => i18n::reg::exists(r"HKLM\SOFTWARE\Serene\PhotoView\Capabilities", Some("ApplicationName")),
                 _ => false,
             }
         }

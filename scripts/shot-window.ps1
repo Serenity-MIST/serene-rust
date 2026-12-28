@@ -1,8 +1,8 @@
 # Starts a built program, saves a PNG of its window and closes the process it started. For looking at a UI change.
-# Only for programs with an ordinary window (serene-settings, serene-desktop, serenetools, serenephotos, serenedisk).
+# Only for programs with an ordinary window (serene-settings, serene-desktop).
 # Never serenebar or the installer: they change the desktop or need admin rights.
 #   shot-window.ps1 serene-settings out.png [arguments...]
-param([Parameter(Mandatory)][ValidateSet('serene-settings', 'serene-desktop', 'serenetools', 'serenephotos', 'serenedisk')][string]$Name,
+param([Parameter(Mandatory)][ValidateSet('serene-settings', 'serene-desktop')][string]$Name,
     [Parameter(Mandatory)][string]$Png, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
