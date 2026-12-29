@@ -1,6 +1,6 @@
 //! "Save as" and "Open" of any program: under the window stands the folder that is open in Serene Files, a click goes there.
 //!
-//! Everything happens on a thread of its own that lives as long as the dialog is in front, so neither the dialog nor Serene Files can
+//! Everything happens on a thread of its own that lives as long as the dialog, so neither the dialog nor Serene Files can
 //! hold up the taskbar. Never by itself: the dialog is touched only on the click.
 use super::*;
 use std::{cell::RefCell, path::Path};
@@ -25,19 +25,21 @@ fn class_is(w: HWND, name: &str) -> bool {
 
 /// A window came to the front (called by the taskbar's event hook).
 pub(crate) fn foreground(w: HWND) {
-    if !class_is(w, "#32770") || AT.compare_exchange(0, w as isize, Relaxed, Relaxed).is_err() { return; }
+    if !class_is(w, "#32770") || AT.swap(w as isize, Relaxed) == w as isize { return; }
     let w = w as isize;
     std::thread::spawn(move || {
         // its parts are made a moment after the window
         for _ in 0..50 {
             std::thread::sleep(std::time::Duration::from_millis(100));
-            if unsafe { IsWindow(w as HWND) } == 0 { break; }
-            if unsafe { GetForegroundWindow() } as isize != w { continue; }
+            if !stays(w as HWND) { break; }
             if let Some(edit) = unsafe { name_box(w as HWND) } { unsafe { stand_by(w as HWND, edit) }; break; }
         }
-        AT.store(0, Relaxed);
+        let _ = AT.compare_exchange(w, 0, Relaxed, Relaxed);
     });
 }
+
+/// Whether the dialog is there still, and no other one came after it.
+fn stays(dialog: HWND) -> bool { AT.load(Relaxed) == dialog as isize && unsafe { IsWindow(dialog) != 0 } }
 
 /// The box for the file name. None: no dialog for files, or one that asks for a folder (there the path would be the answer).
 unsafe fn name_box(dialog: HWND) -> Option<HWND> {
@@ -92,18 +94,22 @@ unsafe fn stand_by(dialog: HWND, edit: HWND) {
         let me = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, class.as_ptr(), null(), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), inst, null());
         if me.is_null() { return; }
         ChangeWindowMessageFilterEx(me, WM_COPYDATA, MSGFLT_ALLOW, null_mut()); // the taskbar may run with more rights than Serene Files
-        if let Some(folder) = ask_files(me) {
-            LABEL.set(crate::wide(&label(&folder)));
-            CLICKED.set(false);
-            SetTimer(me, 1, LOOK, None);
-            let mut msg: MSG = zeroed();
-            while GetForegroundWindow() == dialog && IsWindowVisible(dialog) != 0 && !CLICKED.get() {
-                follow(me, dialog);
-                if GetMessageW(&mut msg, null_mut(), 0, 0) <= 0 { break; }
-                DispatchMessageW(&msg);
+        SetTimer(me, 1, LOOK, None);
+        let (mut msg, mut folder, mut front): (MSG, Option<String>, bool) = (zeroed(), None, false);
+        while stays(dialog) {
+            let now = GetForegroundWindow() == dialog && IsWindowVisible(dialog) != 0;
+            if now && !front { // another folder may be open by now
+                folder = ask_files(me);
+                if let Some(f) = &folder { LABEL.set(crate::wide(&label(f))); InvalidateRect(me, null(), 0); }
             }
-            ShowWindow(me, SW_HIDE);
-            if CLICKED.get() { go(dialog, edit, &folder); }
+            front = now;
+            match &folder {
+                Some(f) if CLICKED.replace(false) => { ShowWindow(me, SW_HIDE); go(dialog, edit, f); }
+                Some(_) if now => follow(me, dialog),
+                _ => _ = ShowWindow(me, SW_HIDE),
+            }
+            if GetMessageW(&mut msg, null_mut(), 0, 0) <= 0 { break; }
+            DispatchMessageW(&msg);
         }
         DestroyWindow(me);
     }
@@ -154,7 +160,12 @@ unsafe fn go(dialog: HWND, edit: HWND, folder: &str) {
         let send = |m: u32, w: usize, l: LPARAM, r: &mut usize| SendMessageTimeoutW(edit, m, w, l, SMTO_ABORTIFHUNG, 1000, r) != 0;
         if !send(WM_GETTEXT, name.len(), name.as_mut_ptr() as LPARAM, &mut r) { return; }
         let path = crate::wide(&format!("{}\\", folder.trim_end_matches('\\')));
-        if !send(WM_SETTEXT, 0, path.as_ptr() as LPARAM, &mut r) { return; }
+        // as if typed: the dialog takes no notice of a text that is only set, and "OK" would save into the folder it is in
+        let write = |text: &[u16], r: &mut usize| send(0xB1, 0, -1, r) && send(0xC2, 1, text.as_ptr() as LPARAM, r); // EM_SETSEL, EM_REPLACESEL
+        if !write(&path, &mut r) { return; }
+        let mut now = [0u16; 1024];
+        if !send(WM_GETTEXT, now.len(), now.as_mut_ptr() as LPARAM, &mut r) || !now.starts_with(&path) { return; }
+        std::thread::sleep(std::time::Duration::from_millis(100));
         PostMessageW(dialog, WM_COMMAND, IDOK as usize, GetDlgItem(dialog, IDOK) as LPARAM);
         for _ in 0..20 {
             std::thread::sleep(std::time::Duration::from_millis(100));
@@ -163,7 +174,7 @@ unsafe fn go(dialog: HWND, edit: HWND, folder: &str) {
             send(WM_GETTEXT, now.len(), now.as_mut_ptr() as LPARAM, &mut r);
             if !now.starts_with(&path[..path.len() - 1]) { break; } // it went there and emptied the box
         }
-        send(WM_SETTEXT, 0, name.as_ptr() as LPARAM, &mut r);
+        write(&name, &mut r);
     }
 }
 
@@ -249,6 +260,15 @@ mod tests {
             let done = GetSaveFileNameW(&mut o) != 0;
             (done, String::from_utf16_lossy(&file[..file.iter().position(|&c| c == 0).unwrap()]))
         });
+        static FOLDER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        unsafe extern "system" fn files(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+            if m != WM_COPYDATA { return unsafe { DefWindowProcW(h, m, w, l) }; }
+            let text = serde_json::json!({ "v": 1, "windows": [{ "active": true, "tabs": [{ "active": true, "panes": [
+                { "active": true, "location": { "kind": "folder", "path": FOLDER.get().unwrap() } }] }] }] }).to_string();
+            let data = COPYDATASTRUCT { dwData: ARKE, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
+            unsafe { SendMessageTimeoutW(w as HWND, WM_COPYDATA, h as usize, &data as *const _ as LPARAM, SMTO_ABORTIFHUNG | SMTO_BLOCK, 5000, null_mut()) };
+            1
+        }
         unsafe extern "system" fn list(w: HWND, out: LPARAM) -> i32 {
             let mut c = [0u16; 60];
             unsafe {
@@ -269,11 +289,32 @@ mod tests {
             EnumChildWindows(dialog, Some(list), &mut all as *mut _ as LPARAM);
             let edit = edit.unwrap_or_else(|| panic!("no box for the name in {all:?}"));
             std::thread::sleep(std::time::Duration::from_secs(1));
-            go(dialog, edit, &folder.to_string_lossy());
+            assert!(IsWindow(edit) != 0);
+            // somebody who answers as Serene Files does, and the button as the taskbar shows it
+            FOLDER.set(folder.to_string_lossy().into_owned()).unwrap();
+            std::thread::spawn(|| {
+                let (class, inst) = (crate::wide("ArkeWindow"), GetModuleHandleW(null()));
+                RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(files), hInstance: inst, lpszClassName: class.as_ptr(), ..zeroed() });
+                assert!(!CreateWindowExW(WS_EX_NOACTIVATE, class.as_ptr(), null(), WS_POPUP, 0, 0, 10, 10, null_mut(), null_mut(), inst, null()).is_null());
+                let mut m: MSG = zeroed();
+                while GetMessageW(&mut m, null_mut(), 0, 0) > 0 { DispatchMessageW(&m); }
+            });
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            force_fg(dialog);
+            foreground(dialog);
+            let button = (0..80).find_map(|_| {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                let b = FindWindowW(crate::wide("SereneDialogJump").as_ptr(), null());
+                (!b.is_null() && IsWindowVisible(b) != 0).then_some(b)
+            });
+            let front = GetForegroundWindow();
+            PostMessageW(button.unwrap_or_else(|| panic!("no button; in front: {front:?}, the dialog: {dialog:?}")), WM_LBUTTONUP, 0, 0);
+            std::thread::sleep(std::time::Duration::from_secs(3));
             PostMessageW(dialog, WM_COMMAND, IDOK as usize, GetDlgItem(dialog, IDOK) as LPARAM);
             for _ in 0..50 { if asks.is_finished() { break; } std::thread::sleep(std::time::Duration::from_millis(100)); }
             assert!(asks.is_finished(), "still open: {all:?}");
-            assert_eq!(asks.join().unwrap(), (true, folder.join("name.txt").to_string_lossy().into_owned()));
+            let (done, file) = asks.join().unwrap(); // the folder can come back under its long name
+            assert!(done && Path::new(&file).ends_with(Path::new(folder.file_name().unwrap()).join("name.txt")), "{file}");
         }
         std::fs::remove_dir_all(&folder).unwrap();
     }
