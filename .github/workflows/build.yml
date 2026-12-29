@@ -269,7 +269,7 @@ jobs:
           cache-on-failure: true
       - name: Tests of what Serene adds to Arke or changes in it
         working-directory: files
-        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank sizes
+        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank folder_sizes explorer::sizes
 
   release:
     name: Release

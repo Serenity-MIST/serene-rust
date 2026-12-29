@@ -638,6 +638,7 @@ fn a_folder_size_walk_that_panics_still_lets_the_list_sort(cx: &mut TestAppConte
 
 /// A folder that never answers (a phone that is away) keeps its size to itself: the others have theirs.
 #[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_folder_that_hangs_does_not_hold_up_the_other_sizes(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
