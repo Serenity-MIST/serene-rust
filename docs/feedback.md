@@ -52,14 +52,16 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 Serene Music in the hive; 0.1.6 a browser.
+devices in the hive; 0.1.5 Serene Music in the hive; 2.0 a browser of our own.
 
-- [ ] For 0.1.6: a browser of our own that is not Chromium. The one the owner saw is [Blood Browser](https://github.com/context-dot-dev/blood-browser):
-      for scripts, no window, no sound or film, no security audit. Written in the same language and with a window, also on Windows 10 and 11:
-      [Hemoglobin](https://github.com/G-man3207/Hemoglobin), young and not audited either. Others: Servo (Rust, calls itself a prototype, takes no
-      code written by AI), Blitz (Rust, pages without JavaScript), Ladybird (alpha, not for Windows by itself).
-      First a trial with the owner's own sites, Hemoglobin and Servo beside their usual browser: what works, speed, memory. Only then a
-      window in our look, for reading and quick look-ups. Signing in, banking and films stay in the usual browser.
+- [ ] For 2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
+      Not in one go: it grows over many versions, and each step is of use by itself.
+      1. Simple pages: text, pictures, links, in our look. 2. Pages as they are laid out today (CSS). 3. JavaScript. 4. Tabs,
+      bookmarks, passwords, downloads. 5. Sound and film. 6. Speed, and each website locked in a process of its own from step 3 on.
+      To learn from, not to copy: [Hemoglobin](https://github.com/G-man3207/Hemoglobin) (GPL-3.0, has a window, runs on Windows),
+      [Blood Browser](https://github.com/context-dot-dev/blood-browser) (MIT, the one the owner saw), Servo, Blitz, Ladybird.
+      To decide with the owner: how much from scratch. Encryption, picture and film formats come from proven libraries in any case.
+      Films with copy protection and banking stay in the usual browser.
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
       a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
