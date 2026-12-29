@@ -131,6 +131,7 @@ pub(crate) enum Op {
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
     WindowsPart(serene_common::parts::Part), // a part of Windows that Serene stands in for
     WindowsRestore,
+    Rest, // Serene rests until it is switched off or Windows starts anew
     AccentWallpaper, // the accent colour comes from the wallpaper
     SereneNotifyOnly, // switch between silent auto-install and notify-before-install
     SereneDevChannel, // opt-in Developer update channel toggle
@@ -154,6 +155,7 @@ pub(crate) const LANGS: [serene_common::Lang; 15] = [serene_common::Lang::En, se
 pub(crate) enum Cmd {
     Vpn(ext::Vpn),
     CleanTemp,
+    RestartPart(usize), // one of `health::PARTS`
     SaveLogs, // every log of Serene in one file on the desktop
     EmptyBin,
     SereneUpdate, // check for a newer Serene without admin rights

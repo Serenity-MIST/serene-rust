@@ -46,6 +46,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     if msg == i18n::style::msg() && BAR.load(Relaxed) == hwnd as isize {
         i18n::style::reload();
         bar_timer::apply_style_change(hwnd);
+        fullscreen::tell_rest(); // the switch "Rest Serene" sends the same message
     }
     if msg != 0 && msg == SH_MSG.get() {
         if wp == 5 && lp != 0 {

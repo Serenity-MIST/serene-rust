@@ -50,6 +50,7 @@ pub mod mods;
 pub mod numbers;
 pub mod frames;
 pub mod hdr;
+pub mod health;
 pub mod motion;
 pub mod msg;
 pub mod place;

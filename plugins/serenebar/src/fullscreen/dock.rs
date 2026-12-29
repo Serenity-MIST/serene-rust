@@ -189,7 +189,7 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
         bar_anim(hwnd);
     }
     if FULLSCREEN.swap(fs, Relaxed) != fs {
-        serene_common::gaming::set(fs); // the file index rests meanwhile
+        tell_rest();
         island::wake(); // hides over a fullscreen app, comes back after it
         notify_ui::on_fullscreen(fs);
         if fs {
@@ -230,6 +230,9 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
         }
     }
 }
+
+/// The file index and the other background work rest while a window is full screen, and as long as the user says so.
+pub(crate) fn tell_rest() { serene_common::gaming::set(FULLSCREEN.load(Relaxed) || serene_common::health::resting()) }
 
 /// The dock is in the way of the window in front (one dragged down under it): it hides like over the
 /// desktop and comes back when the pointer touches the bottom edge.
@@ -295,4 +298,3 @@ fn bar_reveal_overrides_fullscreen_until_cleared() {
     assert_eq!(fullscreen_bar_fix(true, 0.0, true, true), FullscreenBarFix::None);
     assert_eq!(fullscreen_bar_fix(true, 0.0, false, false), FullscreenBarFix::None);
 }
-

@@ -130,8 +130,8 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about') {
-    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
+    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -301,6 +301,12 @@ Write-Host ("our programs used {0:n2} s of processor time in 20 s behind a full 
 Expect 'our programs are quiet behind a full screen window' ($used -lt 0.6)
 Stop-Process $game -Force; Start-Sleep 4; Shot '09-after-fullscreen'
 Expect 'the rest is over with it' (-not (Resting))
+
+# a part is started anew, and "Rest Serene" lets the others rest as a game does
+$old = "$((Get-Process serenekeys).Id)"; Run @('part', 'restart', 'serenekeys') 60
+Expect 'a part is started anew from the health page' ((Up serenekeys) -and "$((Get-Process serenekeys).Id)" -ne $old)
+New-Item 'HKCU:\Software\Serene\Rest' -Force | Out-Null; [K]::StyleChanged(); Start-Sleep 3; Expect 'Serene rests when it is told to' (Resting)
+Remove-Item 'HKCU:\Software\Serene\Rest'; [K]::StyleChanged(); Start-Sleep 3; Expect 'and works again afterwards' (-not (Resting))
 
 # each switch for a part of Windows, on and off again
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
