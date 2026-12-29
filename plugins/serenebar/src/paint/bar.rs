@@ -118,7 +118,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
                 continue;
             }
             let ic = match b.pin {
-                Some(p) => PINS.with_borrow(|pins| pins.get(p).map_or(null_mut(), |p| p.icon)),
+                Some(p) => crate::apps::own_picture::or(&b.wins, PINS.with_borrow(|pins| pins.get(p).map_or(null_mut(), |p| p.icon))),
                 None => b.icon,
             };
             let ic = if ic.is_null() { b.wins.first().map_or(ic, |&w| icon_of(w)) } else { ic }; // a pin whose icon failed to load (#91)

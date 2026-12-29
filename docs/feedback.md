@@ -16,6 +16,9 @@ In the owner's order. Collected first, fixed together after.
 - [ ] **2b. The settings gear leaves the taskbar and goes into Start's bottom row**, left of the lock (first thought: the hidden
       icons; then the owner marked this spot).
 
+- [ ] **2c. Taskbar: an app that changes its own icon while it runs** (Serene Music with a theme) keeps its default icon on the
+      bar. It has to follow at once, also when the app is pinned.
+
 Found in the owner's log (first evening, Windows build 26300, 1366x768, 100 %):
 
 - [ ] **3. Serene Files made a file index of its own** next to the shared one ("global search index built: C:"), a minute and a half
