@@ -232,6 +232,7 @@ pub(crate) unsafe fn refresh(h: HWND) {
         let (pinned_apps, apps): (Vec<String>, Vec<String>) = apps.into_iter().partition(|p| serene_common::search::is_pinned(&pins, p));
         res.extend(pinned_apps);
         res.extend(apps);
+        res.extend(windows_open::rows(&q));
         res.extend(quick::answers(&q, &mods, serene_common::proc::list));
         res.extend(mods_rt::search_rows(&q, &scripts));
         res.extend(found);

@@ -174,6 +174,8 @@ pub(crate) unsafe fn quick_act(h: HWND, act: &str) {
         run_mod_cmd(cmd);
     } else if let Some(pid) = act.strip_prefix("kill:").and_then(|p| p.parse().ok()) {
         serene_common::proc::kill(pid);
+    } else if let Some(w) = act.strip_prefix(windows_open::ACT).and_then(|w| w.parse().ok()) {
+        windows_open::go(w);
     } else if act == "store" {
         store_win::open(h);
     } else if act == "issue" {

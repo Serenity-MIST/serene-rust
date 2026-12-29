@@ -87,6 +87,7 @@ mod purge;
 mod render;
 mod render_purge;
 mod state;
+mod windows_open;
 mod wndproc;
 use format::*;
 use hotkeys::*;

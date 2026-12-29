@@ -23,6 +23,7 @@ service, or the journal is not read up to its end), it walks the folder after th
 | `links.rs` | further names of hard linked files: read from the file table on the first scan (`common/src/mft_read.rs`), asked for again when the journal reports a change |
 | `watch.rs` | breaks off a pipe client that sends no request or does not read its answer |
 | `common.rs` | NTFS drive list and helpers shared by both programs |
+| `bin/serene-launcher/windows_open.rs` | open windows as rows, by title or program |
 | `quick.rs` | instant rows above file results: calculator, Windows tools and settings by name |
 | `recent.rs` | search history |
 | `run.rs`, `run/suggest.rs` | Run mode (Win+R through serenebar), history, and suggestion ranking |
