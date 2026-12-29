@@ -257,6 +257,10 @@ pub fn run() -> std::process::ExitCode {
     if let Some(code) = platform::sys::admin_helper(&args) {
         return code;
     }
+    // An update of Serene Shell tries whether the new program starts at all.
+    if args.get(1).map(String::as_str) == Some(suite::ONLY_STARTS_ARG) {
+        return std::process::ExitCode::SUCCESS;
+    }
     if args.get(1).map(String::as_str) == Some(cli::VERSION_ARG) {
         return cli::print_version();
     }

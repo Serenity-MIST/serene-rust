@@ -1,6 +1,6 @@
 use crate::autostart::{autostart, claim_autostart, launch};
 use crate::overlay::{start_app_runtime, start_shell_explorer};
-use crate::restarts::Restarts;
+use crate::restarts::{Restarts, previous_version};
 use crate::{NO_WINDOW, quiet};
 use std::{os::windows::process::CommandExt, path::{Path, PathBuf}, ptr, thread, time::{Duration, Instant}};
 use windows_sys::{
@@ -229,7 +229,9 @@ pub(crate) fn supervise() {
         unsafe { EnumWindows(Some(park), 0) };
         if bar_up() { misses = 0; } else { misses += 1; }
         if misses >= 6 { // ~6 s: the loop ticks every second now
-            if !bar.allow(Instant::now()) {
+            if !bar.allow(Instant::now()) && previous_version("the taskbar") {
+                bar = Restarts::new(Instant::now());
+            } else if bar.spent() {
                 log("shell: serenebar keeps dying, system shell restored");
                 // serenebar will not stay up: hand the session to explorer so the user is never left with nothing
                 let _ = quiet(find_exe("serenebar.exe")).arg("--restore").creation_flags(NO_WINDOW).status();

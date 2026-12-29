@@ -94,6 +94,7 @@ fn bring_running_forward(hidden: bool) -> bool {
 }
 
 fn main() {
+    serene_common::launch::only_starts();
     serene_common::launch::trust_env();
     if let Some(i) = serene_common::launch::args().position(|a| a == "--net-selftest") {
         if let Some(out) = serene_common::launch::args().nth(i + 1) {

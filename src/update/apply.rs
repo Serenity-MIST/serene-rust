@@ -9,6 +9,7 @@ pub(super) fn sweep() {
     }
     // Settings deliberately retires the standalone updater by renaming it to .old.
     swap::sweep_target(&i18n::install::updater_exe(), !i18n::install::settings_installed());
+    back::forget_old();
     let _ = fs::remove_dir_all(home().join("update")); // legacy fixed staging dir
     // staging dirs of updates that were cut short; ours is made later and the lock keeps others out (not `update-self-*`)
     for e in fs::read_dir(home()).into_iter().flatten().flatten() {
@@ -26,7 +27,15 @@ pub(super) fn sync_arp_version(version: &str) {
 }
 
 pub(super) fn run_self_apply() -> Result<String, String> {
-    let o = Command::new(self_exe()).args(["autoupdate", "apply"]).creation_flags(0x0800_0000).output().map_err(|e| format!("autoupdate apply: {e}"))?;
+    let o = match Command::new(self_exe()).args(["autoupdate", "apply"]).creation_flags(0x0800_0000).output() {
+        Ok(o) if back::ran(o.status.code()) => o,
+        r => {
+            // the new Serene.exe itself does not start: nothing else was replaced yet
+            let why = r.map_or_else(|e| e.to_string(), |o| o.status.to_string());
+            let bad = fs::read_to_string(version_file()).unwrap_or_default();
+            return Err(format!("autoupdate apply: {why}; {}", back::launcher(bad.trim()).unwrap_or_else(|e| e)));
+        }
+    };
     let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
     let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
     if o.status.success() {
@@ -58,7 +67,7 @@ pub(super) fn run_self_apply() -> Result<String, String> {
 }
 
 /// The answer of `autoupdate` and `autoupdate apply` when another run holds the UpdateLock.
-fn already_running() -> String {
+pub(super) fn already_running() -> String {
     t!("обновление уже выполняется", "autoupdate: already running", ar: "التحديث التلقائي: يعمل بالفعل", ja: "自動更新: 実行中です", pt: "autoupdate: já em execução", zh: "自动更新：正在运行", es: "actualización automática: ya está en ejecución", tw: "自動更新：正在執行中", uk: "автооновлення: уже виконується", de: "Auto-Update: läuft bereits", pl: "autoaktualizacja: już działa").into()
 }
 
@@ -103,6 +112,7 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
     let version_after = fs::read_to_string(version_file()).unwrap_or_default();
     if swapped_self {
         sync_arp_version(&version_after);
+        back::keep(&version_before);
     }
     let _ = fs::remove_dir_all(&work);
     let applied_newer_stable = dev_channel::did_apply_newer_stable(
@@ -206,6 +216,9 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         if inst.commit_sha != emb.commit_sha || inst.run_id != emb.run_id || inst.run_number != emb.run_number || inst.arch != emb.arch || emb.version != own {
             return Err(dev_install_logic::IDENTITY_MISMATCH_ERR.into());
         }
+    }
+    if back::can() && let Err(e) = back::all_start(work) {
+        return Err(format!("{own}: {e}; {}", back::launcher(&own).unwrap_or_else(|e| e)));
     }
     let msg = engine::apply_embedded(
         work, &own, &PAYLOAD, targets, &put, || update_widget(work),

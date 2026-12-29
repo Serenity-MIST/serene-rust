@@ -122,6 +122,7 @@ fn tell(c: Change) { CHANGED.with(|f| if let Some(f) = f.get() { f(c) }) }
 
 /// The elevated helpers and the other jobs that need no window. True: done, the program ends.
 pub fn helper() -> bool {
+    serene_common::launch::only_starts();
     if cli_job() { return true; }
     serene_common::style::set_own_style(serene_common::style::tools_style());
     serene_common::crash::log_panics("serene-settings");

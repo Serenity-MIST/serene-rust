@@ -6,6 +6,9 @@
 
 use std::path::PathBuf;
 
+/// The same word as `serene_common::launch::ONLY_STARTS`.
+pub(crate) const ONLY_STARTS_ARG: &str = "--only-starts";
+
 /// `%ProgramFiles%\<rel>`, while this is the copy that the shell's installer put there.
 fn beside(rel: &str) -> bool {
     if cfg!(any(test, not(windows))) {

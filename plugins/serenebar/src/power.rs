@@ -29,6 +29,8 @@ mod tests {
         const CHILD: &str = "SERENE_ICON_TEST_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let profile = std::env::temp_dir().join(format!("serene-icon-test-{}", std::process::id()));
+            std::fs::create_dir_all(&profile).unwrap();
+            std::fs::write(profile.join("serenebar-no-power.txt"), "0").unwrap();
             let result = Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "power::tests::taskbar_icon_sizes_reach_every_button_and_tray", "--nocapture"])
                 .env(CHILD, "1").env("APPDATA", &profile).env("ProgramData", &profile)
@@ -39,7 +41,7 @@ mod tests {
             return;
         }
         let set = |k: Opt, v| opt_vals()[k as usize].store(v, Relaxed);
-        for shown in [Opt::NoSearch, Opt::NoTaskView, Opt::NoBarHibernate] { set(shown, 0); }
+        for shown in [Opt::NoSearch, Opt::NoTaskView, Opt::NoBarHibernate, Opt::NoGear] { set(shown, 0); }
         set(Opt::RecycleBin, 1);
         set(Opt::NavigationIconPx, 24);
         set(Opt::TrayIconPx, 22);

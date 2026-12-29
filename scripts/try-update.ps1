@@ -65,6 +65,29 @@ foreach ($m in 'cut', 'changed') {
     Expect "the shell runs on after a download that was $m" ([bool](Get-Process serenebar -ErrorAction SilentlyContinue))
 }
 Set-Content "$site\mode.txt" 'good'
+# Windows starts nothing called serenebar.exe while this is set: a new version whose taskbar does not start
+$ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\serenebar.exe'
+function Break-Bar { New-Item $ifeo -Force | Out-Null; Set-ItemProperty $ifeo Debugger 'C:\no\such.exe' }
+$versionFile = "$home_\version.txt"; $versionBefore = (Get-Content $versionFile).Trim()
+Break-Bar
+Run $exe @('autoupdate') 300
+Expect 'a new version that does not start is taken back at once' ((Hash $exe) -eq $before -and (Hash $tasks) -eq $tasksBefore -and (Get-Content $versionFile).Trim() -eq $versionBefore)
+Expect 'the shell runs on after that' ([bool](Get-Process serenebar -ErrorAction SilentlyContinue))
+Remove-Item $ifeo -Force
+Run $exe @('autoupdate') 200
+Expect 'it is not installed by itself again' ((Hash $exe) -eq $before)
+Run $exe @('autoupdate', 'approved', $NewVersion) 300
+Expect 'the user can still install it' ((Hash $exe) -eq (Hash $New) -and (Hash $tasks) -ne $tasksBefore)
+# the taskbar of the new version keeps dying later on: serene-session asks for the version before it
+Break-Bar
+Stop-Process -Name serenebar -Force -ErrorAction SilentlyContinue
+$until = (Get-Date).AddSeconds(150)
+while ((Get-Date) -lt $until -and (Get-Content $versionFile -ErrorAction SilentlyContinue) -notmatch [regex]::Escape($versionBefore)) { Start-Sleep 1 }
+Remove-Item $ifeo -Force
+while ((Get-Date) -lt $until -and ((Hash $tasks) -ne $tasksBefore -or -not (Get-Process serenebar -ErrorAction SilentlyContinue))) { Start-Sleep 1 }
+Expect 'a taskbar that keeps dying brings the previous version back' ((Hash $exe) -eq $before -and (Hash $tasks) -eq $tasksBefore)
+Expect 'and the taskbar runs again' ([bool](Get-Process serenebar -ErrorAction SilentlyContinue))
+Remove-Item "$home_\skipped.txt" -Force -ErrorAction SilentlyContinue
 Run $exe @('autoupdate') 300
 Start-Sleep 5
 Expect 'the new version is in place' ((Hash $exe) -eq (Hash $New))

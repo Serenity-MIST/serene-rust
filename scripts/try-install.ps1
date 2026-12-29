@@ -89,6 +89,10 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+foreach ($page in 'display', 'personalization', 'background', 'about') {
+    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
+    Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+}
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 
@@ -126,6 +130,28 @@ function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Globa
 foreach ($i in 1..24) { [K]::SetCursorPos(32 + $i * 15, 96 + $i * 10) | Out-Null; Start-Sleep -Milliseconds 40 }
 Start-Sleep 1; Shot '13-dragging'
 [K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot '14-dropped'
+
+# a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows
+$app = Join-Path $env:RUNNER_TEMP 'icon.ps1'
+Set-Content $app @'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function Plain([string]$c) { $b = New-Object System.Drawing.Bitmap 32, 32; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear($c); [System.Drawing.Icon]::FromHandle($b.GetHicon()) }
+$f = New-Object System.Windows.Forms.Form; $f.Text = 'Icon'; $f.Icon = Plain 'Magenta'
+$t = New-Object System.Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $t.Stop(); $f.Icon = Plain 'Lime' }); $t.Start()
+[System.Windows.Forms.Application]::Run($f)
+'@
+function OnBar([string]$color) {
+    $b = New-Object System.Drawing.Bitmap $s.Width, 40; $g = [System.Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen(0, $s.Height - 40, 0, 0, $b.Size); $want = [System.Drawing.Color]::FromName($color); $n = 0
+    for ($x = 0; $x -lt $b.Width; $x += 2) { foreach ($y in 16, 20, 24) { $c = $b.GetPixel($x, $y); if ([math]::Abs($c.R - $want.R) + [math]::Abs($c.G - $want.G) + [math]::Abs($c.B - $want.B) -lt 60) { $n++ } } }
+    $n -ge 12
+}
+$own = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $app
+$end = (Get-Date).AddSeconds(12); while ((Get-Date) -lt $end -and -not ($first = OnBar 'Magenta')) { Start-Sleep -Milliseconds 300 }
+Expect 'the taskbar shows the icon a program gave its window' $first; Shot '16-own-icon'
+$end = (Get-Date).AddSeconds(14); while ((Get-Date) -lt $end -and -not ($then = OnBar 'Lime')) { Start-Sleep -Milliseconds 300 }
+Expect 'and the new one when the program changes it' $then; Shot '16-own-icon-changed'
+Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 
 # the Windows 11 look: no power buttons by the clock there either
 $look = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $look -ErrorAction SilentlyContinue

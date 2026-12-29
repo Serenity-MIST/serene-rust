@@ -231,6 +231,7 @@ const WINX_POWER: [(&str, &str, &str, &str, &str, &str); 5] = [
 const WINX_KEYS: [&str; 22] = ["b", "f", "o", "v", "y", "m", "w", "k", "g", "i", "a", "t", "n", "e", "r", "d", "", "", "us", "uh", "ur", "uu"];
 
 fn main() {
+    serene_common::launch::only_starts();
     serene_common::launch::trust_env();
     serene_common::crash::log_panics("serenebar");
     #[cfg(feature = "notify-preview")]

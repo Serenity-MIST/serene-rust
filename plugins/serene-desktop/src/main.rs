@@ -106,6 +106,7 @@ mod sh;
 mod desk;
 
 fn main() {
+    serene_common::launch::only_starts();
     runtime_guard::install();
     if serene_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return serene_common::settings::open_and_wait(&serene_common::launch::args().nth(2).unwrap_or_default());
