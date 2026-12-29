@@ -29,3 +29,9 @@ To check:
 - [ ] Waking from sleep, another screen scaling, a full disk, more than one monitor.
 
 Later, with the owner: signed updates (their key), a certificate (optional).
+
+## Idea for much later
+
+- A Rust version of [TwinDesk](https://github.com/InukaAsith/TwinDesk) (GPL-3.0) as a part of the shell: mouse, keyboard, clipboard and
+  files shared between devices, the phone on the PC. Its protocol is written down (`docs/protocol.md` there): a Windows side that
+  speaks it could work with its phone apps as they are. To check before anything is promised.
