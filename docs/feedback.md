@@ -14,6 +14,10 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
 - [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
       at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
       after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
+- [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
+      number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
+      is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
+      changed file is asked for its size), folder totals answered to Serene Files at once; the count in Settings.
 - [x] 1. The search finds open windows (a click goes there)
 - [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
 - [x] 3. Look at a file from the search without opening it
