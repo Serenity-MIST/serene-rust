@@ -54,11 +54,12 @@ Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
 devices in the hive; 0.1.5 Serene Music in the hive; 0.1.6 a browser.
 
-- [ ] For 0.1.6: a browser of our own that is not Chromium. The owner saw a project "blood or rust": perhaps Blitz (Rust, pages without
-      JavaScript, beta) or Servo (Rust, a whole engine, calls itself a prototype; it takes no code written by AI, so we would use it, not
-      change it). Ladybird is an alpha for Linux and macOS. First a trial: does Servo show the owner's own sites, with what memory, beside
-      their usual browser? Only then a window in our look, light, for reading and quick look-ups. The usual browser stays for banking,
-      films and everything that does not work in it. Security fixes of the engine have to reach the owner within days.
+- [ ] For 0.1.6: a browser of our own that is not Chromium. The one the owner saw is [Blood Browser](https://github.com/context-dot-dev/blood-browser):
+      for scripts, no window, no sound or film, no security audit. Written in the same language and with a window, also on Windows 10 and 11:
+      [Hemoglobin](https://github.com/G-man3207/Hemoglobin), young and not audited either. Others: Servo (Rust, calls itself a prototype, takes no
+      code written by AI), Blitz (Rust, pages without JavaScript), Ladybird (alpha, not for Windows by itself).
+      First a trial with the owner's own sites, Hemoglobin and Servo beside their usual browser: what works, speed, memory. Only then a
+      window in our look, for reading and quick look-ups. Signing in, banking and films stay in the usual browser.
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
       a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
