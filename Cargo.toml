@@ -119,6 +119,7 @@ members = [
     "plugins/serene-clean",
     "plugins/serene-desktop",
     "plugins/serene-desktop/picker",
+    "plugins/serene-link",
     "plugins/serene-session",
     "plugins/serene-wallpaper",
     "plugins/view-bar-spotify",
