@@ -34,7 +34,7 @@ From the Graphify map of the code (2026-12-29), checked by hand:
 
 - [ ] Settings, "Default apps": the page is about Notepad, Player and Photo Viewer, which were taken out. Make it about what is there
       (folders in Serene Files, Task Manager, search) or take it away (`plugins/serene-settings/src/default_apps.rs`).
-- [ ] Unused: `common/src/serenetools.rs`, and `continue_svc`, `set_variant`, `is_hdd`, `is_ssd`, `reset_slot`, `rect_is_valid`,
+- [x] Unused, taken out (the menu entries are still there): `common/src/serenetools.rs`, and `continue_svc`, `set_variant`, `is_hdd`, `is_ssd`, `reset_slot`, `rect_is_valid`,
       `from_build`, `run_url` in `common/`. Menu entries for the removed photo viewer and disk map in `serene-desktop`.
 - [ ] `Serene.exe` still carries programs for removed or rare things (`payload.txt`: debloat, serene-clean, oxid-settings and others).
       Measure their size; leave out what no install uses.

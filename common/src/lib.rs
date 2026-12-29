@@ -86,7 +86,6 @@ pub mod svc;
 pub mod vulkan;
 pub mod wallpaper;
 pub mod window_list;
-pub mod serenetools;
 
 pub use i18n::{Lang, lang, oem_to_utf8, reload_lang, set_lang};
 #[cfg(test)]

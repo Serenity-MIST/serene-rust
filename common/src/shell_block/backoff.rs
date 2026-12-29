@@ -77,12 +77,6 @@ impl BackoffTracker {
         !s.expired(now) && s.attempts >= MAX_RETRIES_IN_WINDOW
     }
 
-    pub fn reset_slot(&mut self, slot: usize) {
-        if let Some(s) = self.slots.get_mut(slot) {
-            s.reset();
-        }
-    }
-
     /// Resets any slot whose bit was cleared between `prev_mask` and `next_mask`.
     pub fn reset_cleared(&mut self, prev_mask: u8, next_mask: u8) {
         let cleared = prev_mask & !next_mask;

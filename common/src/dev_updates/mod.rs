@@ -98,9 +98,6 @@ impl DevBuild {
         format!("https://github.com/{OFFICIAL_REPO}/commit/{}", self.commit_sha)
     }
 
-    pub fn run_url(&self) -> String {
-        format!("https://github.com/{OFFICIAL_REPO}/actions/runs/{}", self.run_id)
-    }
 }
 
 #[derive(Clone, Debug)]
