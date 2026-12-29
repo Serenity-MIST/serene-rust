@@ -8,19 +8,19 @@ The checklist, agreed with the owner. When they ask for the list, show all of it
 The details are in the notes below it.
 
 - [x] 1. Old unused code removed
-- [ ] 2. Quieter in games (the taskbar's wallpaper colour waits already; the desktop and the other parts do not yet)
+- [x] 2. Quieter in games (the desktop looks every 10 s instead of 2 while something is full screen)
 - [ ] 3. Pins, if 0.1.1 does not keep them
-- [ ] 4. Sleep, second monitor, screen scaling, full disk
-- [ ] 5. Default apps page and old desktop menu entries
-- [ ] 6. Last old pictures in Settings, every menu and small window
-- [ ] 7. One shared list of apps
-- [ ] 8. Signals instead of looking every few seconds
-- [ ] 9. "Save as" jumps to the folder open in Serene Files
-- [ ] 10. Health page
-- [ ] 11. "Rest Serene"
-- [ ] 12. Memory limit in the tests
-- [ ] 13. Speed comparison with GPUI
-- [ ] 14. Smaller download
+- [ ] 4. Sleep, second monitor, screen scaling, full disk (settings survive a full disk and a power cut now; the rest needs a test on a real screen or in CI)
+- [x] 5. Default apps page and old desktop menu entries
+- [x] 6. Last old pictures in Settings, every menu and small window
+- [x] 7. One shared list of apps (Start and the search; "Choose an app" reads the shortcuts itself, it needs more of them)
+- [x] 8. Signals instead of looking every few seconds
+- [x] 9. "Save as" jumps to the folder open in Serene Files
+- [x] 10. Health page
+- [x] 11. "Rest Serene"
+- [x] 12. Memory limit in the tests (98 MB at rest for all parts, 60 of them the file index; limit 140)
+- [x] 13. Speed comparison with GPUI (from click to screen: Start 78 to 110 ms, the panel 95 to 120, a GPUI menu 78 to 155)
+- [x] 14. Smaller download (40 MB instead of 136)
 
 ### Notes
 
