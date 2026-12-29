@@ -17,6 +17,21 @@ What is left of the original plan, and what the owner found since. In this order
       what sharing the icons saves in memory and time; drop it if it is not worth a part that all the others depend on.
 - [ ] **7. What the owner finds** in 0.1.1.
 
+Ideas for the hive, from research on 2026-12-29. Not agreed yet, except that the owner asked for ideas. In order of what they bring:
+
+- One list of programs for Start, search, "Choose an app" and notifications: four parts read it from Windows on their own today.
+- Signals instead of looking every few seconds: Serene Files reads the accent every 2 s, the taskbar looks at the wallpaper every 4 s.
+  The desktop's own 2 s look stays: Wallpaper Engine relies on it.
+- The full screen signal for every part: only the search's index and Serene Files' background work listen to it now.
+- Open and Save windows of other programs can jump to the folder open in Serene Files, on a click, never by itself.
+- The search box also finds open windows, later copied texts.
+- A running copy shows in the quick panel, and Restart warns about it.
+- Preview of a file from the search.
+- One list of recent files.
+- Icons: what is shared should be a file on disk that every part can do without. 200 icons are about 2 MB, so expect speed, not memory.
+
+Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
+
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath), TwinDesk.
 
 ## For 0.1.1
