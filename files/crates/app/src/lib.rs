@@ -356,6 +356,10 @@ pub fn run() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         };
     }
+    #[cfg(windows)]
+    if args.background && !args.embedding && suite::not_at_sign_in() {
+        return std::process::ExitCode::SUCCESS;
+    }
     // Before anything in app_main: no log file, residency handoff, tray or window.
     if args.bench == Some(BenchArg::Index) {
         return bench_index::run(args.bench_out.as_deref());

@@ -176,6 +176,7 @@ fn start_background_arke() -> bool {
     let mut command = std::process::Command::new(exe);
     command
         .arg("--background")
+        .env(crate::suite::ASKED, "1")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());

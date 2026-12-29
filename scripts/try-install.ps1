@@ -98,6 +98,10 @@ Expect 'an option of the file manager is changed while it is closed' (Option 'tr
 Start-Process $filesExe -ArgumentList 'C:\Windows'; Start-Sleep 6
 Expect 'and while it is open' (Option 'false')
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force
+# an earlier version started it at sign-in: such a start ends at once and takes its shortcut along
+$link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Serene Files.lnk"; Set-Content $link 'x'
+Start-Process $filesExe -ArgumentList '--background'; Start-Sleep 5
+Expect 'Serene Files does not stay in memory from sign-in' (-not (Up serene-files) -and -not (Test-Path $link))
 # a file that no program is known for: the question which one to take is a window one can see
 $odd = Join-Path $env:RUNNER_TEMP 'something.unknowntype'; Set-Content $odd 'text'
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList '--choose-app', "`"$odd`""; Start-Sleep 5; Shot '17-choose-app'

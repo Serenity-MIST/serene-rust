@@ -105,7 +105,7 @@ pub(crate) fn follow_autostart_setting(
         if !store.loaded {
             return;
         }
-        let wanted = store.settings.autostart;
+        let wanted = store.settings.autostart && !crate::suite::shell();
         if applied == Some(wanted) {
             return;
         }

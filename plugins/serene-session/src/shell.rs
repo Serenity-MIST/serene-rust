@@ -41,6 +41,12 @@ pub(crate) fn find_explorer_exe() -> Option<PathBuf> {
     find_explorer(&dir(), &program_files())
 }
 
+/// The taskbar's window is not there yet, but its program runs and has had less than 20 s since it was `gone`: at a slow sign-in
+/// that is a start, not a crash.
+pub(crate) fn bar_starting(gone: Instant) -> bool {
+    gone.elapsed() < Duration::from_secs(20) && serene_common::proc::list().iter().any(|(_, n)| n.eq_ignore_ascii_case("serenebar.exe"))
+}
+
 pub(crate) fn bar_up() -> bool { unsafe { !FindWindowW(wide("serenebar").as_ptr(), std::ptr::null()).is_null() } }
 
 /// Explorer is not the shell, so the dialogs it normally places (Windows' "How do you want to open this file?" chooser,
@@ -224,11 +230,11 @@ pub(crate) fn hotkey_loop() {
 
 /// Keeps serenebar alive; if it will not stay up, hands the session to explorer.exe and ends the shell.
 pub(crate) fn supervise() {
-    let (mut bar, mut misses) = (Restarts::new(Instant::now()), 0);
+    let (mut bar, mut misses, mut gone) = (Restarts::new(Instant::now()), 0, Instant::now());
     loop {
         unsafe { EnumWindows(Some(park), 0) };
-        if bar_up() { misses = 0; } else { misses += 1; }
-        if misses >= 6 { // ~6 s: the loop ticks every second now
+        if bar_up() { (misses, gone) = (0, Instant::now()); } else { misses += 1; }
+        if misses >= 6 && !bar_starting(gone) { // ~6 s: the loop ticks every second now
             if !bar.allow(Instant::now()) && previous_version("the taskbar") {
                 bar = Restarts::new(Instant::now());
             } else if bar.spent() {
@@ -239,7 +245,7 @@ pub(crate) fn supervise() {
                 std::process::exit(0);
             }
             crate::overlay_boot::start_serenebar_fast();
-            misses = 0;
+            (misses, gone) = (0, Instant::now());
         }
         thread::sleep(Duration::from_secs(1));
     }

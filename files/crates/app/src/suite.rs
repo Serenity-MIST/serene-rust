@@ -28,6 +28,22 @@ pub(crate) fn shell() -> bool {
     *THERE.get_or_init(|| beside(r"serene-desktop\serene-desktop.exe"))
 }
 
+/// Set for a start in the background that has a request to answer (`api_host.rs`).
+pub(crate) const ASKED: &str = "SERENE_FILES_ASKED";
+
+/// A start in the background at sign-in, from a shortcut an earlier version made: the shell needs none, so the shortcut goes
+/// and nothing stays in memory. False: go on as asked.
+#[cfg(windows)]
+pub(crate) fn not_at_sign_in() -> bool {
+    if !shell() || std::env::var_os(ASKED).is_some() {
+        return false;
+    }
+    if let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) {
+        let _ = std::fs::remove_file(crate::platform::windows::autostart_shortcut(&appdata));
+    }
+    true
+}
+
 /// Asks with the shell's own window which program is to open `path`. False: ask Windows. Its window (`OpenWith.exe`) is
 /// started but stays invisible while Explorer isn't the shell.
 #[cfg(windows)]

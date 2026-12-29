@@ -61,6 +61,8 @@ To check:
 - [x] On the owner's PC: Wallpaper Engine, a restart, an app that changes its icon (all with the new version), a full screen game
       (with the version before it).
 - [ ] On the owner's PC: notifications with their times under the calendar.
+- [x] From the log of that evening: Serene Files was still started at sign-in by a shortcut the version before had made; the taskbar was
+      started twice at a slow sign-in, which counted as a crash; the desktop stood still for a second to write a report about being slow.
 - [ ] Between installing over the old version and the restart, a dropped desktop icon took about half a second to move. Gone after
       the restart; cause not known.
 - [ ] Waking from sleep, another screen scaling, a full disk, more than one monitor.

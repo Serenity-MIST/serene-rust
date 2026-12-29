@@ -5,7 +5,7 @@ use crate::autostart::{
 use crate::overlay_boot::{Handoff, claim_supervisor, desktop_window, start_serenebar_fast};
 use crate::restarts::{PAUSE, Restarts, previous_version};
 use crate::schedule;
-use crate::shell::{bar_up, dir, find_exe, find_explorer_exe, hotkey_loop, log, watch_stray_windows};
+use crate::shell::{bar_starting, bar_up, dir, find_exe, find_explorer_exe, hotkey_loop, log, watch_stray_windows};
 use crate::{NO_WINDOW, quiet};
 use std::{
     os::windows::process::CommandExt,
@@ -123,6 +123,7 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
     let mut handoff = Handoff::default();
     let mut runtime_check: Option<Instant> = None;
     let began = Instant::now();
+    let mut gone = began; // since when the taskbar has no window
     let (mut bar, mut desk, mut desk_rest) = (Restarts::new(began), Restarts::new(began), began); // desk_rest: no desktop is started before
     let (mut list, expected) = if replace {
         let list = autostart();
@@ -217,9 +218,9 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
                 kill_shell_explorer();
             }
         }
-        if bar_up() { misses = 0; continue; }
+        if bar_up() { (misses, gone) = (0, Instant::now()); continue; }
         misses += 1;
-        if misses < 2 { continue; }
+        if misses < 2 || bar_starting(gone) { continue; }
         if !bar.allow(Instant::now()) && previous_version("the taskbar") {
             bar = Restarts::new(Instant::now());
         } else if bar.spent() {
@@ -234,7 +235,7 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
         }
         log("serenebar respawn via scheduled task"); // a failed start counts as one of the tries
         start_serenebar_fast();
-        misses = 0;
+        (misses, gone) = (0, Instant::now());
     }
 }
 
