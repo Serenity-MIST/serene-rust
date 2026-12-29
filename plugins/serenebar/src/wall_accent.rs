@@ -8,6 +8,7 @@ pub(crate) fn watch() {
     let mut seen: Option<(PathBuf, Option<SystemTime>)> = None;
     loop {
         std::thread::sleep(Duration::from_secs(4));
+        serene_common::gaming::wait_over(); // no look at the disk during a game
         if !style::accent_follows_wallpaper() { seen = None; continue; }
         let Some(file) = engine_picture().or_else(windows_picture) else { continue };
         let now = (file.clone(), changed(&file));
