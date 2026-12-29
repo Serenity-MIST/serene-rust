@@ -231,9 +231,10 @@ pub(crate) unsafe fn reload_icons() {
 
 unsafe fn reload_icons_now() {
     // Shell icon resolution can pump COM messages. Keep the old icons alive until all calls have returned.
-    let keys: Vec<_> = PINS.with_borrow(|pins| pins.iter().map(|p| (p.lnk.clone(), p.target.clone())).collect());
-    let loaded: Vec<_> = keys.into_iter().map(|(lnk, target)| {
-        let icon = lnk_icon(&lnk, &target);
+    let keys: Vec<_> = PINS.with_borrow(|pins| pins.iter().map(|p| (p.lnk.clone(), p.target.clone(), p.file_manager)).collect());
+    let loaded: Vec<_> = keys.into_iter().map(|(lnk, target, manager)| {
+        // the file manager's pin may be Windows' own shortcut to Explorer: its picture is ours all the same (`load_pin_files`)
+        let icon = if manager { lnk_icon(&wide(&target), &target) } else { lnk_icon(&lnk, &target) };
         (lnk, target, icon)
     }).collect();
     mac::forget_icons();

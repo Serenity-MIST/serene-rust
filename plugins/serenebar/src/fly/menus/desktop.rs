@@ -1,6 +1,6 @@
 //! Match Explorer's desktop menu without changing the style of other flyouts.
 use super::*;
-use serene_common::{barmenu::Item, style::{ALL, MAC_LIGHT, OwnStyle, PALS, Pal}};
+use serene_common::{barmenu::Item, style::{OwnStyle, Pal}};
 
 thread_local! { pub(super) static LOOK: Cell<Option<Look>> = const { Cell::new(None) }; }
 
@@ -54,9 +54,7 @@ impl Look {
                     _ if crate::quick::windows_light()[0] => Style::Win11Light,
                     _ => Style::Win11Dark,
                 };
-                let i = ALL.iter().position(|&s| s == selected).unwrap_or(0);
-                let light = selected == Style::Mac && serene_common::style::mac_light();
-                (selected, if light { MAC_LIGHT } else { PALS[i] })
+                (selected, *serene_common::style::base_pal(selected))
             }
         };
         let mut glyphs = [""; crate::barmenu::CATALOG.len() + 1];

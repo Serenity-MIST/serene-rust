@@ -119,7 +119,10 @@ mod tests {
     #[test]
     fn is_light_bg_matches_builtin_palettes() {
         for (s, p) in i18n::style::ALL.iter().zip(&i18n::style::PALS) {
-            if *s == Style::Mac {
+            if *s == Style::Win7Dark {
+                assert!(!is_light_bg(p.bg));
+                assert!(is_light_bg(i18n::style::SERENE_LIGHT.bg));
+            } else if *s == Style::Mac {
                 assert!(!is_light_bg(p.bg));
                 assert!(is_light_bg(i18n::style::MAC_LIGHT.bg));
             } else {

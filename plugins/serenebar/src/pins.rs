@@ -78,7 +78,14 @@ pub(super) fn pin_of_a_copy(target: &str, exe: &str, name: impl Fn(&str) -> Stri
     !own.is_empty() && own != stem.trim_end_matches(".exe") && own == name(target)
 }
 
+/// Where our pins are. Not in Windows' own folder for them: Explorer, which runs for a moment at every sign-in, removes what its
+/// list does not have.
 pub(super) fn pin_dir() -> PathBuf {
+    appdata_file(r"serenebar-taskband\pinned")
+}
+
+/// Windows' folder: what was pinned to its taskbar is on ours too.
+pub(super) fn windows_pin_dir() -> PathBuf {
     appdata_file(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar")
 }
 

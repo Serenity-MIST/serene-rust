@@ -89,6 +89,25 @@ pub(super) fn windows_is_light() -> bool {
     crate::reg::get_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme").unwrap_or(1) != 0
 }
 
+/// Windows' app mode as the Serene look last saw it: 0 dark, 1 light, 2 not read yet.
+static LIGHT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
+
+/// Whether the Serene look (`Style::Win7Dark`, the default) is light now: it goes with Windows. It changes only with a notification
+/// from Windows (`refresh_windows_look`) or of our own (`reload`), so that a window never paints half in one and half in the other.
+pub fn serene_light() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    match LIGHT.load(Relaxed) {
+        2 => { let light = windows_is_light(); LIGHT.store(u8::from(light), Relaxed); light }
+        v => v == 1,
+    }
+}
+
+/// Reads the app mode again: whether it changed.
+fn reread_light() -> bool {
+    let now = u8::from(windows_is_light());
+    LIGHT.swap(now, std::sync::atomic::Ordering::Relaxed) != now
+}
+
 pub(super) fn active() -> Option<Look> {
     STATE.lock().unwrap().active()
 }
@@ -98,6 +117,7 @@ pub fn following_windows() -> bool {
 }
 
 pub(super) fn reload() -> bool {
+    reread_light();
     let next = Selection::read();
     let mut state = STATE.lock().unwrap();
     let changed = state.active() != next.active();
@@ -112,6 +132,11 @@ pub fn refresh_windows_look() -> bool {
 }
 
 fn refresh_shared() -> bool {
+    let serene = reread_light() && super::bar_style() == Style::Win7Dark;
+    refresh_pair() || serene
+}
+
+fn refresh_pair() -> bool {
     let mut state = STATE.lock().unwrap();
     let before = state.active();
     if before.is_none() { return false; }

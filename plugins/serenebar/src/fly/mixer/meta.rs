@@ -81,7 +81,8 @@ fn trusted_indirect_string(raw: &str, roots: &[String], env: &dyn Fn(&str) -> Op
 
 pub(super) fn resolve_display_name(raw: &str) -> String {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
+    // "package:media_kit" is what a Flutter library calls the sound of every app that gives it no title of its own
+    if trimmed.is_empty() || trimmed.starts_with("package:") {
         return String::new();
     }
     if trimmed.starts_with('@') {
@@ -245,6 +246,7 @@ mod tests {
     #[test]
     fn resolve_display_name_drops_unc_and_keeps_plain_or_system_names() {
         assert_eq!(resolve_display_name("Spotify"), "Spotify");
+        assert_eq!(resolve_display_name("package:media_kit"), "", "the name of a library");
         assert_eq!(resolve_display_name(r"@\\127.0.0.1\share\x.dll,-1"), "");
         assert!(!resolve_display_name(r"@%SystemRoot%\System32\AudioSrv.Dll,-202").is_empty());
     }
