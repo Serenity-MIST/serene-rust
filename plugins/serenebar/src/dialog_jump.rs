@@ -357,7 +357,7 @@ mod tests {
             let (done, file) = asks.join().unwrap(); // the folder can come back under its long name
             assert!(done && Path::new(&file).ends_with(Path::new(folder.file_name().unwrap()).join("name.txt")), "{file}");
         }
-        std::fs::remove_dir_all(&folder).unwrap();
+        let _ = std::fs::remove_dir_all(&folder); // the dialog may still hold it
     }
 
     #[test]
