@@ -1077,6 +1077,18 @@ impl Explorer {
     }
 
     fn computer_off_state(cx: &mut Context<Self>) -> AnyElement {
+        // Serene Shell's service is there to stay: a name is what it needs, not an index here.
+        if crate::suite::search() {
+            return Self::empty_state(
+                svg()
+                    .path(Icon::Drive.path())
+                    .size(theme::icon_empty())
+                    .text_color(theme::text_subtle())
+                    .into_any_element(),
+                t!("scope.computer_prompt").into_owned(),
+                None,
+            );
+        }
         div()
             .flex_1()
             .flex()

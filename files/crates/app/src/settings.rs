@@ -2113,7 +2113,7 @@ impl Settings {
     /// made it, and the registration, the watcher and the hook stand down until it is back on.
     /// Every part that acts on the choice asks here, none reads the two switches on its own.
     pub(crate) fn folders_open_in_arke(&self) -> bool {
-        self.open_folders_in_arke && self.keep_running
+        self.open_folders_in_arke && self.keep_running && !crate::suite::shell()
     }
 
     /// Turns [`Self::folders_open_in_arke`] on or off, as every switch for it does. On keeps Arke

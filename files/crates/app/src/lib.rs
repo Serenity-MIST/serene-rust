@@ -173,6 +173,7 @@ mod shell;
 mod shell_host;
 mod spring;
 mod startup_wait;
+mod suite;
 mod suite_index;
 mod system_look;
 mod tags;
