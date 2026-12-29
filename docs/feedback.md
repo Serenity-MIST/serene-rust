@@ -13,6 +13,9 @@ In the owner's order. Collected first, fixed together after.
       To do with it: switching the style must not bring back anything else that the owner had taken out (language button,
       names, Mod store row); check every style.
 
+- [ ] **2b. The settings gear leaves the taskbar and goes into Start's bottom row**, left of the lock (first thought: the hidden
+      icons; then the owner marked this spot).
+
 Found in the owner's log (first evening, Windows build 26300, 1366x768, 100 %):
 
 - [ ] **3. Serene Files made a file index of its own** next to the shared one ("global search index built: C:"), a minute and a half

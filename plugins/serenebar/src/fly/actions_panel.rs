@@ -15,7 +15,7 @@ pub(super) fn launch_after_dismiss(allow_fg: impl FnOnce(), dismiss: impl FnOnce
 }
 
 pub(super) fn needs_start_power_confirm(confirm_on: bool, mac: bool, armed: i32, p: u8) -> bool {
-    if !confirm_on {
+    if !confirm_on || p == super::menus::SETTINGS {
         return false;
     }
     if mac {
@@ -234,6 +234,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
                     let _ = serene_common::power::Action::SignOut.run();
                 }
                 6 => crate::switch_user(),
+                super::menus::SETTINGS => crate::bar_click::open_settings(),
                 _ => {
                     let args = serene_common::power::Action::ShutDown.shutdown_args().unwrap_or(&["/s", "/t", "0"]);
                     let _ = serene_common::power::shutdown_exe(args);

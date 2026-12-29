@@ -15,6 +15,9 @@ public static class K {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
   public static void ModeChanged() { IntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 3000, out r); }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  public static void StyleChanged() { PostMessage((IntPtr)0xffff, RegisterWindowMessage("SereneStyleChanged"), IntPtr.Zero, IntPtr.Zero); }
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
@@ -71,7 +74,8 @@ Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:Progra
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
 Memory 'processes-with-files.txt'
-Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 4
+Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 # the whole computer is searched through the search service: Serene Files has no index of its own then
 Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
@@ -117,6 +121,18 @@ Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
+# an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
+[K]::SetCursorPos(32, 96) | Out-Null; Start-Sleep -Milliseconds 300; [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+foreach ($i in 1..24) { [K]::SetCursorPos(32 + $i * 15, 96 + $i * 10) | Out-Null; Start-Sleep -Milliseconds 40 }
+Start-Sleep 1; Shot '13-dragging'
+[K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot '14-dropped'
+
+# the Windows 11 look: no power buttons by the clock there either
+$look = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $look -ErrorAction SilentlyContinue
+Set-Content $look 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
+if ($was) { Set-Content $look $was -NoNewline } else { Remove-Item $look -ErrorAction SilentlyContinue }
+[K]::StyleChanged(); Start-Sleep 4
+
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
 $live = Join-Path $env:RUNNER_TEMP 'live.ps1'
 Set-Content $live @'

@@ -5,9 +5,9 @@
 pub fn of(file: &str) -> u32 {
     match file {
         // Serene Shell's own look: no language label, no mod store row, no search or Task View button, and no power buttons
-        // on the bar in any style. Start keeps its power buttons.
+        // on the bar in any style. Start keeps its power buttons, and has the settings gear next to them.
         "serenebar-no-lang.txt" | "serenebar-no-store.txt" | "serenebar-no-bar-hibernate.txt" | "serenebar-no-taskview.txt"
-        | "serenebar-no-search.txt" | "serenebar-no-power.txt" => 1,
+        | "serenebar-no-search.txt" | "serenebar-no-power.txt" | "serenebar-no-gear.txt" => 1,
         _ => 0,
     }
 }
@@ -16,5 +16,5 @@ pub fn of(file: &str) -> u32 {
 #[test]
 fn the_bar_has_no_power_buttons_until_they_are_asked_for() {
     assert_eq!(of("serenebar-no-power.txt"), 1);
-    assert_eq!(of("serenebar-no-gear.txt"), 0);
+    assert_eq!(of("serenebar-no-clock.txt"), 0);
 }
