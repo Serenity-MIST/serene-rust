@@ -4,21 +4,25 @@ In the owner's order. Collected first, fixed together after.
 
 ## For the version after 0.1.0
 
-- [ ] **1. The taskbar, Start and panels follow light mode.** They stay dark when the owner switches Windows to light. The default look
+- [x] **1. The taskbar, Start and panels follow light mode.** They stay dark when the owner switches Windows to light. The default look
       (`Win7Dark`) has no light partner. `common/src/style/windows_looks.rs` can already follow Windows with a pair of looks, but only
       when one is chosen. To watch: `plugins/serenebar/src/system_theme.rs` sets Windows' `SystemUsesLightTheme` to the bar's own look,
       so the owner's switch must win over it. Wanted: a light look with the colours of Serene Files' light theme, on by default.
+      Done: `Win7Dark` is now called Serene and has both (`serene_light`, `SERENE_LIGHT`). The Windows 11 styles stay as they are named.
 
 - [ ] **2. Taskbar: a pinned app unpins itself.** The owner tried for a while (Windows build 26300);
       the pin is gone after a restart, not right away. The log of that evening lists one pin
       (Chrome). Likely cause, not proven: our pins are kept in Windows' own folder for them (`pins.rs`, `pin_dir`), and Explorer, which
       runs for a moment at every sign-in, removes shortcuts there that its own list does not have; our bar then reads the folder again.
       To do: find out who deletes it, keep our pins in a folder of our own, and test pinning, a restart of the bar and a new sign-in.
+      Changed: our pins are in `serenebar-taskband\pinned`. Not proven that this was the cause: on CI Explorer left a foreign shortcut
+      alone, but it only opened a window there and never was the shell. To see on the owner's PC.
 
-- [ ] **3. Volume mixer: Serene Music is called "package:media_kit".** That is the default title its audio library gives the sound
+- [x] **3. Volume mixer: Serene Music is called "package:media_kit".** That is the default title its audio library gives the sound
       session, and the mixer prefers such a title to the program's own name (`plugins/serenebar/src/fly/mixer/audio.rs`,
       `merge_sessions`). To do: a title that is a library's (`package:…`) does not count, the program's name is shown.
       Look at the volume list in Settings too.
+      Done: such a title does not count (`mixer/meta.rs`).
 
 ## First test, 0.1.0
 

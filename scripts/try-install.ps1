@@ -170,8 +170,9 @@ $band = "$env:APPDATA\serenebar-taskband"; $theirs = "$env:APPDATA\Microsoft\Int
 New-Item -ItemType Directory -Force "$band\pinned", $theirs | Out-Null
 $sh = New-Object -ComObject WScript.Shell
 foreach ($l in @("$band\pinned\Write.lnk", "$env:SystemRoot\System32\charmap.exe"), @("$theirs\Theirs.lnk", "$env:SystemRoot\System32\eudcedit.exe")) { $k = $sh.CreateShortcut($l[0]); $k.TargetPath = $l[1]; $k.Save() }
-$ex = Start-Process explorer -PassThru; Start-Sleep 12
+Start-Process explorer; Start-Sleep 12
 Write-Host "in Windows' own folder after Explorer ran: $((Get-ChildItem $theirs).Name -join ', ')"
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue # its window would lie over the live wallpaper below
 Stop-Process -Name serenebar -Force; Start-Sleep 14
 Expect 'a pinned app is still pinned after a restart' ((Get-Content "$band\pins.log" -Raw) -match 'charmap')
 Remove-Item "$band\pinned\Write.lnk", "$theirs\Theirs.lnk" -ErrorAction SilentlyContinue
