@@ -30,6 +30,22 @@ Ideas for the hive, from research on 2026-12-29. Not agreed yet, except that the
 - One list of recent files.
 - Icons: what is shared should be a file on disk that every part can do without. 200 icons are about 2 MB, so expect speed, not memory.
 
+From the Graphify map of the code (2026-12-29), checked by hand:
+
+- [ ] Settings, "Default apps": the page is about Notepad, Player and Photo Viewer, which were taken out. Make it about what is there
+      (folders in Serene Files, Task Manager, search) or take it away (`plugins/serene-settings/src/default_apps.rs`).
+- [ ] Unused: `common/src/serenetools.rs`, and `continue_svc`, `set_variant`, `is_hdd`, `is_ssd`, `reset_slot`, `rect_is_valid`,
+      `from_build`, `run_url` in `common/`. Menu entries for the removed photo viewer and disk map in `serene-desktop`.
+- [ ] `Serene.exe` still carries programs for removed or rare things (`payload.txt`: debloat, serene-clean, oxid-settings and others).
+      Measure their size; leave out what no install uses.
+- [ ] The helper `wide` is written about 30 times: one in `common/`, when a file is touched anyway.
+
+New ideas from it, not agreed yet:
+
+- A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
+- "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
+- Serene Music as a part of the hive: its song and colour in the taskbar and the panels, the accent from the album cover if wanted.
+
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath), TwinDesk.
