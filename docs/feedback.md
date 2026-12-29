@@ -9,7 +9,7 @@ The details are in the notes below it.
 
 - [x] 1. Old unused code removed
 - [x] 2. Quieter in games (the desktop looks every 10 s instead of 2 while something is full screen)
-- [ ] 3. Pins, if 0.1.1 does not keep them
+- [x] 3. Pins (0.1.1 keeps them: tested with the published release over two sign-ins as Windows does them, `scripts/try-real.ps1`; the owner's own PC has not run 0.1.1 yet)
 - [ ] 4. Sleep, second monitor, screen scaling, full disk (settings survive a full disk and a power cut now; the rest needs a test on a real screen or in CI)
 - [x] 5. Default apps page and old desktop menu entries
 - [x] 6. Last old pictures in Settings, every menu and small window
