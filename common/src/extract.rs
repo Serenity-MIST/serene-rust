@@ -51,7 +51,7 @@ fn read(path: &str, most: u64) -> Option<String> {
         _ => {
             let mut data = vec![];
             fs::File::open(path).ok()?.take(most).read_to_end(&mut data).ok()?;
-            if data.len() as u64 == most { whole_lines(&mut data); }
+            if data.len() as u64 == most { whole_letters(&mut data); }
             plain(&data)
         }
     })
@@ -116,10 +116,9 @@ pub fn serve_filter() -> bool {
     true
 }
 
-/// Without the last, cut line: half a letter at the end would make the text look like no UTF-8.
-fn whole_lines(data: &mut Vec<u8>) {
-    let end = data.iter().rposition(|&b| b == b'\n').map_or_else(|| data.len() - data.iter().rev().take(4).take_while(|&&b| b >= 0x80).count(), |i| i + 1);
-    data.truncate(end);
+/// Without a letter that was cut at the end: half of one would make the text look like no UTF-8.
+fn whole_letters(data: &mut Vec<u8>) {
+    if let Err(e) = std::str::from_utf8(data) && e.error_len().is_none() { data.truncate(e.valid_up_to()); }
 }
 
 fn plain(data: &[u8]) -> String {
