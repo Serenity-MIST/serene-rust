@@ -10,7 +10,6 @@ mod args;
 pub(crate) use args::pin_window;
 mod load;
 mod store;
-mod story;
 pub(crate) use store::{pin_store_app, store_window_id};
 pub(crate) use load::{key_line, load_pins};
 use load::{unpinned_file, real_dir};
@@ -79,6 +78,20 @@ pub(super) fn pin_of_a_copy(target: &str, exe: &str, name: impl Fn(&str) -> Stri
     !own.is_empty() && own != stem.trim_end_matches(".exe") && own == name(target)
 }
 
+fn story(line: &str) { serene_common::story::tell("pins", line); }
+
+/// The names of the shortcuts, for a line.
+fn names(files: &[PathBuf]) -> String {
+    let all = files.iter().map(|f| f.file_stem().unwrap_or_default().to_string_lossy().into_owned()).collect::<Vec<_>>().join(", ");
+    if all.is_empty() { "none".into() } else { all }
+}
+
+/// The session ends: which pin files are there now, to compare with those of the next start.
+pub(crate) fn session_ends(why: isize) {
+    let links = |d: PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk"))).collect::<Vec<_>>();
+    story(&format!("Windows ends the session ({why:#x}). Ours: {}; Windows' folder: {}; on the bar: {}", names(&links(pin_dir())), names(&links(windows_pin_dir())), PINS.with_borrow(Vec::len)));
+}
+
 /// Where our pins are. Not in Windows' own folder for them: Explorer, which runs for a moment at every sign-in, removes what its
 /// list does not have.
 pub(super) fn pin_dir() -> PathBuf {
@@ -123,7 +136,7 @@ pub(super) unsafe fn unpin(i: usize) {
         return;
     }
     let n = p.lnk.iter().position(|&c| c == 0).unwrap_or(p.lnk.len());
-    story::tell(&format!("taken away by the menu: {}", wstr_of(&p.lnk)));
+    story(&format!("taken away by the menu: {}", wstr_of(&p.lnk)));
     // remembered, or the next start would bring it back from the Windows taskbar's list
     let key = pin_key(&p.lnk);
     if !key.0.is_empty() {
@@ -153,7 +166,7 @@ pub(super) unsafe fn lnk_args(lnk: &[u16]) -> String {
 unsafe fn new_pin(lnk: Vec<u16>, exe: &str, args: String, file_manager: bool) -> Pin {
     let aumid = lnk_aumid(&lnk).to_lowercase();
     let icon = lnk_icon(&lnk, exe);
-    story::tell(&format!("pinned: {} | {exe} | {args}", wstr_of(&lnk)));
+    story(&format!("pinned: {} | {exe} | {args}", wstr_of(&lnk)));
     Pin { lnk, target: exe.to_string(), args, aumid, icon, file_manager }
 }
 

@@ -7,8 +7,9 @@ In the owner's order. Collected first, fixed together after.
 Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
 
 - [ ] **0. After a restart the apps on the taskbar still have the problem in 0.1.2** (the owner, on their PC; taken to be the pins that go).
-      Not seen here: a pin file outlives two sign-ins as Windows does them. New in 0.1.3: `serenebar-taskband\\story.log` tells when a pin was
-      made, taken away or not there at a start, and is in "Save logs".
+      Not seen here: a pin file outlives two sign-ins as Windows does them. New in 0.1.3, as the owner asked ("logs of everything"): `Serene\story.log` has every start of a part,
+      the end of a session with the pin files that are there, every pin made, taken away or read, and every app the taskbar opens. "Save logs"
+      adds how things stand at that moment (`now.txt`).
 
 - [x] 1. The search finds open windows (a click goes there)
 - [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself

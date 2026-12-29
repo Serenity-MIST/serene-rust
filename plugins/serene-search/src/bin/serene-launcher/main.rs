@@ -155,6 +155,7 @@ fn main() {
             return;
         }
 
+        serene_common::story::started("search");
         serene_common::shortcuts::allow_broadcast(main as _);
         SetTimer(main, T_SHORTCUTS, 30_000, None);
         st(|s| s.scale = scale);

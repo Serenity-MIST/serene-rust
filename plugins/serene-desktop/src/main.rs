@@ -157,6 +157,7 @@ fn main() {
         let inst = GetModuleHandleW(ptr::null());
         let cls = w("RustExplorer");
         if desktop {
+            serene_common::story::started("desktop");
             // a Progman window of ours up before Explorer's kept a sign-in Explorer from becoming the shell (no Settings, no Win+I)
             serene_common::settings::wait_for_explorer(std::time::Duration::from_secs(45));
         }

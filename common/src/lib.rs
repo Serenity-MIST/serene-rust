@@ -79,6 +79,7 @@ pub mod shortcuts;
 pub mod startmenu;
 pub mod startup;
 pub mod storage;
+pub mod story;
 pub mod store;
 pub mod style;
 pub mod tables;

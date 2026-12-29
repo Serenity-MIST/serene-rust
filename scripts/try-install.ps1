@@ -220,6 +220,8 @@ Write-Host "in Windows' own folder after Explorer ran: $((Get-ChildItem $theirs)
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue # its window would lie over the live wallpaper below
 Stop-Process -Name serenebar -Force; Start-Sleep 14
 Expect 'a pinned app is still pinned after a restart' ((Get-Content "$band\pins.log" -Raw) -match 'charmap')
+$story = Get-Content "$env:LOCALAPPDATA\Serene\story.log" -Raw -ErrorAction SilentlyContinue; Set-Content (Join-Path $Shots 'story.txt') $story
+Expect 'the log tells of every start and of the pins' ($story -match 'taskbar: starts' -and $story -match 'desktop: starts' -and $story -match 'pins: read: ours: Write')
 Remove-Item "$band\pinned\Write.lnk", "$theirs\Theirs.lnk" -ErrorAction SilentlyContinue
 
 # a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows

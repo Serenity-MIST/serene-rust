@@ -19,6 +19,34 @@ fn logs_in(root: &Path) -> Vec<PathBuf> {
     }).filter(|p| is_log(&name(p))).collect()
 }
 
+/// How things stand when the logs are saved: what of ours runs, our files with their times, Windows' pins and our tasks.
+fn now(roots: &[PathBuf]) -> String {
+    use std::os::windows::process::CommandExt;
+    let mut out = String::from("== running\r\n");
+    for (pid, name) in crate::proc::list().into_iter().filter(|p| p.1.to_lowercase().starts_with("serene") || p.1.eq_ignore_ascii_case("explorer.exe")) {
+        out += &format!("{pid} {name} {}\r\n", crate::proc::exe_path(pid).unwrap_or_default());
+    }
+    let mut places: Vec<PathBuf> = roots.iter().flat_map(|r| [r.clone(), r.join("Serene")]).collect();
+    places.extend(roots.iter().flat_map(|r| [r"serenebar-taskband", r"serenebar-taskband\pinned", r"serenebar-taskband\backup", r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"].map(|d| r.join(d))));
+    for place in &places {
+        let ours = roots.contains(place); // of a folder everybody uses, only what is ours
+        let mut lines: Vec<String> = std::fs::read_dir(place).into_iter().flatten().flatten().filter_map(|e| {
+            let (name, m) = (e.file_name().to_string_lossy().into_owned(), e.metadata().ok()?);
+            if ours && !name.to_lowercase().starts_with("serene") { return None; }
+            let at = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+            Some(format!("[{at}] {} {name}\r\n", if m.is_dir() { "folder".into() } else { m.len().to_string() }))
+        }).collect();
+        lines.sort();
+        if !lines.is_empty() { out += &format!("== {}\r\n{}", place.display(), lines.concat()); }
+    }
+    for f in [r"serenebar-pin-order.txt", r"serenebar-taskband\unpinned.txt", r"Serene\style.txt"] {
+        for text in roots.iter().filter_map(|r| std::fs::read_to_string(r.join(f)).ok()) { out += &format!("== {f}\r\n{text}\r\n"); }
+    }
+    let tasks = std::process::Command::new(crate::launch::system_program("schtasks.exe")).args(["/query", "/fo", "csv", "/nh"]).creation_flags(0x0800_0000).output();
+    let tasks = tasks.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    out + "== tasks\r\n" + &tasks.lines().filter(|l| l.to_lowercase().contains("serene")).map(|l| format!("{l}\r\n")).collect::<String>()
+}
+
 /// Puts them into `Serene logs.zip` on the desktop and returns where that is. Some seconds, so not from a window's thread.
 pub fn collect(desktop: &Path) -> Result<PathBuf, String> {
     use std::os::windows::process::CommandExt;
@@ -34,6 +62,7 @@ pub fn collect(desktop: &Path) -> Result<PathBuf, String> {
     }
     let about = format!("Serene {}\r\nWindows build {}\r\n", env!("SERENE_VERSION"), crate::windows_build());
     let _ = std::fs::write(folder.join("about.txt"), about);
+    let _ = std::fs::write(folder.join("now.txt"), now(&roots));
     let to = desktop.join("Serene logs.zip");
     let _ = std::fs::remove_file(&to);
     // Windows' own tar writes a zip when the name says so
