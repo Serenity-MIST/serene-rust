@@ -165,7 +165,9 @@ pub(crate) unsafe fn load_pins() {
             copy_pin(f, &bk.join(n));
         }
     }
-    files.extend(links(pin_dir()));
+    let ours = links(pin_dir());
+    let told = format!("ours: {}; Windows' folder: {}", story::names(&ours), story::names(&files));
+    files.extend(ours);
     files.sort_by_cached_key(|f| std::cmp::Reverse(lnk_uses(f))); // most used first (stable: ties stay alphabetical)
     // the Windows taskbar's own order (#90) and the pins that have no file in the folder (#93)
     let fav = taskband_links();
@@ -173,7 +175,9 @@ pub(crate) unsafe fn load_pins() {
     let order: Vec<String> = std::fs::read_to_string(pin_order_file()).unwrap_or_default().lines().map(|l| l.to_lowercase()).collect();
     let files = arrange_pins(files, |f| pin_key(&wide(&f.to_string_lossy())), &fav, &order);
     let suppressed = std::fs::read_to_string(unpinned_file()).unwrap_or_default().lines().any(|s| s == file_manager::UNPINNED);
+    let shown = files.len();
     PINS.set(load_pin_files(files, replacement.as_deref(), suppressed));
+    story::tell(&format!("read: {told}; Windows' list: {}; shown {} of {shown}", fav.len(), PINS.with_borrow(Vec::len)));
     // serenebar-taskband\pins.log: one line per pin, problems marked, so a blank icon or a dead pin shows up without looking at the bar
     let log: String = PINS.with_borrow(|p| p.iter().map(|x| format!("{}{} | {} {}\n", if x.icon.is_null() { "NO-ICON " } else { "" }, if !x.target.is_empty() && !std::path::Path::new(&x.target).exists() { "MISSING-TARGET" } else { "ok" }, x.target, x.args)).collect());
     let _ = std::fs::write(appdata_file(r"serenebar-taskband\pins.log"), log);

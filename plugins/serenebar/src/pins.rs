@@ -10,6 +10,7 @@ mod args;
 pub(crate) use args::pin_window;
 mod load;
 mod store;
+mod story;
 pub(crate) use store::{pin_store_app, store_window_id};
 pub(crate) use load::{key_line, load_pins};
 use load::{unpinned_file, real_dir};
@@ -122,6 +123,7 @@ pub(super) unsafe fn unpin(i: usize) {
         return;
     }
     let n = p.lnk.iter().position(|&c| c == 0).unwrap_or(p.lnk.len());
+    story::tell(&format!("taken away by the menu: {}", wstr_of(&p.lnk)));
     // remembered, or the next start would bring it back from the Windows taskbar's list
     let key = pin_key(&p.lnk);
     if !key.0.is_empty() {
@@ -151,6 +153,7 @@ pub(super) unsafe fn lnk_args(lnk: &[u16]) -> String {
 unsafe fn new_pin(lnk: Vec<u16>, exe: &str, args: String, file_manager: bool) -> Pin {
     let aumid = lnk_aumid(&lnk).to_lowercase();
     let icon = lnk_icon(&lnk, exe);
+    story::tell(&format!("pinned: {} | {exe} | {args}", wstr_of(&lnk)));
     Pin { lnk, target: exe.to_string(), args, aumid, icon, file_manager }
 }
 

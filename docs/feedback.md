@@ -6,6 +6,10 @@ In the owner's order. Collected first, fixed together after.
 
 Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
 
+- [ ] **0. After a restart the apps on the taskbar still have the problem in 0.1.2** (the owner, on their PC; taken to be the pins that go).
+      Not seen here: a pin file outlives two sign-ins as Windows does them. New in 0.1.3: `serenebar-taskband\\story.log` tells when a pin was
+      made, taken away or not there at a start, and is in "Save logs".
+
 - [x] 1. The search finds open windows (a click goes there)
 - [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
 - [x] 3. Look at a file from the search without opening it
