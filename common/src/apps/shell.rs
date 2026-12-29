@@ -24,7 +24,9 @@ impl Drop for Apartment {
 }
 
 /// (display name, app id) of everything in the shell's Apps folder (what the Windows Start menu lists).
-pub fn apps_folder() -> Vec<(String, String)> {
+pub fn apps_folder() -> Vec<(String, String)> { super::shared::get(read_apps_folder) }
+
+fn read_apps_folder() -> Vec<(String, String)> {
     let mut out = vec![];
     unsafe {
         let _com = Apartment::new();

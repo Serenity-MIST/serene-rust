@@ -166,8 +166,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         bright::refresh(ping);
         wifi::watch(hwnd);
         bt::refresh(ping);
-        serenebar_opts::cards::open_part(part);
-        open(page.unwrap_or(HOME_PAGE));
+        open_at(page.unwrap_or(HOME_PAGE), part);
         // a notification's "Update" button
         if let Some(v) = update.filter(|v| offered(v)) { run_serene_apply(v); }
         SetTimer(hwnd, 2, 4000, None);
@@ -181,7 +180,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_CLOSE => return 0, // it lives as long as the program
         WM_COPYDATA => {
             let (page, part) = { let n = (*(lp as *const COPYDATASTRUCT)).dwData; (n % 100, n / 100) };
-            if page > 0 && page <= PAGE_KEYS.len() { serenebar_opts::cards::open_part(part); open(page - 1); }
+            if page > 0 && page <= PAGE_KEYS.len() { open_at(page - 1, part); }
             tell(Change::Front);
             return 1;
         }
@@ -230,6 +229,15 @@ pub fn go(place: &Place) {
 }
 
 pub fn open(page: usize) { unsafe { goto(host(), page) } }
+
+/// The same, and in the taskbar's page the part `part` of it (see `cards::part_of`).
+fn open_at(page: usize, part: usize) {
+    open(page);
+    if page != SERENEBAR_PAGE || part == 0 { return; }
+    serenebar_opts::cards::open_part(part);
+    unsafe { refresh_page(host()) };
+    tell(Change::Page);
+}
 
 /// One level up, inside Security and Taskbar. False: there is none.
 pub fn back() -> bool {

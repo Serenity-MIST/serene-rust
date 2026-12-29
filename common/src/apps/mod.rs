@@ -255,6 +255,8 @@ pub(crate) fn start_menu_bases() -> Vec<std::path::PathBuf> {
 
 #[cfg(feature = "apps")]
 mod shell;
+#[cfg(feature = "apps")]
+mod shared;
 
 mod gone;
 pub use gone::is_gone;
