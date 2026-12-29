@@ -9,6 +9,11 @@ In the owner's order. Collected first, fixed together after.
       when one is chosen. To watch: `plugins/serenebar/src/system_theme.rs` sets Windows' `SystemUsesLightTheme` to the bar's own look,
       so the owner's switch must win over it. Wanted: a light look with the colours of Serene Files' light theme, on by default.
 
+- [ ] **2. Taskbar: a pinned app unpins itself.** The owner tried for a while (Windows build 26300). The log of that evening lists one pin
+      (Chrome). Likely cause, not proven: our pins are kept in Windows' own folder for them (`pins.rs`, `pin_dir`), and Explorer, which
+      runs for a moment at every sign-in, removes shortcuts there that its own list does not have; our bar then reads the folder again.
+      To do: find out who deletes it, keep our pins in a folder of our own, and test pinning, a restart of the bar and a new sign-in.
+
 ## First test, 0.1.0
 
 - [x] **1. Desktop: an icon grows as soon as it is held to move it.** That hides where it will land.
