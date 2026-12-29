@@ -152,8 +152,49 @@ unsafe fn follow(me: HWND, dialog: HWND) {
 
 unsafe fn face(h: i32) -> HFONT { unsafe { CreateFontW(-h * 2 / 5, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 0, crate::wide(ui_face()).as_ptr()) } }
 
-/// A path in the box and "OK" goes there and leaves the dialog open; then the name the user had is put back.
+/// Through the address bar, as somebody who types there: the name stays as the dialog has it, with an ending that Windows hides. A
+/// dialog without one (of an old program) goes by the name's box.
 unsafe fn go(dialog: HWND, edit: HWND, folder: &str) {
+    unsafe {
+        if !by_address(dialog, folder) { by_name(dialog, edit, folder); }
+    }
+}
+
+/// The address bar's box. It is there only while the address is typed.
+unsafe fn address_box(dialog: HWND) -> Option<HWND> {
+    unsafe extern "system" fn look(w: HWND, found: LPARAM) -> i32 {
+        unsafe {
+            if class_is(w, "Edit") && IsWindowVisible(w) != 0 {
+                let mut up = GetParent(w);
+                for _ in 0..5 {
+                    if class_is(up, "Address Band Root") { *(found as *mut HWND) = w; return 0; }
+                    up = GetParent(up);
+                }
+            }
+        }
+        1
+    }
+    let mut found: HWND = null_mut();
+    unsafe { EnumChildWindows(dialog, Some(look), &mut found as *mut _ as LPARAM) };
+    (!found.is_null()).then_some(found)
+}
+
+unsafe fn by_address(dialog: HWND, folder: &str) -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{KEYEVENTF_KEYUP, VK_CONTROL, VK_RETURN, keybd_event};
+    unsafe {
+        if GetForegroundWindow() != dialog { return false; }
+        for (key, how) in [(VK_CONTROL as u8, 0), (b'L', 0), (b'L', KEYEVENTF_KEYUP), (VK_CONTROL as u8, KEYEVENTF_KEYUP)] { keybd_event(key, 0, how, 0); }
+        let Some(address) = (0..10).find_map(|_| { std::thread::sleep(std::time::Duration::from_millis(50)); address_box(dialog) }) else { return false };
+        let (path, mut r) = (crate::wide(folder), 0usize);
+        if SendMessageTimeoutW(address, WM_SETTEXT, 0, path.as_ptr() as LPARAM, SMTO_ABORTIFHUNG, 1000, &mut r) == 0 { return false; }
+        PostMessageW(address, WM_KEYDOWN, VK_RETURN as usize, 1);
+        PostMessageW(address, WM_KEYUP, VK_RETURN as usize, 0xC000_0001u32 as i32 as LPARAM);
+        true
+    }
+}
+
+/// A path in the box and "OK" goes there and leaves the dialog open; then the name the user had is put back.
+unsafe fn by_name(dialog: HWND, edit: HWND, folder: &str) {
     unsafe {
         let mut r = 0usize;
         let mut name = [0u16; 1024];
