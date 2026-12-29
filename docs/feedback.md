@@ -4,7 +4,7 @@ In the owner's order. Collected first, fixed together after.
 
 ## For 0.1.2
 
-The checklist, agreed with the owner. When they ask for the list, show all of it, always these 14 lines; tick a line here when it is done.
+The checklist, agreed with the owner. When they ask for the list, show all of it, always all of these lines; tick a line here when it is done.
 The details are in the notes below it.
 
 - [x] 1. Old unused code removed
@@ -21,6 +21,7 @@ The details are in the notes below it.
 - [x] 12. Memory limit in the tests (98 MB at rest for all parts, 60 of them the file index; limit 140)
 - [x] 13. Speed comparison with GPUI (from click to screen: Start 78 to 110 ms, the panel 95 to 120, a GPUI menu 78 to 155)
 - [x] 14. Smaller download (40 MB instead of 136)
+- [x] 15. The bar of an update shows the real download, in MB (it only counted up to 92 % by the clock; the owner, 2026-12-29)
 
 ### Notes
 

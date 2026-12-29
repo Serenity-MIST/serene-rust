@@ -10,6 +10,7 @@ mod close;
 mod dev_prefs;
 mod notify;
 pub mod owned;
+pub mod progress;
 mod stale;
 mod transition;
 mod updates;

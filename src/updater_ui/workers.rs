@@ -139,7 +139,7 @@ pub(super) fn spawn_apply(hwnd: HWND, st: Arc<Mutex<State>>, version: String) {
     s.has_error = false;
     s.prog_active = true;
     s.epoch = s.epoch.wrapping_add(1);
-    s.prog_pct = 5;
+    s.prog_pct = 0;
     let comps = s.components.clone();
     s.row_state.clear();
     for &(id, _) in &comps {
@@ -151,34 +151,27 @@ pub(super) fn spawn_apply(hwnd: HWND, st: Arc<Mutex<State>>, version: String) {
     let h = hwnd as isize;
     post(h);
 
-    // Smooth single progress bar while downloading, verifying, swapping, and applying components.
+    // where the update really is: by the bytes of the download, then by the parts put in place
     let done_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let df = done_flag.clone();
     let st_anim = st.clone();
-    let comps_anim = comps.clone();
+    let v_anim = version.clone();
     thread::spawn(move || {
-        let total = comps_anim.len().max(1);
-        let mut pct: u8 = 5;
-        let mut cur_idx: usize = 0;
-        while !df.load(Relaxed) && pct < 92 {
-            thread::sleep(std::time::Duration::from_millis(380));
-            if df.load(Relaxed) { break; }
-            pct = (pct + 4).min(92);
-            let target_idx = ((pct as usize) * total / 100).min(total - 1);
+        use i18n::install::progress::{Step, read};
+        let total = comps.len();
+        while !df.load(Relaxed) {
+            thread::sleep(std::time::Duration::from_millis(250));
+            let Some(step) = read() else { continue };
             let mut s = st_anim.lock().unwrap();
             // Re-check after locking so a completed update cannot be overwritten with RowBadge::Updating.
             if df.load(Relaxed) { break; }
-            s.prog_pct = pct;
-            // no component found: the update goes on, only the bar moves
-            let Some(&(id, label)) = comps_anim.get(target_idx) else { drop(s); post(h); continue };
-            if target_idx != cur_idx {
-                for &(prev_id, _) in comps_anim.iter().take(target_idx) {
-                    s.row_state.insert(prev_id, RowBadge::Updated);
-                }
-                cur_idx = target_idx;
+            s.prog_pct = step.percent();
+            s.prog_label = step.text(&v_anim);
+            if let Step::Install(n, all) = step && total > 0 {
+                let at = ((n as usize) * total / (all as usize).max(1)).min(total - 1);
+                for &(id, _) in comps.iter().take(at) { s.row_state.insert(id, RowBadge::Updated); }
+                s.row_state.insert(comps[at].0, RowBadge::Updating);
             }
-            s.row_state.insert(id, RowBadge::Updating);
-            s.prog_label = tf!("Обновление: {label} ({} / {total})", "Updating: {label}  ({} / {total})", ar: "جارٍ التحديث: {label}  ({} / {total})", ja: "更新中: {label} ({} / {total})", pt: "Atualizando: {label} ({} / {total})", zh: "正在更新：{label} ({} / {total})", es: "Actualizando: {label} ({} / {total})", de: "Wird aktualisiert: {label} ({} / {total})", fr: "Mise à jour : {label} ({} / {total})", tr: "Güncelleniyor: {label} ({} / {total})", tw: "正在更新：{label} ({} / {total})", ko: "업데이트 중: {label} ({} / {total})", uk: "Оновлення: {label} ({} / {total})", pl: "Aktualizowanie: {label}  ({} / {total})", target_idx + 1);
             drop(s);
             post(h);
         }

@@ -219,7 +219,11 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         return Err(format!("{own}: {e}; {}", back::launcher(&own).unwrap_or_else(|e| e)));
     }
     let msg = engine::apply_embedded(
-        work, &own, &payload::PAYLOAD.each_ref().map(|(n, p)| (*n, p.sha)), &payload::unpack, targets, &put, || update_widget(work),
+        work, &own, &payload::PAYLOAD.each_ref().map(|(n, p)| (*n, p.sha)), &|name, to| {
+            let at = payload::PAYLOAD.iter().position(|(n, _)| *n == name).unwrap_or(0);
+            i18n::install::progress::say(i18n::install::progress::Step::Install(at as u64, payload::PAYLOAD.len() as u64));
+            payload::unpack(name, to)
+        }, targets, &put, || update_widget(work),
         || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
     )?;
     sync_arp_version(&own);
