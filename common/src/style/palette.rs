@@ -1,5 +1,5 @@
 //! Built-in style palettes, custom colour overrides, and colour mixing helpers.
-use super::{ALL, Cached, Style, broadcast, data_file, mac_light, own, read_file, style, try_set_bar_opacity, windows_looks, write_file};
+use super::{ALL, Cached, Style, broadcast, data_file, mac_light, own, read_file, serene_light, style, try_set_bar_opacity, windows_looks, write_file};
 use std::io;
 
 /// Colours of one style, as COLORREF (0x00BBGGRR) like GDI wants them.
@@ -61,7 +61,8 @@ pub fn pal() -> &'static Pal {
     let own = own::active();
     let mut o = custom_colors().unwrap_or([u32::MAX; 8]);
     if own.is_none() && o[4] == u32::MAX {
-        o[4] = super::wallpaper::accent(style()).unwrap_or(u32::MAX);
+        let light = style() == Style::Win7Dark && serene_light();
+        o[4] = super::wallpaper::accent(style()).map_or(u32::MAX, |c| if light { on_white(c) } else { c });
     } else if own::follows_windows() {
         let accent = shared_accent();
         o[4] = if style().light() { on_white(accent) } else { accent };
@@ -87,8 +88,17 @@ fn on_white(c: u32) -> u32 {
     mix(c, 0, t)
 }
 
+/// The colours a style comes with, light or dark for the two that have both.
+pub fn base_pal(style: Style) -> &'static Pal {
+    match style {
+        Style::Mac if mac_light() => &MAC_LIGHT,
+        Style::Win7Dark if serene_light() => &SERENE_LIGHT,
+        _ => &PALS[ALL.iter().position(|&s| s == style).unwrap_or(0)],
+    }
+}
+
 fn palette_of(style: Style, o: [u32; 8]) -> &'static Pal {
-    let base = if style == Style::Mac && mac_light() { &MAC_LIGHT } else { &PALS[ALL.iter().position(|&s| s == style).unwrap_or(0)] };
+    let base = base_pal(style);
     if o.iter().all(|&v| v == u32::MAX) { return base; }
     // one leaked copy per (style, overrides): a handful at most, and pal() has to hand out a reference
     static CACHE: std::sync::Mutex<Vec<(usize, [u32; 8], &'static Pal)>> = std::sync::Mutex::new(Vec::new());
@@ -124,6 +134,9 @@ pub(super) fn custom_pal(base: &Pal, o: [u32; 8]) -> Pal {
 /// The macOS style's own settings, from %ProgramData%\Serene\glass.txt (`name=value` lines, written by the Glass
 /// The macOS style's light colours (light glass, dark text).
 pub const MAC_LIGHT: Pal = Pal { bg: rgb(236, 238, 242), line: rgb(204, 206, 212), hover: rgb(224, 226, 231), active: rgb(212, 215, 221), accent: rgb(0, 122, 255), text: rgb(28, 28, 30), dim: rgb(98, 100, 108) };
+
+/// The Serene look while Windows is light: the light theme of Serene Files and Settings (files/crates/ui, `LIGHT`).
+pub const SERENE_LIGHT: Pal = Pal { bg: rgb(251, 251, 251), line: rgb(229, 229, 229), hover: rgb(241, 241, 241), active: rgb(233, 233, 233), accent: rgb(0, 103, 192), text: rgb(27, 27, 27), dim: rgb(94, 94, 94) };
 
 pub const COLOR_NAMES: [&str; 8] = ["bg", "line", "hover", "active", "accent", "text", "dim", "icon"];
 

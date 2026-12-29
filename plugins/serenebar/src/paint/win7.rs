@@ -70,11 +70,11 @@ unsafe fn aero_layer(dc: HDC, cr: RECT) {
     }
 }
 
-/// The Win7 dark style's bar background: one flat colour, the near-black frame around the pages of Serene Files and Settings,
+/// The Win7 dark style's bar background: one flat colour, the frame (near-black, or light grey) around the pages of Serene Files and Settings,
 /// and the hairline that faces the windows. The bar is opaque over the desktop.
 unsafe fn win7_dark_layer(dc: HDC, cr: RECT) {
     let p = pal();
-    fill(dc, cr, mix(p.bg, 0, 0.34), 0);
+    fill(dc, cr, mix(p.bg, 0, if style().light() { 0.03 } else { 0.34 }), 0);
     let edge = if vert() {
         let x = if i18n::style::side() == i18n::style::Side::Left { cr.right - 1 } else { 0 };
         RECT { left: x, right: x + 1, ..cr }

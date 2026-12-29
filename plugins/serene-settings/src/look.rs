@@ -2,7 +2,7 @@
 //! that every Serene program reads. The bar creates most of them elevated; it lets users write them (serenebar/src/shared.rs),
 //! an older bar does not, and then a change is refused with a note.
 use super::*;
-use serene_common::style::{self as st, ALL, AUTOHIDES, CORNERS, ICON_SIZES, OPACITIES, PALS, SIDES};
+use serene_common::style::{self as st, ALL, AUTOHIDES, CORNERS, ICON_SIZES, OPACITIES, SIDES};
 
 mod appearance;
 pub(crate) mod colors;
@@ -252,7 +252,7 @@ fn color_name(i: usize) -> &'static str {
 pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, dpi: i32) {
     let Some(&s) = ALL.get(i) else { return };
     let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let pal = if s == st::Style::Mac && st::mac_light() { &st::MAC_LIGHT } else { &PALS[i] };
+    let pal = st::base_pal(s);
     let corner = |v: i32| if s.square() { 0 } else { p(v) * 2 };
     let inset = |r: RECT, d: i32| RECT { left: r.left + d, top: r.top + d, right: r.right - d, bottom: r.bottom - d };
     let view = RECT { left: r.left + p(8), top: r.top + p(8), right: r.right - p(8), bottom: r.top + p(76) };
@@ -334,7 +334,7 @@ mod tests {
         assert_eq!(column(399, 0, 400, 4), Some(3));
         assert_eq!(column(400, 0, 400, 4), None);
         assert!(GALLERY_SLOTS as usize / 2 * GALLERY_COLS >= ALL.len());
-        const { assert!(PALS.len() == ALL.len()) };
+        const { assert!(st::PALS.len() == ALL.len()) };
         assert_eq!(choices(9).0.len(), TOOLS_STYLES.len());
     }
 

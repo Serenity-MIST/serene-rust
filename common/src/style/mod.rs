@@ -58,14 +58,14 @@ pub use menus::{
 };
 pub use own::{OwnStyle, set_own_style, tools_style, try_set_tools_style};
 pub use palette::{
-    BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, WARN, card, custom_colors, icon_ink, mix, on_accent, pal, shared_accent, shared_colors, shared_pal,
+    BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, SERENE_LIGHT, WARN, base_pal, card, custom_colors, icon_ink, mix, on_accent, pal, shared_accent, shared_colors, shared_pal,
     reset_custom, rgb, set_custom_color, try_reset_custom, try_set_custom_color,
 };
 pub use screens::{Parts, ScreenDock, bar_screens, lend, save_screen_dock, screen_dock, screen_docks, shared_cfg, shared_parts};
 pub use storage::{SHARED_FILES, data_dir, data_file, is_writable, write_atomic_bytes};
 pub use themes::{Theme, reset_all, save_themes, themes, themes_from_text, themes_text};
 pub use windows_looks::{
-    WindowsLooks, following_windows, refresh_windows_look, set_windows_looks, windows_looks,
+    WindowsLooks, following_windows, refresh_windows_look, serene_light, set_windows_looks, windows_looks,
 };
 
 use bar::{clear_tray_all, invalidate_all as invalidate_bar, invalidate_opacity};
@@ -87,7 +87,7 @@ pub enum Style {
     Ruby,     // deep ruby, a smooth glossy gradient
     Win98,    // BETA: classic grey, navy accent, square corners, Tahoma
     Win7,     // Aero glass blue, wide labeled buttons, two-column Start menu, tools dropdown
-    Win7Dark, // the dark look #1422 was merged with: charcoal surfaces, the same taskbar, Start menu and tools, no Aero glass
+    Win7Dark, // Serene's own look, light or dark with Windows (`serene_light`). It began as the dark look #1422 was merged with: charcoal surfaces, the same taskbar, Start menu and tools, no Aero glass
     Win11Light,
     Win11Dark,
     Mac,      // Oxid: a Liquid Glass dock hugging its icons, glass menus, Inter type
@@ -127,7 +127,7 @@ impl Style {
             Style::Ruby => crate::t!("Рубин", "Ruby", ar: "ياقوتي", ja: "ルビー", pt: "Rubi", zh: "红宝石", es: "Rubí", de: "Rubin", fr: "Rubis", tr: "Yakut", tw: "紅寶石", ko: "루비", uk: "Рубін", pl: "Rubin"),
             Style::Win98 => "Windows 98",
             Style::Win7 => "Windows 7",
-            Style::Win7Dark => crate::t!("Windows 7 (тёмная)", "Windows 7 Dark", ar: "Windows 7 داكن", ja: "Windows 7 ダーク", pt: "Windows 7 escuro", zh: "Windows 7 深色", es: "Windows 7 oscuro", tw: "Windows 7 深色", uk: "Windows 7 (темна)", de: "Windows 7 (dunkel)", pl: "Windows 7 (ciemny)"),
+            Style::Win7Dark => "Serene", // light or dark, as Windows is
             Style::Win11Light => crate::t!("Windows 11 (светлая)", "Windows 11 Light", ar: "Windows 11 فاتح", ja: "Windows 11 ライト", pt: "Windows 11 claro", zh: "Windows 11 浅色", es: "Windows 11 claro", tw: "Windows 11 淺色", uk: "Windows 11 (світла)", de: "Windows 11 (hell)", pl: "Windows 11 (jasny)"),
             Style::Win11Dark => crate::t!("Windows 11 (тёмная)", "Windows 11 Dark", ar: "Windows 11 داكن", ja: "Windows 11 ダーク", pt: "Windows 11 escuro", zh: "Windows 11 深色", es: "Windows 11 oscuro", tw: "Windows 11 深色", uk: "Windows 11 (темна)", de: "Windows 11 (dunkel)", pl: "Windows 11 (ciemny)"),
             Style::Mac => "Oxid",
@@ -172,7 +172,7 @@ impl Style {
     }
     /// Dark text on a light background.
     pub fn light(self) -> bool {
-        matches!(self, Style::Road | Style::Win98 | Style::Win11Light | Style::Sakura) || (self == Style::Mac && mac_light())
+        matches!(self, Style::Road | Style::Win98 | Style::Win11Light | Style::Sakura) || (self == Style::Mac && mac_light()) || (self == Style::Win7Dark && serene_light())
     }
 }
 
@@ -333,7 +333,7 @@ mod tests {
         assert!(!Style::Win98.is_win7() && !Style::Win11Dark.is_win7());
         let pal = &PALS[ALL.iter().position(|&s| s == Style::Win7Dark).unwrap()];
         assert_eq!((pal.bg, pal.accent), (rgb(24, 25, 27), rgb(10, 132, 255)));
-        assert!(!Style::Win7Dark.light() && !Style::Win7Dark.glass() && !Style::Win7Dark.beta());
+        assert!(Style::Win7Dark.light() == serene_light() && !Style::Win7Dark.glass() && !Style::Win7Dark.beta());
     }
 
     #[test]
