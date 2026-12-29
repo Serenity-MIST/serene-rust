@@ -156,6 +156,26 @@ Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Drag
 
+# Windows is switched to light and back: the taskbar and Start go with it
+function Bright { $c = [T]::At([int]($s.Width / 2), $s.Height - 6); ($c -band 0xFF) -gt 200 -and (($c -shr 8) -band 0xFF) -gt 200 }
+Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord; [K]::ModeChanged(); Start-Sleep 4
+Expect 'the taskbar is light when Windows is' (Bright)
+[K]::Click(26, $s.Height - 24); Start-Sleep 3; Shot '18-light-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
+[K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '18-light-panel'; [K]::Click($s.Width / 2, 150); Start-Sleep 1
+Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 4
+Expect 'and dark again with it' (-not (Bright))
+
+# a pin of ours is there again after Explorer ran, as it does for a moment at every sign-in
+$band = "$env:APPDATA\serenebar-taskband"; $theirs = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
+New-Item -ItemType Directory -Force "$band\pinned", $theirs | Out-Null
+$sh = New-Object -ComObject WScript.Shell
+foreach ($l in @("$band\pinned\Write.lnk", "$env:SystemRoot\System32\charmap.exe"), @("$theirs\Theirs.lnk", "$env:SystemRoot\System32\eudcedit.exe")) { $k = $sh.CreateShortcut($l[0]); $k.TargetPath = $l[1]; $k.Save() }
+$ex = Start-Process explorer -PassThru; Start-Sleep 12
+Write-Host "in Windows' own folder after Explorer ran: $((Get-ChildItem $theirs).Name -join ', ')"
+Stop-Process -Name serenebar -Force; Start-Sleep 14
+Expect 'a pinned app is still pinned after a restart' ((Get-Content "$band\pins.log" -Raw) -match 'charmap')
+Remove-Item "$band\pinned\Write.lnk", "$theirs\Theirs.lnk" -ErrorAction SilentlyContinue
+
 # a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows
 $app = Join-Path $env:RUNNER_TEMP 'icon.ps1'
 Set-Content $app @'
