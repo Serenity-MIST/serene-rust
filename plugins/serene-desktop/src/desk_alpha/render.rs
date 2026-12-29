@@ -249,11 +249,15 @@ pub(super) unsafe fn render_core(list: HWND, dirty_opt: Option<RECT>, paint_dc: 
                     if rects_intersect(rect_inflate(mr, 2), eff) { draw_crisp_marquee(g, mr, accent); }
                 }
                 if let Some(ghost) = &drag_ghost {
+                    // where they land: marked plainly, on any wallpaper
+                    for icon in &ghost.icons {
+                        draw_rounded_rect(g, super::label::ghost_place(icon), rad, argb(90, accent), Some((0xF0FF_FFFF, ui::sc(2) as f32)));
+                    }
                     let mut ia: *mut GpImageAttributes = ptr::null_mut();
                     if GdipCreateImageAttributes(&mut ia) == 0 && !ia.is_null() {
                         let cm = ColorMatrix { m: [1.0,0.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0,0.0, 0.0,0.0,1.0,0.0,0.0, 0.0,0.0,0.0,0.72,0.0, 0.0,0.0,0.0,0.0,1.0] };
                         GdipSetImageAttributesColorMatrix(ia, ColorAdjustTypeBitmap, 1, &cm, ptr::null(), ColorMatrixFlagsDefault);
-                        for icon in ghost.icons.iter().rev() {
+                        for icon in ghost.icons.iter().rev().filter(|_| !ghost.floating) {
                             let arrow = if icon.link { crate::desk_arrow::get(icon.px) } else { ptr::null_mut() };
                             for gp in [desk_icons::get_cached(icon.sys_idx, icon.px), arrow].into_iter().filter(|gp| !gp.is_null()) {
                                 GdipDrawImageRectRectI(g, gp as *mut GpImage, icon.x, icon.y, icon.px, icon.px, 0, 0, icon.px, icon.px, UnitPixel, ia, 0, ptr::null_mut());

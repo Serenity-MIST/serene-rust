@@ -188,11 +188,16 @@ pub unsafe fn request_render(list: HWND) {
     }
 }
 
+/// The place an icon will take, with the room around it that its tile has.
+pub(super) fn ghost_place(icon: &DragGhostIcon) -> RECT {
+    let m = ui::sc(5);
+    RECT { left: icon.x - m, top: icon.y - m, right: icon.x + icon.px + m, bottom: icon.y + icon.px + m }
+}
+
 pub(super) fn drag_ghost_bounds(g: &DragGhost) -> Option<RECT> {
     let mut bounds = RECT { left: 0, top: 0, right: 0, bottom: 0 };
     for icon in &g.icons {
-        let r = RECT { left: icon.x - 2, top: icon.y - 2, right: icon.x + icon.px + 2, bottom: icon.y + icon.px + 2 };
-        bounds = rect_union(bounds, r);
+        bounds = rect_union(bounds, rect_inflate(ghost_place(icon), 2));
     }
     if let Some([left, top, right, bottom]) = g.insert { bounds = rect_union(bounds, RECT { left, top, right, bottom }); }
     (!rect_empty(bounds)).then_some(bounds)

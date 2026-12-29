@@ -144,8 +144,8 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                         desk::drag_start((p.x, p.y));
                         desk::drag_preview_begin(list);
                     }
-                    // Desktop drags draw their own snapped target preview; the OLE drag gets no separate floating image.
-                    let r = if is_desk { sh::drag(h, std::ptr::null_mut(), &paths) } else { sh::drag(h, list as _, &paths) };
+                    // the desktop marks the place itself; at the pointer hang the icons, no bigger than they are there
+                    let r = if is_desk { sh::drag(h, sh::Floating::Icons(desk::picture()), &paths) } else { sh::drag(h, sh::Floating::Of(list as _), &paths) };
                     drag_log(&format!("drag finished: {r:?}"));
                     if desk() { desk::forget_if_cancelled(); }
                     // dropped on the desktop itself: the icons were moved (or went into a folder icon), no reload needed

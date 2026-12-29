@@ -2,7 +2,17 @@ use crate::*;
 use super::{DRAG_FROM, DROP_AT, DragItem, DragPreview, Grid, PREVIEW, icon_pos, origin, placed_targets, pos, save, set_pos, snapshot};
 use std::collections::HashSet;
 
-thread_local! { static INSERTING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+thread_local! {
+    static INSERTING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static FLOATING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; // the icons hang on the pointer, see desk_alpha::drag_picture
+}
+
+/// The picture for an OLE drag of the selected desktop icons, at the size they have there.
+pub(crate) fn picture() -> Option<desk_alpha::DragPicture> {
+    let pic = DRAG_FROM.get().and_then(|at| unsafe { desk_alpha::drag_picture(at) });
+    FLOATING.set(pic.is_some());
+    pic
+}
 
 /// Original icon centre x and top y in list coordinates for a row (what desk_alpha paints it by); `px`: the list's icon size.
 fn icon_spot(list: HWND, g: &Grid, row: usize, px: i32) -> (i32, i32) {
@@ -94,11 +104,11 @@ pub(crate) fn drag_update_preview_at(at: (i32, i32)) {
                 icons.push(desk_alpha::DragGhostIcon { sys_idx: item.sys_idx, link: item.link, x, y, px });
             }
         }
-        Some(desk_alpha::DragGhost { icons, insert: None })
+        Some(desk_alpha::DragGhost { icons, floating: FLOATING.get(), insert: None })
     });
     let ghost = if let Some((_, line)) = ins {
         let (ox, oy) = origin();
-        Some(desk_alpha::DragGhost { icons: Vec::new(), insert: Some([line[0] + ox, line[1] + oy, line[2] + ox, line[3] + oy]) })
+        Some(desk_alpha::DragGhost { icons: Vec::new(), floating: true, insert: Some([line[0] + ox, line[1] + oy, line[2] + ox, line[3] + oy]) })
     } else { ghost.filter(|g| !g.icons.is_empty()) };
     unsafe { desk_alpha::set_drag_ghost(list, ghost); }
 }
@@ -106,6 +116,7 @@ pub(crate) fn drag_update_preview_at(at: (i32, i32)) {
 /// Our own drag of desktop icons starts (`from` in list coordinates).
 pub fn drag_start(from: (i32, i32)) {
     INSERTING.set(false);
+    FLOATING.set(false);
     DRAG_FROM.set(Some(from));
     DROP_AT.set(None);
     PREVIEW.with_borrow_mut(|p| { p.take(); });
