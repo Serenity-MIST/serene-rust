@@ -1,6 +1,6 @@
 //! The texts copied last, which only the taskbar keeps, for the search (`clip:`): it asks, the taskbar answers by window message.
 //! Nothing goes through a file, and the taskbar answers only our own search.
-use std::{cell::RefCell, mem::zeroed, ptr::{null, null_mut}};
+use std::{cell::RefCell, path::Path, mem::zeroed, ptr::{null, null_mut}};
 use windows_sys::Win32::{Foundation::*, System::{DataExchange::COPYDATASTRUCT, LibraryLoader::GetModuleHandleW}, UI::WindowsAndMessaging::*};
 
 /// What the search box starts with; copied texts never show without it.
@@ -89,12 +89,16 @@ pub fn find(words: &str) -> Vec<Copied> {
 /// Puts this one on the clipboard again.
 pub fn take(id: u64) -> bool { with_taskbar(|bar, me| say(bar, me, TAKE, &id.to_string())).unwrap_or(false) }
 
-/// The window belongs to the program `name` in our own folder.
+/// The window belongs to our program `name`: in the folder of this one, or in one beside it, as the installer puts them.
 pub fn is_ours(window: HWND, name: &str) -> bool {
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(window, &mut pid) };
-    let here = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(name)));
-    pid != 0 && crate::proc::exe_path(pid).zip(here).is_some_and(|(a, b)| a.eq_ignore_ascii_case(&b.to_string_lossy()))
+    pid != 0 && crate::proc::exe_path(pid).zip(std::env::current_exe().ok()).is_some_and(|(asker, here)| beside(Path::new(&asker), &here, name))
+}
+
+fn beside(asker: &Path, here: &Path, name: &str) -> bool {
+    let up = |p: &Path, n| p.ancestors().nth(n).filter(|a| a.parent().is_some()).map(|a| a.to_string_lossy().to_lowercase());
+    asker.file_name().is_some_and(|f| f.eq_ignore_ascii_case(name)) && [1, 2].iter().any(|&n| up(asker, n).is_some_and(|a| Some(a) == up(here, n)))
 }
 
 #[cfg(test)]
@@ -106,6 +110,15 @@ mod tests {
         let all = [Copied { id: 7, files: false, text: "a b".into() }, Copied { id: 3, files: true, text: r"C:\x y.txt".into() }];
         assert_eq!(read(&write(&all)), all);
         assert!(read("").is_empty() && read("x\t0\ty\n1").is_empty());
+    }
+
+    #[test]
+    fn only_a_program_installed_beside_the_taskbar_is_answered() {
+        let bar = Path::new(r"C:\Program Files\serenebar\serenebar.exe");
+        let asks = |p: &str| beside(Path::new(p), bar, "serene-launcher.exe");
+        assert!(asks(r"C:\Program Files\serene-index\serene-launcher.exe") && asks(r"c:\program files\SERENEBAR\Serene-Launcher.exe"));
+        assert!(!asks(r"C:\Program Files\serene-index\other.exe"));
+        assert!(!asks(r"C:\Users\me\Downloads\serene-launcher.exe") && !asks(r"C:\serene-launcher.exe") && !asks("serene-launcher.exe"));
     }
 
     #[test]

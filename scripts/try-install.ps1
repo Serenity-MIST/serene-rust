@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [int]$Part) # Look: only the pictures of Start, the panel and a drag; Part 1 or 2: half of it, two machines are done sooner
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [int]$Half) # Look: only the pictures of Start, the panel and a drag; Half 1 or 2: half of it, two machines are done sooner
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -105,7 +105,7 @@ public static class T {
   public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
 }
 '@
-if ($Part -ne 2) { # ---- part 1: the windows one opens
+if ($Half -ne 2) { # ---- part 1: the windows one opens
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
@@ -184,12 +184,15 @@ Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; St
 . "$PSScriptRoot\try-search.ps1"
 } # ---- end of part 1
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
-if ($Part -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
+if ($Half -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
 # ---- part 2: living with it, and uninstalling
 Drag
 
 # "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
 $there = Join-Path $env:PUBLIC 'Jump here'; New-Item -ItemType Directory -Force $there | Out-Null
+if ($Half -eq 2) { # the very first window shows the welcome page: that one is over before
+    Start-Process $filesExe -ArgumentList 'C:\Windows'; Start-Sleep 8; Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 4; Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force
+}
 Start-Process $filesExe -ArgumentList "`"$there`""; Start-Sleep 6
 $save = Join-Path $env:RUNNER_TEMP 'save.ps1'; $saved = Join-Path $env:RUNNER_TEMP 'saved.txt'
 Set-Content $save "Add-Type -AssemblyName System.Windows.Forms; `$d = New-Object System.Windows.Forms.SaveFileDialog; `$d.InitialDirectory = 'C:\Windows'; `$d.FileName = 'name.txt'; [void]`$d.ShowDialog(); `$d.FileName | Set-Content '$saved'"
@@ -247,9 +250,9 @@ Expect 'and the new one when the program changes it' $then; Shot '16-own-icon-ch
 Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 
 # the Windows 11 look: no power buttons by the clock there either
-$look = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $look -ErrorAction SilentlyContinue
-Set-Content $look 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
-if ($was) { Set-Content $look $was -NoNewline } else { Remove-Item $look -ErrorAction SilentlyContinue }
+$styleFile = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $styleFile -ErrorAction SilentlyContinue
+Set-Content $styleFile 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
+if ($was) { Set-Content $styleFile $was -NoNewline } else { Remove-Item $styleFile -ErrorAction SilentlyContinue }
 [K]::StyleChanged(); Start-Sleep 4
 
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
