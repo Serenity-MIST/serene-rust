@@ -12,6 +12,7 @@
 mod common;
 #[path = "../../coverage.rs"]
 mod coverage;
+mod copied;
 mod drives;
 #[path = "../../regsweep.rs"]
 mod regsweep;

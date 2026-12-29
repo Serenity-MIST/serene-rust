@@ -7,7 +7,7 @@ In the owner's order. Collected first, fixed together after.
 Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
 
 - [x] 1. The search finds open windows (a click goes there)
-- [ ] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
+- [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
 - [ ] 3. Look at a file from the search without opening it
 - [ ] 4. One list of recent files for the search, the desktop and Serene Files
 - [x] 5. A running copy or download, of any program, shows in the quick panel, and Restart, Shut down and Sign out say so before they cut it off

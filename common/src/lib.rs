@@ -67,6 +67,7 @@ pub mod quiet;
 pub mod radios;
 pub mod reg;
 pub mod content;
+pub mod copied;
 pub mod extract;
 pub mod scrollbar;
 pub mod search;

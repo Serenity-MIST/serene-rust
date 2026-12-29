@@ -217,6 +217,7 @@ pub(crate) unsafe fn refresh(h: HWND) {
     if q.trim_start().starts_with(content::PREFIX) {
         return search_text(h, seq, q);
     }
+    if copied::words(&q).is_some() { return copied::search(h, seq, q); }
     std::thread::spawn(move || {
         // pinned matches lead ask()'s answer; they go above the calculator, command and mod rows too, so Enter opens them
         let mut found = ask_with_layout(&q);
