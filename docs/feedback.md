@@ -52,8 +52,13 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 Serene Music in the hive.
+devices in the hive; 0.1.5 Serene Music in the hive; 0.1.6 a browser.
 
+- [ ] For 0.1.6: a browser of our own that is not Chromium. The owner saw a project "blood or rust": perhaps Blitz (Rust, pages without
+      JavaScript, beta) or Servo (Rust, a whole engine, calls itself a prototype; it takes no code written by AI, so we would use it, not
+      change it). Ladybird is an alpha for Linux and macOS. First a trial: does Servo show the owner's own sites, with what memory, beside
+      their usual browser? Only then a window in our look, light, for reading and quick look-ups. The usual browser stays for banking,
+      films and everything that does not work in it. Security fixes of the engine have to reach the owner within days.
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
       a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
@@ -174,5 +179,3 @@ Later, with the owner: signed updates (their key), a certificate (optional).
   own that keeps their phone app. Its fast input lane is Rust already (`native/tdfast`). [Rust Anything](https://github.com/erkamyaman/rust-anything)
   (MIT) records what a function does and checks a port against it: good for the protocol and pairing code, not for windows, input hooks
   or video. Shape: a small native program in the background, its window in GPUI on `serene-kit`, nothing running until a device is paired.
-- A browser of our own that is not Chromium (the owner, 2026-12-29). They saw a project "blood or rust": perhaps Blitz or Servo, both Rust.
-  Not in a version yet. As a daily browser it is bigger than the whole shell; as a small viewer for a page or a help text it is not.
