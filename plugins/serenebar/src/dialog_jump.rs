@@ -113,7 +113,11 @@ unsafe fn stand_by(dialog: HWND, edit: HWND) {
             }
             front = now;
             match &folder {
-                Some(f) if CLICKED.replace(false) => { ShowWindow(me, SW_HIDE); go(dialog, edit, f); }
+                Some(f) if CLICKED.replace(false) => {
+                    ShowWindow(me, SW_HIDE);
+                    go(dialog, edit, f);
+                    folder = None; // it is there now
+                }
                 Some(_) if now => follow(me, dialog),
                 _ => _ = ShowWindow(me, SW_HIDE),
             }
@@ -165,7 +169,13 @@ unsafe fn face(h: i32) -> HFONT { unsafe { CreateFontW(-h * 2 / 5, 0, 0, 0, 500,
 /// dialog without one (of an old program) goes by the name's box.
 unsafe fn go(dialog: HWND, edit: HWND, folder: &str) {
     unsafe {
-        if !by_address(dialog, folder) { by_name(dialog, edit, folder); }
+        if !by_address(dialog, folder) { return by_name(dialog, edit, folder); }
+        for _ in 0..40 { // the address is a box as long as it goes there
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            if address_box(dialog).is_none() { break; }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        PostMessageW(dialog, WM_NEXTDLGCTL, edit as usize, 1); // back to the name: Enter saves
     }
 }
 
@@ -360,6 +370,10 @@ mod tests {
             let front = GetForegroundWindow();
             PostMessageW(button.unwrap_or_else(|| panic!("no button; in front: {front:?}, the dialog: {dialog:?}")), WM_LBUTTONUP, 0, 0);
             std::thread::sleep(std::time::Duration::from_secs(3));
+            let mut info: GUITHREADINFO = zeroed();
+            info.cbSize = size_of::<GUITHREADINFO>() as u32;
+            GetGUIThreadInfo(GetWindowThreadProcessId(dialog, null_mut()), &mut info);
+            assert_eq!(info.hwndFocus, edit, "the name has the focus again");
             PostMessageW(dialog, WM_COMMAND, IDOK as usize, GetDlgItem(dialog, IDOK) as LPARAM);
             for _ in 0..50 { if asks.is_finished() { break; } std::thread::sleep(std::time::Duration::from_millis(100)); }
             assert!(asks.is_finished(), "still open: {all:?}");
