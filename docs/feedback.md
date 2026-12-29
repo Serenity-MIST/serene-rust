@@ -60,6 +60,10 @@ devices in the hive; 0.1.5 Serene Music in the hive; 2.0 a browser of our own.
       bookmarks, passwords, downloads. 5. Sound and film. 6. Speed, and each website locked in a process of its own from step 3 on.
       To learn from, not to copy: [Hemoglobin](https://github.com/G-man3207/Hemoglobin) (GPL-3.0, has a window, runs on Windows),
       [Blood Browser](https://github.com/context-dot-dev/blood-browser) (MIT, the one the owner saw), Servo, Blitz, Ladybird.
+      Before it starts: the same small thing twice, in Rust and in Blood (opens a simple page), compared in speed, memory and how often it
+      breaks. Blood builds a DLL that Rust can load; it calls itself early pre-alpha, and Windows is experimental there (2026-12-29).
+      For JavaScript, seen by the owner: [V8 in Blood](https://github.com/yvescomputer/v8-blood) (BSD-3-Clause, x64 Linux, an experiment); also
+      [ichor](https://github.com/terror/ichor). To compare with V8 itself when step 3 comes.
       To decide with the owner: how much from scratch. Encryption, picture and film formats come from proven libraries in any case.
       Films with copy protection and banking stay in the usual browser.
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
