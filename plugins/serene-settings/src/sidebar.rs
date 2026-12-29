@@ -314,12 +314,13 @@ mod tests {
     fn an_empty_search_groups_every_page_and_search_results_have_no_groups() {
         let mut p = pages();
         for i in 0..PAGE_KEYS.len() {
-            assert!(page_group(i).is_some(), "page {i} missing sidebar group");
+            assert_eq!(page_group(i).is_none(), i == HOME_PAGE, "page {i} missing sidebar group");
         }
         let all = entries_with(&p, "  ", |_| true);
         assert_eq!(all.iter().filter(|e| e.is_item()).count(), p.len());
         assert_eq!(all.iter().filter(|e| !e.is_item()).count(), 5);
-        assert!(matches!(all[0], Entry::Group(groups::Group::System)));
+        assert!(matches!(&all[0], Entry::Item(h) if h.page == HOME_PAGE));
+        assert!(matches!(all[1], Entry::Group(groups::Group::System)));
         let no_bar = entries_with(&p, "  ", |i| page_visible_with(i, false));
         assert_eq!(no_bar.iter().filter(|e| e.is_item()).count(), p.len() - 1);
         assert_eq!(no_bar.iter().filter(|e| !e.is_item()).count(), 5);
@@ -341,14 +342,14 @@ mod tests {
         assert_eq!(scroll_to(&flat, 19, 0, 500), max_scroll(&flat, 500));
 
         let grouped = entries_with(&pages(), "", |_| true);
-        assert_eq!(first_item(&grouped), Some(1));
-        assert_eq!(step_item(&grouped, None, false), Some(1));
-        assert_eq!(step_item(&grouped, Some(1), true), Some(1));
-        // index 5 is Bluetooth (last in System), index 6 is Group(AppsUpdates), index 7 is Apps
-        assert!(matches!(grouped[6], Entry::Group(groups::Group::AppsUpdates)));
-        assert_eq!(step_item(&grouped, Some(5), false), Some(7));
-        assert_eq!(step_item(&grouped, Some(7), true), Some(5));
-        assert_eq!(scroll_to(&grouped, 1, 200, 500), 0);
+        assert_eq!(first_item(&grouped), Some(0));
+        assert_eq!(step_item(&grouped, None, false), Some(0));
+        assert_eq!(step_item(&grouped, Some(2), true), Some(0), "from Display over the caption to Home");
+        // index 6 is Bluetooth (last in System), index 7 is Group(AppsUpdates), index 8 is Apps
+        assert!(matches!(grouped[7], Entry::Group(groups::Group::AppsUpdates)));
+        assert_eq!(step_item(&grouped, Some(6), false), Some(8));
+        assert_eq!(step_item(&grouped, Some(8), true), Some(6));
+        assert_eq!(scroll_to(&grouped, 0, 200, 500), 0);
         assert_eq!(scroll_to(&grouped, grouped.len() - 1, 0, 440), max_scroll(&grouped, 440));
     }
 

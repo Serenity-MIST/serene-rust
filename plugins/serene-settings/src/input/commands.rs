@@ -225,6 +225,13 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     }
                     Cmd::PickUpdate(id) => wu::pick(&id),
                     Cmd::PickAllUpdates => wu::pick_all(),
+                    Cmd::SaveLogs => {
+                        say(t!("Собираю журналы…", "Collecting the logs…", de: "Protokolle werden gesammelt …", es: "Reuniendo los registros…", fr: "Collecte des journaux…").into());
+                        std::thread::spawn(|| note(match serene_common::logs::collect(std::path::Path::new(&serene_common::launch::desktop_dir())) {
+                            Ok(_) => t!("Файл «Serene logs.zip» на рабочем столе", "“Serene logs.zip” is on the desktop", de: "„Serene logs.zip“ liegt auf dem Desktop", es: "«Serene logs.zip» está en el escritorio", fr: "« Serene logs.zip » est sur le bureau").into(),
+                            Err(e) => tf!("Не удалось сохранить журналы: {e}", "Could not save the logs: {e}", de: "Protokolle konnten nicht gespeichert werden: {e}", es: "No se pudieron guardar los registros: {e}", fr: "Impossible d’enregistrer les journaux : {e}"),
+                        }));
+                    }
                     Cmd::Portal => {
                         if !serene_common::portal::open_current() {
                             say(t!("Не удалось открыть страницу входа", "Could not open the login page", ar: "تعذّر فتح صفحة تسجيل الدخول", ja: "ログイン ページを開けませんでした", pt: "Não foi possível abrir a página de login", zh: "无法打开登录页面", cs: "Nepodařilo se otevřít přihlašovací stránku", es: "No se pudo abrir la página de inicio de sesión", de: "Anmeldeseite konnte nicht geöffnet werden", fr: "Impossible d’ouvrir la page de connexion", tr: "Giriş sayfası açılamadı", tw: "無法開啟登入頁面", ko: "로그인 페이지를 열 수 없습니다", uk: "Не вдалося відкрити сторінку входу", pl: "Nie udało się otworzyć strony logowania").into());

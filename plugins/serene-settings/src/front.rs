@@ -149,8 +149,8 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         let (mut token, mut input): (usize, windows_sys::Win32::Graphics::GdiPlus::GdiplusStartupInput) = (0, std::mem::zeroed());
         input.GdiplusVersion = 1;
         windows_sys::Win32::Graphics::GdiPlus::GdiplusStartup(&mut token, &input, null_mut());
-        let (pages, layout) = (pages_for(|i| i == page.unwrap_or(0)), display::layout()); // before the borrow: COM can run the window procedure
-        APP.with_borrow_mut(|a| (a.pages, a.page, a.home, a.dpi, a.layout) = (pages, page.unwrap_or(0), false, 96, layout));
+        let (pages, layout) = (pages_for(|i| i == page.unwrap_or(HOME_PAGE)), display::layout()); // before the borrow: COM can run the window procedure
+        APP.with_borrow_mut(|a| (a.pages, a.page, a.home, a.dpi, a.layout) = (pages, page.unwrap_or(HOME_PAGE), false, 96, layout));
         refresh_fonts();
         let inst = GetModuleHandleW(null());
         let wc = WNDCLASSW { lpfnWndProc: Some(host_proc), hInstance: inst, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
@@ -162,7 +162,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         bright::refresh(ping);
         wifi::watch(hwnd);
         bt::refresh(ping);
-        open(page.unwrap_or(0));
+        open(page.unwrap_or(HOME_PAGE));
         // a notification's "Update" button
         if let Some(v) = update.filter(|v| offered(v)) { run_serene_apply(v); }
         SetTimer(hwnd, 2, 4000, None);

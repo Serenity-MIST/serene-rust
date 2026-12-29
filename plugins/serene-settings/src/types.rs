@@ -152,6 +152,7 @@ pub(crate) const LANGS: [serene_common::Lang; 15] = [serene_common::Lang::En, se
 pub(crate) enum Cmd {
     Vpn(ext::Vpn),
     CleanTemp,
+    SaveLogs, // every log of Serene in one file on the desktop
     EmptyBin,
     SereneUpdate, // check for a newer Serene without admin rights
     SereneApply(String), // apply a detected Serene update in-place inside Settings (asks UAC)

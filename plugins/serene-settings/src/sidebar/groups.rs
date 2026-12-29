@@ -102,7 +102,9 @@ pub(super) fn entries_with(pages: &[Page], query: &str, visible: impl Fn(usize) 
     if query.trim().is_empty() {
         let mut out = Vec::with_capacity(pages.len() + 5);
         let mut last = None;
-        for page in (0..pages.len()).filter(|&i| visible(i)) {
+        // the first page stands above the sections
+        let order = (HOME_PAGE..pages.len()).chain(0..pages.len().min(HOME_PAGE));
+        for page in order.filter(|&i| visible(i)) {
             if let Some(g) = page_group(page).filter(|&g| last != Some(g)) {
                 out.push(Entry::Group(g));
                 last = Some(g);
