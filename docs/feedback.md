@@ -13,6 +13,17 @@ In the owner's order. Collected first, fixed together after.
       To do with it: switching the style must not bring back anything else that the owner had taken out (language button,
       names, Mod store row); check every style.
 
+Found in the owner's log (first evening, Windows build 26300, 1366x768, 100 %):
+
+- [ ] **3. Serene Files made a file index of its own** next to the shared one ("global search index built: C:"), a minute and a half
+      after its first start, while the search service was answering. The welcome pages are the likely place it was turned on: they
+      must not offer it while the service is there.
+- [ ] **4. Serene Files stays in memory after its window is closed** (`keep_running`, about 55 MB): 22 ms to open again instead of 284.
+      Closed should mean closed; what needs it running (folders opened from Windows' own windows) has to work without.
+- [ ] 5. Not clear yet: Windows' "Pick an app" window was running, not to be seen on the screen. What asked for it?
+
+No crash of any part in that log.
+
 ## Already open, same batch
 
 To build, after the owner's points:
