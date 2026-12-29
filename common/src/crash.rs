@@ -20,7 +20,7 @@ pub fn record(file: &Path, what: &dyn std::fmt::Display) {
     let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(!anew).truncate(anew).open(file) else { return };
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     // the text first: when memory has run out, the stack may not come
-    let _ = writeln!(f, "[{secs}] {} {what}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(f, "[{secs}] {} {what}", env!("SERENE_VERSION"));
     let _ = writeln!(f, "{}", std::backtrace::Backtrace::force_capture());
 }
 

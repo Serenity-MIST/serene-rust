@@ -809,7 +809,7 @@ dependencies = [
 
 [[package]]
 name = "debloat"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2075,7 +2075,7 @@ dependencies = [
 
 [[package]]
 name = "oxid-settings"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "image",
@@ -2630,7 +2630,7 @@ dependencies = [
 
 [[package]]
 name = "serene-clean"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "serene-common"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "ed25519-dalek",
  "miniz_oxide 0.9.1",
@@ -2654,7 +2654,7 @@ dependencies = [
 
 [[package]]
 name = "serene-desktop"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2668,7 +2668,7 @@ dependencies = [
 
 [[package]]
 name = "serene-picker"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "serene-common",
  "windows-sys 0.61.2",
@@ -2676,7 +2676,7 @@ dependencies = [
 
 [[package]]
 name = "serene-session"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2685,7 +2685,7 @@ dependencies = [
 
 [[package]]
 name = "serene-settings"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2710,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "serene-sign"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -2718,7 +2718,7 @@ dependencies = [
 
 [[package]]
 name = "serene-tasks"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "native-windows-gui",
@@ -2731,7 +2731,7 @@ dependencies = [
 
 [[package]]
 name = "serene-wallpaper"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "serene-common",
  "windows 0.62.2",
@@ -2741,7 +2741,7 @@ dependencies = [
 
 [[package]]
 name = "serenebar"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "dhat",
  "embed-resource",
@@ -2757,7 +2757,7 @@ dependencies = [
 
 [[package]]
 name = "serenekeys"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",

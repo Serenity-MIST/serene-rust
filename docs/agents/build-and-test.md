@@ -61,3 +61,13 @@ the person presses Yes. Do not bypass UAC or change its settings. Afterwards:
 3. A file in `src/install/` with the install and uninstall pair; save old values in the journal before changing anything.
 4. An entry in `PLUGINS` (`src/main.rs`), plus `targets()` and (if not `CLEANUP`) `plugin_files()` in `src/update/release_targets.rs`, and its window on the installer's desktop: a place in `src/ui/layout.rs` (a test asks for it), a picture in `art()` of `src/ui/desk.rs`.
 5. Texts through `t!`/`tf!`; mention the plugin in the READMEs.
+
+## A release
+
+1. The version is in the root `Cargo.toml` and nowhere else (`common/build.rs` hands it to every program; the crates themselves say
+   `0.0.0`). After changing it: `cargo update --workspace --offline`, for the one line in `Cargo.lock`.
+2. Write what is new in `docs/whats-new.md`: it is the text of the release.
+3. Push to `serene-shell`: everything is built, checked, installed, updated and removed there (about 35 minutes).
+4. Merge into `main`. The workflow sees a version without a tag, finds the run of step 3 with the very same files
+   (`scripts/tested-run.sh`; only `docs/` may differ) and publishes its installer within minutes. Without such a run it does all of step 3
+   again first. Nobody makes a tag. If it did not go through, "Run workflow" on `main` tries again.

@@ -32,7 +32,7 @@ pub fn collect(desktop: &Path) -> Result<PathBuf, String> {
             let _ = std::fs::copy(&log, folder.join(flat)); // one that is locked is left out
         }
     }
-    let about = format!("Serene {}\r\nWindows build {}\r\n", env!("CARGO_PKG_VERSION"), crate::windows_build());
+    let about = format!("Serene {}\r\nWindows build {}\r\n", env!("SERENE_VERSION"), crate::windows_build());
     let _ = std::fs::write(folder.join("about.txt"), about);
     let to = desktop.join("Serene logs.zip");
     let _ = std::fs::remove_file(&to);

@@ -7375,7 +7375,7 @@ dependencies = [
 
 [[package]]
 name = "serene-common"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "ed25519-dalek",
  "miniz_oxide 0.9.1",
@@ -7400,7 +7400,7 @@ dependencies = [
 
 [[package]]
 name = "serene-monitor"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "arke-platform",
  "arke-ui",
@@ -7413,7 +7413,7 @@ dependencies = [
 
 [[package]]
 name = "serene-picker"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "serene-common",
  "windows-sys 0.61.2",
@@ -7421,7 +7421,7 @@ dependencies = [
 
 [[package]]
 name = "serene-settings"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -7433,7 +7433,7 @@ dependencies = [
 
 [[package]]
 name = "serene-settings-window"
-version = "0.1.2"
+version = "0.0.0"
 dependencies = [
  "arke-channel",
  "arke-ui",

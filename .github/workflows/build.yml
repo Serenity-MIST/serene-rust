@@ -1,21 +1,17 @@
 # Builds the Windows installer, checks the code, installs the result on a clean Windows and takes pictures of it.
-# A release: "Run workflow" on main with "release" ticked publishes the version in Cargo.toml (Serene.exe and the manifest the
-# updater reads) once everything has passed, as Serene Music's release.yml does. Every installed Serene then updates to it.
+# A release: a new version in the root Cargo.toml, merged into main. A run that already built and passed the same files (the push to
+# `serene-shell` before the merge) is not repeated: its installer is published within minutes. Without one everything runs here first.
+# "Run workflow" on main does the same again, if a release did not go through. docs/whats-new.md is the text of the release.
 name: build
 on:
   push:
     branches: [main, serene-shell]
     paths-ignore: ['**.md', 'docs/**', 'credits/**']
   workflow_dispatch:
-    inputs:
-      release:
-        description: Publish this version
-        type: boolean
-        default: false
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # never a release half way
 
 permissions:
   contents: read
@@ -25,8 +21,28 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
+  plan:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+      tested: ${{ steps.plan.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tested-run.sh | tee -a "$GITHUB_OUTPUT"
+
   files:
     name: Serene Files
+    needs: plan
+    if: ${{ !needs.plan.outputs.tested }}
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -165,6 +181,8 @@ jobs:
 
   check:
     name: Check ${{ matrix.part }}
+    needs: plan
+    if: ${{ !needs.plan.outputs.tested }}
     runs-on: windows-latest
     timeout-minutes: 60
     strategy:
@@ -190,6 +208,8 @@ jobs:
 
   check-files:
     name: Check Serene Files
+    needs: plan
+    if: ${{ !needs.plan.outputs.tested }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -235,38 +255,31 @@ jobs:
 
   release:
     name: Release
-    needs: [installer, try, update, wallpaper]
-    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    needs: [plan, installer, try, update, wallpaper, check, check-files]
+    # after a run that passed before, or after everything here passed
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.tested ||
+      (needs.installer.result == 'success' && needs.try.result == 'success' && needs.update.result == 'success' &&
+      needs.wallpaper.result == 'success' && needs.check.result == 'success' && needs.check-files.result == 'success')) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Serene
           path: out
+          run-id: ${{ needs.plan.outputs.tested || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          ver=$(sed -n 's/^version //p' out/manifest.txt)
-          gh release create "$ver" out/Serene.exe out/manifest.txt --latest --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Serene Shell $ver" --notes-file - <<'NOTES'
-          Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
-
-          **New in this version**
-          - The download is 40 MB instead of 136, and the bar of an update shows the real download.
-          - "Save as" and "Open" of any program: one click goes to the folder open in Serene Files.
-          - Settings › Health: every part with its memory, started anew with a click; and "Rest Serene" makes everything quiet.
-          - Start and the panels no longer close by themselves shortly after the first click.
-          - Settings are not lost any more when the disk is full or the power goes.
-          - Quieter in games, one list of programs for Start and the search, and the last old pictures in Settings are gone.
-
-          **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
-          rights once, and may warn about an unknown publisher: the program is not signed yet.
-
-          **Go back**: Settings › Apps › Serene › Uninstall. Windows' own taskbar and Start return at once.
-
-          New versions are found and installed automatically. One that does not start is taken back.
-
-          Built on Arke and WinRust; see NOTICE.md.
-          NOTES
+          grep -qx "version $VERSION" out/manifest.txt
+          grep -qx "$(sha256sum out/Serene.exe | cut -d' ' -f1) Serene.exe" out/manifest.txt
+          gh release create "$VERSION" out/Serene.exe out/manifest.txt --latest --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+            --title "Serene Shell $VERSION" --notes-file docs/whats-new.md
