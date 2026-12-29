@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look) # Look: only the pictures of Start, the panel and a drag
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -18,6 +18,7 @@ public static class K {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   public static void StyleChanged() { PostMessage((IntPtr)0xffff, RegisterWindowMessage("SereneStyleChanged"), IntPtr.Zero, IntPtr.Zero); }
+  public static void Close(string title) { var h = FindWindow(null, title); if (h != IntPtr.Zero) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
@@ -66,10 +67,20 @@ Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
 Memory 'processes.txt'
 
+# an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
+function Drag {
+    [K]::SetCursorPos(32, 96) | Out-Null; Start-Sleep -Milliseconds 300; [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+    foreach ($i in 1..24) { [K]::SetCursorPos(32 + $i * 10, 96 + $i * 18) | Out-Null; Start-Sleep -Milliseconds 40 }
+    Start-Sleep 1; Shot '13-dragging'
+    [K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot '14-dropped'
+}
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+# the machine's own message about its paging file: it takes the focus, and lies where the icon is dragged
+[K]::Close('System Properties'); Start-Sleep 1
 # a click: our keyboard hook takes no notice of a Win key that a program presses
 [K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
+if ($Look) { Drag; return }
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
@@ -139,11 +150,7 @@ Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
-# an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
-[K]::SetCursorPos(32, 96) | Out-Null; Start-Sleep -Milliseconds 300; [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
-foreach ($i in 1..24) { [K]::SetCursorPos(32 + $i * 15, 96 + $i * 10) | Out-Null; Start-Sleep -Milliseconds 40 }
-Start-Sleep 1; Shot '13-dragging'
-[K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot '14-dropped'
+Drag
 
 # a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows
 $app = Join-Path $env:RUNNER_TEMP 'icon.ps1'
