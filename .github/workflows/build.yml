@@ -1,6 +1,6 @@
 # Builds the Windows installer, checks the code, installs the result on a clean Windows and takes pictures of it.
-# A release is made by a person: "Run workflow" with "release" ticked makes a draft of the version in Cargo.toml
-# (Serene.exe and the manifest the updater reads), which they then publish.
+# A release: "Run workflow" on main with "release" ticked publishes the version in Cargo.toml (Serene.exe and the manifest the
+# updater reads) once everything has passed, as Serene Music's release.yml does. Every installed Serene then updates to it.
 name: build
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: Make a draft release
+        description: Publish this version
         type: boolean
         default: false
 
@@ -236,7 +236,7 @@ jobs:
   release:
     name: Release
     needs: [installer, try, update, wallpaper]
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -250,7 +250,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ver=$(sed -n 's/^version //p' out/manifest.txt)
-          gh release create "$ver" out/Serene.exe out/manifest.txt --draft --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Serene Shell $ver" --notes-file - <<'NOTES'
+          gh release create "$ver" out/Serene.exe out/manifest.txt --latest --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Serene Shell $ver" --notes-file - <<'NOTES'
           The first Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
           **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
