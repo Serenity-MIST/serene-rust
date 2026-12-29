@@ -258,7 +258,7 @@ jobs:
 
           **Go back**: Settings › Apps › Serene › Uninstall. Windows' own taskbar and Start return at once.
 
-          New versions are found and installed by itself. One that does not start is taken back.
+          New versions are found and installed automatically. One that does not start is taken back.
 
           Built on Arke and WinRust; see NOTICE.md.
           NOTES
