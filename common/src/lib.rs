@@ -65,6 +65,8 @@ pub mod proxy;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
+#[cfg(feature = "dwrite")] // both that read it have the windows crate by it
+pub mod recent;
 pub mod reg;
 pub mod content;
 pub mod copied;

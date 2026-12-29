@@ -26,7 +26,7 @@ service, or the journal is not read up to its end), it walks the folder after th
 | `bin/serene-launcher/copied.rs` | `clip:` rows: asks the taskbar for what was copied (`common/src/copied.rs`, `serenebar/src/hist/ask.rs`) |
 | `bin/serene-launcher/windows_open.rs` | open windows as rows, by title or program |
 | `quick.rs` | instant rows above file results: calculator, Windows tools and settings by name |
-| `recent.rs` | search history |
+| `recent.rs` | recent files of the empty box: own history joined with the list of Windows (`common/src/recent.rs`) |
 | `run.rs`, `run/suggest.rs` | Run mode (Win+R through serenebar), history, and suggestion ranking |
 | `regsweep.rs` | registry traces of a deleted file: scan, back up to a `.reg`, then delete |
 | `mods_rt.rs`, `mods_rt/{dispatch,kb,pace}.rs` | the runtime: `every` / `at` timers, `on` events, hooks, search rows, and text expansion (non-blocking `WH_KEYBOARD_LL` queue + pure `kb.rs` matcher on a worker thread) |

@@ -51,30 +51,37 @@ pub(crate) unsafe fn suggest_again(h: HWND) {
 }
 
 pub(crate) const WM_GONE: u32 = WM_APP + 13;
-pub(crate) static GONE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+/// The recent files as they are now, and those of the list on show that are gone.
+pub(crate) static GONE: std::sync::Mutex<Option<(Vec<String>, Vec<String>)>> = std::sync::Mutex::new(None);
 
-/// The recent files are shown at once; the ones that are gone leave the list when the disks have answered.
+/// The recent files are shown at once, as they were known; what was opened elsewhere since joins them, and the ones that are gone
+/// leave when the disks have answered.
 pub(crate) fn check_recent(h: HWND) {
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
     static BUSY: AtomicBool = AtomicBool::new(false);
-    let paths = st(|s| if s.recent { s.results.clone() } else { vec![] });
-    if paths.is_empty() || BUSY.swap(true, Relaxed) { return; }
+    if st(|s| s.run || !s.text.is_empty()) || BUSY.swap(true, Relaxed) { return; }
     let hw = h as isize;
     if std::thread::Builder::new().spawn(move || {
-        let gone = recent::gone(paths);
+        let _com = unsafe { ComStaGuard::enter() };
+        let mut now = recent::look();
+        let gone = recent::gone(now.clone());
+        now.retain(|p| !gone.contains(p));
         BUSY.store(false, Relaxed);
-        if gone.is_empty() { return; }
-        *GONE.lock().unwrap() = gone;
+        *GONE.lock().unwrap() = Some((now, gone));
         unsafe { PostMessageW(hw as HWND, WM_GONE, 0, 0); }
     }).is_err() { BUSY.store(false, Relaxed); }
 }
 
 pub(crate) unsafe fn drop_gone(h: HWND) {
-    let gone = std::mem::take(&mut *GONE.lock().unwrap());
+    let Some((now, gone)) = GONE.lock().unwrap().take() else { return };
     let changed = st(|s| {
         // not under an open menu or a name box: they belong to a row
-        if !s.recent || s.menu.is_some() || s.rename.is_some() || s.purge.is_some() { return false; }
-        s.sel = recent::drop_gone(&mut s.results, s.sel, &gone);
+        if s.run || !s.text.is_empty() || s.menu.is_some() || s.rename.is_some() || s.purge.is_some() || s.results == now { return false; }
+        if s.sel == 0 {
+            s.results = now;
+        } else { // a row was picked: it stays where it is
+            s.sel = recent::drop_gone(&mut s.results, s.sel, &gone);
+        }
         s.top = s.top.min(s.results.len().saturating_sub(MAX_ROWS)).min(s.sel);
         s.recent = !s.results.is_empty();
         s.th = target_height(s);
