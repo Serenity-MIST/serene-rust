@@ -23,6 +23,9 @@ To build, after the owner's points:
 - [ ] The file manager's options inside Serene's Settings.
 - [ ] An update that installs well but does not start goes back to the version before by itself.
 
+- [ ] Settings: a button that puts every part's log into one file on the desktop, to send (asked for by the owner; the logs are
+      spread over `%ProgramData%\serene-setup`, `%LOCALAPPDATA%\Serene*`, `serene-session`, `serene-index`).
+
 To check:
 
 - [ ] On the owner's PC: Wallpaper Engine, a full screen game, a restart, notifications with their times under the calendar.
