@@ -40,11 +40,12 @@ From the Graphify map of the code (2026-12-29), checked by hand:
       Measure their size; leave out what no install uses.
 - [ ] The helper `wide` is written about 30 times: one in `common/`, when a file is touched anyway.
 
-New ideas from it, not agreed yet:
+Added by the owner on 2026-12-29:
 
-- A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
-- "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
-- Serene Music as a part of the hive: its song and colour in the taskbar and the panels, the accent from the album cover if wanted.
+- [ ] A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
+- [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
+- [ ] For 0.2.0: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
+      if wanted.
 
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
 
