@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look) # Look: only the pictures of Start, the panel and a drag
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [int]$Part) # Look: only the pictures of Start, the panel and a drag; Part 1 or 2: half of it, two machines are done sooner
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -93,6 +93,19 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([K]::IsWindowVisible([K]::FindWindow('serenebar_fly', [NullString]::Value))); [K]::Click(26, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
 if ($Look) { Drag; return }
+$filesExe = "$pf\serene-files\serene-files.exe"; $mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+# one pixel of the screen
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Runtime.InteropServices; using System.Diagnostics;
+public static class T {
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr d, int x, int y);
+  public static uint At(int x, int y) { var d = GetDC(IntPtr.Zero); var c = GetPixel(d, x, y); ReleaseDC(IntPtr.Zero, d); return c; }
+  public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
+}
+'@
+if ($Part -ne 2) { # ---- part 1: the windows one opens
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
@@ -103,7 +116,7 @@ Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
 # an option of the file manager, changed the way Settings does it: with no window open, and with one
-$filesExe = "$pf\serene-files\serene-files.exe"; $filesSet = "$env:APPDATA\Serene Files\settings.json"
+$filesSet = "$env:APPDATA\Serene Files\settings.json"
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 function Option([string]$value) { $p = Start-Process $filesExe -ArgumentList '--set', 'show_hidden', $value -PassThru; if (-not $p.WaitForExit(15000)) { $p.Kill(); return $false }; Start-Sleep 3; (Get-Content $filesSet -Raw | ConvertFrom-Json).show_hidden -eq ($value -eq 'true') }
 Expect 'an option of the file manager is changed while it is closed' (Option 'true')
@@ -124,7 +137,6 @@ Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
 # Windows' app mode is switched while Settings is open: it has to follow
-$mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord; [K]::ModeChanged()
 Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05-settings-light'
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
@@ -137,17 +149,7 @@ foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health'
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 
-# how long from the click until it is on the screen (one pixel is watched)
-Add-Type -ReferencedAssemblies System.Drawing @'
-using System; using System.Runtime.InteropServices; using System.Diagnostics;
-public static class T {
-  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
-  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr d);
-  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr d, int x, int y);
-  public static uint At(int x, int y) { var d = GetDC(IntPtr.Zero); var c = GetPixel(d, x, y); ReleaseDC(IntPtr.Zero, d); return c; }
-  public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
-}
-'@
+# how long from the click until it is on the screen
 function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
     $all = foreach ($n in 1..6) {
         [K]::Click($s.Width / 2, 150); Start-Sleep -Milliseconds 900
@@ -179,7 +181,11 @@ if ($fw) {
 }
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
+. "$PSScriptRoot\try-search.ps1"
+} # ---- end of part 1
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
+if ($Part -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
+# ---- part 2: living with it, and uninstalling
 Drag
 
 # "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
