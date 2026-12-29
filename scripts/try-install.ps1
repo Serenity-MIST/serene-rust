@@ -89,7 +89,7 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personalization', 'background', 'about') {
+foreach ($page in 'display', 'personal', 'wallpaper', 'about') {
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
@@ -136,7 +136,7 @@ $app = Join-Path $env:RUNNER_TEMP 'icon.ps1'
 Set-Content $app @'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 function Plain([string]$c) { $b = New-Object System.Drawing.Bitmap 32, 32; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear($c); [System.Drawing.Icon]::FromHandle($b.GetHicon()) }
-$f = New-Object System.Windows.Forms.Form; $f.Text = 'Icon'; $f.Icon = Plain 'Magenta'
+$f = New-Object System.Windows.Forms.Form; $f.Text = 'Icon'; $f.Icon = Plain 'Magenta'; $f.Add_Shown({ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal' })
 $t = New-Object System.Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $t.Stop(); $f.Icon = Plain 'Lime' }); $t.Start()
 [System.Windows.Forms.Application]::Run($f)
 '@
