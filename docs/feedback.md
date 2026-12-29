@@ -58,7 +58,11 @@ To build, after the owner's points:
 
 To check:
 
-- [ ] On the owner's PC: Wallpaper Engine, a full screen game, a restart, notifications with their times under the calendar.
+- [x] On the owner's PC: Wallpaper Engine, a restart, an app that changes its icon (all with the new version), a full screen game
+      (with the version before it).
+- [ ] On the owner's PC: notifications with their times under the calendar.
+- [ ] Between installing over the old version and the restart, a dropped desktop icon took about half a second to move. Gone after
+      the restart; cause not known.
 - [ ] Waking from sleep, another screen scaling, a full disk, more than one monitor.
 
 Later, with the owner: signed updates (their key), a certificate (optional).
