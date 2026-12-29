@@ -8,6 +8,7 @@
 #[macro_use]
 extern crate serene_common;
 use serene_common as i18n;
+mod payload;
 mod cli;
 mod install;
 mod notify_ui;

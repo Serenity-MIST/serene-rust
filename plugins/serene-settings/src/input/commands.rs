@@ -179,7 +179,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                             security::add_exclusion(folder);
                         }
                     }
-                    Cmd::DefaultApps(app, _) => default_apps::open(hwnd, &app),
+                    Cmd::DefaultApps => default_apps::open(hwnd),
                     Cmd::ShortcutsPage => goto(hwnd, SHORTCUTS_PAGE),
                     Cmd::EditShortcut(act) => shortcut_keys::click(hwnd, act),
                     Cmd::ResetShortcuts => shortcut_keys::reset(hwnd),

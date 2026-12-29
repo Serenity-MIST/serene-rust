@@ -20,6 +20,7 @@ pub mod barmenu;
 pub mod brightness;
 pub mod bt;
 pub mod calm;
+pub mod changes;
 pub mod crash;
 pub mod desktop;
 pub mod deskicons;

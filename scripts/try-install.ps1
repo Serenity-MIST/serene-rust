@@ -51,6 +51,16 @@ function Run([string[]]$a, [int]$seconds) {
 }
 # What each program really takes: private = its own, working = with what it shares.
 function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
+# No version may get heavier unnoticed: what a part may have of its own at most, in MB. A part that needs more needs a reason.
+$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
+function Light([string]$when, [int]$all, [int]$bar = $most.serenebar) {
+    $sum = 0
+    foreach ($g in Get-Process | Where-Object { $most.ContainsKey($_.ProcessName) } | Group-Object ProcessName) {
+        $mb = [int](($g.Group | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB); $sum += $mb; $may = if ($g.Name -eq 'serenebar') { $bar } else { $most[$g.Name] }
+        Expect "${when}: $($g.Name) takes $mb MB of at most $may" ($mb -le $may)
+    }
+    Expect "${when}: all of ours take $sum MB of at most $all" ($sum -le $all)
+}
 function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 
 Shot '00-before'
@@ -65,7 +75,7 @@ foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'sere
 foreach ($f in 'serenetools', 'serenephotos', 'serene-diskmap', 'serene-shortcuts', 'purge', 'debloat') { Expect "$f is not installed" (-not (Test-Path "$pf\$f")) }
 Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
-Memory 'processes.txt'
+Memory 'processes.txt'; Light 'at rest' 140
 
 # an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
 function Drag {
@@ -84,7 +94,7 @@ if ($Look) { Drag; return }
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
-Memory 'processes-with-files.txt'
+Memory 'processes-with-files.txt'; Light 'with a folder open' 200
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 4
 Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 # the whole computer is searched through the search service: Serene Files has no index of its own then
@@ -152,6 +162,20 @@ function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
 Quick 'Start' 26 120 ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
+Memory 'processes-after-use.txt'; Light 'after use' 200 45
+# the same with a program drawn by GPUI, to compare with: the menu of an empty place in Serene Files
+Start-Process $filesExe -ArgumentList "$env:PUBLIC\Videos"; Start-Sleep 5
+$fw = (Get-Process serene-files -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1)
+if ($fw) {
+    [K]::ShowWindow($fw.MainWindowHandle, 3) | Out-Null; Start-Sleep 2; $x = [int]($s.Width * 0.6); $y = [int]($s.Height * 0.6)
+    $all = foreach ($n in 1..6) {
+        [K]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 500; $was = [T]::At($x + 60, $y + 12)
+        [T]::Until($x + 60, $y + 12, $was, [Action]{ [K]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [K]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero) })
+        Start-Sleep -Milliseconds 400; if ($n -eq 1) { Shot '19-gpui-menu' }; [K]::Chord(0x1B); Start-Sleep -Milliseconds 500
+    }
+    $line = 'to compare, a menu drawn by GPUI is on the screen after ' + (($all | ForEach-Object { [int]$_ }) -join ', ') + ' ms'; Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
+}
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Drag

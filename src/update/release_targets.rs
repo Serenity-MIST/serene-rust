@@ -41,7 +41,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
 
 pub(super) fn embedded_hashes() -> &'static std::collections::HashMap<&'static str, String> {
     static CACHE: std::sync::OnceLock<std::collections::HashMap<&'static str, String>> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| PAYLOAD.iter().map(|(n, bytes)| (*n, sha256_hex(bytes))).collect())
+    CACHE.get_or_init(|| payload::PAYLOAD.iter().map(|(n, p)| (*n, p.sha.to_string())).collect())
 }
 
 /// Per-refresh staleness checker: reads `version.txt` and `disk_payload()` once, caches embedded payload digests

@@ -12,7 +12,7 @@ fn order() -> Vec<bm::Entry> {
 
 fn save(entries: &[bm::Entry]) {
     if let Some(d) = appdata_dir() {
-        let _ = std::fs::write(d.join("serenebar-barmenu.txt"), bm::serialize(entries));
+        let _ = serene_common::files::save(d.join("serenebar-barmenu.txt"), bm::serialize(entries));
     }
 }
 

@@ -22,7 +22,7 @@ pub(crate) fn order() -> Vec<Entry> {
 }
 
 pub(crate) fn save(entries: &[Entry]) {
-    let _ = std::fs::write(file(), serialize(entries));
+    let _ = serene_common::files::save(file(), serialize(entries));
 }
 
 #[cfg(test)]

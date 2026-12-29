@@ -203,6 +203,9 @@ pub(super) unsafe fn on_timer(h: HWND, wp: WPARAM) -> Option<LRESULT> {
             9 => { KillTimer(h, 9); desk::check_live(h, ST.with_borrow(|st| st.list)); return Some(0); }
             w if w == classic::TIMER => { if !classic::tick() { KillTimer(h, classic::TIMER); } return Some(0); }
             7 => {
+                static LOOKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+                // during a game every fifth look is enough: the desktop can still be seen on another monitor
+                if !LOOKS.fetch_add(1, Relaxed).is_multiple_of(5) && serene_common::gaming::on() { return Some(0); }
                 follow_wallpaper(h);
                 let list = ST.with_borrow(|st| st.list);
                 if set_desktop_spacing(list) { reload(h); }

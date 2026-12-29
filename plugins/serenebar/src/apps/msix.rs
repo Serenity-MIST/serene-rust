@@ -111,7 +111,7 @@ pub(crate) unsafe fn save_pin_order() {
         let line = if k.0.is_empty() { std::path::Path::new(&wstr_of(&x.lnk)).file_name().unwrap_or_default().to_string_lossy().into_owned() } else { crate::pins::key_line(&k) };
         format!("{line}\n")
     }).collect());
-    let _ = std::fs::write(pin_order_file(), text);
+    let _ = serene_common::files::save(pin_order_file(), text);
 }
 
 /// What makes two pins the same app: the target exe and its arguments, or the app id of a Store app (no file target).

@@ -32,7 +32,7 @@ pub(crate) fn od_hidden() -> bool {
 }
 
 pub(crate) fn set_od_hidden(v: bool) -> Result<(), String> {
-    fs::create_dir_all(bar_dir()).and_then(|_| fs::write(cfg_path(), format!("hide_onedrive={}\n", v as u8))).map_err(|e| e.to_string())
+    fs::create_dir_all(bar_dir()).and_then(|_| serene_common::files::save(cfg_path(), format!("hide_onedrive={}\n", v as u8))).map_err(|e| e.to_string())
 }
 
 // Optional reversible HKLM policy to disable Windows Feeds (Win10 19041..21999) or Widgets (Win11 22000+).

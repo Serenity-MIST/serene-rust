@@ -33,7 +33,7 @@ pub(crate) fn load() -> Prefs { fs::read_to_string(path()).map(|s| parse(&s)).un
 fn store(p: &Prefs) {
     let path = path();
     if let Some(d) = path.parent() { let _ = fs::create_dir_all(d); }
-    let _ = fs::write(path, encode(p));
+    let _ = serene_common::files::save(path, encode(p));
 }
 
 pub(crate) fn enabled() -> bool { load().enabled }

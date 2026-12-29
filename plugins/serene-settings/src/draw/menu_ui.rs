@@ -66,21 +66,14 @@ pub(crate) unsafe fn paint_item(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, r: 
     let lw = unsafe { text_width(mem, a.fonts[0], label) }.min((avail - vw).max(avail / 2));
     let lr = RECT { right: if hint.is_some() { (inner.right - if reveal { btn + p(16) } else { p(28) } - vw).max(inner.left + lw) } else { inner.left + lw }, ..inner };
     row_label(ink, label, hint, r, lr, if armed { t.bad } else { t.fg }, t.dim, p);
-    let default = match cmd { Cmd::DefaultApps(_, done) => Some(*done), _ => None };
-    let color = if armed { t.bad } else if default == Some(true) { sidebar::good(t) } else if default == Some(false) || matches!(cmd, Cmd::Portal) || matches!(cmd, Cmd::Vpn(v) if v.on) || value == t!("Подключено", "Connected", ar: "متصل", ja: "接続済み", pt: "Conectado", zh: "已连接", cs: "Připojeno", es: "Conectado", de: "Verbunden", fr: "Connecté", tr: "Bağlı", tw: "已連線", ko: "연결됨", uk: "Підключено", pl: "Połączono") { t.accent } else { t.dim };
+    let color = if armed { t.bad } else if matches!(cmd, Cmd::Portal) || matches!(cmd, Cmd::Vpn(v) if v.on) || value == t!("Подключено", "Connected", ar: "متصل", ja: "接続済み", pt: "Conectado", zh: "已连接", cs: "Připojeno", es: "Conectado", de: "Verbunden", fr: "Connecté", tr: "Bağlı", tw: "已連線", ko: "연결됨", uk: "Підключено", pl: "Połączono") { t.accent } else { t.dim };
     let value_right = inner.right - if reveal { btn + p(12) } else { p(22) };
     ink.body(14.5, &value, RECT { left: inner.left + lw + p(16), right: value_right, ..inner }, color, DT_RIGHT);
     if reveal {
         let (glyph, color) = if bt.is_none() { ("\u{E8B7}", t.fg) } else { ("\u{E74D}", if armed { t.bad } else { t.dim }) };
         unsafe { side_button(ink, mem, r, inner.right, t, a.dpi, glyph, color) };
     } else {
-        // an unfolded list points down; a finished default shows a check; a row that still needs setup keeps the arrow
-        let (glyph, icon_ink) = match default {
-            _ if matches!(cmd, Cmd::BtScan(true)) => ("\u{E70D}", t.dim),
-            Some(true) => ("\u{E73E}", color),
-            Some(false) => ("\u{E76C}", color),
-            None => ("\u{E76C}", t.dim),
-        };
-        ink.icon(13.0, glyph, inner, icon_ink, DT_RIGHT);
+        let glyph = if matches!(cmd, Cmd::BtScan(true)) { "\u{E70D}" } else { "\u{E76C}" }; // an unfolded list points down
+        ink.icon(13.0, glyph, inner, t.dim, DT_RIGHT);
     }
 }

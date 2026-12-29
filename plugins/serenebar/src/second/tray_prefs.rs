@@ -65,7 +65,7 @@ pub(super) unsafe fn choose(hwnd: HWND) {
     fly::menu(if vert() { (b.top + b.bottom) / 2 } else { (b.left + b.right) / 2 }, Some(head), items, move |i| {
         if let Some((key, _)) = all.get(i) {
             let new = customize(&kept_file(), monitor, &keys, key);
-            let _ = std::fs::write(tray_file(), &new);
+            let _ = serene_common::files::save(tray_file(), &new);
             KEPT.set(Some(new));
             invalidate();
         }

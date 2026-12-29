@@ -94,7 +94,7 @@ fn read_opt_in(dir: &std::path::Path, name: &str) -> Option<u32> {
 
 fn write_opt_in(dir: &std::path::Path, name: &str, v: u32) {
     let f = dir.join(name);
-    let _ = if v == serene_common::bar_defaults::of(name) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
+    let _ = if v == serene_common::bar_defaults::of(name) { std::fs::remove_file(f) } else { serene_common::files::save(f, v.to_string()) };
 }
 
 pub(super) fn read_opt(name: &str) -> u32 {
@@ -180,7 +180,7 @@ pub(super) fn clock_format() -> ClockFormat {
 
 pub(super) fn set_clock_format(f: ClockFormat) {
     if let Some(d) = appdata_dir() {
-        let _ = std::fs::write(d.join("bar-clock.txt"), f.encode());
+        let _ = serene_common::files::save(d.join("bar-clock.txt"), f.encode());
     }
     reload_serenebar(0);
 }

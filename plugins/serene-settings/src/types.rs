@@ -203,7 +203,7 @@ pub(crate) enum Cmd {
     UiFont,
     ResetUiFont,
     /// Opens Windows Settings > Default apps on the page of this registered app; `true`: it is already the default.
-    DefaultApps(String, bool),
+    DefaultApps,
     /// Defender's command line tool with these arguments.
     Defender(&'static [&'static str]),
     /// Opens a Windows Security (`windowsdefender://`) page directly.

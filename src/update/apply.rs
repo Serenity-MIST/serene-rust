@@ -3,7 +3,7 @@ use super::*;
 
 /// Leftovers of earlier swaps whose program has exited since.
 pub(super) fn sweep() {
-    let names = PAYLOAD.iter().map(|(n, _)| *n).chain(["Serene.exe"]);
+    let names = payload::PAYLOAD.iter().map(|(n, _)| *n).chain(["Serene.exe"]);
     for t in names.flat_map(targets) {
         swap::sweep_target(&t, true);
     }
@@ -184,13 +184,11 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
 /// replaced. None: nobody is signed in, so it is not known whether it is there.
 fn update_widget(work: &Path) -> Option<Result<bool, String>> {
     const NAME: &str = "view-bar-spotify.exe";
-    let Some((_, bytes)) = PAYLOAD.iter().find(|(n, _)| *n == NAME).filter(|_| bar_dir().join("serenebar.exe").is_file()) else { return Some(Ok(false)) };
+    let Some(packed) = payload::find(NAME).filter(|_| bar_dir().join("serenebar.exe").is_file()) else { return Some(Ok(false)) };
     let (exe, tmp) = (crate::install::vbs_exe()?, work.join(NAME));
-    if let Err(e) = fs::write(&tmp, bytes) {
-        return Some(Err(format!("{NAME}: {e}")));
-    }
+    if let Err(e) = payload::unpack(NAME, &tmp) { return Some(Err(e)); }
     i18n::launch::as_user(|| {
-        let stale = needs_update(NAME, &exe, &sha256_hex(bytes))?;
+        let stale = needs_update(NAME, &exe, packed.sha)?;
         if stale {
             apply_targets(&tmp, std::slice::from_ref(&exe), &put)?;
         }
@@ -221,7 +219,7 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         return Err(format!("{own}: {e}; {}", back::launcher(&own).unwrap_or_else(|e| e)));
     }
     let msg = engine::apply_embedded(
-        work, &own, &PAYLOAD, targets, &put, || update_widget(work),
+        work, &own, &payload::PAYLOAD.each_ref().map(|(n, p)| (*n, p.sha)), &payload::unpack, targets, &put, || update_widget(work),
         || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
     )?;
     sync_arp_version(&own);

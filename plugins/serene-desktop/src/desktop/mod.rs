@@ -140,7 +140,7 @@ pub(super) fn desktop_label_size() -> u32 {
 
 fn save_cached_size(k: PathBuf, cache: &std::sync::atomic::AtomicU32, size: u32) {
     if let Some(p) = k.parent() { let _ = fs::create_dir_all(p); }
-    let _ = fs::write(k, size.to_string()).map(|()| cache.store(size, Relaxed)).map_err(|_| cache.store(0, Relaxed));
+    let _ = serene_common::files::save(k, size.to_string()).map(|()| cache.store(size, Relaxed)).map_err(|_| cache.store(0, Relaxed));
     unsafe { apply_icon_size(ST.with_borrow(|st| st.list)) };
 }
 

@@ -109,7 +109,7 @@ pub(crate) fn drag_shown(key: &str, target: &str) {
     // "show every icon": what is on the bar need not be in the list yet
     let keys: Vec<String> = TAPPS.with_borrow(|t| bar_idx().into_iter().map(|i| t[i].key.clone()).collect());
     move_registered(&mut cur, keys, key, target);
-    let _ = std::fs::write(appdata_file("serenebar-tray.txt"), cur.join("\n"));
+    let _ = serene_common::files::save(appdata_file("serenebar-tray.txt"), cur.join("\n"));
     SHOWN.set(Some(cur));
     unsafe { second::invalidate(); }
 }
