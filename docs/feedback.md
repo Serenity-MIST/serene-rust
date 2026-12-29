@@ -64,10 +64,17 @@ devices in the hive; 0.1.5 Serene Music in the hive.
       The owner uses TwinDesk with Android's wireless debugging: that is what lets a PC show the phone's screen and apps. First the link of
       the app itself (files, clipboard, notifications), then wireless debugging for screen and apps.
       Only at home, on the own Wi-Fi (the owner, 2026-12-29): no account, no server, nothing from outside. Whatever needs that is out.
-      Ideas for it, offered to the owner, not chosen yet: one search over PC and phone; music that moves between them; "open here" for
-      what is open on the other; the phone as touchpad and remote for the PC; a call or a timer of the phone pauses the music and shows
-      on the PC; new photos and screenshots there at once; quiet on one is quiet on both; "find my phone" in the panel. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
-      (GPL-3.0, which goes with our AGPL-3.0).
+      All wanted by the owner:
+      - [ ] one search over PC and phone
+      - [ ] new photos and screenshots there at once
+      - [ ] a call makes the music quieter and shows on the PC; answer a message from the PC
+      - [ ] the phone as touchpad and remote: volume, pause, sleep
+      - [ ] "carry on here": the page or video that is open on the other one
+      - [ ] quiet on one is quiet on both, in a game too
+      - [ ] the Serene app on the phone takes the accent of the wallpaper
+      - [ ] "find my phone" in the panel
+      - [ ] with 0.1.5: music that moves between PC and phone at the same second
+      The TV: much later, 2.0 or 3.0.
 
 ## For 0.1.1
 
