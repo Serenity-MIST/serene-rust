@@ -2,6 +2,13 @@
 
 In the owner's order. Collected first, fixed together after.
 
+## For the version after 0.1.0
+
+- [ ] **1. The taskbar, Start and panels follow light mode.** They stay dark when the owner switches Windows to light. The default look
+      (`Win7Dark`) has no light partner. `common/src/style/windows_looks.rs` can already follow Windows with a pair of looks, but only
+      when one is chosen. To watch: `plugins/serenebar/src/system_theme.rs` sets Windows' `SystemUsesLightTheme` to the bar's own look,
+      so the owner's switch must win over it. Wanted: a light look with the colours of Serene Files' light theme, on by default.
+
 ## First test, 0.1.0
 
 - [x] **1. Desktop: an icon grows as soon as it is held to move it.** That hides where it will land.
