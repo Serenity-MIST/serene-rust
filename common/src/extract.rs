@@ -26,15 +26,35 @@ mod worksheet;
 const MAX_TEXT: usize = 32 << 20;
 
 /// Lowercased text of the file. Some("") = a binary with no text; None = it could not be read this time.
-pub fn text(path: &str) -> Option<String> {
-    let ext = Path::new(path).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let t = match ext.as_str() {
+pub fn text(path: &str) -> Option<String> { read(path, u64::MAX).map(|t| t.to_lowercase()) }
+
+/// The text as it is written, of a long plain file its beginning only. Nothing for a file that is not on this computer now (OneDrive's
+/// online ones): reading it would download it.
+pub fn beginning(path: &str) -> Option<String> {
+    use std::os::windows::fs::MetadataExt;
+    const AWAY: u32 = 0x1000 | 0x40_0000; // OFFLINE, RECALL_ON_DATA_ACCESS
+    let m = fs::metadata(path).ok().filter(|m| m.is_file() && m.file_attributes() & AWAY == 0)?;
+    // a document has to be read whole: a huge one takes too long for a look
+    if m.len() > 64 << 20 && !matches!(kind(path).as_str(), "txt" | "log" | "csv") { return None; }
+    let t = read(path, 64 << 10)?;
+    Some(t.split('\0').next().unwrap_or_default().to_string()) // the same text in a second code page is for the search only
+}
+
+fn kind(path: &str) -> String { Path::new(path).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default() }
+
+fn read(path: &str, most: u64) -> Option<String> {
+    Some(match kind(path).as_str() {
         "docx" | "docm" | "xlsx" | "xlsm" | "pptx" | "pptm" | "odt" | "ods" | "odp" => ooxml(&fs::read(path).ok()?)?,
         "pdf" | "doc" | "xls" | "ppt" => apart(path)?,
         "rtf" if fs::read(path).ok()?.starts_with(b"{\\rtf") => apart(path)?, // the filter makes up text for anything else
-        _ => plain(&fs::read(path).ok()?),
-    };
-    Some(t.to_lowercase())
+        _ if most == u64::MAX => plain(&fs::read(path).ok()?),
+        _ => {
+            let mut data = vec![];
+            fs::File::open(path).ok()?.take(most).read_to_end(&mut data).ok()?;
+            if data.len() as u64 == most { whole_lines(&mut data); }
+            plain(&data)
+        }
+    })
 }
 
 /// The argument that turns a Serene program into the filter process, see `serve_filter`.
@@ -94,6 +114,12 @@ pub fn serve_filter() -> bool {
         None => std::process::exit(1),
     }
     true
+}
+
+/// Without the last, cut line: half a letter at the end would make the text look like no UTF-8.
+fn whole_lines(data: &mut Vec<u8>) {
+    let end = data.iter().rposition(|&b| b == b'\n').map_or_else(|| data.len() - data.iter().rev().take(4).take_while(|&&b| b >= 0x80).count(), |i| i + 1);
+    data.truncate(end);
 }
 
 fn plain(data: &[u8]) -> String {
@@ -313,6 +339,18 @@ mod tests {
         out.extend([&b"PK\x01\x02"[..], &[0; 6], &le2(8), &[0; 8], &le4(z.len()), &le4(body.len()), &le2(name.len()), &[0; 12], &le4(0), name.as_bytes()].concat());
         out.extend([&b"PK\x05\x06"[..], &[0; 4], &le2(1), &le2(1), &le4(out.len() - dir), &le4(dir), &le2(0)].concat());
         out
+    }
+
+    #[test]
+    fn the_beginning_is_as_written_and_ends_with_a_whole_letter() {
+        let f = std::env::temp_dir().join(format!("serene-beginning-{}.txt", std::process::id()));
+        let of = |bytes: &[u8]| { fs::write(&f, bytes).unwrap(); beginning(&f.to_string_lossy()) };
+        assert_eq!(of("Hello Мир".as_bytes()).as_deref(), Some("Hello Мир"));
+        let long = format!("a{}", "я".repeat(64 << 10)); // an odd start: the end cuts a letter
+        assert!(of(long.as_bytes()).is_some_and(|t| t.len() > 60_000 && t[1..].chars().all(|c| c == 'я')));
+        assert_eq!(of(&[0, 1, 2]).as_deref(), Some(""));
+        fs::remove_file(&f).unwrap();
+        assert_eq!(beginning(&f.to_string_lossy()), None);
     }
 
     #[test]

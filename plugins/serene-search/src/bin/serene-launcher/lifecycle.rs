@@ -194,6 +194,7 @@ pub(crate) unsafe fn step(h: HWND) {
         SetWindowRgn(h, CreateRoundRectRgn(0, 0, w + 1, hgt + 1, r, r), 1);
     }
     InvalidateRect(h, null(), 0);
+    look::follow();
     if gone {
         ShowWindow(h, SW_HIDE);
         KillTimer(h, T_ANIM);

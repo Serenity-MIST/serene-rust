@@ -24,6 +24,7 @@ service, or the journal is not read up to its end), it walks the folder after th
 | `watch.rs` | breaks off a pipe client that sends no request or does not read its answer |
 | `common.rs` | NTFS drive list and helpers shared by both programs |
 | `bin/serene-launcher/copied.rs` | `clip:` rows: asks the taskbar for what was copied (`common/src/copied.rs`, `serenebar/src/hist/ask.rs`) |
+| `bin/serene-launcher/look.rs` | Ctrl+Space: what is in the selected file, beside the card |
 | `bin/serene-launcher/windows_open.rs` | open windows as rows, by title or program |
 | `quick.rs` | instant rows above file results: calculator, Windows tools and settings by name |
 | `recent.rs` | recent files of the empty box: own history joined with the list of Windows (`common/src/recent.rs`) |
