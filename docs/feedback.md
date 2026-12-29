@@ -10,7 +10,7 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
 - [ ] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
 - [ ] 3. Look at a file from the search without opening it
 - [ ] 4. One list of recent files for the search, the desktop and Serene Files
-- [ ] 5. A running copy shows in the quick panel, and Restart and Shut down warn about it
+- [x] 5. A running copy or download, of any program, shows in the quick panel, and Restart, Shut down and Sign out say so before they cut it off
 - [ ] 6. Icons shared between the parts: measure first, drop it if it brings little
 - [ ] 7. The full test in parts that run beside each other, small tests for what changed, so that a fix is there sooner
 

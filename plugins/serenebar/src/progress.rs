@@ -65,9 +65,33 @@ fn piece(p: Progress, size: i32, step: u64) -> Option<(i32, i32)> {
     }
 }
 
+/// Work of a program that is not done: a copy, a download, whatever shows itself on its button.
+pub(crate) struct Work {
+    pub(crate) program: String,
+    /// None: it cannot say how far it is.
+    pub(crate) percent: Option<u32>,
+}
+
+/// Of several the one that is furthest behind; what failed does not go on by itself and does not count.
+fn unfinished(all: &[(HWND, Progress)]) -> Option<(HWND, Option<u32>)> {
+    all.iter().filter(|(_, p)| p.kind != Kind::Failed).min_by_key(|(_, p)| p.value).map(|&(w, p)| (w, (p.kind != Kind::Busy).then_some(p.value * 100 / FULL)))
+}
+
+pub(crate) unsafe fn work() -> Option<Work> {
+    forget_closed();
+    let (w, percent) = ALL.with_borrow(|all| unfinished(all))?;
+    Some(Work { program: mac::app_name(&exe_of(w)), percent })
+}
+
+impl Work {
+    /// "Serene Files · 43 %"
+    pub(crate) fn text(&self) -> String { self.percent.map_or_else(|| self.program.clone(), |p| format!("{} · {p}%", self.program)) }
+}
+
 unsafe fn repaint() {
     let bar = BAR.load(Relaxed) as HWND;
     if !bar.is_null() { InvalidateRect(bar, null(), 0); }
+    if matches!(fly::open_kind(), Some(fly::Kind::Quick)) { fly::invalidate(); }
     second::invalidate();
 }
 
@@ -155,6 +179,16 @@ mod tests {
         assert_eq!(pick(&all, &[w(1), w(2), w(3)]).unwrap().kind, Kind::Paused);
         assert_eq!(pick(&all, &[w(4)]).unwrap().kind, Kind::Busy);
         assert_eq!(pick(&all, &[w(9)]), None);
+    }
+
+    #[test]
+    fn work_that_failed_does_not_hold_up_a_restart() {
+        let w = |n: usize| n as HWND;
+        let p = |kind, value| Progress { kind, value };
+        assert_eq!(unfinished(&[]), None);
+        assert_eq!(unfinished(&[(w(1), p(Kind::Failed, 10))]), None);
+        assert_eq!(unfinished(&[(w(1), p(Kind::Running, FULL)), (w(2), p(Kind::Paused, FULL / 2))]), Some((w(2), Some(50))));
+        assert_eq!(unfinished(&[(w(3), p(Kind::Busy, 0))]), Some((w(3), None)));
     }
 
     #[test]

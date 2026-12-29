@@ -235,7 +235,7 @@ unsafe fn draw_footer(dc: HDC, w: i32, h: i32, f_small: HFONT, over: Option<Act>
     } else if let Some(Act::PowerGo(power)) = over {
         crate::power_verb(power).to_string()
     } else if let pv @ 0..=6 = CONFIRM.get() {
-        crate::power_question(pv as u8).to_string()
+        crate::power_ask(pv as u8)
     } else {
         let note = NOTE.with_borrow(|n| n.clone());
         if !note.is_empty() {
