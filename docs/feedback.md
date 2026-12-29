@@ -15,6 +15,11 @@ In the owner's order. Collected first, fixed together after.
       runs for a moment at every sign-in, removes shortcuts there that its own list does not have; our bar then reads the folder again.
       To do: find out who deletes it, keep our pins in a folder of our own, and test pinning, a restart of the bar and a new sign-in.
 
+- [ ] **3. Volume mixer: Serene Music is called "package:media_kit".** That is the default title its audio library gives the sound
+      session, and the mixer prefers such a title to the program's own name (`plugins/serenebar/src/fly/mixer/audio.rs`,
+      `merge_sessions`). To do: a title that is a library's (`package:…`) does not count, the program's name is shown.
+      Look at the volume list in Settings too.
+
 ## First test, 0.1.0
 
 - [x] **1. Desktop: an icon grows as soon as it is held to move it.** That hides where it will land.
