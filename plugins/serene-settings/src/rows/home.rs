@@ -35,7 +35,7 @@ fn the_first_page_has_the_controls_used_most() {
     let has = |want: fn(&Row) -> bool| rows.iter().any(|r| want(if let Row::Hint(inner, _) = r { inner } else { r }));
     assert!(has(|r| matches!(r, Row::Slider(_, Dial::Sound(audio::Src::Out), _))));
     assert!(has(|r| matches!(r, Row::Cycle(_, _, Op::Night))));
-    assert!(has(|r| matches!(r, Row::Cycle(_, _, Op::PowerMode))));
+    assert_eq!(has(|r| matches!(r, Row::Cycle(_, _, Op::PowerMode))), power_mode::choosable(), "not on a PC whose power plan has no modes");
     assert!(has(|r| matches!(r, Row::Switch(_, _, Op::AccentWallpaper))));
     assert_eq!(rows.iter().filter(|r| matches!(r, Row::Toggle { .. }) || matches!(r, Row::Hint(i, _) if matches!(**i, Row::Toggle { .. }))).count(), 2, "dark for programs and for Windows");
     assert!(rows.len() < 24, "a page to look over, not another list");
