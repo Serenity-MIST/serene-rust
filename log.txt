@@ -1,0 +1,26 @@
+﻿window after 159 ms, exited: False 
+serenebar/taskbar  private 29 MB, working 57 MB, cpu 0.4 s
+serenebar/position  private 28 MB, working 57 MB, cpu 0.5 s
+serenebar/buttons  private 30 MB, working 59 MB, cpu 0.6 s
+serenebar/clock  private 31 MB, working 59 MB, cpu 0.6 s
+serenebar/menu  private 30 MB, working 59 MB, cpu 0.6 s
+serenebar/more  private 30 MB, working 59 MB, cpu 0.7 s
+health  private 29 MB, working 58 MB, cpu 0.7 s
+display  private 31 MB, working 59 MB, cpu 0.7 s
+sound  private 30 MB, working 59 MB, cpu 0.7 s
+power  private 31 MB, working 61 MB, cpu 0.8 s
+network  private 31 MB, working 63 MB, cpu 0.9 s
+bluetooth  private 31 MB, working 63 MB, cpu 1 s
+apps  private 35 MB, working 65 MB, cpu 1.5 s
+defaultapps  private 35 MB, working 67 MB, cpu 1.8 s
+update  private 35 MB, working 67 MB, cpu 2 s
+personalization  private 36 MB, working 68 MB, cpu 2.3 s
+personalization-background  private 38 MB, working 74 MB, cpu 2.8 s
+serenebar  private 36 MB, working 74 MB, cpu 3.2 s
+contextmenu  private 36 MB, working 74 MB, cpu 3.7 s
+security  private 36 MB, working 74 MB, cpu 4.4 s
+shortcuts  private 37 MB, working 74 MB, cpu 4.9 s
+serene  private 36 MB, working 74 MB, cpu 5.3 s
+about  private 36 MB, working 74 MB, cpu 5.7 s
+window -1,11,1025,709
+idle: 0.58 s of processor time in 10 s
