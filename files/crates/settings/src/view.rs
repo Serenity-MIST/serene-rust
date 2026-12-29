@@ -25,9 +25,13 @@ use gpui::{
     Window, div, point, px,
 };
 use serene_kit::{root, title_bar};
-use serene_settings::front::{self, Bar, Change, Line, Place};
+use serene_settings::front::{self, Bar, Change, Drawn, Line, Place};
 
-use crate::{keys::virtual_key, panes::magnifier};
+use crate::{
+    drawn::{Walls, read_walls},
+    keys::virtual_key,
+    panes::magnifier,
+};
 
 /// Everything the page shows, read in one go.
 pub(crate) struct Page {
@@ -40,6 +44,8 @@ pub(crate) struct Page {
     pub(crate) filter: bool,
     pub(crate) wants_keys: bool,
     pub(crate) pictures: HashMap<usize, Arc<RenderImage>>,
+    pub(crate) drawn: HashMap<usize, Drawn>,
+    pub(crate) walls: Walls,
     pub(crate) dark: bool,
     pub(crate) accent: u32,
 }
@@ -48,11 +54,16 @@ pub(crate) struct Page {
 fn read(scale: f32) -> Page {
     let (number, title, inside) = front::page();
     let lines = front::lines();
-    let pictures = lines
-        .iter()
-        .filter(|l| matches!(l.control, front::Control::Picture { .. }))
-        .filter_map(|l| Some((l.row, image(front::picture(l.row, scale)?)?)))
-        .collect();
+    let mut drawn = HashMap::new();
+    let mut pictures = HashMap::new();
+    for line in lines.iter().filter(|l| matches!(l.control, front::Control::Picture { .. })) {
+        if let Some(shapes) = front::drawn(line.row) {
+            drawn.insert(line.row, shapes);
+        } else if let Some(picture) = front::picture(line.row, scale).and_then(image) {
+            pictures.insert(line.row, picture);
+        }
+    }
+    let walls = read_walls(drawn.values(), scale);
     Page {
         number,
         title: title.into(),
@@ -62,6 +73,8 @@ fn read(scale: f32) -> Page {
         filter: front::filter().is_some(),
         wants_keys: front::wants_keys(),
         pictures,
+        drawn,
+        walls,
         dark: front::dark(),
         accent: front::accent(),
         lines,
@@ -193,6 +206,11 @@ impl Settings {
         let old = std::mem::replace(&mut self.page, page);
         for picture in old.pictures.into_values() {
             cx.drop_image(picture, Some(window));
+        }
+        for (wall, picture) in old.walls {
+            if !self.page.walls.contains_key(&wall) {
+                cx.drop_image(picture, Some(window));
+            }
         }
         if other {
             // The list of pages shows the open one.

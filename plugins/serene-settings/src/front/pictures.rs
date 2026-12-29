@@ -53,6 +53,22 @@ pub fn program_picture(file: &str, index: i32, size: i32) -> Option<Picture> {
     Some(Picture { wide: size as u32, high: size as u32, bgra: cut_out(&both.0?, &both.1?) })
 }
 
+/// A picture or a video's thumbnail from a file, filling `w` by `h`; without a file the desktop's colour.
+pub(super) fn of_file(file: Option<&std::path::Path>, w: i32, h: i32) -> Option<Picture> {
+    let mut bgra = dib_of(w, h, 0, |dc| unsafe {
+        let bmp = scaled_wallpaper(dc, file, w, h);
+        if bmp.is_null() { return; }
+        let mem = CreateCompatibleDC(dc);
+        let old = SelectObject(mem, bmp);
+        BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
+        SelectObject(mem, old);
+        DeleteDC(mem);
+        DeleteObject(bmp);
+    })?;
+    for p in bgra.as_chunks_mut::<4>().0 { p[3] = 255; }
+    Some(Picture { wide: w as u32, high: h as u32, bgra })
+}
+
 /// What `draw` paints on a ground of `ground` (0x00BBGGRR), as pixels.
 fn dib_of(w: i32, h: i32, ground: u32, draw: impl FnOnce(HDC)) -> Option<Vec<u8>> {
     unsafe {

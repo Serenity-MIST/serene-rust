@@ -33,11 +33,15 @@ pub(super) unsafe fn walls_row(mem: HDC, a: &App, t: &Theme, ink: &mut Ink, r: R
                 ink.icon(13.0, "\u{E74D}", bin, rgb(255, 255, 255), DT_CENTER);
             }
             let under = RECT { left: view.left, top: view.bottom + p(3), right: view.right, bottom: top + p(ROW_H * 2) };
-            let again = t!("Нажмите ещё раз", "Click again", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", cs: "Klikněte znovu", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", ko: "다시 클릭", uk: "Натисніть ще раз", pl: "Kliknij ponownie");
-            let (title, color) = if armed { (again, serene_common::style::BAD) } else { (v.title.as_str(), if chosen { t.fg } else { t.dim }) };
+            let (title, color) = if armed { (again(), serene_common::style::BAD) } else { (v.title.as_str(), if chosen { t.fg } else { t.dim }) };
             ink.body(12.0, title, under, color, DT_CENTER);
         }
         ink.clip = whole;
         RestoreDC(mem, sv);
     }
+}
+
+/// Under a video whose bin was clicked once.
+pub(crate) fn again() -> &'static str {
+    t!("Нажмите ещё раз", "Click again", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", cs: "Klikněte znovu", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", ko: "다시 클릭", uk: "Натисніть ще раз", pl: "Kliknij ponownie")
 }

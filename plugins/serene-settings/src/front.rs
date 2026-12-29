@@ -2,8 +2,8 @@
 //!
 //! Everything that reads or changes Windows stays here, behind a window that is never shown: it gets the timers, the
 //! broadcasts and the results of the threads as the visible one does. The other side draws [`Line`]s and hands clicks back;
-//! a click becomes the same message a click in the old window is, so both do exactly the same. What only makes sense as a
-//! picture (the displays, wallpapers, colour circles) is painted by the old code into a [`Picture`].
+//! a click becomes the same message a click in the old window is, so both do exactly the same. Displays, wallpapers and colour
+//! circles are handed over as [`Drawn`]; the few previews left are painted by the old code into a [`Picture`].
 //!
 //! All of it on one thread, the one that called [`start`] and runs the message loop.
 #![allow(unsafe_op_in_unsafe_fn)]
@@ -12,7 +12,9 @@ use super::*;
 use std::cell::{Cell, OnceCell};
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 
+mod drawn;
 mod pictures;
+pub use drawn::{Display, Drawn, Thumb, drawn, press_circle, press_display, press_thumb, wallpaper};
 pub use pictures::{Mouse, picture, press_picture, program_picture};
 
 const CLASS: &str = "SereneSettingsHost";
@@ -69,7 +71,7 @@ pub enum Control {
     /// None: no such device.
     Slider(Option<f32>),
     State(String, Mood),
-    /// `lines` rows drawn as one picture, see [`picture`].
+    /// `lines` rows that are one drawing: see [`drawn`], else [`picture`].
     Picture { lines: usize },
 }
 

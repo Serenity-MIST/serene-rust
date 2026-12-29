@@ -68,7 +68,7 @@ impl Settings {
     fn line(&mut self, line: &Line, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let row = line.row;
         if let Control::Picture { lines } = line.control {
-            return self.picture(row, lines, cx);
+            return self.drawn(row, cx).unwrap_or_else(|| self.picture(row, lines, cx));
         }
         let press = move |part: Part| cx_press(row, part);
         let clicks = match &line.control {
@@ -232,7 +232,7 @@ impl Settings {
         .into_any_element()
     }
 
-    /// Something only the older drawing code knows how to draw; its clicks go there too.
+    /// A preview only the older drawing code knows how to draw; its clicks go there too.
     fn picture(&self, row: usize, lines: usize, cx: &Context<Self>) -> AnyElement {
         let bounds = Rc::new(Cell::new(None::<gpui::Bounds<gpui::Pixels>>));
         let send = {
