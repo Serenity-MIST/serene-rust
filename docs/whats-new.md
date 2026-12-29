@@ -1,12 +1,11 @@
 Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
 **New in this version**
-- The download is 40 MB instead of 136, and the bar of an update shows the real download.
-- "Save as" and "Open" of any program: one click goes to the folder open in Serene Files.
-- Settings › Health: every part with its memory, started anew with a click; and "Rest Serene" makes everything quiet.
-- Start and the panels no longer close by themselves shortly after the first click.
-- Settings are not lost any more when the disk is full or the power goes.
-- Quieter in games, one list of programs for Start and the search, and the last old pictures in Settings are gone.
+- The search finds open windows: type a part of the title, and Enter goes there.
+- `clip:` and a word finds texts you copied before; Enter copies one again. They never show without it.
+- Ctrl+Space in the search looks at a file without opening it: pictures, videos, PDF and text.
+- Files you opened anywhere show in the search too: the search, the desktop and Serene Files have one list now.
+- The quick panel shows a copy or download that is still running, and Restart, Shut down and Sign out say so first.
 
 **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
 rights once, and may warn about an unknown publisher: the program is not signed yet.

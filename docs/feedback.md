@@ -11,8 +11,10 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
 - [x] 3. Look at a file from the search without opening it
 - [x] 4. One list of recent files for the search, the desktop and Serene Files
 - [x] 5. A running copy or download, of any program, shows in the quick panel, and Restart, Shut down and Sign out say so before they cut it off
-- [ ] 6. Icons shared between the parts: measure first, drop it if it brings little
+- [x] 6. Icons shared between the parts: measured and dropped. All parts but the file index take 42 MB together, of which icons kept twice are about 1 MB
 - [x] 7. The full test in parts that run beside each other, small tests for what changed, so that a fix is there sooner
+
+Still to see on a real Windows: 1 to 5 in the pictures of the full test (`scripts/try-search.ps1`).
 
 ## For 0.1.2
 
