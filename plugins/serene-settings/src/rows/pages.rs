@@ -146,7 +146,6 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
                     Row::Info(t!("Сборка", "Build", ar: "البنية", ja: "ビルド", pt: "Compilação", zh: "内部版本", es: "Compilación", fr: "Numéro de build", tr: "Derleme", tw: "組建", uk: "Збірка", de: "Build", pl: "Kompilacja").into(), reg("CurrentBuild")),
                     head("Serene"),
                     Row::Info(t!("Версия", "Version", ar: "الإصدار", ja: "バージョン", pt: "Versão", zh: "版本", cs: "Verze", es: "Versión", de: "Version", fr: "Version", tr: "Sürüm", tw: "版本", ko: "버전", uk: "Версія", pl: "Wersja").into(), serene_version()),
-                    home::logs_row(),
                     // About keeps installed version visible; update controls live on the Serene Updates page.
                 ]);
                 rows
@@ -156,6 +155,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     let home = rows(HOME_PAGE, &|| home::rows(|i| pages[i].title.clone()));
     pages.push(Page { title: t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Startseite", fr: "Accueil", tr: "Giriş", tw: "首頁", uk: "Головна", pl: "Strona główna").into(), rows: home });
     pages.push(Page { title: files_opts::title().into(), rows: rows(FILES_PAGE, &files_opts::rows) });
+    pages.push(Page { title: health::title().into(), rows: rows(HEALTH_PAGE, &health::rows) });
     pages
 }
 

@@ -26,7 +26,7 @@ pub(crate) fn gap() -> u32 { cached(&GAP, "desktop-icon-gap.txt", GAPS[0], |v| G
 fn save(cache: &AtomicU32, name: &str, v: u32) {
     let p = file(name);
     if let Some(d) = p.parent() { let _ = fs::create_dir_all(d); }
-    let _ = fs::write(p, v.to_string());
+    let _ = serene_common::files::save(p, v.to_string());
     cache.store(v, Relaxed);
     unsafe { apply_icon_size(ST.with_borrow(|st| st.list)) };
 }

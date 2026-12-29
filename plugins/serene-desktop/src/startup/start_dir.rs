@@ -91,7 +91,7 @@ pub(crate) fn write_saved_to(path: &Path, value: Option<&str>) -> io::Result<()>
     match value.and_then(clean_saved) {
         Some(v) => {
             if let Some(d) = path.parent() { fs::create_dir_all(d)?; }
-            fs::write(path, v)
+            serene_common::files::save(path, v)
         }
         None => match fs::remove_file(path) {
             Ok(()) => Ok(()),

@@ -16,14 +16,6 @@ pub(super) fn encode_island_opacity(pct: Option<u8>) -> u32 {
     pct.map_or(0, |v| v.min(100) as u32 + 1)
 }
 
-pub(super) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32, is_mac: bool) -> u8 {
-    match decode_island_opacity(island_opt) {
-        Some(explicit) => explicit,
-        None if is_mac => 100,
-        None => bar_opacity.clamp(40, 100),
-    }
-}
-
 pub(super) fn island_opacity_index(raw: u32) -> Option<usize> {
     match decode_island_opacity(raw) {
         None => Some(0),
@@ -151,7 +143,7 @@ pub(super) fn extra_choose(id: u8, i: usize) -> bool {
         31 => if i == 0 { write_opt(ISLAND_OPACITY_FILE, 0, 0); } else if let Some(&v) = st::OPACITIES.get(i - 1) { write_opt(ISLAND_OPACITY_FILE, encode_island_opacity(Some(v)), 0); },
         33 => {
             if let Some(f) = appdata_dir().map(|d| d.join(BAR_MONITOR_FILE)) {
-                let _ = match bar_monitor_text(i, &display_devices()) { Some(d) => std::fs::write(f, d), None => std::fs::remove_file(f) };
+                let _ = match bar_monitor_text(i, &display_devices()) { Some(d) => serene_common::files::save(f, d), None => std::fs::remove_file(f) };
             }
             reload_serenebar(0);
         }
@@ -174,7 +166,7 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
                 if let Some(d) = appdata_dir() {
                     let f = d.join("serenebar-shot.txt");
                     let cur = std::fs::read_to_string(&f).unwrap_or_else(|_| SHOT_TEMPLATE.into());
-                    let _ = std::fs::write(&f, with_kv_line(&cur, "folder", &folder));
+                    let _ = serene_common::files::save(&f, with_kv_line(&cur, "folder", &folder));
                 }
                 return Some(tf!("Папка снимков: {}", "Screenshot folder: {}", ar: "مجلد لقطات الشاشة: {}", zh: "截图文件夹：{}", tw: "截圖資料夾：{}", es: "Carpeta de capturas: {}", ja: "保存先: {}", pt: "Pasta de capturas: {}", uk: "Тека знімків: {}", fr: "Dossier des captures d’écran : {}", de: "Ordner für Bildschirmfotos: {}", tr: "Ekran görüntüsü klasörü: {}", pl: "Folder zrzutów ekranu: {}", folder));
             }

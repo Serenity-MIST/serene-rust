@@ -204,7 +204,7 @@ fn w_cur() -> i32 {
 fn save_w() {
     let f = width_file();
     let _ = fs::create_dir_all(f.parent().unwrap_or(&f));
-    let _ = fs::write(f, w_cur().to_string());
+    let _ = serene_common::files::save(f, w_cur().to_string());
 }
 
 /// Whether the left edge is being dragged (the layout freezes the list while it is).

@@ -42,8 +42,8 @@ pub(crate) enum Row {
     Preview(u8),
     /// Wraps a row with a muted second-line description inside `ROW_H`.
     Hint(Box<Row>, String),
-    /// Serenebar live preview (`kind`: 0 clock, 1 island, 2 bar, 3 buttons) or 4-card position picker.
-    BarPreview(u8, u8), BarPosition(u8), PowerOrder, BarMenuItem(u8, bool, bool),
+    /// The four places of the taskbar; the order of its power buttons; an entry of its menu.
+    BarPosition(u8), PowerOrder, BarMenuItem(u8, bool, bool),
 }
 /// What a slider sets.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -131,6 +131,7 @@ pub(crate) enum Op {
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
     WindowsPart(serene_common::parts::Part), // a part of Windows that Serene stands in for
     WindowsRestore,
+    Rest, // Serene rests until it is switched off or Windows starts anew
     AccentWallpaper, // the accent colour comes from the wallpaper
     SereneNotifyOnly, // switch between silent auto-install and notify-before-install
     SereneDevChannel, // opt-in Developer update channel toggle
@@ -154,6 +155,7 @@ pub(crate) const LANGS: [serene_common::Lang; 15] = [serene_common::Lang::En, se
 pub(crate) enum Cmd {
     Vpn(ext::Vpn),
     CleanTemp,
+    RestartPart(usize), // one of `health::PARTS`
     SaveLogs, // every log of Serene in one file on the desktop
     EmptyBin,
     SereneUpdate, // check for a newer Serene without admin rights
@@ -203,7 +205,7 @@ pub(crate) enum Cmd {
     UiFont,
     ResetUiFont,
     /// Opens Windows Settings > Default apps on the page of this registered app; `true`: it is already the default.
-    DefaultApps(String, bool),
+    DefaultApps,
     /// Defender's command line tool with these arguments.
     Defender(&'static [&'static str]),
     /// Opens a Windows Security (`windowsdefender://`) page directly.

@@ -20,7 +20,7 @@ use gpui::{
     ParentElement as _, Pixels, Point, RenderImage, StatefulInteractiveElement as _, Styled as _,
     StyledImage as _, canvas, div, img, prelude::FluentBuilder as _, px, relative, rgb,
 };
-use serene_settings::front::{self, Display, Drawn, Mouse, Thumb};
+use serene_settings::front::{self, Display, Drawn, Look, Mouse, Thumb};
 
 use crate::view::{Settings, image};
 
@@ -44,7 +44,7 @@ pub(crate) fn read_walls<'a>(drawn: impl Iterator<Item = &'a Drawn>, scale: f32)
         let (needed, wide, high): (Vec<Wall>, f32, f32) = match part {
             Drawn::Thumbs(line, _) => (line.iter().map(|t| (t.file.clone(), None)).collect(), 208., 72.),
             Drawn::Desktop(file, when, shape) => (vec![(file.clone(), *when)], 176. * shape, 176.),
-            Drawn::Displays(_) | Drawn::Circles(_) => continue,
+            _ => continue,
         };
         for wall in needed {
             let picture = known.get(&wall).or_else(|| walls.get(&wall)).cloned().or_else(|| {
@@ -67,6 +67,10 @@ impl Settings {
             Drawn::Displays(all) => displays(row, all, cx),
             Drawn::Circles(all) => circles(row, all, cx),
             Drawn::Thumbs(line, fit) => self.thumbs(row, line, *fit, cx),
+            Drawn::Looks(line, fit) => looks(row, line, *fit, cx),
+            Drawn::Positions(names, now) => positions(row, names, *now, cx),
+            Drawn::Power(title, names) => power(row, title, names, cx),
+            Drawn::MenuItem(name, line, may) => menu_item(row, name, *line, *may, cx),
             Drawn::Desktop(file, when, shape) => div()
                 .w_full()
                 .h(theme::scaled_px(TALL))
@@ -142,7 +146,6 @@ impl Settings {
 /// The user's colours; a ring in the accent around those they picked.
 fn circles(row: usize, all: &[(u32, &'static str, bool)], cx: &Context<Settings>) -> AnyElement {
     let circle = |(i, &(color, name, own)): (usize, &(u32, &'static str, bool))| {
-        let [r, g, b, _] = color.to_le_bytes();
         div()
             .id(("color", row * 16 + i))
             .flex_1()
@@ -162,11 +165,140 @@ fn circles(row: usize, all: &[(u32, &'static str, bool)], cx: &Context<Settings>
                     .rounded_full()
                     .border_2()
                     .border_color(if own { theme::signal() } else { theme::line() })
-                    .child(div().size_full().rounded_full().border_1().border_color(theme::line()).bg(rgb(u32::from_be_bytes([0, r, g, b])))),
+                    .child(div().size_full().rounded_full().border_1().border_color(theme::line()).bg(paint(color))),
             )
             .child(theme::type_detail(div()).max_w_full().truncate().text_color(theme::text_muted()).child(name))
     };
     div().w_full().flex().children(all.iter().enumerate().map(circle)).into_any_element()
+}
+
+/// The color of 0x00BBGGRR.
+fn paint(color: u32) -> gpui::Rgba {
+    let [r, g, b, _] = color.to_le_bytes();
+    rgb(u32::from_be_bytes([0, r, g, b]))
+}
+
+/// A tile with something drawn on it and its name below; a ring around the chosen one.
+fn tile(id: (&'static str, usize), name: &'static str, chosen: bool, inside: gpui::Div) -> gpui::Stateful<gpui::Div> {
+    div()
+        .id(id)
+        .p(theme::s_6())
+        .flex()
+        .flex_col()
+        .gap(theme::s_4())
+        .cursor_pointer()
+        .child(
+            div()
+                .w_full()
+                .h(theme::scaled_px(76.))
+                .p(px(2.))
+                .rounded(theme::r_8())
+                .border_2()
+                .border_color(if chosen { theme::signal() } else { gpui::transparent_black().into() })
+                .hover(|s| if chosen { s } else { s.border_color(theme::line()) })
+                .child(inside.relative().size_full().overflow_hidden()),
+        )
+        .child(
+            theme::type_detail(div())
+                .w_full()
+                .truncate()
+                .text_center()
+                .text_color(if chosen { theme::text() } else { theme::text_muted() })
+                .child(name),
+        )
+}
+
+/// A line of looks: a small screen in the colors of each.
+fn looks(row: usize, line: &[Look], fit: usize, cx: &Context<Settings>) -> AnyElement {
+    let one = |(i, look): (usize, &Look)| {
+        let round = |d: gpui::Div| if look.square { d } else { d.rounded(px(4.)) };
+        let bar = |wide: f32, high: f32, color: u32| round(div().w(relative(wide)).h(theme::scaled_px(high)).bg(paint(color)));
+        let buttons = [look.accent, look.text, look.dim].map(|c| round(div().size(theme::scaled_px(7.)).bg(paint(c))));
+        let screen = round(div())
+            .bg(paint(look.ground))
+            .p(theme::s_8())
+            .flex()
+            .flex_col()
+            .gap(theme::s_6())
+            .child(bar(0.6, 6., look.text))
+            .child(bar(0.4, 4., look.dim))
+            .child(
+                div().absolute().bottom_0().left_0().right_0().h(theme::scaled_px(15.)).bg(paint(look.bar)).flex().items_center().justify_center().gap(theme::s_4()).children(buttons),
+            );
+        tile(("look", row * 16 + i), look.name, look.chosen, screen)
+            .w(relative(1. / fit as f32))
+            .on_click(cx.listener(move |_, _, _, cx| Settings::act(cx, move || front::press_look(row, i))))
+    };
+    div().w_full().p(theme::s_6()).flex().children(line.iter().enumerate().map(one)).into_any_element()
+}
+
+/// Where the taskbar goes: below, above, left, right.
+fn positions(row: usize, names: &[&'static str; 4], now: usize, cx: &Context<Settings>) -> AnyElement {
+    let one = |(i, &name): (usize, &&'static str)| {
+        let bar = div().absolute().bg(if i == now { theme::signal() } else { theme::text_muted() });
+        let thick = theme::scaled_px(8.);
+        let bar = match i {
+            0 => bar.bottom_0().left_0().right_0().h(thick),
+            1 => bar.top_0().left_0().right_0().h(thick),
+            2 => bar.left_0().top_0().bottom_0().w(thick),
+            _ => bar.right_0().top_0().bottom_0().w(thick),
+        };
+        tile(("place", row * 16 + i), name, i == now, div().rounded(theme::r_8()).bg(theme::wash_strong()).child(bar))
+            .flex_1()
+            .min_w_0()
+            .on_click(cx.listener(move |_, _, _, cx| Settings::act(cx, move || front::press_position(row, i))))
+    };
+    div().w_full().p(theme::s_6()).flex().children(names.iter().enumerate().map(one)).into_any_element()
+}
+
+/// The name of a line on the left, its buttons on the right.
+fn with_buttons(name: impl IntoElement, buttons: impl IntoIterator<Item = AnyElement>) -> AnyElement {
+    div()
+        .w_full()
+        .px(theme::s_16())
+        .py(theme::s_12())
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(div().flex_1().min_w_0().truncate().child(name))
+        .children(buttons)
+        .into_any_element()
+}
+
+/// The order of the power buttons; a click moves one to the right.
+fn power(row: usize, title: &'static str, names: &[&'static str; 3], cx: &Context<Settings>) -> AnyElement {
+    let one = |(i, &name): (usize, &&'static str)| {
+        div()
+            .id(("power", row * 16 + i))
+            .px(theme::s_12())
+            .py(theme::s_4())
+            .rounded(theme::r_8())
+            .bg(theme::wash())
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::wash_strong()))
+            .on_click(cx.listener(move |_, _, _, cx| Settings::act(cx, move || front::press_power(row, i))))
+            .child(name)
+            .into_any_element()
+    };
+    with_buttons(title, names.iter().enumerate().map(one))
+}
+
+/// An entry of the taskbar's menu: up, down, a line above it, away.
+fn menu_item(row: usize, name: &str, line: bool, may: bool, cx: &Context<Settings>) -> AnyElement {
+    let button = |i: usize, icon: Icon, tip: &'static str| {
+        IconButton::new(("menu-item", row * 16 + i), icon, tip)
+            .size(IconButtonSize::Small)
+            .on_click(cx.listener(move |_, _, _, cx| Settings::act(cx, move || front::press_menu_item(row, i))))
+            .into_any_element()
+    };
+    let buttons = [
+        Some(button(0, Icon::ArrowUp, "Up")),
+        Some(button(1, Icon::ArrowDown, "Down")),
+        may.then(|| button(2, Icon::Divider, "Line above")),
+        Some(button(3, Icon::Close, "Hide")),
+    ];
+    let item = with_buttons(name.to_owned(), buttons.into_iter().flatten());
+    div().w_full().when(line, |s| s.border_t_2().border_color(theme::signal())).child(item).into_any_element()
 }
 
 /// The displays as they stand; a drag moves one.

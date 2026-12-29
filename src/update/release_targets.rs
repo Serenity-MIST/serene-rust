@@ -41,7 +41,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
 
 pub(super) fn embedded_hashes() -> &'static std::collections::HashMap<&'static str, String> {
     static CACHE: std::sync::OnceLock<std::collections::HashMap<&'static str, String>> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| PAYLOAD.iter().map(|(n, bytes)| (*n, sha256_hex(bytes))).collect())
+    CACHE.get_or_init(|| payload::PAYLOAD.iter().map(|(n, p)| (*n, p.sha.to_string())).collect())
 }
 
 /// Per-refresh staleness checker: reads `version.txt` and `disk_payload()` once, caches embedded payload digests
@@ -99,13 +99,27 @@ pub(super) struct CurlTransport;
 
 impl ReleaseTransport for CurlTransport {
     fn fetch(&self, url: &str, dst: &Path) -> Result<(), String> {
-        let o = Command::new(i18n::launch::system_program("curl.exe"))
+        use i18n::install::progress::{Step, say, size_from};
+        let head = dst.with_extension("head");
+        let _ = fs::remove_file(&head);
+        let mut child = Command::new(i18n::launch::system_program("curl.exe"))
             // -q first: the .curlrc of the user would be read with our rights, and it can name a file to write
-            .args(["-q", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "2", "--max-time", "600", "-w", "%{http_code}", "-o", &dst.to_string_lossy(), url])
+            .args(["-q", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "2", "--max-time", "600", "-w", "%{http_code}", "-D", &head.to_string_lossy(), "-o", &dst.to_string_lossy(), url])
             .args(i18n::proxy::curl_args())
             .creation_flags(0x0800_0000)
-            .output()
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
             .map_err(|e| i18n::install::friendly_update_error(&e.to_string()))?;
+        // the small files (the manifest) are here before the bar would show them
+        let shown = dst.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"));
+        while child.try_wait().is_ok_and(|s| s.is_none()) {
+            if shown { say(Step::Download(fs::metadata(dst).map_or(0, |m| m.len()), size_from(&head))); }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        let o = child.wait_with_output().map_err(|e| i18n::install::friendly_update_error(&e.to_string()))?;
+        let _ = fs::remove_file(&head);
         let code = String::from_utf8_lossy(&o.stdout).trim().parse::<u16>().unwrap_or(0);
         let stderr = String::from_utf8_lossy(&o.stderr);
         if code == 429 || code == 403 {

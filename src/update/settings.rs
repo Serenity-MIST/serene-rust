@@ -175,14 +175,14 @@ pub(crate) fn sync_updater_presence(source_exe: &Path) {
 
 /// Ensures the dedicated `asInvoker` `serene-dev-dl.exe` helper sits in `%ProgramFiles%\Serene`.
 pub(crate) fn sync_dev_dl_helper() {
-    let Some((_, bytes)) = PAYLOAD.iter().find(|(n, _)| *n == "serene-dev-dl.exe") else { return };
+    let Some(packed) = payload::find("serene-dev-dl.exe") else { return };
     let dst = i18n::install::dev_dl_exe();
-    if dst.is_file() && fs::read(&dst).ok().is_some_and(|b| b == *bytes) {
+    if dst.is_file() && fs::read(&dst).ok().is_some_and(|b| sha256_hex(&b) == packed.sha) {
         return;
     }
     let _ = fs::create_dir_all(home());
     let tmp = home().join(format!(".serene-dev-dl-{}.tmp", std::process::id()));
-    if fs::write(&tmp, bytes).is_ok() {
+    if payload::unpack("serene-dev-dl.exe", &tmp).is_ok() {
         let res = if dst.is_file() { swap::swap_all(&tmp, std::slice::from_ref(&dst)) } else { put(&tmp, &dst) };
         let _ = fs::remove_file(&tmp);
         soft("serene-dev-dl.exe", res);
@@ -218,7 +218,7 @@ pub(super) fn enable() -> Result<(), String> {
         let marker = version_file();
         let existing = fs::read_to_string(&marker).ok();
         if existing.as_deref().is_none_or(|s| s.trim().is_empty() || marker_outdated(s, current())) {
-            soft("version.txt", fs::write(&marker, current()).map_err(|e| e.to_string()));
+            soft("version.txt", serene_common::files::save(&marker, current()).map_err(|e| e.to_string()));
         }
         match dev_channel::record_manual_build_in(&home(), same, newer.is_some(), current(), dev_meta.as_ref()) {
             Ok(pl) => need_plugin_refresh = pl.need_plugin_refresh,

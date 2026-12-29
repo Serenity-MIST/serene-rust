@@ -67,7 +67,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let mut apps = super::app_menu::Menu::default();
     // One row per family: two kinds of "new", five ways to open a terminal here, six switches of how the desktop looks.
     // A column of nineteen equal rows is read from the top every time; each family is a submenu now.
-    let disk = env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"serene-diskmap\serenedisk.exe")).filter(|p| p.is_file());
     let paste_lbl = t!("Вставить", "Paste", ar: "لصق", ja: "貼り付け", pt: "Colar", zh: "粘贴", es: "Pegar", de: "Einfügen", fr: "Coller", tr: "Yapıştır", tw: "貼上", uk: "Вставити", pl: "Wklej");
     let new = CreatePopupMenu();
     let choices = newfile::populate(new);
@@ -134,7 +133,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             menu::item(m, 46, "\u{E9D9}", calc_all_sizes_label(), false);
         }
         menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Serene Disk)", "Disk usage (Serene Disk)", ar: "استخدام القرص (Serene Disk)", ja: "ディスク使用量 (Serene Disk)", pt: "Uso do disco (Serene Disk)", zh: "磁盘占用（Serene Disk）", es: "Uso del disco (Serene Disk)", de: "Speicherbelegung (Serene Disk)", fr: "Utilisation du disque (Serene Disk)", tr: "Disk kullanımı (Serene Disk)", tw: "磁碟使用量（Serene Disk）", uk: "Зайняте місце (Serene Disk)", pl: "Użycie dysku (Serene Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         if real_dir { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }
     } else {
@@ -193,7 +191,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         apps.append(m);
         menu::sep(m);
         menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Serene Disk)", "Disk usage (Serene Disk)", ar: "استخدام القرص (Serene Disk)", ja: "ディスク使用量 (Serene Disk)", pt: "Uso do disco (Serene Disk)", zh: "磁盘占用（Serene Disk）", es: "Uso del disco (Serene Disk)", de: "Speicherbelegung (Serene Disk)", fr: "Utilisation du disque (Serene Disk)", tr: "Disk kullanımı (Serene Disk)", tw: "磁碟使用量（Serene Disk）", uk: "Зайняте місце (Serene Disk)", pl: "Użycie dysku (Serene Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         menu::sep(m);
         menu::item(m, 56, "\u{E710}", t!("Создать группу", "New fence", ja: "フェンスを新規作成", pt: "Nova cerca", zh: "新建收纳格", es: "Nueva valla", de: "Neuer Fence", fr: "Nouvelle fence", tr: "Yeni çit", tw: "新建收納格", ko: "새 펜스", uk: "Новий фенс", pl: "Nowa zagroda"), false);
@@ -279,10 +276,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             let after = desk::snapshot(list).0;
             super::undo::record_layout(before, after);
             return;
-        }
-        6 => { // serenedisk takes the drive letter and asks for admin rights itself
-            let drive: String = dir.to_string_lossy().chars().take(2).collect();
-            if let Some(exe) = disk { let _ = std::process::Command::new(exe).arg(drive).spawn(); }
         }
         3 => return paste_here(h, &dir),
         48 => {

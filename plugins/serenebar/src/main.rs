@@ -107,6 +107,7 @@ mod buttons;
 mod power;
 mod anim;
 mod edge;
+mod dialog_jump;
 mod dim;
 mod fullscreen;
 mod activate;

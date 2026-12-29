@@ -26,7 +26,7 @@ fn state() -> Option<bool> {
 
 pub(super) fn toggle() {
     if let Some(d) = appdata_dir() {
-        let _ = std::fs::write(d.join(FILE), flipped(&read()));
+        let _ = serene_common::files::save(d.join(FILE), flipped(&read()));
     }
     reload_serenebar(0);
 }

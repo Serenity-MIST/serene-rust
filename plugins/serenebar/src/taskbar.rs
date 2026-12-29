@@ -105,7 +105,7 @@ pub(super) unsafe fn remember_taskbar_state() -> usize {
     ab.cbSize = size_of::<APPBARDATA>() as u32;
     ab.hWnd = tb;
     let s = SHAppBarMessage(ABM_GETSTATE, &mut ab);
-    let _ = std::fs::write(taskbar_state_file(), s.to_string());
+    let _ = serene_common::files::save(taskbar_state_file(), s.to_string());
     s
 }
 

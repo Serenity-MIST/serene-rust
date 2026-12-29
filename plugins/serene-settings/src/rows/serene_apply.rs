@@ -77,7 +77,7 @@ pub(crate) fn run_serene_apply(version: String) {
             busy: true,
             is_error: false,
             prog_label: Some(tf!("Обновление Serene до {version}…", "Updating Serene to {version}…", ar: "جارٍ تحديث Serene إلى {version}…", ja: "Serene を {version} に更新中…", pt: "Atualizando o Serene para {version}…", zh: "正在将 Serene 更新到 {version}…", es: "Actualizando Serene a {version}…", de: "Serene wird auf {version} aktualisiert…", fr: "Mise à jour de Serene vers {version}…", tr: "Serene {version} sürümüne güncelleniyor…", tw: "正在將 Serene 更新至 {version}…", ko: "Serene를 {version}(으)로 업데이트 중…", uk: "Оновлення Serene до {version}…", pl: "Aktualizowanie Serene do {version}…")),
-            prog_pct: 5,
+            prog_pct: 0,
             latest: Some(version.clone()),
             note: tf!("Обновление до {version}…", "Updating to {version}…", ar: "جارٍ التحديث إلى {version}…", ja: "{version} に更新中…", pt: "Atualizando para {version}…", zh: "正在更新到 {version}…", es: "Actualizando a {version}…", de: "Wird auf {version} aktualisiert…", fr: "Mise à jour vers {version}…", tr: "{version} sürümüne güncelleniyor…", tw: "正在更新至 {version}…", ko: "{version}(으)로 업데이트 중…", uk: "Оновлення до {version}…", pl: "Aktualizowanie do {version}…"),
         });
@@ -87,21 +87,20 @@ pub(crate) fn run_serene_apply(version: String) {
     let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let done_anim = done.clone();
     let v_anim = version.clone();
+    // where the updater says it is, nothing made up
     std::thread::spawn(move || {
-        let mut pct = 5u8;
-        while !done_anim.load(std::sync::atomic::Ordering::Relaxed) && pct < 92 {
-            std::thread::sleep(std::time::Duration::from_millis(360));
-            pct = (pct + 4).min(92);
+        let mut last = None;
+        while !done_anim.load(std::sync::atomic::Ordering::Relaxed) {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let Some(step) = serene_common::install::progress::read() else { continue };
+            let now = (step.percent(), step.text(&v_anim));
+            if last.as_ref() == Some(&now) { continue; }
             let mut g = WR_CHECK.lock().unwrap();
             // Re-check after locking so a completed update cannot be overwritten with busy progress.
-            if done_anim.load(std::sync::atomic::Ordering::Relaxed) {
-                break;
-            }
-            if let Some(c) = g.as_mut() {
-                c.prog_pct = pct;
-                c.prog_label = Some(tf!("Обновление Serene до {v_anim}…", "Updating Serene to {v_anim}…", ar: "جارٍ تحديث Serene إلى {v_anim}…", ja: "Serene を {v_anim} に更新中…", pt: "Atualizando o Serene para {v_anim}…", zh: "正在将 Serene 更新到 {v_anim}…", es: "Actualizando Serene a {v_anim}…", de: "Serene wird auf {v_anim} aktualisiert…", fr: "Mise à jour de Serene vers {v_anim}…", tr: "Serene {v_anim} sürümüne güncelleniyor…", tw: "正在將 Serene 更新至 {v_anim}…", ko: "Serene를 {v_anim}(으)로 업데이트 중…", uk: "Оновлення Serene до {v_anim}…", pl: "Aktualizowanie Serene do {v_anim}…"));
-            }
+            if done_anim.load(std::sync::atomic::Ordering::Relaxed) { break; }
+            if let Some(c) = g.as_mut() { (c.prog_pct, c.prog_label) = (now.0, Some(now.1.clone())); }
             drop(g);
+            last = Some(now);
             ping();
         }
     });

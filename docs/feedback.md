@@ -2,7 +2,114 @@
 
 In the owner's order. Collected first, fixed together after.
 
-## For the version after 0.1.0
+## For 0.1.2
+
+The checklist, agreed with the owner. When they ask for the list, show all of it, always all of these lines; tick a line here when it is done.
+The details are in the notes below it.
+
+- [x] 1. Old unused code removed
+- [x] 2. Quieter in games (the desktop looks every 10 s instead of 2 while something is full screen)
+- [x] 3. Pins (0.1.1 keeps them: tested with the published release over two sign-ins as Windows does them, `scripts/try-real.ps1`; the owner's own PC has not run 0.1.1 yet)
+- [x] 4. Sleep, second monitor, screen scaling, full disk (`scripts/try-hard.ps1`: three resolutions, 150 %, a second monitor plugged in, the messages of waking up, a disk with 0 bytes free; not tried: pulling the second monitor out again, real sleep)
+- [x] 5. Default apps page and old desktop menu entries
+- [x] 6. Last old pictures in Settings, every menu and small window
+- [x] 7. One shared list of apps (Start and the search; "Choose an app" reads the shortcuts itself, it needs more of them)
+- [x] 8. Signals instead of looking every few seconds
+- [x] 9. "Save as" jumps to the folder open in Serene Files
+- [x] 10. Health page
+- [x] 11. "Rest Serene"
+- [x] 12. Memory limit in the tests (98 MB at rest for all parts, 60 of them the file index; limit 140)
+- [x] 13. Speed comparison with GPUI (from click to screen: Start 78 to 110 ms, the panel 95 to 120, a GPUI menu 78 to 155)
+- [x] 14. Smaller download (40 MB instead of 136)
+- [x] 15. The bar of an update shows the real download, in MB (it only counted up to 92 % by the clock; the owner, 2026-12-29)
+
+### Notes
+
+What is left of the original plan, and what the owner found since:
+
+- [ ] **1. Pins**, if 0.1.1 does not keep them on the owner's PC (see below, "a pinned app unpins itself").
+- [ ] **2. Situations never tried:** waking from sleep, a second monitor, another screen scaling, a full disk.
+- [ ] **3. One look everywhere:** the previews on the Taskbar page of Settings are still old pictures; go through every right-click menu and
+      small window.
+- [ ] **4. Low memory:** a limit in the tests, so that no version gets heavier unnoticed.
+- [ ] **5. As fast as GPUI or faster:** compare the taskbar, Start and panels with it, from click to drawn and frames per second.
+- [ ] **6. The last piece of the hive: one store for icons.** Start, the taskbar, the search and Serene Files each load and keep the icons of
+      programs themselves. The index, the accent, light or dark, the installer and the updates are shared already. Measure first
+      what sharing the icons saves in memory and time; drop it if it is not worth a part that all the others depend on.
+- [ ] **7. What the owner finds** in 0.1.1.
+
+Ideas for the hive, from research on 2026-12-29. In order of what they bring; for 0.1.2 only what the checklist names:
+
+- One list of programs for Start, search, "Choose an app" and notifications: four parts read it from Windows on their own today.
+- Signals instead of looking every few seconds: Serene Files reads the accent every 2 s, the taskbar looks at the wallpaper every 4 s.
+  The desktop's own 2 s look stays: Wallpaper Engine relies on it.
+- The full screen signal for every part: only the search's index and Serene Files' background work listen to it now.
+- Open and Save windows of other programs can jump to the folder open in Serene Files, on a click, never by itself.
+- The search box also finds open windows, later copied texts.
+- A running copy shows in the quick panel, and Restart warns about it.
+- Preview of a file from the search.
+- One list of recent files.
+- Icons: what is shared should be a file on disk that every part can do without. 200 icons are about 2 MB, so expect speed, not memory.
+
+From the Graphify map of the code (2026-12-29), checked by hand:
+
+- [ ] Settings, "Default apps": the page is about Notepad, Player and Photo Viewer, which were taken out. Make it about what is there
+      (folders in Serene Files, Task Manager, search) or take it away (`plugins/serene-settings/src/default_apps.rs`).
+- [x] Unused, taken out (the menu entries are still there): `common/src/serenetools.rs`, and `continue_svc`, `set_variant`, `is_hdd`, `is_ssd`, `reset_slot`, `rect_is_valid`,
+      `from_build`, `run_url` in `common/`. Menu entries for the removed photo viewer and disk map in `serene-desktop`.
+- [ ] `Serene.exe` still carries programs for removed or rare things (`payload.txt`: debloat, serene-clean, oxid-settings and others).
+      Measure their size; leave out what no install uses.
+- [ ] The helper `wide` is written about 30 times: one in `common/`, when a file is touched anyway.
+
+Added by the owner on 2026-12-29:
+
+- [ ] A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
+- [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
+- [ ] For 0.1.5: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
+      if wanted.
+
+Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
+
+Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
+
+Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
+devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
+
+- [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
+      Not in one go: it grows over many versions, and each step is of use by itself.
+      1. Simple pages: text, pictures, links, in our look. 2. Pages as they are laid out today (CSS). 3. JavaScript. 4. Tabs,
+      bookmarks, passwords, downloads. 5. Sound and film. 6. Speed, and each website locked in a process of its own from step 3 on.
+      To learn from, not to copy: [Hemoglobin](https://github.com/G-man3207/Hemoglobin) (GPL-3.0, has a window, runs on Windows),
+      [Blood Browser](https://github.com/context-dot-dev/blood-browser) (MIT, the one the owner saw), Servo, Blitz, Ladybird.
+      Before it starts: the same small thing twice, in Rust and in Blood (opens a simple page), compared in speed, memory and how often it
+      breaks. Blood builds a DLL that Rust can load; it calls itself early pre-alpha, and Windows is experimental there (2026-12-29).
+      For JavaScript, seen by the owner: [V8 in Blood](https://github.com/yvescomputer/v8-blood) (BSD-3-Clause, x64 Linux, an experiment); also
+      [ichor](https://github.com/terror/ichor). To compare with V8 itself when step 3 comes.
+      To decide with the owner: how much from scratch. Encryption, picture and film formats come from proven libraries in any case.
+      Films with copy protection and banking stay in the usual browser.
+- [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
+      our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
+      a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
+      paste both ways, without a "send" step first (a place in `files/crates/remote`, beside phones over USB). It comes back by
+      itself when the phone is near again; a copy that broke off goes on.
+      Both ways: the PC is on the phone too. A Serene app for Android, in our look, in which the owner opens the PC, goes to a folder and
+      takes a file, as TwinDesk's app does. It can begin from TwinDesk's Android app (GPL-3.0, Kotlin).
+      The owner uses TwinDesk with Android's wireless debugging: that is what lets a PC show the phone's screen and apps. First the link of
+      the app itself (files, clipboard, notifications), then wireless debugging for screen and apps.
+      Only at home, on the own Wi-Fi (the owner, 2026-12-29): no account, no server, nothing from outside. Whatever needs that is out.
+      All wanted by the owner:
+      - [ ] one search over PC and phone
+      - [ ] new photos and screenshots there at once
+      - [ ] a call makes the music quieter and shows on the PC; answer a message from the PC
+      - [ ] the phone as touchpad and remote: volume, pause, sleep
+      - [ ] "carry on here": the page or video that is open on the other one
+      - [ ] quiet on one is quiet on both, in a game too
+      - [ ] the Serene app on the phone takes the accent of the wallpaper
+      - [ ] "find my phone" in the panel
+      - [ ] with 0.1.5: music that moves between PC and phone at the same second
+      The TV: much later, 0.2.0 or 0.3.0.
+
+## For 0.1.1
 
 - [x] **1. The taskbar, Start and panels follow light mode.** They stay dark when the owner switches Windows to light. The default look
       (`Win7Dark`) has no light partner. `common/src/style/windows_looks.rs` can already follow Windows with a pair of looks, but only
@@ -96,3 +203,7 @@ Later, with the owner: signed updates (their key), a certificate (optional).
 - A Rust version of [TwinDesk](https://github.com/InukaAsith/TwinDesk) (GPL-3.0) as a part of the shell: mouse, keyboard, clipboard and
   files shared between devices, the phone on the PC. Its protocol is written down (`docs/protocol.md` there): a Windows side that
   speaks it could work with its phone apps as they are. To check before anything is promised.
+  Looked at on 2026-12-29: about 240,000 lines of shared JavaScript and 51,000 for Windows, so not a conversion but a Windows side of our
+  own that keeps their phone app. Its fast input lane is Rust already (`native/tdfast`). [Rust Anything](https://github.com/erkamyaman/rust-anything)
+  (MIT) records what a function does and checks a port against it: good for the protocol and pairing code, not for windows, input hooks
+  or video. Shape: a small native program in the background, its window in GPUI on `serene-kit`, nothing running until a device is paired.

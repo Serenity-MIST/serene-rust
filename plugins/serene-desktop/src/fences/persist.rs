@@ -105,7 +105,7 @@ pub(crate) fn save() {
     let text = FENCES.lock().map(|f| save_text(&f)).unwrap_or_default();
     let path = file();
     if let Some(dir) = path.parent() { let _ = fs::create_dir_all(dir); }
-    let _ = fs::write(path, text);
+    let _ = serene_common::files::save(path, text);
 }
 
 /// The names the fences hold: the desktop listing hides them from the open desktop.

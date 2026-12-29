@@ -1,5 +1,5 @@
 //! Only the file-system subset of Explorer's commands belongs to the replacement.
-use std::{fs, path::Path, ptr, time::{Duration, SystemTime}};
+use std::{fs, io::{self, Write}, path::Path, ptr, time::{Duration, SystemTime}};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Target {
@@ -43,6 +43,28 @@ impl Target {
         }
         crate::launch::executable_args(executable, &args)
     }
+}
+
+/// Writes a file of settings so that it is always the old one or the whole new one. `fs::write` empties the file first: with a
+/// full disk, or the power gone in that moment, everything the user had set was lost.
+pub fn save(path: impl AsRef<Path>, data: impl AsRef<[u8]>) -> io::Result<()> {
+    let (path, data) = (path.as_ref(), data.as_ref());
+    match replace(path, data) {
+        // no new file may be made here, or another program holds this one open: the old way is better than nothing
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => fs::write(path, data),
+        r => r,
+    }
+}
+
+fn replace(path: &Path, data: &[u8]) -> io::Result<()> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let mut name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?.to_os_string();
+    name.push(format!(".{}-{n}.tmp", std::process::id()));
+    let tmp = path.with_file_name(name);
+    let written = fs::File::create(&tmp).and_then(|mut f| { f.write_all(data)?; f.sync_all() }).and_then(|()| fs::rename(&tmp, path));
+    if written.is_err() { let _ = fs::remove_file(&tmp); }
+    written
 }
 
 pub fn windows_explorer(exe: &str) -> bool {
@@ -138,6 +160,20 @@ pub fn add_to_recent(path: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_save_replaces_the_whole_file_or_leaves_the_old_one() {
+        let d = std::env::temp_dir().join(format!("serene-save-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let f = d.join("a.txt");
+        super::save(&f, "first and long").unwrap();
+        super::save(&f, "second").unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "second");
+        fs::create_dir(d.join("b.txt")).unwrap(); // cannot be replaced by a file
+        assert!(super::save(d.join("b.txt"), "x").is_err());
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 2, "nothing half written stays");
+        fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn a_real_file_and_directory_are_supported_but_namespaces_stay_in_windows() {

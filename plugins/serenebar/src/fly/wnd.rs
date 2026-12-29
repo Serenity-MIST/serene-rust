@@ -217,6 +217,9 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             {
                 RECLAIM_TRIES.set(8);
                 SetTimer(hw, RECLAIM_TIMER, 15, None);
+            } else if crate::run::is_shell_host(GetForegroundWindow()) {
+                RECLAIM_TRIES.set(8);
+                SetTimer(hw, RECLAIM_TIMER, 15, None);
             } else {
                 DEACT.set((Some(k), now_ms()));
                 close();
@@ -240,7 +243,7 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             if fg == hw {
                 KillTimer(hw, RECLAIM_TIMER);
                 RECLAIM_TRIES.set(0);
-            } else if (crate::run::is_stock_start(fg) || now_ms().saturating_sub(T0.get()) < 200) && RECLAIM_TRIES.get() > 0 {
+            } else if (crate::run::is_stock_start(fg) || crate::run::is_shell_host(fg) || now_ms().saturating_sub(T0.get()) < 200) && RECLAIM_TRIES.get() > 0 {
                 RECLAIM_TRIES.set(RECLAIM_TRIES.get() - 1);
                 force_fg(hw);
             } else {

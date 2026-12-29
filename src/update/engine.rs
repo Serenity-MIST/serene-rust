@@ -233,11 +233,11 @@ pub(crate) fn check_release_with_policy(
         if fs::read_to_string(&pfile).ok().is_none_or(|s| s.trim().is_empty()) {
             if let (Some(prev), Some(prev_v)) = (recorded_text.as_deref(), recorded.as_deref()) {
                 if prev_v < new_v.as_slice() {
-                    fs::write(&pfile, prev).map_err(|e| format!("{msg}; plugins.txt: {e}"))?;
+                    serene_common::files::save(&pfile, prev).map_err(|e| format!("{msg}; plugins.txt: {e}"))?;
                 }
             }
         }
-        fs::write(&vfile, &m.version).map_err(|e| format!("{msg}; version.txt: {e}"))?; // failed files are retried: the version is recorded only when all went through
+        serene_common::files::save(&vfile, &m.version).map_err(|e| format!("{msg}; version.txt: {e}"))?; // failed files are retried: the version is recorded only when all went through
         Ok(msg)
     } else {
         Err(format!("{msg}; {}", errs.join("; ")))
@@ -249,19 +249,19 @@ pub(crate) fn check_release_with_policy(
 pub(crate) fn apply_embedded(
     work: &Path,
     own: &str,
-    payload: &[(&str, &[u8])],
+    payload: &[(&str, &str)], // name and SHA-256
+    unpack: &impl Fn(&str, &Path) -> Result<(), String>,
     targets: impl Fn(&str) -> Vec<PathBuf>,
     place_missing: &impl Fn(&Path, &Path) -> Result<(), String>,
     update_widget: impl FnOnce() -> Option<Result<bool, String>>,
     write_markers: impl FnOnce() -> Result<(), String>,
 ) -> Result<String, String> {
     let (mut done, mut errs) = (vec![], vec![]);
-    for (name, bytes) in payload {
-        let sha = sha256_hex(bytes);
+    for (name, sha) in payload {
         let mut stale = vec![];
         let mut read_err = false;
         for t in targets(name) {
-            match needs_update(name, &t, &sha) {
+            match needs_update(name, &t, sha) {
                 Ok(true) => stale.push(t),
                 Ok(false) => {}
                 Err(e) => {
@@ -274,7 +274,7 @@ pub(crate) fn apply_embedded(
             continue;
         }
         let tmp = work.join(name);
-        match fs::write(&tmp, bytes).map_err(|e| format!("{name}: {e}")).and_then(|_| apply_targets(&tmp, &stale, place_missing)) {
+        match unpack(name, &tmp).and_then(|_| apply_targets(&tmp, &stale, place_missing)) {
             Ok(()) => done.push(*name),
             Err(e) => errs.push(e),
         }

@@ -36,7 +36,7 @@ pub(crate) fn start_toggle(p: &str) {
         Some(i) => drop(v.remove(i)),
         None => v.push(p.to_string()),
     }
-    let _ = fs::write(start_file(), v.join("\n"));
+    let _ = serene_common::files::save(start_file(), v.join("\n"));
 }
 pub(crate) const MENU_W: i32 = 270;
 pub(crate) const MENU_ITEM_H: i32 = 32;

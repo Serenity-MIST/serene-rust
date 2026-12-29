@@ -224,8 +224,9 @@ fn stage_two_keeps_both_plugin_markers_pending_until_recovery() {
     let old = expected_marker_for_home(&root, "v0.8.7");
     let new = expected_marker_for_home(&root, "v0.8.8");
     write_plugin_markers_in(&root, "v0.8.7", &old).unwrap();
+    let sha = sha256_hex(b"new");
     let apply = || engine::apply_embedded(
-        &work, "v0.8.8", &[("serene-session.exe", b"new")], |name| vec![root.join(name)], &copy_place,
+        &work, "v0.8.8", &[("serene-session.exe", &sha)], &|_, to| fs::write(to, "new").map_err(|e| e.to_string()), |name| vec![root.join(name)], &copy_place,
         || Some(Ok(false)), || write_plugin_markers_in(&root, "v0.8.8", &new),
     );
     let backup = root.join("serene-session.exe.old");

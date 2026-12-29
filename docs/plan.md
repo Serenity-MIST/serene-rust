@@ -2,6 +2,9 @@
 
 What the owner wants, and where it stands. The owner is not a programmer: describe results in plain words.
 
+The list of what comes in which version, with the ideas, the research and the links behind them: `docs/feedback.md`. Read it before
+you plan or build anything, and write new wishes of the owner there.
+
 ## Decisions
 - The whole suite is open source (AGPL-3.0-only) and uses Arke's and WinRust's code, with credit.
 - One look everywhere: the colours, corners, spacing and fonts of Arke's design system (`files/crates/ui`). The owner

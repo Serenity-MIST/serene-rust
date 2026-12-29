@@ -64,6 +64,7 @@ pub fn allowed(line: &str) -> bool {
     match words.as_slice() {
         ["windows", "restore"] | ["autoupdate"] | ["autoupdate", "back"] | ["autoupdate", "on" | "off"] | ["autoupdate", "notify", "on" | "off"] => true,
         ["windows", part, "on" | "off"] => Part::parse(part).is_some_and(|p| p != Part::Explorer),
+        ["part", "restart", name] => crate::health::PARTS.iter().any(|p| p.0 == *name),
         ["autoupdate", "approved", v] => crate::install::parse_ver(v).is_some(),
         _ => false,
     }

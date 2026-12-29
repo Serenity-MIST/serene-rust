@@ -63,7 +63,7 @@ pub(crate) fn power_shown() -> bool {
 
 pub(crate) fn set_power_shown(on: bool) {
     let file = appdata_file(NO_POWER);
-    let _ = if u32::from(!on) == serene_common::bar_defaults::of(NO_POWER) { std::fs::remove_file(file) } else { std::fs::write(file, u32::from(!on).to_string()) };
+    let _ = if u32::from(!on) == serene_common::bar_defaults::of(NO_POWER) { std::fs::remove_file(file) } else { serene_common::files::save(file, u32::from(!on).to_string()) };
 }
 
 /// Start's power buttons, left to right: lock, switch user (with other accounts on the PC), sign out, sleep, hibernate (where

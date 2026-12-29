@@ -81,7 +81,7 @@ pub(crate) fn change(index: usize, op: usize) {
         }
         order.swap(index, target);
     }
-    if std::fs::write(path(), encode(&order)).is_ok() {
+    if serene_common::files::save(path(), encode(&order)).is_ok() {
         *ORDER.lock().unwrap() = order;
     }
 }

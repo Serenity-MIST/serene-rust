@@ -73,7 +73,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
                 Some(Act::Cmd(if bin { Cmd::RemoveVideo(v.path.clone()) } else { Cmd::Video(v.clone()) }))
             }
             Row::Swatches(_) => Some(Act::Swatch(x)),
-            Row::Preview(_) | Row::BarPreview(..) => None,
+            Row::Preview(_) => None,
             Row::BarPosition(_) => Some(Act::BarPos(x)),
             Row::PowerOrder => Some(Act::PowerPill(x)),
             Row::BarMenuItem(ci, _, first) => Some(Act::BarMenuChip(*ci, *first, x)),
@@ -201,6 +201,7 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
+        Op::Rest => _ = serene_common::health::rest(!serene_common::health::resting()),
         Op::AccentWallpaper => {
             let on = !serene_common::style::accent_follows_wallpaper();
             if let Err(e) = serene_common::style::try_set_accent_follows_wallpaper(on) { note(e.to_string()); }

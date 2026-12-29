@@ -3,13 +3,6 @@
 
 use super::*;
 
-/// Our own tools installed by the launcher (serenephotos): the exe in Program Files, None when not installed.
-pub(super) fn tool(name: &str) -> Option<PathBuf> {
-    let p = PathBuf::from(env::var_os("ProgramFiles")?).join(name).join(format!("{name}.exe"));
-    p.is_file().then_some(p)
-}
-
-/// Same list as serenephotos's EXTS.
 /// Windows' "single-click to open an item" folder option (#139): a click opens, a click on empty space goes up.
 pub(super) fn single_click() -> bool {
     let mut f: SHELLFLAGSTATE = unsafe { std::mem::zeroed() };
@@ -221,10 +214,6 @@ pub(super) unsafe fn activate(h: HWND, p: PathBuf, is_dir: bool) {
     else if is_dir { go(h, p) }
     else if sh::is_portable(&p) { let _ = sh::open_portable(h, &p); } // a file on a phone: the shell copies it out and opens it
     else if zip == Some(ZipOpen::Viewer) { load(h, p) } // a zip opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
-    else if let Some(exe) = tool("serenephotos").filter(|_| is_pic(&p)) {
-        serene_common::files::add_to_recent(&p);
-        let _ = std::process::Command::new(exe).arg(&p).spawn();
-    }
     else {
         if !is_dir && p.is_file() {
             serene_common::files::add_to_recent(&p);

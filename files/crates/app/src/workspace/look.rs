@@ -30,18 +30,30 @@ fn read_suite_accent() -> u32 {
         .unwrap_or(SUITE_ACCENT)
 }
 
-/// Keeps [`suite_accent`] in step while Serene Files runs: one small file is read every two seconds,
-/// away from the UI thread, and the windows are drawn again only when it changed.
+/// Keeps [`suite_accent`] in step while Serene Files runs: the file is read when Windows says that
+/// something changed in its folder, away from the UI thread, and the windows are drawn again only
+/// when it is another color. The suite is there on Windows only.
 pub(crate) fn follow_suite(cx: &mut App) {
     use std::sync::atomic::Ordering;
     SUITE.store(read_suite_accent(), Ordering::Relaxed);
+    let (tx, rx) = flume::unbounded::<()>();
+    #[cfg(windows)]
+    if let Some(data) = std::env::var_os("ProgramData") {
+        let folder = std::path::PathBuf::from(data).join("Serene");
+        let watching = std::thread::Builder::new().name("suite-accent".into()).spawn(move || {
+            arke_platform::windows::folder_change::watch(&folder, || {
+                let now = read_suite_accent();
+                SUITE.swap(now, Ordering::Relaxed) == now || tx.send(()).is_ok()
+            });
+        });
+        if let Err(err) = watching {
+            log::warn!("the accent of the suite is not followed: {err}");
+        }
+    }
+    #[cfg(not(windows))]
+    drop(tx);
     cx.spawn(async move |cx| {
-        loop {
-            cx.background_executor().timer(std::time::Duration::from_secs(2)).await;
-            let now = cx.background_executor().spawn(async { read_suite_accent() }).await;
-            if SUITE.swap(now, Ordering::Relaxed) == now {
-                continue;
-            }
+        while rx.recv_async().await.is_ok() {
             cx.update(|cx| {
                 for handle in cx.windows() {
                     let _ = handle.update(cx, |_, window, cx| {

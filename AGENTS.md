@@ -2,7 +2,7 @@
 
 `serene-setup.exe` installs and removes plugins that replace parts of Windows. User docs: `README.md`, plans: `ROADMAP.md`.
 
-The owner's wishes, what is done and what is next: `docs/plan.md`. `files/` is Serene Files (from Arke, GPUI), a workspace of its own
+The owner's wishes, what is done and what is next: `docs/plan.md`. The versions and everything planned for them: `docs/feedback.md`. `files/` is Serene Files (from Arke, GPUI), a workspace of its own
 with its own docs in `files/docs/`; the rest of the repository comes from WinRust.
 
 ## Read first, by task
@@ -66,6 +66,11 @@ One Cargo workspace (`target\`), except `plugins/serene-search` and `vendor/rust
 or are separate projects. More in `docs/agents/gotchas.md`.
 
 Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-test.md`.
+
+## Working with the owner
+
+- When the owner names a tool or a way of doing it, use that one. If something blocks it, say so at once and ask them to allow it.
+  Do not quietly do it another way, and do not say it is impossible before looking into it.
 
 ## Commits
 

@@ -195,6 +195,10 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                 None => uninstall_plugin(i),
             },
         },
+        ["part", "restart", name] => match i18n::health::PARTS.iter().find(|p| p.0 == *name) {
+            Some(&(name, task)) => restart_part(name, task).map(|()| format!("{name}: restarted")),
+            None => return { say(&unknown_plugin(name)); 2 },
+        },
         ["windows", "restore"] => windows_restore().map(|()| "windows: on".into()),
         ["windows", part, state @ ("on" | "off")] => match i18n::parts::Part::parse(part) {
             Some(p) => windows_part(p, *state == "off").map(|()| format!("windows {part}: {state}")),
@@ -268,4 +272,22 @@ pub(crate) fn cli(args: &[String]) -> i32 {
         Ok(m) => { say(&m); 0 }
         Err(e) => { say(&tf!("ошибка: {e}", "error: {e}", ar: "خطأ: {e}", ja: "エラー: {e}", pt: "erro: {e}", zh: "错误：{e}", es: "error: {e}", de: "Fehler: {e}", fr: "erreur : {e}", tr: "hata: {e}", tw: "錯誤：{e}", uk: "помилка: {e}", pl: "błąd: {e}")); 1 }
     }
+}
+
+/// Ends a part that hangs and starts it anew.
+fn restart_part(name: &str, task: Option<&str>) -> Result<(), String> {
+    let exe = format!("{name}.exe");
+    let old = serene_common::proc::pids(&exe);
+    old.iter().for_each(|&pid| serene_common::proc::kill(pid));
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    match task {
+        Some(t) if t.ends_with('-') => _ = crate::task::run_prefix(t),
+        Some(t) => crate::task::run(t)?,
+        None => {} // the session brings it back
+    }
+    for _ in 0..60 {
+        if serene_common::proc::pids(&exe).iter().any(|p| !old.contains(p)) { return Ok(()); }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    Err(format!("{name} did not start"))
 }

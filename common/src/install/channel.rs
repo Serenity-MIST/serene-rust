@@ -33,15 +33,6 @@ impl DevBuildIdentity {
     pub fn commit_url(&self) -> String { format!("https://github.com/{OFFICIAL_REPO}/commit/{}", self.commit_sha) }
     pub fn plugin_marker(&self) -> String { format!("dev:{}:{}", self.run_id, self.commit_sha) }
 
-    pub fn from_build(build: &DevBuild, version: &str) -> Self {
-        Self {
-            commit_sha: build.commit_sha.to_ascii_lowercase(),
-            run_id: build.run_id,
-            run_number: build.run_number,
-            arch: build.arch,
-            version: version.trim().to_string(),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

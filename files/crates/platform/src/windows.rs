@@ -28,6 +28,7 @@ pub(crate) mod fast_move;
 pub mod fast_recycle;
 pub mod fileops;
 pub mod folder_access;
+pub mod folder_change;
 pub mod folder_visit;
 pub mod fonts;
 pub mod hotkey;
@@ -554,7 +555,7 @@ pub fn raw_command_line() -> String {
 }
 
 /// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "SereneFilesWindow";
+const WINDOW_CLASS: &str = "ArkeWindow";
 
 /// This process's `ArkeWindow`s (their HWNDs), front to back.
 pub fn windows_front_to_back() -> Vec<isize> {

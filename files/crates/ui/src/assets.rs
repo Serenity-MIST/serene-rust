@@ -44,6 +44,8 @@ icons![
     ArrowLeft => "arrow-left",
     ArrowRight => "arrow-right",
     ArrowUp => "arrow-up",
+    ArrowDown => "arrow-down",
+    Divider => "divider",
     Refresh => "refresh",
     Bolt => "bolt",
     ChevronRight => "chevron-right",

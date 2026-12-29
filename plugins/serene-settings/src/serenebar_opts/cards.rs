@@ -30,6 +30,18 @@ const VIEWS: [SerenebarView; 9] = [
     SerenebarView::Enhancements,
 ];
 
+/// What the parts are called in an address (`serenebar/clock`); the last one is opened from "Theme & editors".
+const NAMES: [&str; 10] = ["taskbar", "island", "position", "buttons", "windows", "shots", "clock", "more", "extras", "menu"];
+
+/// The part an address names, counted from 1; 0: none.
+pub(crate) fn part_of(arg: &str) -> usize {
+    arg.strip_prefix("serenebar/").and_then(|part| NAMES.iter().position(|n| *n == part)).map_or(0, |i| i + 1)
+}
+
+pub(crate) fn open_part(part: usize) {
+    if part > 0 { VIEW.set(VIEWS.get(part - 1).copied().unwrap_or(SerenebarView::BarMenu)); }
+}
+
 thread_local! {
     static VIEW: Cell<SerenebarView> = const { Cell::new(SerenebarView::Home) };
     static INDEX: RefCell<Vec<(String, Vec<Row>)>> = const { RefCell::new(Vec::new()) };

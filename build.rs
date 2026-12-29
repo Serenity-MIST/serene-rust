@@ -1,4 +1,5 @@
-use std::{env, fs, path::Path};
+use sha2::{Digest, Sha256};
+use std::{env, fs, io::Write, path::Path};
 
 fn main() {
     println!("cargo:rerun-if-changed=app.rc");
@@ -25,19 +26,39 @@ fn main() {
     };
     fs::write(out_dir.join("dev_build.rs"), dev_rs).unwrap();
 
-    // payload.txt -> `static PAYLOAD: [(&str, &[u8]); N]` with every listed exe from payload\ embedded. Not a `const`: each
+    // payload.txt -> `static PAYLOAD: [(&str, Packed); N]` with every listed exe from payload\, packed (136 MB became 40). Not a `const`: each
     // use of one may carry its own copy, and with ThinLTO the installer held every exe three times (139 MB instead of 47).
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();
     let list = fs::read_to_string(Path::new(&root).join("payload.txt")).expect("payload.txt");
     let names: Vec<&str> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| l.split('=').next().unwrap().trim()).collect();
-    let mut code = format!("pub(crate) static PAYLOAD: [(&str, &[u8]); {}] = [\n", names.len());
-    for n in &names {
+    let mut code = format!("pub(crate) static PAYLOAD: [(&str, Packed); {}] = [\n", names.len());
+    let packed: Vec<(String, String)> = std::thread::scope(|s| {
+        let all: Vec<_> = names.iter().enumerate().map(|(i, n)| {
+            let (from, to) = (Path::new(&root).join("payload").join(n), out_dir.join(format!("payload-{i}.xz")));
+            s.spawn(move || {
+                let exe = fs::read(&from).unwrap_or_else(|e| panic!(r"payload\{n}: {e}: run scripts\build-all.ps1 (or scripts\build-plugins.ps1) first"));
+                fs::write(&to, pack(&exe)).unwrap();
+                (Sha256::digest(&exe).iter().map(|b| format!("{b:02x}")).collect(), to.display().to_string())
+            })
+        }).collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    for (n, (sha, file)) in names.iter().zip(packed) {
         let p = Path::new(&root).join("payload").join(n);
-        assert!(p.is_file(), r"payload\{n} is missing: run scripts\build-all.ps1 (or scripts\build-plugins.ps1) first");
         println!("cargo:rerun-if-changed={}", p.display());
-        code += &format!("    ({n:?}, include_bytes!({:?})),\n", p.display().to_string());
+        code += &format!("    ({n:?}, Packed {{ xz: include_bytes!({file:?}), sha: {sha:?} }}),\n");
     }
     fs::write(out_dir.join("payload.rs"), code + "];\n").unwrap();
+}
+
+/// Best for programs: the filter makes the addresses in x86 code alike, the window is a good part of the largest exe.
+fn pack(exe: &[u8]) -> Vec<u8> {
+    let mut how = lzma_rust2::XzOptions::with_preset(9);
+    how.lzma_options.dict_size = 32 << 20;
+    how.prepend_pre_filter(lzma_rust2::filter::FilterType::BcjX86, 0);
+    let mut out = lzma_rust2::XzWriter::new(Vec::new(), how).unwrap();
+    out.write_all(exe).unwrap();
+    out.finish().unwrap()
 }
 
 /// Strictly validates CI-supplied main-push developer build metadata.

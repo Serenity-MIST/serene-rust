@@ -1,5 +1,6 @@
 //! The displays, colour circles and wallpapers of a page as things the other window draws itself, and clicks on them.
 use super::*;
+use crate::serenebar_opts::{barmenu_ui, position_ui};
 use std::path::PathBuf;
 
 /// One display in the arrangement, in pixels at 100 % from the middle of the drawing.
@@ -25,7 +26,28 @@ pub struct Thumb {
     pub bin: Option<bool>,
 }
 
+/// A look of the suite, by the colours a small screen of it is drawn with (0x00BBGGRR).
+#[derive(Clone, PartialEq, Debug)]
+pub struct Look {
+    pub name: &'static str,
+    pub chosen: bool,
+    pub square: bool,
+    pub ground: u32,
+    pub text: u32,
+    pub dim: u32,
+    pub bar: u32,
+    pub accent: u32,
+}
+
 pub enum Drawn {
+    /// One line of looks and how many fit in one.
+    Looks(Vec<Look>, usize),
+    /// Bottom, top, left, right: the names, and where the taskbar is.
+    Positions([&'static str; 4], usize),
+    /// Restart, hibernate and shut down in their order; a click on one moves it on.
+    Power(&'static str, [&'static str; 3]),
+    /// An entry of the taskbar's menu: its name, whether a line is above it, whether there may be one.
+    MenuItem(String, bool, bool),
     Displays(Vec<Display>),
     /// Colour (0x00BBGGRR), name, whether the user picked it.
     Circles(Vec<(u32, &'static str, bool)>),
@@ -58,6 +80,17 @@ pub fn drawn(row: usize) -> Option<Drawn> {
             let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
             Drawn::Desktop(file, when, w as f32 / h.max(1) as f32)
         }
+        Row::Styles(k) if k % 2 == 0 => {
+            let from = *k as usize / 2 * look::GALLERY_COLS;
+            let now = serene_common::style::bar_style();
+            Drawn::Looks(serene_common::style::ALL.iter().skip(from).take(look::GALLERY_COLS).map(|&s| {
+                let p = serene_common::style::base_pal(s);
+                Look { name: s.title(), chosen: s == now, square: s.square(), ground: p.bg, text: p.text, dim: p.dim, bar: p.active, accent: p.accent }
+            }).collect(), look::GALLERY_COLS)
+        }
+        Row::BarPosition(0) => Drawn::Positions(position_ui::names(), position_ui::current()),
+        Row::PowerOrder => Drawn::Power(position_ui::power_title(), position_ui::power_names()),
+        Row::BarMenuItem(item, line, first) => Drawn::MenuItem(barmenu_ui::name(*item)?, *line, !*first),
         _ => return None,
     }))
 }
@@ -92,6 +125,18 @@ pub fn press_thumb(row: usize, i: usize, bin: bool) {
     let r = if bin { live::trash(view, 96) } else { RECT { bottom: view.bottom + 16, ..view } };
     click(row, (r.left + r.right) as f32 / 2.0 / wide_of() as f32, (r.top + r.bottom) as f32 / 2.0 / (ROW_H * 2) as f32);
 }
+
+/// A click on the look `i` of a line of them.
+pub fn press_look(row: usize, i: usize) { click(row, (i as f32 + 0.5) / look::GALLERY_COLS as f32, 0.3) }
+
+/// A click on one of the four places of the taskbar.
+pub fn press_position(row: usize, i: usize) { click(row, position_ui::middle(i, wide_of()) as f32 / wide_of() as f32, 0.3) }
+
+/// A click on the power button at place `i`.
+pub fn press_power(row: usize, i: usize) { click(row, position_ui::pill_middle(i, wide_of()) as f32 / wide_of() as f32, 0.5) }
+
+/// Up, down, a line above, away: the buttons of an entry of the taskbar's menu.
+pub fn press_menu_item(row: usize, i: usize) { click(row, barmenu_ui::middle(i, wide_of()) as f32 / wide_of() as f32, 0.5) }
 
 /// A wallpaper's file as a picture of that size; without a file the desktop's colour.
 pub fn wallpaper(file: Option<&std::path::Path>, wide: i32, high: i32) -> Option<Picture> { pictures::of_file(file, wide, high) }

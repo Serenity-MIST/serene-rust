@@ -629,6 +629,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "const-oid"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+
+[[package]]
 name = "constant_time_eq"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -803,7 +809,7 @@ dependencies = [
 
 [[package]]
 name = "debloat"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -842,6 +848,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
  "block-buffer 0.12.3",
+ "const-oid",
  "crypto-common 0.2.2",
 ]
 
@@ -1503,6 +1510,9 @@ name = "lzma-rust2"
 version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ef1d73c59a56771343712b22ea5615092c612c16ba291c0979e3105dfeec4890"
+dependencies = [
+ "sha2 0.11.3",
+]
 
 [[package]]
 name = "memchr"
@@ -2065,7 +2075,7 @@ dependencies = [
 
 [[package]]
 name = "oxid-settings"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "image",
@@ -2620,7 +2630,7 @@ dependencies = [
 
 [[package]]
 name = "serene-clean"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2629,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "serene-common"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ed25519-dalek",
  "miniz_oxide 0.9.1",
@@ -2644,7 +2654,7 @@ dependencies = [
 
 [[package]]
 name = "serene-desktop"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2658,7 +2668,7 @@ dependencies = [
 
 [[package]]
 name = "serene-picker"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serene-common",
  "windows-sys 0.61.2",
@@ -2666,7 +2676,7 @@ dependencies = [
 
 [[package]]
 name = "serene-session"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2675,7 +2685,7 @@ dependencies = [
 
 [[package]]
 name = "serene-settings"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",
@@ -2687,10 +2697,11 @@ dependencies = [
 
 [[package]]
 name = "serene-setup"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ed25519-dalek",
  "embed-resource",
+ "lzma-rust2",
  "serene-common",
  "sha2 0.10.9",
  "windows 0.62.2",
@@ -2699,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "serene-sign"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.2.17",
@@ -2707,7 +2718,7 @@ dependencies = [
 
 [[package]]
 name = "serene-tasks"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "native-windows-gui",
@@ -2720,7 +2731,7 @@ dependencies = [
 
 [[package]]
 name = "serene-wallpaper"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serene-common",
  "windows 0.62.2",
@@ -2730,7 +2741,7 @@ dependencies = [
 
 [[package]]
 name = "serenebar"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "dhat",
  "embed-resource",
@@ -2746,7 +2757,7 @@ dependencies = [
 
 [[package]]
 name = "serenekeys"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "embed-resource",
  "serene-common",

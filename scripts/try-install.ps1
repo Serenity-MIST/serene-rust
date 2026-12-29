@@ -22,6 +22,8 @@ public static class K {
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static void Front(IntPtr h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); SetForegroundWindow(h); keybd_event(0x12, 0, 2, UIntPtr.Zero); }
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   public static void Chord(params byte[] ks) {
@@ -51,6 +53,16 @@ function Run([string[]]$a, [int]$seconds) {
 }
 # What each program really takes: private = its own, working = with what it shares.
 function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
+# No version may get heavier unnoticed: what a part may have of its own at most, in MB. A part that needs more needs a reason.
+$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
+function Light([string]$when, [int]$all, [int]$bar = $most.serenebar) {
+    $sum = 0
+    foreach ($g in Get-Process | Where-Object { $most.ContainsKey($_.ProcessName) } | Group-Object ProcessName) {
+        $mb = [int](($g.Group | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB); $sum += $mb; $may = if ($g.Name -eq 'serenebar') { $bar } else { $most[$g.Name] }
+        Expect "${when}: $($g.Name) takes $mb MB of at most $may" ($mb -le $may)
+    }
+    Expect "${when}: all of ours take $sum MB of at most $all" ($sum -le $all)
+}
 function Up([string]$n) { [bool](Get-Process $n -ErrorAction SilentlyContinue) }
 
 Shot '00-before'
@@ -65,7 +77,7 @@ foreach ($f in 'serenebar\serenebar.exe', 'serene-files\serene-files.exe', 'sere
 foreach ($f in 'serenetools', 'serenephotos', 'serene-diskmap', 'serene-shortcuts', 'purge', 'debloat') { Expect "$f is not installed" (-not (Test-Path "$pf\$f")) }
 Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
-Memory 'processes.txt'
+Memory 'processes.txt'; Light 'at rest' 140
 
 # an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
 function Drag {
@@ -76,15 +88,15 @@ function Drag {
 }
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # the machine's own message about its paging file: it takes the focus, and lies where the icon is dragged
-[K]::Close('System Properties'); Start-Sleep 1
+[K]::Close('System Properties'); Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 1
 # a click: our keyboard hook takes no notice of a Win key that a program presses
-[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
+[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([K]::IsWindowVisible([K]::FindWindow('serenebar_fly', [NullString]::Value))); [K]::Click(26, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
 if ($Look) { Drag; return }
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
-Memory 'processes-with-files.txt'
+Memory 'processes-with-files.txt'; Light 'with a folder open' 200
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 4
 Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 # the whole computer is searched through the search service: Serene Files has no index of its own then
@@ -118,8 +130,8 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about') {
-    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
+    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -152,9 +164,36 @@ function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
 Quick 'Start' 26 120 ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
+Memory 'processes-after-use.txt'; Light 'after use' 200 45
+# the same with a program drawn by GPUI, to compare with: the menu of an empty place in Serene Files
+Start-Process $filesExe -ArgumentList "$env:PUBLIC\Videos"; Start-Sleep 5
+$fw = (Get-Process serene-files -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1)
+if ($fw) {
+    [K]::ShowWindow($fw.MainWindowHandle, 3) | Out-Null; Start-Sleep 2; $x = [int]($s.Width * 0.6); $y = [int]($s.Height * 0.6)
+    $all = foreach ($n in 1..6) {
+        [K]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 500; $was = [T]::At($x + 60, $y + 12)
+        [T]::Until($x + 60, $y + 12, $was, [Action]{ [K]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [K]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero) })
+        Start-Sleep -Milliseconds 400; if ($n -eq 1) { Shot '19-gpui-menu' }; [K]::Chord(0x1B); Start-Sleep -Milliseconds 500
+    }
+    $line = 'to compare, a menu drawn by GPUI is on the screen after ' + (($all | ForEach-Object { [int]$_ }) -join ', ') + ' ms'; Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
+}
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Drag
+
+# "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
+$there = Join-Path $env:PUBLIC 'Jump here'; New-Item -ItemType Directory -Force $there | Out-Null
+Start-Process $filesExe -ArgumentList "`"$there`""; Start-Sleep 6
+$save = Join-Path $env:RUNNER_TEMP 'save.ps1'; $saved = Join-Path $env:RUNNER_TEMP 'saved.txt'
+Set-Content $save "Add-Type -AssemblyName System.Windows.Forms; `$d = New-Object System.Windows.Forms.SaveFileDialog; `$d.InitialDirectory = 'C:\Windows'; `$d.FileName = 'name.txt'; [void]`$d.ShowDialog(); `$d.FileName | Set-Content '$saved'"
+$asks = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', $save; Start-Sleep 7
+$dlg = [K]::FindWindow('#32770', 'Save As'); [K]::Front($dlg); Start-Sleep 3
+$jump = [K]::FindWindow('SereneDialogJump', [NullString]::Value); $r = New-Object int[] 4; [K]::GetWindowRect($jump, $r) | Out-Null; Shot '20-dialog-jump'
+Expect 'a "Save as" window offers the folder open in Serene Files' ($jump -ne [IntPtr]::Zero -and [K]::IsWindowVisible($jump))
+[K]::Click(($r[0] + $r[2]) / 2, ($r[1] + $r[3]) / 2); Start-Sleep 4; Shot '20-dialog-jumped'; [K]::Front($dlg); Start-Sleep 1; [K]::Chord(0x0D); Start-Sleep 3
+Expect 'and a click goes there with the name kept' ((Get-Content $saved -ErrorAction SilentlyContinue) -eq (Join-Path $there 'name.txt'))
+Stop-Process $asks -Force -ErrorAction SilentlyContinue; Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 # Windows is switched to light and back: the taskbar and Start go with it
 function Bright { $c = [T]::At([int]($s.Width / 2), $s.Height - 6); ($c -band 0xFF) -gt 200 -and (($c -shr 8) -band 0xFF) -gt 200 }
@@ -262,6 +301,12 @@ Write-Host ("our programs used {0:n2} s of processor time in 20 s behind a full 
 Expect 'our programs are quiet behind a full screen window' ($used -lt 0.6)
 Stop-Process $game -Force; Start-Sleep 4; Shot '09-after-fullscreen'
 Expect 'the rest is over with it' (-not (Resting))
+
+# a part is started anew, and "Rest Serene" lets the others rest as a game does
+$old = "$((Get-Process serenekeys).Id)"; Run @('part', 'restart', 'serenekeys') 60
+Expect 'a part is started anew from the health page' ((Up serenekeys) -and "$((Get-Process serenekeys).Id)" -ne $old)
+New-Item 'HKCU:\Software\Serene\Rest' -Force | Out-Null; [K]::StyleChanged(); Start-Sleep 3; Expect 'Serene rests when it is told to' (Resting)
+Remove-Item 'HKCU:\Software\Serene\Rest'; [K]::StyleChanged(); Start-Sleep 3; Expect 'and works again afterwards' (-not (Resting))
 
 # each switch for a part of Windows, on and off again
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'

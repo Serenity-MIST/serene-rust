@@ -35,8 +35,8 @@ pub(super) fn launcher(bad: &str) -> Result<String, String> {
     let (was, exe) = (read(dir().join("version.txt")), dir().join("Serene.exe"));
     if ver(&was).is_none() || !exe.is_file() || was == bad { return Err("no previous version to go back to".into()); }
     swap::swap_all(&exe, &[self_exe()])?;
-    fs::write(i18n::install::skipped_file(), bad).map_err(|e| format!("skipped.txt: {e}"))?;
-    fs::write(version_file(), &was).map_err(|e| format!("version.txt: {e}"))?;
+    serene_common::files::save(i18n::install::skipped_file(), bad).map_err(|e| format!("skipped.txt: {e}"))?;
+    serene_common::files::save(version_file(), &was).map_err(|e| format!("version.txt: {e}"))?;
     sync_arp_version(&was);
     let _ = fs::remove_dir_all(dir());
     let note = tf!("{bad} не запустилась, возвращена {was}", "{bad} did not start: back to {was}", ar: "لم يبدأ {bad}: عودة إلى {was}", ja: "{bad} が起動しないため {was} に戻しました", pt: "{bad} não iniciou: de volta à {was}", zh: "{bad} 无法启动：已恢复到 {was}", cs: "{bad} se nespustila: zpět na {was}", es: "{bad} no se inició: se volvió a {was}", de: "{bad} startet nicht: zurück zu {was}", fr: "{bad} ne démarre pas : retour à {was}", tr: "{bad} başlamadı: {was} sürümüne dönüldü", tw: "{bad} 無法啟動：已還原至 {was}", ko: "{bad}이(가) 시작되지 않아 {was}(으)로 되돌렸습니다", uk: "{bad} не запустилася, повернуто {was}", pl: "{bad} nie uruchamia się: powrót do {was}");
@@ -63,9 +63,9 @@ pub(super) fn ran(code: Option<i32>) -> bool { matches!(code, Some(0..=2)) }
 pub(super) fn all_start(work: &Path) -> Result<(), String> {
     let folder = work.join("starts");
     fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-    let tries: Vec<_> = PAYLOAD.iter().filter(|(n, _)| MUST_START.contains(n)).map(|(name, bytes)| {
+    let tries: Vec<_> = payload::PAYLOAD.iter().filter(|(n, _)| MUST_START.contains(n)).map(|(name, _)| {
         let exe = folder.join(name);
-        fs::write(&exe, bytes).map_err(|e| format!("{name}: {e}"))?;
+        payload::unpack(name, &exe)?;
         // a full disk is not the program's fault: only what happens from here on counts
         Ok((name, Command::new(&exe).arg(i18n::launch::ONLY_STARTS).creation_flags(0x0800_0000).spawn()))
     }).collect::<Result<_, String>>()?;

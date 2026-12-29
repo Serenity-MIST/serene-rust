@@ -179,7 +179,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                             security::add_exclusion(folder);
                         }
                     }
-                    Cmd::DefaultApps(app, _) => default_apps::open(hwnd, &app),
+                    Cmd::DefaultApps => default_apps::open(hwnd),
                     Cmd::ShortcutsPage => goto(hwnd, SHORTCUTS_PAGE),
                     Cmd::EditShortcut(act) => shortcut_keys::click(hwnd, act),
                     Cmd::ResetShortcuts => shortcut_keys::reset(hwnd),
@@ -225,6 +225,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     }
                     Cmd::PickUpdate(id) => wu::pick(&id),
                     Cmd::PickAllUpdates => wu::pick_all(),
+                    Cmd::RestartPart(i) => rows::health::restart(i),
                     Cmd::SaveLogs => {
                         say(t!("Собираю журналы…", "Collecting the logs…", de: "Protokolle werden gesammelt …", es: "Reuniendo los registros…", fr: "Collecte des journaux…").into());
                         std::thread::spawn(|| note(match serene_common::logs::collect(std::path::Path::new(&serene_common::launch::desktop_dir())) {

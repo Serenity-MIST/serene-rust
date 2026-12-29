@@ -109,15 +109,6 @@ pub fn start(name: &str) -> bool {
     with(name, SERVICE_START, |s| unsafe { StartServiceW(s, 0, std::ptr::null()) != 0 }).unwrap_or(false)
 }
 
-/// Asks a paused service to continue and does not wait. true when the request was accepted.
-pub fn continue_svc(name: &str) -> bool {
-    with(name, SERVICE_PAUSE_CONTINUE, |s| unsafe {
-        let mut st: SERVICE_STATUS = std::mem::zeroed();
-        ControlService(s, SERVICE_CONTROL_CONTINUE, &mut st) != 0
-    })
-    .unwrap_or(false)
-}
-
 #[cfg(test)]
 mod tests {
     #[test]

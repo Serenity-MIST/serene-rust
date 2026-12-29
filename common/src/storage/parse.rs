@@ -43,8 +43,6 @@ impl MediaKind {
         if rank(self) >= rank(other) { self } else { other }
     }
 
-    pub fn is_hdd(self) -> bool { self == Self::Hdd }
-    pub fn is_ssd(self) -> bool { matches!(self, Self::Ssd | Self::Nvme) }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

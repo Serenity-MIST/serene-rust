@@ -100,7 +100,7 @@ pub fn remember(line: &str) {
     remember_in(&mut h, line);
     if let Some(f) = history_file() {
         let _ = std::fs::create_dir_all(f.parent().unwrap());
-        let _ = std::fs::write(f, h.join("\n"));
+        let _ = serene_common::files::save(f, h.join("\n"));
     }
 }
 

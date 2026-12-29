@@ -148,6 +148,12 @@ pub(crate) unsafe fn is_stock_start(w: HWND) -> bool {
     !w.is_null() && exe_of(w).to_lowercase().ends_with("\\startmenuexperiencehost.exe")
 }
 
+/// The desktop window that Windows' ShellAppRuntime makes for Store apps when Explorer is not the shell. It is under ours, and takes the
+/// focus once, seconds after it starts: Start closed under the user's hand.
+pub(crate) unsafe fn is_shell_host(w: HWND) -> bool {
+    !w.is_null() && exe_of(w).to_lowercase().ends_with("\\shellappruntime.exe") && crate::argus::class_of(w) == "Progman"
+}
+
 pub(crate) unsafe fn launcher_hwnd() -> HWND {
     let mut h: HWND = null_mut();
     EnumWindows(Some(find_launcher), &mut h as *mut _ as LPARAM);

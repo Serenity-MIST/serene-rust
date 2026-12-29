@@ -42,6 +42,9 @@ pub(super) fn page_for_with(arg: &str, has_serenebar: bool) -> usize {
     if a.contains("personalization-background") || a.contains("lockscreen") {
         return WALL_PAGE; // "personalization-background" also says "personal"
     }
+    if a.starts_with("serenebar/") { // a part of its page can carry another page's word
+        return if has_serenebar { SERENEBAR_PAGE } else { 0 };
+    }
     let idx = PAGE_KEYS.iter().position(|ks| ks.iter().any(|k| a.contains(k))).unwrap_or(0);
     if page_visible_with(idx, has_serenebar) { idx } else { 0 }
 }

@@ -12,7 +12,7 @@ fn order() -> Vec<bm::Entry> {
 
 fn save(entries: &[bm::Entry]) {
     if let Some(d) = appdata_dir() {
-        let _ = std::fs::write(d.join("serenebar-barmenu.txt"), bm::serialize(entries));
+        let _ = serene_common::files::save(d.join("serenebar-barmenu.txt"), bm::serialize(entries));
     }
 }
 
@@ -73,6 +73,11 @@ fn chip_rect(k: usize, inner_right: i32, r: RECT, dpi: i32) -> RECT {
     let cy = (r.top + r.bottom) / 2;
     RECT { left, top: cy - ch / 2, right: left + cw, bottom: cy + ch / 2 }
 }
+
+/// The middle of a chip in a page of that width at 100 %.
+pub(crate) fn middle(k: usize, wide: i32) -> i32 { let r = chip_rect(k, wide - 18, RECT { left: 0, top: 0, right: 0, bottom: ROW_H }, 96); (r.left + r.right) / 2 }
+
+pub(crate) fn name(cat_idx: u8) -> Option<String> { bm::CATALOG.get(cat_idx as usize).map(|&item| bm::label(item, st::bar_opacity())) }
 
 pub(crate) fn click_row(x: i32, right: i32, dpi: i32, cat_idx: u8, is_first: bool) -> bool {
     let Some(&item) = bm::CATALOG.get(cat_idx as usize) else { return false };

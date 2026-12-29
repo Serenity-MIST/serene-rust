@@ -31,10 +31,6 @@ pub fn try_set_variant(v: u8) -> std::io::Result<()> {
     crate::style::write_file("icons.txt", ["a", "b", "c"][v.min(2) as usize])
 }
 
-pub fn set_variant(v: u8) {
-    let _ = try_set_variant(v);
-}
-
 /// The resource of the blue folder in serene-desktop.exe.
 pub const BLUE_FOLDER: u16 = 90;
 

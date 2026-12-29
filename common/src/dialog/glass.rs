@@ -1,5 +1,5 @@
 //! Aurora glass backdrop, contrast ink selection, and owner-window centering for `crate::dialog`.
-use super::{DialogLayout, RectPx};
+use super::DialogLayout;
 use super::paint::Colors;
 use crate::style::{argb, aurora_pixels, colorref_to_rgb, rgb};
 use std::{mem::zeroed, ptr::null_mut};
@@ -100,9 +100,6 @@ pub(super) fn center_rect(owner_rc: Option<RECT>, work: RECT, ww: i32, wh: i32) 
     let max_y = (work.bottom - wh).max(work.top);
     (x.clamp(work.left, max_x), y.clamp(work.top, max_y))
 }
-
-#[allow(dead_code)]
-pub(super) fn rect_is_valid(r: RectPx) -> bool { r.w() > 0 && r.h() > 0 }
 
 #[cfg(test)]
 mod tests {

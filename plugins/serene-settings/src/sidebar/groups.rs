@@ -34,7 +34,7 @@ pub(super) fn page_group(page: usize) -> Option<Group> {
         APPS_PAGE..=WU_PAGE => Some(Group::AppsUpdates),
         PERSONAL_PAGE..=MENU_PAGE | FILES_PAGE => Some(Group::Serene),
         SECURITY_PAGE..=SHORTCUTS_PAGE => Some(Group::SecurityShortcuts),
-        SERENE_UPDATE_PAGE..=ABOUT_PAGE => Some(Group::UpdatesAbout),
+        SERENE_UPDATE_PAGE..=ABOUT_PAGE | HEALTH_PAGE => Some(Group::UpdatesAbout),
         _ => None,
     }
 }
@@ -103,7 +103,7 @@ pub(super) fn entries_with(pages: &[Page], query: &str, visible: impl Fn(usize) 
         let mut out = Vec::with_capacity(pages.len() + 5);
         let mut last = None;
         // the first page stands above the sections
-        let order = std::iter::once(HOME_PAGE).chain(0..=MENU_PAGE).chain([FILES_PAGE]).chain(SECURITY_PAGE..HOME_PAGE).filter(|&i| i < pages.len());
+        let order = std::iter::once(HOME_PAGE).chain(0..=MENU_PAGE).chain([FILES_PAGE]).chain(SECURITY_PAGE..ABOUT_PAGE).chain([HEALTH_PAGE, ABOUT_PAGE]).filter(|&i| i < pages.len());
         for page in order.filter(|&i| visible(i)) {
             if let Some(g) = page_group(page).filter(|&g| last != Some(g)) {
                 out.push(Entry::Group(g));

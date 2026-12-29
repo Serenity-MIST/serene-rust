@@ -1,126 +1,49 @@
-//! serene-settings: the Default apps page. Windows lets only the user change a default, so this page reads the current
-//! handlers (UserChoiceLatest/UserChoice for each extension, and the Image File Execution Options redirects of serenetools)
-//! and opens Windows Settings on the app's own page, where one click makes it the default.
+//! serene-settings: the Default apps page. What opens each kind of file or link now. Windows lets only the user change a
+//! default, so a click opens its own page for that.
 
 use super::*;
-use serene_common::assoc::{PV_APP, PV_EXTS, PV_PROG, WT_REPLACES, WT_TYPES};
 
-/// True when `rel` is a file under Program Files, where the installer puts our tools.
-fn installed(rel: &str) -> bool {
-    std::path::PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into())).join(rel).is_file()
-}
+/// The kinds shown, by what stands for them: a type of file, or the scheme of a link.
+const KINDS: [&str; 7] = ["https", "mailto", ".jpg", ".mp3", ".mp4", ".pdf", ".txt"];
 
-/// The ProgId the user picked for a type: UserChoiceLatest on newer Windows 11, else UserChoice.
-fn choice(ext: &str) -> Option<String> {
-    let base = format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.{ext}");
-    sys::string(HKEY_CURRENT_USER, &format!(r"{base}\UserChoiceLatest"), "ProgId").or_else(|| sys::string(HKEY_CURRENT_USER, &format!(r"{base}\UserChoice"), "ProgId"))
-}
-
-/// The Debugger value of a program redirected through Image File Execution Options.
-fn debugger(exe: &str) -> Option<String> {
-    sys::string(HKEY_LOCAL_MACHINE, &format!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\{exe}"), "Debugger")
-}
-
-/// The user's handler for `ext` is `prog`.
-fn is_ours(prog: &str, choice: Option<&str>) -> bool {
-    choice.is_some_and(|p| p.eq_ignore_ascii_case(prog))
-}
-
-/// The Debugger sends `exe` to serenetools.
-fn redirected(dbg: Option<&str>) -> bool {
-    dbg.is_some_and(|d| d.to_ascii_lowercase().contains("serenetools.exe"))
-}
-
-fn not_installed() -> String {
-    t!("Не установлено", "Not installed", ar: "غير مثبت", ja: "未インストール", pt: "Não instalado", zh: "未安装", es: "No instalado", de: "Nicht installiert", fr: "Non installé", tr: "Yüklenmedi", tw: "尚未安裝", ko: "설치되지 않음", uk: "Не встановлено", pl: "Nie zainstalowano").into()
-}
-
-fn default_text() -> String {
-    t!("По умолчанию", "Default", ar: "افتراضي", ja: "既定", pt: "Padrão", zh: "默认", es: "Predeterminada", de: "Standard", fr: "Par défaut", tr: "Varsayılan", tw: "預設", ko: "기본값", uk: "За замовчуванням", pl: "Domyślne").into()
-}
-
-fn other_app() -> String {
-    t!("Другая программа", "Other app", ar: "تطبيق آخر", ja: "別のアプリ", pt: "Outro aplicativo", zh: "其他应用", es: "Otra aplicación", de: "Andere App", fr: "Autre application", tr: "Başka uygulama", tw: "其他應用程式", ko: "다른 앱", uk: "Інша програма", pl: "Inna aplikacja").into()
-}
-
-/// "Default", "Default for 4 of 6", "Other app" or "Not installed".
-fn status_text(installed: bool, ours: usize, total: usize) -> String {
-    if !installed {
-        not_installed()
-    } else if ours == total {
-        default_text()
-    } else if ours == 0 {
-        other_app()
-    } else {
-        tf!("По умолчанию: {} из {}", "Default for {} of {}", ar: "افتراضي لـ{} من {}", ja: "既定: {} / {}", pt: "Padrão para {} de {}", zh: "已默认 {} / {} 项", es: "Predeterminada para {} de {}", de: "Standard für {} von {}", fr: "Par défaut pour {} sur {}", tr: "{} / {} için varsayılan", tw: "預設：{} / {} 項", ko: "{} / {}개 기본값", uk: "За замовчуванням: {} із {}", pl: "Domyślna dla {} z {}", ours, total)
+fn kind_name(what: &str) -> &'static str {
+    match what {
+        "https" => t!("Веб-страницы", "Web pages", ar: "صفحات الويب", ja: "Web ページ", pt: "Páginas da Web", zh: "网页", es: "Páginas web", de: "Webseiten", fr: "Pages web", tr: "Web sayfaları", tw: "網頁", ko: "웹 페이지", uk: "Вебсторінки", pl: "Strony internetowe"),
+        "mailto" => t!("Почта", "Email", ar: "البريد", ja: "メール", pt: "E-mail", zh: "电子邮件", es: "Correo", de: "E-Mail", fr: "E-mail", tr: "E-posta", tw: "電子郵件", ko: "메일", uk: "Пошта", pl: "Poczta"),
+        ".jpg" => t!("Картинки", "Pictures", ar: "الصور", ja: "画像", pt: "Imagens", zh: "图片", es: "Imágenes", de: "Bilder", fr: "Images", tr: "Resimler", tw: "圖片", ko: "사진", uk: "Зображення", pl: "Obrazy"),
+        ".mp3" => t!("Музыка", "Music", ar: "الموسيقى", ja: "音楽", pt: "Música", zh: "音乐", es: "Música", de: "Musik", fr: "Musique", tr: "Müzik", tw: "音樂", ko: "음악", uk: "Музика", pl: "Muzyka"),
+        ".mp4" => t!("Видео", "Video", ar: "الفيديو", ja: "ビデオ", pt: "Vídeo", zh: "视频", es: "Vídeo", de: "Video", fr: "Vidéo", tr: "Video", tw: "影片", ko: "비디오", uk: "Відео", pl: "Wideo"),
+        ".pdf" => "PDF",
+        _ => t!("Текст", "Text", ar: "النص", ja: "テキスト", pt: "Texto", zh: "文本", es: "Texto", de: "Text", fr: "Texte", tr: "Metin", tw: "文字", ko: "텍스트", uk: "Текст", pl: "Tekst"),
     }
 }
 
-/// The display name of a handler; its registered name stays the same in every language.
-fn app_label(app: &str) -> String {
-    match app {
-        "Serene Notepad" => t!("Блокнот Serene", "Serene Notepad", ar: "مفكرة Serene", ja: "Serene メモ帳", pt: "Serene Bloco de Notas", zh: "Serene 记事本", es: "Serene Bloc de notas", de: "Serene Editor", fr: "Serene Bloc-notes", tr: "Serene Not Defteri", tw: "Serene 記事本", ko: "Serene 메모장", uk: "Блокнот Serene", pl: "Notatnik Serene").into(),
-        "Serene Player" => t!("Плеер Serene", "Serene Player", ar: "مشغّل Serene", ja: "Serene プレーヤー", pt: "Serene Reprodutor de Mídia", zh: "Serene 媒体播放器", es: "Serene Reproductor multimedia", de: "Serene Medienwiedergabe", fr: "Serene Lecteur multimédia", tr: "Serene Medya Oynatıcı", tw: "Serene 媒體播放器", ko: "Serene 미디어 플레이어", uk: "Плеєр Serene", pl: "Odtwarzacz Serene").into(),
-        "Serene Photo Viewer" => t!("Просмотр фотографий Serene", "Serene Photo Viewer", ar: "عارض صور Serene", ja: "Serene フォト ビューアー", pt: "Serene Visualizador de Fotos", zh: "Serene 照片查看器", es: "Serene Visor de fotos", de: "Serene Fotoanzeige", fr: "Serene Visionneuse de photos", tr: "Serene Fotoğraf Görüntüleyici", tw: "Serene 相片檢視器", ko: "Serene 사진 뷰어", uk: "Перегляд фотографій Serene", pl: "Przeglądarka zdjęć Serene").into(),
-        other => other.to_string(),
-    }
+/// The name of the program that opens `what`, `None` when nothing is chosen.
+fn opens_with(what: &str) -> Option<String> {
+    use windows_sys::Win32::UI::Shell::{ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW};
+    let (what, mut name, mut len) = (wide(what), [0u16; 260], 260u32);
+    let hr = unsafe { AssocQueryStringW(ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_FRIENDLYAPPNAME, what.as_ptr(), null(), name.as_mut_ptr(), &mut len) };
+    if hr != 0 { return None; }
+    let name = String::from_utf16_lossy(&name[..name.iter().position(|&c| c == 0).unwrap_or(name.len())]);
+    (!name.trim().is_empty()).then_some(name)
 }
 
-/// Opens Windows Settings on the app's Default apps page. Direct: common::settings::open swaps serene-desktop's desktop
-/// for Explorer, and security::open_uri only lets Defender links through.
-pub(super) unsafe fn open(hwnd: HWND, app: &str) {
+/// Opens Windows' own Default apps page. Direct: common::settings::open swaps serene-desktop's desktop for Explorer, and
+/// security::open_uri only lets Defender links through.
+pub(super) unsafe fn open(hwnd: HWND) {
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
-    let (op, uri) = (wide("open"), wide(&serene_common::settings::default_apps_uri(app)));
+    let (op, uri) = (wide("open"), wide("ms-settings:defaultapps"));
     unsafe { ShellExecuteW(hwnd, op.as_ptr(), uri.as_ptr(), null(), null(), SW_SHOWNORMAL) };
 }
 
-/// Every handler goes to the group it needs: needing setup first, then not installed, then already done.
+fn item(what: &str, app: Option<String>) -> Row {
+    let none = || t!("Не выбрано", "Not chosen", ar: "غير محدد", ja: "未選択", pt: "Não escolhido", zh: "未选择", es: "Sin elegir", de: "Nicht gewählt", fr: "Non choisi", tr: "Seçilmedi", tw: "未選擇", ko: "선택 안 됨", uk: "Не вибрано", pl: "Nie wybrano").to_string();
+    Row::Item(kind_name(what).into(), app.unwrap_or_else(none), Cmd::DefaultApps)
+}
+
 pub(super) fn rows() -> Vec<Row> {
-    let wt = installed(r"serenetools\serenetools.exe"); // Serene Notepad, Serene Player and the redirects
-    let pv = installed(r"serenephotos\serenephotos.exe");
-    let (mut todo, mut missing, mut good): (Vec<Row>, Vec<Row>, Vec<Row>) = (vec![], vec![], vec![]);
-    let item = |label: String, status: String, app: Option<&'static str>, done: bool| match app {
-        Some(a) => Row::Item(label, status, Cmd::DefaultApps(a.to_string(), done)),
-        None => Row::State(label, status, if done { Tone::Good } else { Tone::Todo }),
-    };
-    let mut add = |label: String, status: String, is_installed: bool, done: bool, app: Option<&'static str>| {
-        if !is_installed {
-            missing.push(Row::State(label, status, Tone::Off));
-        } else if done {
-            good.push(item(label, status, app, true));
-        } else {
-            todo.push(item(label, status, app, false));
-        }
-    };
-    let handlers = WT_TYPES.iter().map(|&(prog, app, _, _, exts)| (prog, app, wt, exts)).chain([(PV_PROG, PV_APP, pv, &PV_EXTS[..])]);
-    for (prog, app, is_installed, exts) in handlers {
-        let ours = exts.iter().filter(|e| is_ours(prog, choice(e).as_deref())).count();
-        add(app_label(app), status_text(is_installed, ours, exts.len()), is_installed, ours == exts.len(), Some(app));
-    }
-    for exe in WT_REPLACES {
-        let done = redirected(debugger(exe).as_deref());
-        let status = if !wt { not_installed() } else if done { default_text() } else { other_app() };
-        add(exe.to_string(), status, wt, done, None);
-    }
-    let mut rows = vec![
-        Row::Header(t!("Нажмите на строку приложения Serene, чтобы открыть её в параметрах Windows.", "Click a Serene app row to open it in Windows Settings.", ja: "Serene アプリの行をクリックすると Windows の設定で開きます。", pt: "Clique em uma linha de aplicativo Serene para abri-la nas Configurações do Windows.", zh: "点击 Serene 应用行可在 Windows 设置中打开。", es: "Haz clic en una fila de aplicación Serene para abrirla en Configuración de Windows.", de: "Klicken Sie auf eine Zeile einer Serene-App, um sie in den Windows-Einstellungen zu öffnen.", fr: "Cliquez sur une application Serene pour l’ouvrir dans les paramètres Windows.", tr: "Bir Serene uygulama satırına tıklayarak Windows Ayarları'nda açın.", tw: "按一下 Serene 應用程式列即可在 Windows 設定中開啟。", ko: "Serene 앱 행을 클릭하면 Windows 설정에서 열립니다.", uk: "Натисніть на рядок програми Serene, щоб відкрити її в параметрах Windows.", ar: "انقر صف تطبيق Serene لفتحه في إعدادات Windows.", pl: "Kliknij wiersz aplikacji Serene, aby otworzyć ją w Ustawieniach Windows.").into()),
-        Row::Header(t!("В списке приложений выбирайте", "In the app list, choose", ja: "アプリの一覧で選ぶもの", pt: "Na lista de aplicativos, escolha", zh: "在应用列表中选择", es: "En la lista de aplicaciones, elige", de: "In der App-Liste auswählen", fr: "Dans la liste des applications, choisissez", tr: "Uygulama listesinde seçin", tw: "在應用程式清單中選擇", ko: "앱 목록에서 선택", uk: "У списку програм вибирайте", pl: "Na liście aplikacji wybierz").into()),
-        Row::Info(app_label("Serene Notepad"), "serenetools.exe".into()),
-        Row::Info(app_label("Serene Player"), "serenetools.exe".into()),
-        Row::Info(app_label(PV_APP), "serenephotos.exe".into()),
-    ];
-    if !todo.is_empty() {
-        rows.push(Row::Header(tf!("Требуется настроить: {}", "Needs setup: {}", ar: "يحتاج إلى إعداد: {}", ja: "要設定: {}", pt: "Precisa de configuração: {}", zh: "需要设置：{}", es: "Falta configurar: {}", de: "Einrichtung nötig: {}", fr: "À configurer\u{00a0}: {}", tr: "Ayarlanması gereken: {}", tw: "需要設定：{}", ko: "설정 필요: {}", uk: "Потрібно налаштувати: {}", pl: "Do skonfigurowania: {}", todo.len())));
-        rows.extend(todo);
-    }
-    if !missing.is_empty() {
-        rows.push(Row::Header(tf!("Не установлено: {}", "Not installed: {}", ar: "غير مثبت: {}", ja: "未インストール: {}", pt: "Não instalados: {}", zh: "未安装：{}", es: "No instalados: {}", de: "Nicht installiert: {}", fr: "Non installés\u{00a0}: {}", tr: "Yüklenmeyenler: {}", tw: "尚未安裝：{}", ko: "설치되지 않음: {}", uk: "Не встановлено: {}", pl: "Nie zainstalowano: {}", missing.len())));
-        rows.extend(missing);
-    }
-    if !good.is_empty() {
-        rows.push(Row::Header(tf!("Уже настроено: {}", "Set up: {}", ar: "الإعداد: {}", ja: "設定済み: {}", pt: "Configurados: {}", zh: "已设置：{}", es: "Configurados: {}", de: "Eingerichtet: {}", fr: "Configurés\u{00a0}: {}", tr: "Ayarlanmış: {}", tw: "已設定：{}", ko: "설정됨: {}", uk: "Уже налаштовано: {}", pl: "Skonfigurowano: {}", good.len())));
-        rows.extend(good);
-    }
+    let mut rows = vec![Row::Header(t!("Чем открываются файлы и ссылки. Нажмите, чтобы сменить в параметрах Windows.", "What opens your files and links. Click one to change it in Windows Settings.", ar: "ما الذي يفتح ملفاتك وروابطك. انقر لتغييره في إعدادات Windows.", ja: "ファイルとリンクを開くアプリ。クリックすると Windows の設定で変更できます。", pt: "O que abre seus arquivos e links. Clique para mudar nas Configurações do Windows.", zh: "打开文件和链接的应用。点击可在 Windows 设置中更改。", es: "Con qué se abren tus archivos y enlaces. Haz clic para cambiarlo en Configuración de Windows.", de: "Womit Dateien und Links geöffnet werden. Zum Ändern in den Windows-Einstellungen anklicken.", fr: "Ce qui ouvre vos fichiers et liens. Cliquez pour changer dans les paramètres Windows.", tr: "Dosya ve bağlantılarınızı ne açar. Windows Ayarları'nda değiştirmek için tıklayın.", tw: "開啟檔案和連結的應用程式。按一下即可在 Windows 設定中變更。", ko: "파일과 링크를 여는 앱입니다. 클릭하면 Windows 설정에서 바꿀 수 있습니다.", uk: "Чим відкриваються файли та посилання. Натисніть, щоб змінити в параметрах Windows.", pl: "Czym otwierane są pliki i łącza. Kliknij, aby zmienić w Ustawieniach Windows.").into())];
+    rows.extend(KINDS.iter().map(|what| item(what, opens_with(what))));
     rows
 }
 
@@ -129,28 +52,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn choice_matches_our_progid_in_any_case() {
-        assert!(is_ours("SereneText", Some("SereneText")));
-        assert!(is_ours("SereneText", Some("serenetext")));
-        assert!(!is_ours("SereneText", Some("AppX4ztfk9wxr86nxmzzq47px0nh0e58b8fw")));
-        assert!(!is_ours("SereneText", None));
+    fn every_kind_has_its_own_name() {
+        let names: std::collections::HashSet<_> = KINDS.iter().map(|k| kind_name(k)).collect();
+        assert_eq!(names.len(), KINDS.len());
     }
 
     #[test]
-    fn debugger_counts_as_serenetools_only_when_it_names_our_exe() {
-        assert!(redirected(Some("\"C:\\Program Files\\serenetools\\serenetools.exe\"")));
-        assert!(redirected(Some("\"C:\\Program Files\\serenetools\\SERENETOOLS.EXE\"")));
-        assert!(!redirected(Some("\"C:\\Program Files\\other\\other.exe\"")));
-        assert!(!redirected(None));
-    }
-
-    #[test]
-    fn status_names_whether_our_app_is_the_default() {
-        let partial = status_text(true, 4, 6);
-        assert!(partial.contains('4') && partial.contains('6'));
-        assert_eq!(status_text(true, 6, 6), default_text());
-        assert_eq!(status_text(true, 0, 6), other_app());
-        assert_eq!(status_text(false, 6, 6), not_installed()); // a missing tool is never "Default"
-        assert_ne!(partial, default_text());
+    fn a_kind_without_a_program_says_so() {
+        assert!(matches!(item(".pdf", None), Row::Item(name, v, _) if name == "PDF" && v == "Не выбрано"));
+        assert!(matches!(item(".pdf", Some("Reader".into())), Row::Item(_, v, _) if v == "Reader"));
+        assert!(opens_with(".no-such-type-serene").is_none());
     }
 }

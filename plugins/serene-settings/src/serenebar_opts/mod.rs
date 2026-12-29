@@ -6,8 +6,6 @@ use std::path::PathBuf;
 
 pub(crate) mod barmenu_ui; pub(crate) mod cards; pub(crate) mod editors;
 pub(crate) mod position_ui;
-pub(crate) mod preview;
-mod preview_buttons;
 pub(crate) mod enhancements;
 pub(crate) mod tiler;
 pub(crate) mod sections;
@@ -94,7 +92,7 @@ fn read_opt_in(dir: &std::path::Path, name: &str) -> Option<u32> {
 
 fn write_opt_in(dir: &std::path::Path, name: &str, v: u32) {
     let f = dir.join(name);
-    let _ = if v == serene_common::bar_defaults::of(name) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
+    let _ = if v == serene_common::bar_defaults::of(name) { std::fs::remove_file(f) } else { serene_common::files::save(f, v.to_string()) };
 }
 
 pub(super) fn read_opt(name: &str) -> u32 {
@@ -180,7 +178,7 @@ pub(super) fn clock_format() -> ClockFormat {
 
 pub(super) fn set_clock_format(f: ClockFormat) {
     if let Some(d) = appdata_dir() {
-        let _ = std::fs::write(d.join("bar-clock.txt"), f.encode());
+        let _ = serene_common::files::save(d.join("bar-clock.txt"), f.encode());
     }
     reload_serenebar(0);
 }
@@ -556,10 +554,6 @@ mod tests {
         assert_eq!(editors::island_opacity_index(101), Some(1));
         assert_eq!(editors::island_opacity_index(1), Some(6));
         assert_eq!(editors::island_opacity_index(51), None); // custom 50%
-        assert_eq!(editors::resolve_island_opacity(0, 0, false), 40);
-        assert_eq!(editors::resolve_island_opacity(0, 101, false), 100);
-        assert_eq!(editors::resolve_island_opacity(100, 1, false), 0);
-        assert_eq!(editors::resolve_island_opacity(100, 56, true), 55);
 
         // File persistence round-trip (0 deletes file, non-zero writes).
         let dir = std::env::temp_dir().join(format!("wr_island_opacity_opt_test_{}", std::process::id()));
