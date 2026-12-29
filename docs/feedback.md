@@ -56,7 +56,9 @@ Order of the versions: 0.1.2 solid, light and together; 0.1.3 a smarter search a
 
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
-      a copied text on both, pairing in Settings. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
+      a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
+      paste both ways, without a "send" step first (a place in `files/crates/remote`, beside phones over USB). It comes back by
+      itself when the phone is near again; a copy that broke off goes on. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
       (GPL-3.0, which goes with our AGPL-3.0).
 
 ## For 0.1.1
