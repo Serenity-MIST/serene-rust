@@ -174,3 +174,5 @@ Later, with the owner: signed updates (their key), a certificate (optional).
   own that keeps their phone app. Its fast input lane is Rust already (`native/tdfast`). [Rust Anything](https://github.com/erkamyaman/rust-anything)
   (MIT) records what a function does and checks a port against it: good for the protocol and pairing code, not for windows, input hooks
   or video. Shape: a small native program in the background, its window in GPUI on `serene-kit`, nothing running until a device is paired.
+- A browser of our own that is not Chromium (the owner, 2026-12-29). They saw a project "blood or rust": perhaps Blitz or Servo, both Rust.
+  Not in a version yet. As a daily browser it is bigger than the whole shell; as a small viewer for a page or a help text it is not.
