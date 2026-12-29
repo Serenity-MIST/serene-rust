@@ -49,7 +49,15 @@ Added by the owner on 2026-12-29:
 
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
 
-Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath), TwinDesk.
+Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
+
+Order of the versions: 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4 devices in the hive (the owner's idea,
+2026-12-29); 0.2.0 Serene Music in the hive.
+
+- [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
+      our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
+      a copied text on both, pairing in Settings. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
+      (GPL-3.0, which goes with our AGPL-3.0).
 
 ## For 0.1.1
 
