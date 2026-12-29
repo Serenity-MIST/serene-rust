@@ -113,3 +113,7 @@ Later, with the owner: signed updates (their key), a certificate (optional).
 - A Rust version of [TwinDesk](https://github.com/InukaAsith/TwinDesk) (GPL-3.0) as a part of the shell: mouse, keyboard, clipboard and
   files shared between devices, the phone on the PC. Its protocol is written down (`docs/protocol.md` there): a Windows side that
   speaks it could work with its phone apps as they are. To check before anything is promised.
+  Looked at on 2026-12-29: about 240,000 lines of shared JavaScript and 51,000 for Windows, so not a conversion but a Windows side of our
+  own that keeps their phone app. Its fast input lane is Rust already (`native/tdfast`). [Rust Anything](https://github.com/erkamyaman/rust-anything)
+  (MIT) records what a function does and checks a port against it: good for the protocol and pairing code, not for windows, input hooks
+  or video. Shape: a small native program in the background, its window in GPUI on `serene-kit`, nothing running until a device is paired.
