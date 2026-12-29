@@ -2,7 +2,21 @@
 
 In the owner's order. Collected first, fixed together after.
 
-## For the version after 0.1.0
+## For 0.1.2
+
+What is left of the original plan, and what the owner found since. In this order:
+
+- [ ] **1. Pins**, if 0.1.1 does not keep them on the owner's PC (see below, "a pinned app unpins itself").
+- [ ] **2. Situations never tried:** waking from sleep, a second monitor, another screen scaling, a full disk.
+- [ ] **3. One look everywhere:** the previews on the Taskbar page of Settings are still old pictures; go through every right-click menu and
+      small window.
+- [ ] **4. Low memory:** a limit in the tests, so that no version gets heavier unnoticed.
+- [ ] **5. As fast as GPUI or faster:** compare the taskbar, Start and panels with it, from click to drawn and frames per second.
+- [ ] **6. What the owner finds** in 0.1.1.
+
+Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath), TwinDesk.
+
+## For 0.1.1
 
 - [x] **1. The taskbar, Start and panels follow light mode.** They stay dark when the owner switches Windows to light. The default look
       (`Win7Dark`) has no light partner. `common/src/style/windows_looks.rs` can already follow Windows with a pair of looks, but only
