@@ -14,7 +14,7 @@ use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 
 mod drawn;
 mod pictures;
-pub use drawn::{Display, Drawn, Thumb, drawn, press_circle, press_display, press_thumb, wallpaper};
+pub use drawn::{Display, Drawn, Thumb, drawn, Look, press_circle, press_display, press_look, press_menu_item, press_position, press_power, press_thumb, wallpaper};
 pub use pictures::{Mouse, picture, press_picture, program_picture};
 
 const CLASS: &str = "SereneSettingsHost";
@@ -135,6 +135,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
     let args: Vec<String> = serene_common::launch::args().collect();
     let arg = args.get(1).map(String::as_str);
     let page = start_page(arg);
+    let part = arg.map_or(0, serenebar_opts::cards::part_of);
     let update = arg.and_then(serene_common::install::parse_apply_uri);
     unsafe {
         let class = wide(CLASS);
@@ -143,7 +144,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
             let mut pid = 0;
             GetWindowThreadProcessId(old, &mut pid);
             AllowSetForegroundWindow(pid);
-            let data = COPYDATASTRUCT { dwData: page.map_or(0, |p| p + 1), cbData: 0, lpData: null_mut() };
+            let data = COPYDATASTRUCT { dwData: page.map_or(0, |p| p + 1 + part * 100), cbData: 0, lpData: null_mut() };
             SendMessageTimeoutW(old, WM_COPYDATA, 0, (&raw const data) as LPARAM, SMTO_ABORTIFHUNG, 2000, null_mut());
             return false;
         }
@@ -165,6 +166,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         bright::refresh(ping);
         wifi::watch(hwnd);
         bt::refresh(ping);
+        serenebar_opts::cards::open_part(part);
         open(page.unwrap_or(HOME_PAGE));
         // a notification's "Update" button
         if let Some(v) = update.filter(|v| offered(v)) { run_serene_apply(v); }
@@ -178,8 +180,8 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
     match msg {
         WM_CLOSE => return 0, // it lives as long as the program
         WM_COPYDATA => {
-            let page = (*(lp as *const COPYDATASTRUCT)).dwData;
-            if page > 0 && page <= PAGE_KEYS.len() { open(page - 1); }
+            let (page, part) = { let n = (*(lp as *const COPYDATASTRUCT)).dwData; (n % 100, n / 100) };
+            if page > 0 && page <= PAGE_KEYS.len() { serenebar_opts::cards::open_part(part); open(page - 1); }
             tell(Change::Front);
             return 1;
         }
@@ -302,7 +304,7 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
         Row::Detail(menu::Detail::Info(l, v)) => plain(l, Control::Text(v.clone())),
         Row::Detail(menu::Detail::File { label, path }) => plain(label, Control::Button(path.clone())),
         Row::Hint(inner, _) => text_of(inner),
-        Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Picture { lines: 1 }),
+        Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Picture { lines: 1 }),
     }
 }
 
@@ -322,7 +324,7 @@ fn picture_rows(rows: &[Row], i: usize) -> usize {
     let part = |r: &Row| match r {
         Row::Arrange(k) | Row::Preview(k) => Some((4, *k as usize)),
         Row::Styles(k) => Some((2, *k as usize % 2)),
-        Row::Swatches(k) | Row::Walls(_, k) | Row::BarPreview(_, k) | Row::BarPosition(k) => Some((2, *k as usize % 2)),
+        Row::Swatches(k) | Row::Walls(_, k) | Row::BarPosition(k) => Some((2, *k as usize % 2)),
         Row::PowerOrder | Row::BarMenuItem(..) => Some((1, 0)),
         _ => None,
     };

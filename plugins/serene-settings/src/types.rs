@@ -42,8 +42,8 @@ pub(crate) enum Row {
     Preview(u8),
     /// Wraps a row with a muted second-line description inside `ROW_H`.
     Hint(Box<Row>, String),
-    /// Serenebar live preview (`kind`: 0 clock, 1 island, 2 bar, 3 buttons) or 4-card position picker.
-    BarPreview(u8, u8), BarPosition(u8), PowerOrder, BarMenuItem(u8, bool, bool),
+    /// The four places of the taskbar; the order of its power buttons; an entry of its menu.
+    BarPosition(u8), PowerOrder, BarMenuItem(u8, bool, bool),
 }
 /// What a slider sets.
 #[derive(Clone, Copy, PartialEq, Debug)]

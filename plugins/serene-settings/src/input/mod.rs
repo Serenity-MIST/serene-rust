@@ -73,7 +73,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
                 Some(Act::Cmd(if bin { Cmd::RemoveVideo(v.path.clone()) } else { Cmd::Video(v.clone()) }))
             }
             Row::Swatches(_) => Some(Act::Swatch(x)),
-            Row::Preview(_) | Row::BarPreview(..) => None,
+            Row::Preview(_) => None,
             Row::BarPosition(_) => Some(Act::BarPos(x)),
             Row::PowerOrder => Some(Act::PowerPill(x)),
             Row::BarMenuItem(ci, _, first) => Some(Act::BarMenuChip(*ci, *first, x)),

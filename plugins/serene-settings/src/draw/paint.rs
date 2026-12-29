@@ -26,14 +26,8 @@ pub(crate) unsafe fn invalidate_scroll(hwnd: HWND) {
 }
 
 fn can_reuse(a: &App) -> bool {
-    if a.pick.is_some() || a.drag.is_some() || a.arr.is_some() || a.thumb.is_some()
-        || a.pending != 0 || a.prompt.is_some() || a.edit != 0 || a.msg.is_some() || a.connecting.is_some() {
-        return false;
-    }
-    // The clock and island previews read the current time while painting.
-    a.home || a.page != SERENEBAR_PAGE || !a.pages.get(a.page).is_some_and(|page| {
-        page.rows.iter().any(|row| matches!(row, Row::BarPreview(0 | 1, _)))
-    })
+    !(a.pick.is_some() || a.drag.is_some() || a.arr.is_some() || a.thumb.is_some()
+        || a.pending != 0 || a.prompt.is_some() || a.edit != 0 || a.msg.is_some() || a.connecting.is_some())
 }
 
 pub(crate) unsafe fn invalidate_sidebar(hwnd: HWND, rc: RECT) {
@@ -363,13 +357,9 @@ mod tests {
     }
 
     #[test]
-    fn prompts_countdowns_and_live_clocks_keep_the_full_paint_path() {
+    fn prompts_and_countdowns_keep_the_full_paint_path() {
         let mut a = App { page: SERENEBAR_PAGE, ..App::default() };
         a.pages.resize_with(SERENEBAR_PAGE + 1, || Page { title: String::new(), rows: Vec::new() });
-        for kind in [0, 1] {
-            a.pages[SERENEBAR_PAGE].rows = vec![Row::BarPreview(kind, 0), Row::BarPreview(kind, 1)];
-            assert!(!can_reuse(&a));
-        }
         a.home = true;
         assert!(can_reuse(&a));
         a.prompt = Some(Prompt::Ssid);

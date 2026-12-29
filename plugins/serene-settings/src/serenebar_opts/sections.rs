@@ -7,7 +7,6 @@ pub(super) fn sw<const ID: u8>(label: &str) -> Row { Row::Switch(label.into(), f
 pub(super) fn sw_h<const ID: u8>(label: &str, hint: &str) -> Row { Row::Hint(Box::new(sw::<ID>(label)), hint.into()) }
 pub(super) fn ch<const ID: u8>(label: &str) -> Row { Row::Cycle(label.into(), super::choice_value::<ID>, Op::BarOpt(ID)) }
 pub(super) fn ch_h<const ID: u8>(label: &str, hint: &str) -> Row { Row::Hint(Box::new(ch::<ID>(label)), hint.into()) }
-pub(super) fn preview_pair(v: &mut Vec<Row>, kind: u8) { v.push(Row::BarPreview(kind, 0)); v.push(Row::BarPreview(kind, 1)); }
 
 fn delay_names() -> Vec<String> {
     vec![
@@ -218,7 +217,6 @@ pub(super) fn rows_for(view: super::cards::SerenebarView) -> Vec<Row> {
         V::Taskbar => look::serenebar_core_rows(),
         V::Island => {
             let mut v = Vec::new();
-            preview_pair(&mut v, 1);
             v.extend([
                 Row::Header(t!("Основные", "General", ar: "عام", zh: "常规", tw: "一般", es: "General", ja: "一般", pt: "Geral", uk: "Основні", fr: "Général", de: "Allgemein", tr: "Genel", pl: "Ogólne").into()),
                 sw_h::<0>(t!("Показывать вверху экрана", "Show at the top of the screen", ar: "إظهار أعلى الشاشة", ja: "画面上部に表示", pt: "Mostrar no topo da tela", zh: "在屏幕顶部显示", es: "Mostrar en la parte superior de la pantalla", tw: "顯示於螢幕頂端", uk: "Показувати вгорі екрана", fr: "Afficher en haut de l’écran", de: "Oben auf dem Bildschirm anzeigen", tr: "Ekranın üstünde göster", pl: "Pokazuj u góry ekranu"),
@@ -243,7 +241,6 @@ pub(super) fn rows_for(view: super::cards::SerenebarView) -> Vec<Row> {
         }
         V::Position => {
             let mut v = Vec::new();
-            preview_pair(&mut v, 2);
             v.push(Row::Header(t!("Размер и отступы", "Size & spacing", ar: "الحجم والتباعد", zh: "大小与间距", tw: "大小與間距", es: "Tamaño y espaciado", ja: "サイズと間隔", pt: "Tamanho e espaçamento", uk: "Розмір і відступи", fr: "Taille et espacement", de: "Größe und Abstand", tr: "Boyut ve aralık", pl: "Rozmiar i odstępy").into()));
             if st::autohide() {
                 v.push(ch::<5>(t!("Задержка автоскрытия", "Auto-hide delay", ar: "تأخير الإخفاء التلقائي", ja: "自動非表示の遅延", pt: "Atraso para ocultar", zh: "自动隐藏延迟", es: "Retraso al ocultar", tw: "自動隱藏延遲", uk: "Затримка автоприховування", fr: "Délai avant le masquage", de: "Verzögerung beim Ausblenden", tr: "Otomatik gizleme gecikmesi", pl: "Opóźnienie autoukrywania")));

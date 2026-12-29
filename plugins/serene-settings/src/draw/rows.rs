@@ -49,7 +49,7 @@ pub(crate) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
             }
             let first = i == 0 || heads[i - 1];
             glass::with_canvas(mem, |g| {
-                if !first && !matches!(row, Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPreview(_, 1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
+                if !first && !matches!(row, Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
                     glass::fill_rounded_on(g, RECT { bottom: r.top + 1, ..inner }, t.fg, 0.09, 0);
                 }
                 if found == Some(i) {
@@ -206,12 +206,12 @@ pub(crate) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 }
                 Row::PowerOrder => serenebar_opts::position_ui::paint_power_order(mem, ink, r, &t, a.dpi),
                 Row::BarMenuItem(ci, sep, first) => serenebar_opts::barmenu_ui::paint_row(mem, ink, r, *ci, *sep, *first, &t, a.dpi),
-                Row::BarPreview(_, k) | Row::BarPosition(k) => {
+                Row::BarPosition(k) => {
                     let (top, sv, whole) = (r.top - p(ROW_H * *k as i32), SaveDC(mem), ink.clip);
                     IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
                     ink.clip = RECT { left: r.left, top: r.top.max(whole.top), right: r.right, bottom: r.bottom.min(whole.bottom) };
                     let pr = RECT { left: r.left, top, right: r.right, bottom: top + p(ROW_H * 2) };
-                    if let Row::BarPreview(kind, _) = row { serenebar_opts::preview::paint(mem, ink, pr, *kind, &t, a.dpi); } else { serenebar_opts::position_ui::paint_position(mem, ink, pr, &t, a.dpi); }
+                    serenebar_opts::position_ui::paint_position(mem, ink, pr, &t, a.dpi);
                     (ink.clip, _) = (whole, RestoreDC(mem, sv));
                 }
                 Row::Walls(line, half) => walls_row(mem, a, &t, ink, r, line, *half, &mut playing),

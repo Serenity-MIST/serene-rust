@@ -16,14 +16,6 @@ pub(super) fn encode_island_opacity(pct: Option<u8>) -> u32 {
     pct.map_or(0, |v| v.min(100) as u32 + 1)
 }
 
-pub(super) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32, is_mac: bool) -> u8 {
-    match decode_island_opacity(island_opt) {
-        Some(explicit) => explicit,
-        None if is_mac => 100,
-        None => bar_opacity.clamp(40, 100),
-    }
-}
-
 pub(super) fn island_opacity_index(raw: u32) -> Option<usize> {
     match decode_island_opacity(raw) {
         None => Some(0),

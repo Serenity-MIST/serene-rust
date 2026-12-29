@@ -1,7 +1,13 @@
 //! Remaining Serenebar page sections: buttons, widgets, windows/notifications, screenshots, clock, and links.
 
-use super::{clock_format, preview, read_opt, sections::{ch, ch_h, preview_pair, sw, sw_h}};
+use super::{clock_format, read_opt, sections::{ch, ch_h, sw, sw_h}};
 use crate::*;
+
+fn has_battery() -> bool {
+    use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut sps: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    unsafe { GetSystemPowerStatus(&mut sps) != 0 && sps.BatteryFlag != 128 && sps.BatteryFlag != 255 }
+}
 
 pub(super) fn rows_for(view: super::cards::SerenebarView) -> Vec<Row> {
     use super::cards::SerenebarView as V;
@@ -38,7 +44,6 @@ fn has_other_accounts() -> bool {
 
 fn buttons_rows() -> Vec<Row> {
     let mut v = Vec::new();
-    preview_pair(&mut v, 3);
     v.extend([
         head(t!("Расположение", "Layout", ar: "التخطيط", zh: "布局", tw: "配置", es: "Disposición", ja: "配置", pt: "Layout", uk: "Розташування", fr: "Disposition", de: "Anordnung", tr: "Düzen", pl: "Układ")),
         sw::<10>(t!("Пуск перед поиском и задачами", "Start before Search and Task View", ar: "ابدأ قبل البحث وعرض المهام", ja: "スタートを検索とタスク ビューの前に", pt: "Iniciar antes da Pesquisa e da Visão de Tarefas", zh: "开始按钮在搜索和任务视图之前", es: "Inicio antes de Buscar y Vista de tareas", tw: "「開始」按鈕位於「搜尋」和「工作檢視」之前", uk: "Пуск перед пошуком і завданнями", fr: "Démarrer avant Recherche et Affichage des tâches", de: "Start vor Suche und Aufgabenansicht", tr: "Başlat, Arama ve Görev Görünümü'nden önce", pl: "Start przed Szukaj i Widokiem zadań")),
@@ -176,7 +181,7 @@ fn windows_rows() -> Vec<Row> {
         v.push(ch_h::<32>(t!("Сторона уведомлений", "Notification position", ar: "موضع الإشعارات", ja: "通知の位置", pt: "Posição das notificações", zh: "通知位置", es: "Posición de las notificaciones", de: "Benachrichtigungsposition", fr: "Position des notifications", tr: "Bildirim konumu", tw: "通知位置", ko: "알림 위치", uk: "Позиція сповіщень", pl: "Położenie powiadomień"),
             t!("Сторона экрана для уведомлений (для обычной панели и плавающего дока)", "Screen side notifications appear on (standard taskbars and floating docks)", ar: "جانب الشاشة الذي تظهر عليه الإشعارات (للشريط العادي والعائم)", ja: "通知が表示される画面の側（標準タスクバーとフローティングドック共通）", pt: "Lado da tela em que as notificações aparecem (barra padrão e dock flutuante)", zh: "通知出现的屏幕侧边（适用于常规任务栏和浮动停靠栏）", es: "Lado de la pantalla donde aparecen las notificaciones (barra estándar y dock flotante)", de: "Bildschirmseite für Benachrichtigungen (Standard-Taskleiste und schwebendes Dock)", fr: "Côté de l’écran où s’affichent les notifications (barre standard et dock flottant)", tr: "Bildirimlerin göründüğü ekran tarafı (standart görev çubuğu ve yüzen dock)", tw: "通知出現的螢幕側邊（適用於一般工作列與浮動停靠列）", ko: "알림이 표시되는 화면 방향 (일반 작업 표시줄 및 플로팅 독)", uk: "Бік екрана для сповіщень (для звичайної панелі й плавучого дока)", pl: "Strona ekranu, po której pojawiają się powiadomienia (zwykłe paski zadań i pływające doki)")));
     }
-    if super::sections::toast_mode_index(read_opt(super::sections::NO_TOASTS_FILE)) != 2 && preview::has_battery() {
+    if super::sections::toast_mode_index(read_opt(super::sections::NO_TOASTS_FILE)) != 2 && has_battery() {
         v.push(sw_h::<43>(t!("Предупреждать о низком заряде батареи", "Warn when the battery is low", ar: "التحذير عند انخفاض البطارية", ja: "バッテリー残量が少ないときに警告", pt: "Avisar quando a bateria estiver fraca", zh: "电池电量不足时提醒", es: "Avisar cuando la batería esté baja", tw: "電池電量不足時提醒", uk: "Попереджати про низький заряд батареї", fr: "Avertir lorsque la batterie est faible", de: "Bei niedrigem Akkustand warnen", tr: "Pil düşükken uyar", pl: "Ostrzegaj o niskim poziomie baterii"),
             t!("При 15% и 10%, без Проводника", "At 15% and 10%, when Explorer isn't running", ar: "عند 15% و10%، عندما لا يكون Explorer قيد التشغيل", zh: "在 15% 和 10% 时提醒（无资源管理器时）", tw: "於 15% 和 10% 時提醒（無檔案總管時）", es: "Al 15% y 10%, sin el Explorador", ja: "15%と10%で通知（エクスプローラー非実行時）", pt: "Em 15% e 10%, sem o Explorer", uk: "При 15% і 10%, без Провідника", fr: "À 15 % et 10 %, quand l’Explorateur ne tourne pas", de: "Bei 15 % und 10 %, wenn der Explorer nicht läuft", tr: "%15 ve %10'da, Gezgin çalışmıyorken", pl: "Przy 15% i 10%, gdy Eksplorator nie działa")));
     }
@@ -224,7 +229,6 @@ fn shot_rows() -> Vec<Row> {
 
 fn clock_rows() -> Vec<Row> {
     let mut v = Vec::new();
-    preview_pair(&mut v, 0);
     v.extend([
         head(t!("Формат и вид", "Format & layout", ar: "التنسيق والتخطيط", zh: "格式与布局", tw: "格式與配置", es: "Formato y diseño", ja: "形式とレイアウト", pt: "Formato e layout", uk: "Формат і вигляд", fr: "Format et disposition", de: "Format und Anordnung", tr: "Biçim ve düzen", pl: "Format i układ")),
         sw_h::<59>(t!("Показывать часы на панели", "Show clock on the taskbar", ar: "إظهار الساعة على شريط المهام", zh: "在任务栏显示时钟", tw: "在工作列顯示時鐘", es: "Mostrar el reloj en la barra", ja: "タスクバーに時計を表示", pt: "Mostrar relógio na barra", uk: "Показувати годинник на панелі", fr: "Afficher l’horloge sur la barre des tâches", de: "Uhr in der Taskleiste anzeigen", tr: "Saati görev çubuğunda göster", pl: "Pokazuj zegar na pasku zadań"),

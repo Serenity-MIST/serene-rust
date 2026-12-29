@@ -29,9 +29,10 @@ $p = Start-Process $Exe -PassThru -ArgumentList 'display' -RedirectStandardError
 while (-not $p.HasExited -and $p.MainWindowHandle -eq 0 -and ((Get-Date) - $t).TotalSeconds -lt 30) { Start-Sleep -Milliseconds 20; $p.Refresh() }
 Say "window after $([int]((Get-Date) - $t).TotalMilliseconds) ms, exited: $($p.HasExited) $($p.ExitCode)"
 Start-Sleep 4
-foreach ($page in 'display', 'sound', 'power', 'network', 'bluetooth', 'apps', 'defaultapps', 'update', 'personalization', 'personalization-background', 'serenebar', 'contextmenu', 'security', 'shortcuts', 'serene', 'about') {
+New-Item -ItemType Directory -Force "$env:ProgramFiles\serenebar" | Out-Null; Set-Content "$env:ProgramFiles\serenebar\serenebar.exe" 'x' # the taskbar's page is there with the taskbar only
+foreach ($page in 'serenebar/taskbar', 'serenebar/position', 'serenebar/buttons', 'serenebar/clock', 'serenebar/menu', 'serenebar/more', 'display', 'sound', 'power', 'network', 'bluetooth', 'apps', 'defaultapps', 'update', 'personalization', 'personalization-background', 'serenebar', 'contextmenu', 'security', 'shortcuts', 'serene', 'about') {
     if ($p.HasExited) { Say "gone before $page, code $($p.ExitCode)"; break }
-    Start-Process $Exe -ArgumentList $page -Wait; Start-Sleep 2; Shot "page-$page"; $p.Refresh()
+    Start-Process $Exe -ArgumentList $page -Wait; Start-Sleep 2; Shot "page-$($page.Replace('/', '-'))"; $p.Refresh()
     Say "$page  private $([int]($p.PrivateMemorySize64 / 1MB)) MB, working $([int]($p.WorkingSet64 / 1MB)) MB, cpu $([math]::Round($p.TotalProcessorTime.TotalSeconds, 1)) s"
 }
 if (-not $p.HasExited) {
