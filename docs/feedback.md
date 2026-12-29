@@ -4,7 +4,27 @@ In the owner's order. Collected first, fixed together after.
 
 ## For 0.1.2
 
-What is left of the original plan, and what the owner found since. In this order:
+The checklist, agreed with the owner. When they ask for the list, show all of it, always these 14 lines; tick a line here when it is done.
+The details are in the notes below it.
+
+- [x] 1. Old unused code removed
+- [ ] 2. Quieter in games (the taskbar's wallpaper colour waits already; the desktop and the other parts do not yet)
+- [ ] 3. Pins, if 0.1.1 does not keep them
+- [ ] 4. Sleep, second monitor, screen scaling, full disk
+- [ ] 5. Default apps page and old desktop menu entries
+- [ ] 6. Last old pictures in Settings, every menu and small window
+- [ ] 7. One shared list of apps
+- [ ] 8. Signals instead of looking every few seconds
+- [ ] 9. "Save as" jumps to the folder open in Serene Files
+- [ ] 10. Health page
+- [ ] 11. "Rest Serene"
+- [ ] 12. Memory limit in the tests
+- [ ] 13. Speed comparison with GPUI
+- [ ] 14. Smaller download
+
+### Notes
+
+What is left of the original plan, and what the owner found since:
 
 - [ ] **1. Pins**, if 0.1.1 does not keep them on the owner's PC (see below, "a pinned app unpins itself").
 - [ ] **2. Situations never tried:** waking from sleep, a second monitor, another screen scaling, a full disk.
@@ -17,7 +37,7 @@ What is left of the original plan, and what the owner found since. In this order
       what sharing the icons saves in memory and time; drop it if it is not worth a part that all the others depend on.
 - [ ] **7. What the owner finds** in 0.1.1.
 
-Ideas for the hive, from research on 2026-12-29. Not agreed yet, except that the owner asked for ideas. In order of what they bring:
+Ideas for the hive, from research on 2026-12-29. In order of what they bring; for 0.1.2 only what the checklist names:
 
 - One list of programs for Start, search, "Choose an app" and notifications: four parts read it from Windows on their own today.
 - Signals instead of looking every few seconds: Serene Files reads the accent every 2 s, the taskbar looks at the wallpaper every 4 s.
@@ -52,9 +72,9 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 Serene Music in the hive; 2.0 a browser of our own.
+devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
 
-- [ ] For 2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
+- [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
       Not in one go: it grows over many versions, and each step is of use by itself.
       1. Simple pages: text, pictures, links, in our look. 2. Pages as they are laid out today (CSS). 3. JavaScript. 4. Tabs,
       bookmarks, passwords, downloads. 5. Sound and film. 6. Speed, and each website locked in a process of its own from step 3 on.
@@ -86,7 +106,7 @@ devices in the hive; 0.1.5 Serene Music in the hive; 2.0 a browser of our own.
       - [ ] the Serene app on the phone takes the accent of the wallpaper
       - [ ] "find my phone" in the panel
       - [ ] with 0.1.5: music that moves between PC and phone at the same second
-      The TV: much later, 2.0 or 3.0.
+      The TV: much later, 0.2.0 or 0.3.0.
 
 ## For 0.1.1
 
