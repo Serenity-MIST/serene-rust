@@ -67,6 +67,11 @@ or are separate projects. More in `docs/agents/gotchas.md`.
 
 Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-test.md`.
 
+## Working with the owner
+
+- When the owner names a tool or a way of doing it, use that one. If something blocks it, say so at once and ask them to allow it.
+  Do not quietly do it another way, and do not say it is impossible before looking into it.
+
 ## Commits
 
 `type(part): what changes`, with `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `ci` or `chore`; the part (`taskbar`, `desktop`, `files`,
