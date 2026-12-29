@@ -4,29 +4,37 @@ In the owner's order. Collected first, fixed together after.
 
 ## First test, 0.1.0
 
-- [ ] **1. Desktop: an icon grows as soon as it is held to move it.** That hides where it will land.
+- [x] **1. Desktop: an icon grows as soon as it is held to move it.** That hides where it will land.
       Wanted: it keeps its size, and the place it goes to is plain to see.
       Likely cause, not proven: our drag passes no picture (`sh/drop_util.rs`, `drag`), and Windows' `SHDoDragDrop` then
       shows its own large one at the pointer, on top of our preview of the target cell (`desk/drag.rs`).
-- [ ] **2. Taskbar: no Restart and Shut down buttons in any style.** They are off in the default look, but came back next to the
+      Done: the picture at the pointer is the icon itself, and its place is marked.
+- [x] **2. Taskbar: no Restart and Shut down buttons in any style.** They are off in the default look, but came back next to the
       clock after switching Personalization to the Windows 11 style. Start keeps its own power buttons.
       To do with it: switching the style must not bring back anything else that the owner had taken out (language button,
       names, Mod store row); check every style.
+      Done: one list of our own defaults for every style (`common/src/bar_defaults.rs`).
 
-- [ ] **2b. The settings gear leaves the taskbar and goes into Start's bottom row**, left of the lock (first thought: the hidden
+- [x] **2b. The settings gear leaves the taskbar and goes into Start's bottom row**, left of the lock (first thought: the hidden
       icons; then the owner marked this spot).
+      Done: as wanted.
 
-- [ ] **2c. Taskbar: an app that changes its own icon while it runs** (Serene Music with a theme) keeps its default icon on the
+- [x] **2c. Taskbar: an app that changes its own icon while it runs** (Serene Music with a theme) keeps its default icon on the
       bar. It has to follow at once, also when the app is pinned.
+      Done: the bar asks the window for its icon and follows it (`plugins/serenebar/src/apps/own_picture.rs`).
 
 Found in the owner's log (first evening, Windows build 26300, 1366x768, 100 %):
 
-- [ ] **3. Serene Files made a file index of its own** next to the shared one ("global search index built: C:"), a minute and a half
+- [x] **3. Serene Files made a file index of its own** next to the shared one ("global search index built: C:"), a minute and a half
       after its first start, while the search service was answering. The welcome pages are the likely place it was turned on: they
       must not offer it while the service is there.
-- [ ] **4. Serene Files stays in memory after its window is closed** (`keep_running`, about 55 MB): 22 ms to open again instead of 284.
+      Done: `files/crates/app/src/suite.rs`: no index of its own while the search service is there.
+- [x] **4. Serene Files stays in memory after its window is closed** (`keep_running`, about 55 MB): 22 ms to open again instead of 284.
       Closed should mean closed; what needs it running (folders opened from Windows' own windows) has to work without.
-- [ ] 5. Not clear yet: Windows' "Pick an app" window was running, not to be seen on the screen. What asked for it?
+      Done: it ends with its last window.
+- [x] 5. Windows' "Pick an app" window was running, not to be seen on the screen. What asked for it?
+      Cause: a file no program is known for. Windows starts its own chooser but never shows it while Explorer is not the shell. Serene
+      Files and the desktop now show the desktop's own window.
 
 No crash of any part in that log.
 
@@ -34,14 +42,19 @@ No crash of any part in that log.
 
 To build, after the owner's points:
 
-- [ ] The taskbar, Start, panels and desktop in the design of Serene Files and Settings.
-- [ ] Settings: a first page with the most used controls; displays, colours and wallpapers drawn by the new window, not as
+- [x] The taskbar, Start, panels and desktop in the design of Serene Files and Settings.
+      Done: the default look has the colours and corners of `files/crates/ui`; the bar is one flat near-black.
+- [x] Settings: a first page with the most used controls; displays, colours and wallpapers drawn by the new window, not as
       pictures of the old one (seen in the owner's screenshot: the colour names under the circles are small and grey).
-- [ ] The file manager's options inside Serene's Settings.
-- [ ] An update that installs well but does not start goes back to the version before by itself.
+      Done: a Home page, and `files/crates/settings/src/drawn.rs`. The previews on the Taskbar page are still pictures.
+- [x] The file manager's options inside Serene's Settings.
+      Done: a page with the ones used most; the rest opens in the file manager.
+- [x] An update that installs well but does not start goes back to the version before by itself.
+      Done: `src/update/back.rs`, tested by `scripts/try-update.ps1`.
 
-- [ ] Settings: a button that puts every part's log into one file on the desktop, to send (asked for by the owner; the logs are
+- [x] Settings: a button that puts every part's log into one file on the desktop, to send (asked for by the owner; the logs are
       spread over `%ProgramData%\serene-setup`, `%LOCALAPPDATA%\Serene*`, `serene-session`, `serene-index`).
+      Done: About, "Save logs".
 
 To check:
 

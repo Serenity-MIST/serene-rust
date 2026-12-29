@@ -251,7 +251,14 @@ jobs:
         run: |
           ver=$(sed -n 's/^version //p' out/manifest.txt)
           gh release create "$ver" out/Serene.exe out/manifest.txt --draft --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "Serene Shell $ver" --notes-file - <<'NOTES'
-          The first Serene Shell: taskbar and Start, desktop, file manager, Settings, Task Manager and search in one installer.
+          The first Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
-          Uninstall WinRust and other taskbar replacements first. Built on Arke and WinRust; see NOTICE.md.
+          **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
+          rights once, and may warn about an unknown publisher: the program is not signed yet.
+
+          **Go back**: Settings › Apps › Serene › Uninstall. Windows' own taskbar and Start return at once.
+
+          New versions are found and installed by itself. One that does not start is taken back.
+
+          Built on Arke and WinRust; see NOTICE.md.
           NOTES
