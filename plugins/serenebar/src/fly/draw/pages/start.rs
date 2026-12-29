@@ -13,7 +13,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     let q = QUERY.with_borrow(|q| q.clone());
     if show_start_search() && RectVisible(dc, &r(0, 0, w, start_top())) != 0 {
         // Search bar
-        surface(dc, r(20, 20, w - 20, 56), card, sc(36));
+        surface(dc, r(20, 20, w - 20, 56), card, sc(16)); // rounded like the search field of Serene Files, not a pill
         SelectObject(dc, f_glyph);
         text(dc, "\u{E721}", r(28, 20, 56, 56), pal().dim, DT_CENTER);
         SelectObject(dc, f_txt);
@@ -23,7 +23,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
         }
         if show_start_kbd() {
             let (kr, ka) = (r(w - 58, 24, w - 26, 52), Act::Keyboard);
-            g(ka, kr, card, mix(card, pal().text, 0.1), sc(14));
+            g(ka, kr, card, mix(card, pal().text, 0.1), sc(12));
             SelectObject(dc, f_glyph);
             text(dc, "\u{E765}", kr, if hot(ka) { icon_ink() } else { pal().dim }, DT_CENTER);
             SelectObject(dc, f_txt);

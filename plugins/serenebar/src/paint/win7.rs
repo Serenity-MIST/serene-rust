@@ -70,28 +70,17 @@ unsafe fn aero_layer(dc: HDC, cr: RECT) {
     }
 }
 
-/// The Win7 dark style's bar background, as #1422 drew it: a sleek dark surface (near-black, a faint vertical
-/// gradient from a darker top to a slightly lighter bottom, a thin light catch along the top edge and the hairline
-/// facing the windows). The bar is opaque over the desktop; this is the painted look.
+/// The Win7 dark style's bar background: one flat colour, the near-black frame around the pages of Serene Files and Settings,
+/// and the hairline that faces the windows. The bar is opaque over the desktop.
 unsafe fn win7_dark_layer(dc: HDC, cr: RECT) {
-    if win7_vertical(dc, cr) {
-        return;
-    }
     let p = pal();
-    let h = cr.bottom;
-    // top a touch darker than the bottom
-    let top = mix(p.bg, 0, 0.12);
-    let bottom = mix(p.bg, p.text, 0.04);
-    for y in 0..h {
-        let c = if h > 1 { mix(top, bottom, y as f32 / (h - 1) as f32) } else { bottom };
-        fill(dc, RECT { left: 0, top: y, right: cr.right, bottom: y + 1 }, c, 0);
-    }
-    // the light catch under the top edge
-    fill(dc, RECT { left: 0, top: 0, right: cr.right, bottom: (h / 6).max(1) }, mix(p.bg, p.text, 0.025), 0);
-    // the hairline faces the windows
-    let edge = if at_top() { h - 1 } else { 0 };
-    fill(dc, RECT { left: 0, top: edge, right: cr.right, bottom: edge + 1 }, mix(p.line, p.text, 0.10), 0);
-    if !at_top() {
-        fill(dc, RECT { left: 0, top: 1, right: cr.right, bottom: 2 }, mix(p.bg, p.text, 0.07), 0);
-    }
+    fill(dc, cr, mix(p.bg, 0, 0.34), 0);
+    let edge = if vert() {
+        let x = if i18n::style::side() == i18n::style::Side::Left { cr.right - 1 } else { 0 };
+        RECT { left: x, right: x + 1, ..cr }
+    } else {
+        let y = if at_top() { cr.bottom - 1 } else { 0 };
+        RECT { top: y, bottom: y + 1, ..cr }
+    };
+    fill(dc, edge, p.line, 0);
 }
