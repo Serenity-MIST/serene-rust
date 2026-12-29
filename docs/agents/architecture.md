@@ -31,7 +31,7 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 
 ## How the pieces connect
 
-1. `payload.txt` lists the exes. `build.rs` embeds them into the installer; `scripts\build-plugins.ps1` copies them to `payload\`.
+1. `payload.txt` lists the exes. `build.rs` packs them (xz) into the installer, `src/payload.rs` unpacks them and checks their SHA-256; `scripts\build-plugins.ps1` copies them to `payload\`.
 2. `install_plugin(i)` (in `src/install/mod.rs`) unpacks the needed exes into a temporary admin-only folder, runs the plugin's
    install function, then deletes the folder. Only a cargo `target\release` build reads a `payload\` folder in the repository (two levels up); a `payload\` folder next to the installer is ignored.
 3. Every system change goes through the journal (`src/install/journal.rs`, format in `common/src/journal.rs`): the old value is
@@ -44,7 +44,10 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
    Installation verifies the artifact and prompts for confirmation for each unsigned build. See [owner setup](../dev-channel-owner-setup.md).
 5. Programs find each other by path (`targets()` in `src/update/mod.rs` lists where each exe lives), by `serene-common` helpers
    (`launch`, `settings`, `style`) and by the settings under `%ProgramData%\Serene` and `%APPDATA%\Serene`.
-6. Language and style are global: the language file is read by every program and a "style changed" window message makes them repaint.
+6. Shared work: `common/src/gaming.rs` (the taskbar says that something is full screen or that Serene rests, background work waits),
+   `common/src/changes.rs` (sleep until a file in a folder changes), `common/src/apps/shared.rs` (one list of programs for all),
+   `common/src/health.rs` (which parts run; the page Health). `common::files::save` writes every file of settings.
+7. Language and style are global: the language file is read by every program and a "style changed" window message makes them repaint.
 
 ## Disk scan limitations
 
