@@ -11,6 +11,9 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       the end of a session with the pin files that are there, every pin made, taken away or read, and every app the taskbar opens. "Save logs"
       adds how things stand at that moment (`now.txt`).
 
+- [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
+      at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
+      after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
 - [x] 1. The search finds open windows (a click goes there)
 - [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
 - [x] 3. Look at a file from the search without opening it

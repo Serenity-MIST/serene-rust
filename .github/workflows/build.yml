@@ -267,9 +267,9 @@ jobs:
         with:
           workspaces: files
           cache-on-failure: true
-      - name: Tests of what Serene adds to Arke
+      - name: Tests of what Serene adds to Arke or changes in it
         working-directory: files
-        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank
+        run: cargo test --locked -p arke-core -p arke-platform -p arke-app --lib -- suite rank sizes
 
   release:
     name: Release

@@ -4,7 +4,7 @@
 
 //! Folder sizes (the Size column and selection totals).
 //!
-//! - Computed one by one on a background thread at lowest CPU and I/O priority, only after the
+//! - Computed a few at once ([`WORKERS`]) on background threads at lowest CPU and I/O priority, only after the
 //!   listing completes and only on local disks (network locations are skipped, like thumbnails).
 //!   Canceled when the folder changes. Walks take turns with the other readers of a disk
 //!   ([`DiskTurns::walk`]): one at a time on a disk that seeks (or doesn't say), each folder
@@ -67,6 +67,10 @@ use crate::disk_turns::DiskTurns;
 
 /// Levels below each subfolder whose totals a walk also keeps.
 const SEED_DEPTH: usize = 2;
+/// Folders of one tab worked out at once. One that takes minutes, or never answers (a phone that is
+/// away, `CrossDevice`), must not leave every row after it without a size. A disk that seeks still
+/// walks one at a time ([`DiskTurns::walk`]).
+const WORKERS: usize = 4;
 /// Cached sizes kept; beyond this the ones that would be walked again go, then all.
 const CACHE_MAX: usize = 100_000;
 
@@ -772,8 +776,8 @@ pub(crate) struct FolderSizes {
     shared: Option<Arc<SharedSizes>>,
 }
 
-/// Subfolders for one tab's worker thread to compute, in order. The thread runs while there is
-/// work and quits when the queue is empty; adding more starts it again.
+/// Subfolders for one tab's worker threads to compute, in order. They run while there is
+/// work and quit when the queue is empty; adding more starts them again.
 struct SizeQueue {
     dir: PathBuf,
     /// Take sizes another tab computed meanwhile (not after F5)
@@ -781,8 +785,8 @@ struct SizeQueue {
     cancel: AtomicBool,
     /// Told when the queue stops, as its walk may be waiting for its turn.
     turns: Arc<DiskTurns>,
-    /// The queue, and whether a thread is working on it.
-    todo: Mutex<(Todo, bool)>,
+    /// The queue, and how many threads work on it: at most [`WORKERS`].
+    todo: Mutex<(Todo, usize)>,
 }
 
 type Todo = VecDeque<(Arc<str>, Option<SystemTime>)>;
@@ -823,10 +827,12 @@ impl Drop for SizeWorker {
         }
         let lost: Vec<Arc<str>> = {
             let mut todo = self.queue.todo.lock();
-            // No thread works on the queue anymore: the next request starts one.
-            todo.1 = false;
+            // One thread less: the next request, or its result, starts another.
+            todo.1 = todo.1.saturating_sub(1);
             match self.current.take() {
                 Some(name) if self.started => vec![name],
+                // The others go on with what is left.
+                None if todo.1 > 0 => Vec::new(),
                 current => current
                     .into_iter()
                     .chain(todo.0.drain(..).map(|(name, _)| name))
@@ -1068,7 +1074,7 @@ impl Explorer {
                 .cloned()
                 .collect()
         };
-        self.request_sizes(names, cx);
+        self.request_sizes(names, false, cx);
     }
 
     /// The list is drawing rows `range` of `entries`: subfolders among them that are still
@@ -1097,12 +1103,13 @@ impl Explorer {
         // Not while drawing: the worker's results come back as events anyway.
         let this = cx.entity().downgrade();
         cx.defer(move |cx| {
-            let _ = this.update(cx, |this, cx| this.request_sizes(shown, cx));
+            let _ = this.update(cx, |this, cx| this.request_sizes(shown, true, cx));
         });
     }
 
-    /// Moves `names` from waiting to the worker's queue, starting the worker if it is idle.
-    fn request_sizes(&mut self, names: Vec<Arc<str>>, cx: &mut App) {
+    /// Moves `names` from waiting to the workers' queue, before what is queued already when they are
+    /// `on_screen`, and starts workers for them.
+    fn request_sizes(&mut self, names: Vec<Arc<str>>, on_screen: bool, cx: &mut App) {
         let mut todo: Subfolders = Vec::new();
         let dir = self.folder_sizes.dir.clone();
         for name in names {
@@ -1123,20 +1130,38 @@ impl Explorer {
         if todo.is_empty() {
             return;
         }
-        self.enqueue_sizes(todo, cx);
-    }
-
-    fn enqueue_sizes(&mut self, todo: Subfolders, cx: &mut App) {
         let Some(queue) = self.folder_sizes.queue.clone() else {
             return;
         };
-        let start = {
+        {
             let mut guard = queue.todo.lock();
-            guard.0.extend(todo);
-            !std::mem::replace(&mut guard.1, true)
+            if on_screen {
+                for item in todo.into_iter().rev() {
+                    guard.0.push_front(item);
+                }
+            } else {
+                guard.0.extend(todo);
+            }
+        }
+        self.start_size_workers(&queue, cx);
+    }
+
+    /// Starts as many workers as there are folders queued for them, up to [`WORKERS`].
+    fn start_size_workers(&self, queue: &Arc<SizeQueue>, cx: &mut App) {
+        // The index answers for the whole folder at once: one is enough to ask it.
+        let most = if crate::global_search::GlobalSearch::local_service(cx).is_some() {
+            1
+        } else {
+            WORKERS
         };
-        if start {
-            self.start_size_worker(queue, cx);
+        let more = {
+            let mut guard = queue.todo.lock();
+            let more = guard.0.len().min(most.saturating_sub(guard.1));
+            guard.1 += more;
+            more
+        };
+        for _ in 0..more {
+            self.start_size_worker(Arc::clone(queue), cx);
         }
     }
 
@@ -1297,7 +1322,7 @@ impl Explorer {
                     let mut guard = queue.todo.lock();
                     let next = guard.0.pop_front();
                     if next.is_none() {
-                        guard.1 = false;
+                        guard.1 = guard.1.saturating_sub(1);
                     }
                     next
                 };
@@ -1354,15 +1379,7 @@ impl Explorer {
         }
         // A worker that stopped on a folder (see `SizeWorker`) left the rest queued: go on.
         if let Some(queue) = self.folder_sizes.queue.clone() {
-            let restart = {
-                let mut todo = queue.todo.lock();
-                let idle = !todo.0.is_empty() && !todo.1;
-                todo.1 |= idle;
-                idle
-            };
-            if restart {
-                self.start_size_worker(queue, cx);
-            }
+            self.start_size_workers(&queue, cx);
         }
         // Re-sort when sorting by size (always once when everything is done).
         self.ensure_sorted(cx);

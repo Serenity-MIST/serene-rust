@@ -635,3 +635,25 @@ fn a_folder_size_walk_that_panics_still_lets_the_list_sort(cx: &mut TestAppConte
         crate::explorer::FolderSize::Unknown
     );
 }
+
+/// A folder that never answers (a phone that is away) keeps its size to itself: the others have theirs.
+#[gpui::test]
+fn a_folder_that_hangs_does_not_hold_up_the_other_sizes(cx: &mut TestAppContext) {
+    use crate::explorer::FolderSize;
+    let fs = FakeFs::new();
+    let root = Path::new(r"C:\q7");
+    fs.insert_dir(root, vec![dir("a-phone"), dir("b"), dir("c"), dir("d")]);
+    for name in ["a-phone", "b", "c", "d"] {
+        fs.insert_dir(root.join(name), vec![file("x", 10)]);
+    }
+    fs.hang(root.join("a-phone"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\q7");
+    wait_until(cx, &view, "load", loaded(r"C:\q7"));
+    wait_until(cx, &view, "the others sized", |v| {
+        ["b", "c", "d"].iter().all(|n| {
+            v.folder_size(n) == FolderSize::Known { bytes: 10, fresh: true }
+        })
+    });
+    assert_eq!(view.update(cx, |v, _| v.folder_size("a-phone")), FolderSize::Computing);
+    fs.release_all();
+}
