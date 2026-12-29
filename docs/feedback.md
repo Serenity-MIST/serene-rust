@@ -44,15 +44,15 @@ Added by the owner on 2026-12-29:
 
 - [ ] A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
 - [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
-- [ ] For 0.1.3: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
+- [ ] For 0.1.5: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
 
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
-Order of the versions (Serene Music moved forward by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 Serene Music in the
-hive; 0.1.4 devices in the hive; 0.1.5 a smarter search and file work.
+Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
+devices in the hive; 0.1.5 Serene Music in the hive.
 
 - [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
