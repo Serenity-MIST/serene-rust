@@ -6,7 +6,7 @@ use crate::*;
 /// Rows whose value is picked from a list (the others act on a click). Screen modes need a second screen.
 pub(crate) fn listed(op: Op) -> bool {
     if let Op::Appearance(setting) = op { return setting.listed(); }
-    matches!(op, Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset | Op::IpMode)
+    matches!(op, Op::Files(files_opts::Opt::Choice(_)) | Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset | Op::IpMode)
         || (matches!(op, Op::Topology) && display::connected() > 1)
 }
 
@@ -16,6 +16,7 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
         Op::UiLang => (LANGS.iter().map(|l| l.name().to_string()).collect(), LANGS.iter().position(|l| *l == lang!())),
         Op::Look(id) => look::choices(id),
         Op::Appearance(setting) => return setting.choices(),
+        Op::Files(opt) => return files_opts::choices(opt),
         Op::BarOpt(id) => serenebar_opts::choices(id),
         Op::PictureScreen => backdrop::choices(),
         Op::PictureFit => backdrop::fit_choices(),
@@ -63,6 +64,7 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
 /// Applies entry `i` of `choices(op)`. Display modes are temporary until confirmed (the 15 s countdown in the bottom bar).
 pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
     if let Op::Appearance(setting) = op { return setting.apply(Some(i)); }
+    if let Op::Files(opt) = op { return files_opts::apply(opt, Some(i)); }
     let confirm = || unsafe {
         APP.with_borrow_mut(|a| a.pending = CONFIRM_SECS);
         SetTimer(hwnd, 1, 1000, None);

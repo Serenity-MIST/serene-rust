@@ -79,6 +79,14 @@ Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 # the whole computer is searched through the search service: Serene Files has no index of its own then
 Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+# an option of the file manager, changed the way Settings does it: with no window open, and with one
+$filesExe = "$pf\serene-files\serene-files.exe"; $filesSet = "$env:APPDATA\Serene Files\settings.json"
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+function Option([string]$value) { $p = Start-Process $filesExe -ArgumentList '--set', 'show_hidden', $value -PassThru; if (-not $p.WaitForExit(15000)) { $p.Kill(); return $false }; Start-Sleep 3; (Get-Content $filesSet -Raw | ConvertFrom-Json).show_hidden -eq ($value -eq 'true') }
+Expect 'an option of the file manager is changed while it is closed' (Option 'true')
+Start-Process $filesExe -ArgumentList 'C:\Windows'; Start-Sleep 6
+Expect 'and while it is open' (Option 'false')
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -89,7 +97,7 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personal', 'wallpaper', 'about') {
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about') {
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }

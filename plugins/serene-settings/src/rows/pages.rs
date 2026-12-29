@@ -155,6 +155,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     ];
     let home = rows(HOME_PAGE, &|| home::rows(|i| pages[i].title.clone()));
     pages.push(Page { title: t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Startseite", fr: "Accueil", tr: "Giriş", tw: "首頁", uk: "Головна", pl: "Strona główna").into(), rows: home });
+    pages.push(Page { title: files_opts::title().into(), rows: rows(FILES_PAGE, &files_opts::rows) });
     pages
 }
 
@@ -164,7 +165,11 @@ pub(crate) fn serenebar_installed() -> bool {
 }
 
 pub(crate) fn page_visible_with(page: usize, has_serenebar: bool) -> bool {
-    page != SERENEBAR_PAGE || has_serenebar
+    match page {
+        SERENEBAR_PAGE => has_serenebar,
+        FILES_PAGE => files_opts::installed() || cfg!(test),
+        _ => true,
+    }
 }
 
 pub(crate) fn page_visible(page: usize) -> bool {

@@ -128,6 +128,11 @@ pub(crate) enum Request {
         /// Where the caret goes, in UTF-16 units; `None` for the end
         caret: Option<usize>,
     },
+    /// An option of `settings::FROM_OUTSIDE` (Serene Shell's Settings, `--set`)
+    Set {
+        setting: String,
+        value: Value,
+    },
     /// Tests only, and only with `ARKE_TEST_COMMANDS` set: every window draws again from nothing
     /// (`fresh_redraw.rs`). Not in `docs/integration.md`.
     FreshRedraw,
@@ -272,6 +277,7 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Request, ApiError> {
         },
         "search" => parse_search(object),
         "rename_text" => parse_rename_text(object),
+        "set" => parse_set(object),
         "fresh_redraw" if crate::fresh_redraw::enabled() => Ok(Request::FreshRedraw),
         other => Err(ApiError::new(
             ErrorCode::UnknownCommand,
@@ -363,6 +369,23 @@ fn parse_rename_text(object: &Map<String, Value>) -> Result<Request, ApiError> {
     Ok(Request::RenameText { text, caret })
 }
 
+fn parse_set(object: &Map<String, Value>) -> Result<Request, ApiError> {
+    let Some(Value::String(setting)) = object.get("setting") else {
+        return Err(bad("\"setting\" is not a string"));
+    };
+    let value = object.get("value").cloned().unwrap_or_default();
+    if !crate::settings::may_set(setting, &value) {
+        return Err(ApiError::new(
+            ErrorCode::NotAllowed,
+            format!("\"{setting}\" can't be set to {value}"),
+        ));
+    }
+    Ok(Request::Set {
+        setting: setting.clone(),
+        value,
+    })
+}
+
 fn parse_open(object: &Map<String, Value>) -> Result<Request, ApiError> {
     let path = match object.get("path") {
         Some(Value::String(path)) if !path.trim().is_empty() => PathBuf::from(path),
@@ -429,6 +452,9 @@ pub(crate) fn encode_request(request: &Request) -> String {
         }),
         Request::RenameText { text, caret } => {
             json!({ "v": VERSION, "cmd": "rename_text", "text": text, "caret": caret })
+        }
+        Request::Set { setting, value } => {
+            json!({ "v": VERSION, "cmd": "set", "setting": setting, "value": value })
         }
         Request::FreshRedraw => json!({ "v": VERSION, "cmd": "fresh_redraw" }),
     };
@@ -603,6 +629,11 @@ pub(crate) enum Action {
         text: String,
         caret: usize,
     },
+    /// [`Request::Set`]
+    Set {
+        setting: String,
+        value: Value,
+    },
     /// [`Request::FreshRedraw`]
     FreshRedraw,
 }
@@ -693,6 +724,9 @@ fn respond(
         Request::State { selection } => Ok((state_json(&env.snapshot(), selection), None)),
         Request::Commands => Ok((commands_json(), None)),
         Request::FreshRedraw => Ok((ok_json(), Some(Action::FreshRedraw))),
+        Request::Set { setting, value } => {
+            Ok((ok_json(), Some(Action::Set { setting, value })))
+        }
         Request::Search(search) => {
             // A `WM_COPYDATA` is answered in the window procedure, on the UI thread, which a
             // query must never hold: only the pipe (`arke.exe --api`) searches.

@@ -29,6 +29,7 @@ use crate::session_state::SessionKeeper;
 mod export;
 mod favorites;
 mod file;
+mod from_outside;
 mod groups;
 mod migrate;
 mod read;
@@ -39,6 +40,7 @@ use file::{LoadedFiles, Written, read_files_at_start, save_change};
 pub(crate) use file::{
     default_path, home_opens_arke, load, redirection_guard_by_policy, turn_off_takeover,
 };
+pub(crate) use from_outside::{may_set, set_in_file};
 pub(crate) use groups::FavoriteGroup;
 use migrate::{OLD_TAB_SWITCH, OLD_THIS_PC_COLLAPSED, SETTINGS_VERSION};
 

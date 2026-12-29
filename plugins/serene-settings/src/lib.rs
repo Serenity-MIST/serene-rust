@@ -35,6 +35,7 @@ mod events;
 use events::*;
 mod ext;
 mod fields;
+mod files_opts;
 use fields::*;
 mod find;
 mod frame;

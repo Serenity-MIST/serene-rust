@@ -33,3 +33,26 @@ pub(crate) fn search() -> bool {
     static THERE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *THERE.get_or_init(|| beside(r"serene-index\serene-index.exe"))
 }
+
+/// What Serene Shell's Settings starts: `--set <name> <value>` changes an option, `--settings` opens all of them.
+pub(crate) fn from_settings(args: &[String]) -> Option<std::process::ExitCode> {
+    use std::process::ExitCode;
+    let mut args = args.iter().skip(1).map(String::as_str);
+    match (args.next()?, args.next(), args.next()) {
+        ("--settings", ..) => {
+            Some(crate::run_api_cli(r#"{"v":1,"cmd":"run","id":"open_settings"}"#))
+        }
+        ("--set", Some(name), Some(value)) => {
+            let value = value.parse().map_or_else(|_| value.into(), serde_json::Value::Bool);
+            let ask = serde_json::json!({"v": 1, "cmd": "set", "setting": name, "value": value});
+            let done = match crate::instance::ask(&ask.to_string(), crate::instance::CLIENT_TIMEOUT) {
+                crate::instance::Asked::Replied(reply) => !crate::api::is_error(&reply),
+                crate::instance::Asked::Failed => false,
+                crate::instance::Asked::NoServer => crate::settings::default_path()
+                    .is_some_and(|path| crate::settings::set_in_file(&path, name, value)),
+            };
+            Some(if done { ExitCode::SUCCESS } else { ExitCode::FAILURE })
+        }
+        _ => None,
+    }
+}

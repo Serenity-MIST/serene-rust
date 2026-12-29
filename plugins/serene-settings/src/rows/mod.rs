@@ -53,7 +53,7 @@ mod tests {
         let asked = std::cell::RefCell::new(vec![]);
         pages::pages_for(|page| { asked.borrow_mut().push(page); false });
         let asked = asked.into_inner();
-        assert!(asked.is_sorted_by(|a, b| a < b) && asked.last() == Some(&HOME_PAGE), "{asked:?}");
+        assert!(asked.is_sorted_by(|a, b| a < b) && asked.last() == Some(&FILES_PAGE), "{asked:?}");
     }
 
     #[test]
