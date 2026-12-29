@@ -191,7 +191,7 @@ $asks = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-N
 $dlg = [K]::FindWindow('#32770', 'Save As'); [K]::Front($dlg); Start-Sleep 3
 $jump = [K]::FindWindow('SereneDialogJump', [NullString]::Value); $r = New-Object int[] 4; [K]::GetWindowRect($jump, $r) | Out-Null; Shot '20-dialog-jump'
 Expect 'a "Save as" window offers the folder open in Serene Files' ($jump -ne [IntPtr]::Zero -and [K]::IsWindowVisible($jump))
-[K]::Click(($r[0] + $r[2]) / 2, ($r[1] + $r[3]) / 2); Start-Sleep 4; Shot '20-dialog-jumped'; [K]::Front($dlg); Start-Sleep 1; [K]::Chord(0x0D); Start-Sleep 3
+[K]::Click(($r[0] + $r[2]) / 2, ($r[1] + $r[3]) / 2); Start-Sleep 4; Shot '20-dialog-jumped'; [K]::Chord(0x0D); Start-Sleep 3
 Expect 'and a click goes there with the name kept' ((Get-Content $saved -ErrorAction SilentlyContinue) -eq (Join-Path $there 'name.txt'))
 Stop-Process $asks -Force -ErrorAction SilentlyContinue; Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
