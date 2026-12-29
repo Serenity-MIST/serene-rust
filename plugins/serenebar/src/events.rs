@@ -125,7 +125,7 @@ pub(super) unsafe extern "system" fn win_event(_: windows_sys::Win32::UI::Access
             }
             if pid == windows_sys::Win32::System::Threading::GetCurrentProcessId() { return; }
             dialog_jump::foreground(w);
-            if crate::run::suppressing_stock_start() && crate::run::is_stock_start(w) {
+            if crate::run::suppressing_stock_start() && crate::run::is_stock_start(w) || crate::run::is_shell_host(w) {
                 let launcher = crate::run::launcher_hwnd();
                 let prev = APP_FG.get();
                 let valid_prev = !prev.is_null() && IsWindow(prev) != 0 && IsWindowVisible(prev) != 0 && !crate::run::is_stock_start(prev);

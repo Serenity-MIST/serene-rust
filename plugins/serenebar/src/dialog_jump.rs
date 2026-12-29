@@ -72,8 +72,17 @@ fn open_folder(reply: &str) -> Option<String> {
 }
 
 unsafe fn ask_files(me: HWND) -> Option<String> {
-    let files = unsafe { FindWindowW(crate::wide("ArkeWindow").as_ptr(), null()) };
-    if files.is_null() { return None; }
+    let class = crate::wide("ArkeWindow");
+    let mut files = null_mut();
+    // the windows of Settings have the same class and do not answer
+    loop {
+        files = unsafe { FindWindowExW(null_mut(), files, class.as_ptr(), null()) };
+        if files.is_null() { return None; }
+        if let Some(folder) = unsafe { ask_window(me, files) } { return Some(folder); }
+    }
+}
+
+unsafe fn ask_window(me: HWND, files: HWND) -> Option<String> {
     REPLY.with_borrow_mut(String::clear);
     let text = r#"{"v":1,"cmd":"state","selection":false}"#;
     let data = COPYDATASTRUCT { dwData: ARKE, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };

@@ -90,7 +90,7 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # the machine's own message about its paging file: it takes the focus, and lies where the icon is dragged
 [K]::Close('System Properties'); Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 1
 # a click: our keyboard hook takes no notice of a Win key that a program presses
-[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
+[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([K]::IsWindowVisible([K]::FindWindow('serenebar_fly', [NullString]::Value))); [K]::Click(26, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
 if ($Look) { Drag; return }
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))

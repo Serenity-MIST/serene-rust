@@ -27,7 +27,7 @@ thread_local! {
 }
 
 /// The class name of a window ("" when it has none).
-unsafe fn class_of(w: HWND) -> String {
+pub(crate) unsafe fn class_of(w: HWND) -> String {
     let mut cls = [0u16; 64];
     let n = GetClassNameW(w, cls.as_mut_ptr(), 64).max(0) as usize;
     String::from_utf16_lossy(&cls[..n])
