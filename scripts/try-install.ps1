@@ -22,6 +22,8 @@ public static class K {
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static void Front(IntPtr h) { keybd_event(0x12, 0, 0, UIntPtr.Zero); SetForegroundWindow(h); keybd_event(0x12, 0, 2, UIntPtr.Zero); }
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   public static void Chord(params byte[] ks) {
@@ -179,6 +181,19 @@ Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; St
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 Drag
+
+# "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
+$there = Join-Path $env:PUBLIC 'Jump here'; New-Item -ItemType Directory -Force $there | Out-Null
+Start-Process $filesExe -ArgumentList "`"$there`""; Start-Sleep 6
+$save = Join-Path $env:RUNNER_TEMP 'save.ps1'; $saved = Join-Path $env:RUNNER_TEMP 'saved.txt'
+Set-Content $save "Add-Type -AssemblyName System.Windows.Forms; `$d = New-Object System.Windows.Forms.SaveFileDialog; `$d.InitialDirectory = 'C:\Windows'; `$d.FileName = 'name.txt'; [void]`$d.ShowDialog(); `$d.FileName | Set-Content '$saved'"
+$asks = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', $save; Start-Sleep 7
+$dlg = [K]::FindWindow('#32770', 'Save As'); [K]::Front($dlg); Start-Sleep 3
+$jump = [K]::FindWindow('SereneDialogJump', [NullString]::Value); $r = New-Object int[] 4; [K]::GetWindowRect($jump, $r) | Out-Null; Shot '20-dialog-jump'
+Expect 'a "Save as" window offers the folder open in Serene Files' ($jump -ne [IntPtr]::Zero -and [K]::IsWindowVisible($jump))
+[K]::Click(($r[0] + $r[2]) / 2, ($r[1] + $r[3]) / 2); Start-Sleep 4; Shot '20-dialog-jumped'; [K]::Front($dlg); Start-Sleep 1; [K]::Chord(0x0D); Start-Sleep 3
+Expect 'and a click goes there with the name kept' ((Get-Content $saved -ErrorAction SilentlyContinue) -eq (Join-Path $there 'name.txt'))
+Stop-Process $asks -Force -ErrorAction SilentlyContinue; Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 # Windows is switched to light and back: the taskbar and Start go with it
 function Bright { $c = [T]::At([int]($s.Width / 2), $s.Height - 6); ($c -band 0xFF) -gt 200 -and (($c -shr 8) -band 0xFF) -gt 200 }

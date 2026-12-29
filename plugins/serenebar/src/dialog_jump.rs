@@ -1,0 +1,243 @@
+//! "Save as" and "Open" of any program: under the window stands the folder that is open in Serene Files, a click goes there.
+//!
+//! Everything happens on a thread of its own that lives as long as the dialog is in front, so neither the dialog nor Serene Files can
+//! hold up the taskbar. Never by itself: the dialog is touched only on the click.
+use super::*;
+use std::{cell::RefCell, path::Path};
+use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+
+const ARKE: usize = 0x454B_5241; // files/docs/integration.md
+const LOOK: u32 = 100; // the button goes with the dialog
+static AT: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+thread_local! {
+    static REPLY: RefCell<String> = const { RefCell::new(String::new()) };
+    static LABEL: RefCell<Vec<u16>> = const { RefCell::new(Vec::new()) };
+    static CLICKED: Cell<bool> = const { Cell::new(false) };
+    static OVER: Cell<bool> = const { Cell::new(false) };
+}
+
+fn class_is(w: HWND, name: &str) -> bool {
+    let mut c = [0u16; 40];
+    let n = unsafe { GetClassNameW(w, c.as_mut_ptr(), 40) }.max(0) as usize;
+    c[..n].iter().copied().eq(name.encode_utf16())
+}
+
+/// A window came to the front (called by the taskbar's event hook).
+pub(crate) fn foreground(w: HWND) {
+    if !class_is(w, "#32770") || AT.compare_exchange(0, w as isize, Relaxed, Relaxed).is_err() { return; }
+    let w = w as isize;
+    std::thread::spawn(move || {
+        // its parts are made a moment after the window
+        for _ in 0..10 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            if unsafe { GetForegroundWindow() } as isize != w { break; }
+            if let Some(edit) = unsafe { name_box(w as HWND) } { unsafe { stand_by(w as HWND, edit) }; break; }
+        }
+        AT.store(0, Relaxed);
+    });
+}
+
+/// The box for the file name. None: no dialog for files, or one that asks for a folder (there the path would be the answer).
+unsafe fn name_box(dialog: HWND) -> Option<HWND> {
+    unsafe extern "system" fn look(w: HWND, found: LPARAM) -> i32 {
+        unsafe {
+            if class_is(w, "Edit") && is_name_box(GetDlgCtrlID(w), GetDlgCtrlID(GetParent(w)), class_is(GetParent(w), "ComboBox")) {
+                *(found as *mut HWND) = w;
+                return 0;
+            }
+        }
+        1
+    }
+    let mut found: HWND = null_mut();
+    unsafe { EnumChildWindows(dialog, Some(look), &mut found as *mut _ as LPARAM) };
+    (!found.is_null()).then_some(found)
+}
+
+/// `id` of the edit, of its parent, and whether that is a combo box: 1148 in "Open", 1001 in "Save as".
+fn is_name_box(id: i32, parent: i32, combo: bool) -> bool { combo && (parent == 1148 || id == 1148 || id == 1001) }
+
+/// The folder in front in the answer of Serene Files to `state`.
+fn open_folder(reply: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(reply).ok()?;
+    let of = |v: &serde_json::Value, list: &str| {
+        let all = v.get(list)?.as_array()?;
+        all.iter().find(|x| x.get("active").and_then(|a| a.as_bool()) == Some(true)).or(all.first()).cloned()
+    };
+    let place = of(&of(&of(&v, "windows")?, "tabs")?, "panes")?.get("location")?.clone();
+    (place.get("kind")?.as_str()? == "folder").then(|| place.get("path")?.as_str().map(String::from)).flatten()
+}
+
+unsafe fn ask_files(me: HWND) -> Option<String> {
+    let files = unsafe { FindWindowW(crate::wide("ArkeWindow").as_ptr(), null()) };
+    if files.is_null() { return None; }
+    REPLY.with_borrow_mut(String::clear);
+    let text = r#"{"v":1,"cmd":"state","selection":false}"#;
+    let data = COPYDATASTRUCT { dwData: ARKE, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
+    let mut r = 0usize;
+    unsafe { SendMessageTimeoutW(files, WM_COPYDATA, me as usize, &data as *const _ as LPARAM, SMTO_ABORTIFHUNG, 500, &mut r) };
+    REPLY.with_borrow(|t| open_folder(t))
+}
+
+fn label(folder: &str) -> String {
+    let name = Path::new(folder).file_name().map_or_else(|| folder.to_string(), |n| n.to_string_lossy().into_owned());
+    tf!("Перейти в «{}»", "Go to {}", ar: "انتقل إلى {}", ja: "{} へ移動", pt: "Ir para {}", zh: "转到 {}", es: "Ir a {}", de: "Zu {} wechseln", fr: "Aller à {}", tr: "{} klasörüne git", tw: "前往 {}", ko: "{}(으)로 이동", uk: "Перейти до «{}»", pl: "Przejdź do {}", name)
+}
+
+unsafe fn stand_by(dialog: HWND, edit: HWND) {
+    unsafe {
+        let (class, inst) = (crate::wide("SereneDialogJump"), GetModuleHandleW(null()));
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(null_mut(), IDC_HAND), ..zeroed() });
+        let me = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, class.as_ptr(), null(), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), inst, null());
+        if me.is_null() { return; }
+        ChangeWindowMessageFilterEx(me, WM_COPYDATA, MSGFLT_ALLOW, null_mut()); // the taskbar may run with more rights than Serene Files
+        if let Some(folder) = ask_files(me) {
+            LABEL.set(crate::wide(&label(&folder)));
+            CLICKED.set(false);
+            SetTimer(me, 1, LOOK, None);
+            let mut msg: MSG = zeroed();
+            while GetForegroundWindow() == dialog && IsWindowVisible(dialog) != 0 && !CLICKED.get() {
+                follow(me, dialog);
+                if GetMessageW(&mut msg, null_mut(), 0, 0) <= 0 { break; }
+                DispatchMessageW(&msg);
+            }
+            ShowWindow(me, SW_HIDE);
+            if CLICKED.get() { go(dialog, edit, &folder); }
+        }
+        DestroyWindow(me);
+    }
+}
+
+/// Under the dialog's left end; above its lower edge when there is no room below.
+fn place(d: RECT, area: RECT, w: i32, h: i32, gap: i32) -> (i32, i32) {
+    let y = if d.bottom + gap + h <= area.bottom { d.bottom + gap } else { d.bottom - h - gap };
+    ((d.left + gap).clamp(area.left, (area.right - w).max(area.left)), y)
+}
+
+unsafe fn follow(me: HWND, dialog: HWND) {
+    unsafe {
+        let (mut d, mut was): (RECT, RECT) = (zeroed(), zeroed());
+        if windows_sys::Win32::Graphics::Dwm::DwmGetWindowAttribute(dialog, 9, &mut d as *mut _ as _, 16) != 0 { GetWindowRect(dialog, &mut d); } // without its shadow
+        let mut info: MONITORINFO = zeroed();
+        info.cbSize = size_of::<MONITORINFO>() as u32;
+        GetMonitorInfoW(MonitorFromWindow(dialog, MONITOR_DEFAULTTONEAREST), &mut info);
+        let k = windows_sys::Win32::UI::HiDpi::GetDpiForWindow(dialog).max(96) as i32;
+        let h = 34 * k / 96;
+        let dc = GetDC(me);
+        let font = face(h);
+        let old = SelectObject(dc, font);
+        let mut sz: SIZE = zeroed();
+        LABEL.with_borrow(|l| GetTextExtentPoint32W(dc, l.as_ptr(), l.len().saturating_sub(1) as i32, &mut sz));
+        SelectObject(dc, old);
+        DeleteObject(font);
+        ReleaseDC(me, dc);
+        let w = (sz.cx + 28 * k / 96).min(420 * k / 96);
+        let (x, y) = place(d, info.rcWork, w, h, 6 * k / 96);
+        GetWindowRect(me, &mut was);
+        if IsWindowVisible(me) != 0 && (was.left, was.top, was.right, was.bottom) == (x, y, x + w, y + h) { return; }
+        let (corner, line): (i32, u32) = (if crate::style().square() { 1 } else { 2 }, pal().line);
+        windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(me, 33, &corner as *const i32 as _, 4);
+        windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(me, 34, &line as *const u32 as _, 4);
+        SetWindowPos(me, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        InvalidateRect(me, null(), 0);
+    }
+}
+
+unsafe fn face(h: i32) -> HFONT { unsafe { CreateFontW(-h * 2 / 5, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 0, crate::wide(ui_face()).as_ptr()) } }
+
+/// A path in the box and "OK" goes there and leaves the dialog open; then the name the user had is put back.
+unsafe fn go(dialog: HWND, edit: HWND, folder: &str) {
+    unsafe {
+        let mut r = 0usize;
+        let mut name = [0u16; 1024];
+        let send = |m: u32, w: usize, l: LPARAM, r: &mut usize| SendMessageTimeoutW(edit, m, w, l, SMTO_ABORTIFHUNG, 1000, r) != 0;
+        if !send(WM_GETTEXT, name.len(), name.as_mut_ptr() as LPARAM, &mut r) { return; }
+        let path = crate::wide(&format!("{}\\", folder.trim_end_matches('\\')));
+        if !send(WM_SETTEXT, 0, path.as_ptr() as LPARAM, &mut r) { return; }
+        PostMessageW(dialog, WM_COMMAND, IDOK as usize, GetDlgItem(dialog, IDOK) as LPARAM);
+        for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            if IsWindow(edit) == 0 { return; }
+            let mut now = [0u16; 1024];
+            send(WM_GETTEXT, now.len(), now.as_mut_ptr() as LPARAM, &mut r);
+            if !now.starts_with(&path[..path.len() - 1]) { break; } // it went there and emptied the box
+        }
+        send(WM_SETTEXT, 0, name.as_ptr() as LPARAM, &mut r);
+    }
+}
+
+unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    unsafe {
+        match msg {
+            WM_COPYDATA => {
+                let d = &*(lp as *const COPYDATASTRUCT);
+                if d.dwData != ARKE || d.lpData.is_null() || d.cbData > 1 << 20 { return 0; }
+                let text = String::from_utf8_lossy(std::slice::from_raw_parts(d.lpData as *const u8, d.cbData as usize)).into_owned();
+                REPLY.set(text);
+                1
+            }
+            WM_MOUSEACTIVATE => MA_NOACTIVATE as _,
+            WM_LBUTTONUP => { CLICKED.set(true); 0 }
+            WM_TIMER | WM_MOUSEMOVE => {
+                let (mut p, mut r): (POINT, RECT) = (zeroed(), zeroed());
+                GetCursorPos(&mut p);
+                GetWindowRect(hw, &mut r);
+                let over = PtInRect(&r, p) != 0;
+                if OVER.replace(over) != over { InvalidateRect(hw, null(), 0); }
+                0
+            }
+            WM_PAINT => {
+                let mut ps: PAINTSTRUCT = zeroed();
+                let dc = BeginPaint(hw, &mut ps);
+                let mut r: RECT = zeroed();
+                GetClientRect(hw, &mut r);
+                let p = pal();
+                let ground = CreateSolidBrush(if OVER.get() { p.hover } else { p.bg });
+                FillRect(dc, &r, ground);
+                DeleteObject(ground);
+                let font = face(r.bottom);
+                let old = SelectObject(dc, font);
+                SetTextColor(dc, p.text);
+                SetBkMode(dc, TRANSPARENT as i32);
+                LABEL.with_borrow_mut(|l| DrawTextW(dc, l.as_mut_ptr(), -1, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS));
+                SelectObject(dc, old);
+                DeleteObject(font);
+                EndPaint(hw, &ps);
+                0
+            }
+            _ => DefWindowProcW(hw, msg, wp, lp),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_folder_in_front_is_taken() {
+        let pane = |active: bool, place: &str| format!(r#"{{"active":{active},"location":{place}}}"#);
+        let reply = |panes: String| format!(r#"{{"v":1,"windows":[{{"active":true,"tabs":[{{"active":false,"panes":[]}},{{"active":true,"panes":[{panes}]}}]}}]}}"#);
+        let (a, b) = (pane(false, r#"{"kind":"folder","path":"C:\\a"}"#), pane(true, r#"{"kind":"folder","path":"D:\\b"}"#));
+        assert_eq!(open_folder(&reply(format!("{a},{b}"))).as_deref(), Some(r"D:\b"));
+        assert_eq!(open_folder(&reply(pane(true, r#"{"kind":"home"}"#))), None);
+        assert_eq!(open_folder(r#"{"v":1,"windows":[]}"#), None);
+        assert_eq!(open_folder(""), None);
+    }
+
+    #[test]
+    fn only_the_box_for_a_file_name_counts() {
+        assert!(is_name_box(1148, 1148, true) && is_name_box(1001, 0, true));
+        assert!(!is_name_box(1152, 0, false)); // asks for a folder
+        assert!(!is_name_box(1001, 0, false));
+    }
+
+    #[test]
+    fn the_button_stays_on_the_screen() {
+        let r = |left, top, right, bottom| RECT { left, top, right, bottom };
+        assert_eq!(place(r(100, 100, 700, 500), r(0, 0, 1366, 728), 200, 34, 6), (106, 506));
+        assert_eq!(place(r(100, 100, 700, 720), r(0, 0, 1366, 728), 200, 34, 6), (106, 680));
+        assert_eq!(place(r(1300, 0, 1900, 500), r(0, 0, 1366, 728), 200, 34, 6).0, 1166);
+        assert_eq!(label(r"D:\"), r"Перейти в «D:\»");
+    }
+}
