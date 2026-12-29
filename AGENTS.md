@@ -2,7 +2,7 @@
 
 `serene-setup.exe` installs and removes plugins that replace parts of Windows. User docs: `README.md`, plans: `ROADMAP.md`.
 
-The owner's wishes, what is done and what is next: `docs/plan.md`. `files/` is Serene Files (from Arke, GPUI), a workspace of its own
+The owner's wishes, what is done and what is next: `docs/plan.md`. The versions and everything planned for them: `docs/feedback.md`. `files/` is Serene Files (from Arke, GPUI), a workspace of its own
 with its own docs in `files/docs/`; the rest of the repository comes from WinRust.
 
 ## Read first, by task
