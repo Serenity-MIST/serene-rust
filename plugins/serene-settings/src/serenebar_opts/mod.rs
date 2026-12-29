@@ -94,11 +94,11 @@ fn read_opt_in(dir: &std::path::Path, name: &str) -> Option<u32> {
 
 fn write_opt_in(dir: &std::path::Path, name: &str, v: u32) {
     let f = dir.join(name);
-    let _ = if v == 0 { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
+    let _ = if v == serene_common::bar_defaults::of(name) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
 }
 
 pub(super) fn read_opt(name: &str) -> u32 {
-    appdata_dir().and_then(|d| read_opt_in(&d, name)).unwrap_or(0)
+    appdata_dir().and_then(|d| read_opt_in(&d, name)).unwrap_or(serene_common::bar_defaults::of(name))
 }
 
 pub(super) fn write_opt(name: &str, v: u32, hint: usize) {
@@ -532,11 +532,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(read_opt_in(&dir, "serenebar-no-bar-hibernate.txt"), None);
-        write_opt_in(&dir, "serenebar-no-bar-hibernate.txt", 1);
-        assert_eq!(read_opt_in(&dir, "serenebar-no-bar-hibernate.txt"), Some(1));
+        // hidden is the default: asking for the button is what is written down
+        write_opt_in(&dir, "serenebar-no-bar-hibernate.txt", 0);
+        assert_eq!(read_opt_in(&dir, "serenebar-no-bar-hibernate.txt"), Some(0));
         // Independent of Start menu power bitmask.
         assert!(start_power_shown_in(&dir, 4));
-        write_opt_in(&dir, "serenebar-no-bar-hibernate.txt", 0);
+        write_opt_in(&dir, "serenebar-no-bar-hibernate.txt", 1);
         assert_eq!(read_opt_in(&dir, "serenebar-no-bar-hibernate.txt"), None);
         assert!(!dir.join("serenebar-no-bar-hibernate.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);

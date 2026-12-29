@@ -1,7 +1,5 @@
 use super::*;
-fn power_off_marker() -> PathBuf {
-    appdata_file("serenebar-no-power.txt")
-}
+const NO_POWER: &str = "serenebar-no-power.txt";
 
 /// Whether the taskbar power pill includes Hibernate: Windows must support hibernation
 /// and `Opt::NoBarHibernate` must be 0 (default = shown).
@@ -58,12 +56,14 @@ pub(crate) fn hibernate_glyph() -> &'static str {
     "\u{E823}"
 }
 
+/// Whether the bar has Restart and Shut down; not by default, whatever the style.
 pub(crate) fn power_shown() -> bool {
-    !power_off_marker().exists()
+    crate::options::read_opt_file(NO_POWER).unwrap_or(serene_common::bar_defaults::of(NO_POWER)) == 0
 }
 
 pub(crate) fn set_power_shown(on: bool) {
-    let _ = if on { std::fs::remove_file(power_off_marker()) } else { std::fs::write(power_off_marker(), "1") };
+    let file = appdata_file(NO_POWER);
+    let _ = if u32::from(!on) == serene_common::bar_defaults::of(NO_POWER) { std::fs::remove_file(file) } else { std::fs::write(file, u32::from(!on).to_string()) };
 }
 
 /// Start's power buttons, left to right: lock, switch user (with other accounts on the PC), sign out, sleep, hibernate (where
