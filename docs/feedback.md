@@ -58,7 +58,11 @@ devices in the hive; 0.1.5 Serene Music in the hive.
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
       a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
       paste both ways, without a "send" step first (a place in `files/crates/remote`, beside phones over USB). It comes back by
-      itself when the phone is near again; a copy that broke off goes on. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
+      itself when the phone is near again; a copy that broke off goes on.
+      Both ways: the PC is on the phone too. A Serene app for Android, in our look, in which the owner opens the PC, goes to a folder and
+      takes a file, as TwinDesk's app does. It can begin from TwinDesk's Android app (GPL-3.0, Kotlin).
+      The owner uses TwinDesk with Android's wireless debugging: that is what lets a PC show the phone's screen and apps. First the link of
+      the app itself (files, clipboard, notifications), then wireless debugging for screen and apps. No program of ours is called TwinDesk; it is named and credited in NOTICE.md
       (GPL-3.0, which goes with our AGPL-3.0).
 
 ## For 0.1.1
