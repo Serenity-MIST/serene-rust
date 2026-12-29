@@ -94,7 +94,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     let ram = if unsafe { GlobalMemoryStatusEx(&mut mem) } != 0 { gb(mem.ullTotalPhys) } else { "?".into() };
     let cpu = cpu_text(&cpu_name(), cpu_cores(), logical_processors());
     let head = |s: &str| Row::Header(s.into());
-    vec![
+    let mut pages = vec![
         Page { title: t!("Экран", "Display", ja: "ディスプレイ", pt: "Tela", zh: "显示器", es: "Pantalla", de: "Bildschirm", fr: "Écran", tr: "Ekran", tw: "顯示器", ko: "디스플레이", uk: "Екран", ar: "العرض", pl: "Ekran").into(), rows: rows(0, &display_rows) },
         Page { title: t!("Звук", "Sound", ja: "サウンド", pt: "Som", zh: "声音", es: "Sonido", fr: "Son", tr: "Ses", tw: "音效", ko: "소리", uk: "Звук", ar: "الصوت", de: "Sound", pl: "Dźwięk").into(), rows: rows(1, &sound_rows) },
         Page { title: t!("Питание и диски", "Power & storage", ja: "電源とストレージ", pt: "Energia e armazenamento", zh: "电源和存储", es: "Energía y almacenamiento", de: "Energie und Speicher", fr: "Alimentation et stockage", tr: "Güç ve depolama", tw: "電源與儲存空間", ko: "전원 및 저장소", uk: "Живлення та диски", ar: "الطاقة والتخزين", pl: "Zasilanie i dyski").into(), rows: rows(2, &power_rows) },
@@ -146,12 +146,17 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
                     Row::Info(t!("Сборка", "Build", ar: "البنية", ja: "ビルド", pt: "Compilação", zh: "内部版本", es: "Compilación", fr: "Numéro de build", tr: "Derleme", tw: "組建", uk: "Збірка", de: "Build", pl: "Kompilacja").into(), reg("CurrentBuild")),
                     head("Serene"),
                     Row::Info(t!("Версия", "Version", ar: "الإصدار", ja: "バージョン", pt: "Versão", zh: "版本", cs: "Verze", es: "Versión", de: "Version", fr: "Version", tr: "Sürüm", tw: "版本", ko: "버전", uk: "Версія", pl: "Wersja").into(), serene_version()),
+                    home::logs_row(),
                     // About keeps installed version visible; update controls live on the Serene Updates page.
                 ]);
                 rows
             }),
         },
-    ]
+    ];
+    let home = rows(HOME_PAGE, &|| home::rows(|i| pages[i].title.clone()));
+    pages.push(Page { title: t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Startseite", fr: "Accueil", tr: "Giriş", tw: "首頁", uk: "Головна", pl: "Strona główna").into(), rows: home });
+    pages.push(Page { title: files_opts::title().into(), rows: rows(FILES_PAGE, &files_opts::rows) });
+    pages
 }
 
 /// The serenebar is installed: only it reads the list of displays without a taskbar and exposes its page.
@@ -160,14 +165,18 @@ pub(crate) fn serenebar_installed() -> bool {
 }
 
 pub(crate) fn page_visible_with(page: usize, has_serenebar: bool) -> bool {
-    page != SERENEBAR_PAGE || has_serenebar
+    match page {
+        SERENEBAR_PAGE => has_serenebar,
+        FILES_PAGE => files_opts::installed() || cfg!(test),
+        _ => true,
+    }
 }
 
 pub(crate) fn page_visible(page: usize) -> bool {
     page_visible_with(page, serenebar_installed())
 }
 
-fn personalization_rows() -> Vec<Row> {
+pub(super) fn personalization_rows() -> Vec<Row> {
     let head = |s: &str| Row::Header(s.into());
     let mut rows = look::appearance_rows();
     rows.extend(look::colors::rows());

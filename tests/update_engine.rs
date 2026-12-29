@@ -166,6 +166,26 @@ fn refuses_rollback_and_hash_mismatch_without_advancing_version_marker() {
 }
 
 #[test]
+fn a_version_that_did_not_start_is_installed_only_when_asked_for() {
+    let root = temp_root("skipped");
+    let (work, home, bar) = (root.join("work"), root.join("home"), root.join("serenebar"));
+    for d in [&work, &home, &bar] { fs::create_dir_all(d).unwrap(); }
+    fs::write(home.join("version.txt"), "v0.8.7").unwrap();
+    fs::write(home.join("skipped.txt"), "v0.8.8").unwrap();
+    fs::write(bar.join("serenebar.exe"), b"old").unwrap();
+    let base = "https://example.test/releases";
+    let resolve = |name: &str| if name == "serenebar.exe" { vec![bar.join(name)] } else { vec![] };
+    let now = || fs::read(bar.join("serenebar.exe")).unwrap();
+    for (version, approved, body) in [("v0.8.8", None, "old"), ("v0.8.8", Some("v0.8.8"), "v0.8.8"), ("v0.8.9", None, "v0.8.9")] {
+        let (transport, pubkey) = build_release(base, version, &[("serenebar.exe", version.as_bytes())]);
+        let cfg = ReleaseConfig { base, work: &work, home: &home, running_own: None, key: &pubkey, approved };
+        check_release(&cfg, &transport, &resolve, &copy_place).unwrap();
+        assert_eq!(now(), body.as_bytes(), "{version} {approved:?}");
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn available_version_only_reports_strictly_newer_releases() {
     let root = temp_root("vercheck");
     let base = "https://example.test/releases";

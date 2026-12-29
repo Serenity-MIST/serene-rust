@@ -200,6 +200,14 @@ unsafe fn create_under(parent: HANDLE, line: &str, app: bool, cwd: Option<&std::
     }
 }
 
+/// The argument an update tries a new program with before it replaces the installed one.
+pub const ONLY_STARTS: &str = "--only-starts";
+
+/// Ends the program when it was only started to see that it does: the first line of `main`.
+pub fn only_starts() {
+    if std::env::args_os().nth(1).is_some_and(|a| a == ONLY_STARTS) { std::process::exit(0); }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

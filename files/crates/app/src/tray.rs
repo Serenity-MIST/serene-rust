@@ -57,9 +57,9 @@ pub(crate) fn install_tray(
             log::info!("notification area icon added");
         }
     };
-    show(store.read(cx).settings.tray_icon);
+    show(store.read(cx).settings.tray_icon && !crate::suite::shell());
     cx.observe(store, move |store, cx| {
-        show(store.read(cx).settings.tray_icon);
+        show(store.read(cx).settings.tray_icon && !crate::suite::shell());
     })
     .detach();
     let services = services.clone();

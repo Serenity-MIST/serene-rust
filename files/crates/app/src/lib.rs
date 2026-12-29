@@ -173,6 +173,7 @@ mod shell;
 mod shell_host;
 mod spring;
 mod startup_wait;
+mod suite;
 mod suite_index;
 mod system_look;
 mod tags;
@@ -256,6 +257,10 @@ pub fn run() -> std::process::ExitCode {
     if let Some(code) = platform::sys::admin_helper(&args) {
         return code;
     }
+    // An update of Serene Shell tries whether the new program starts at all.
+    if args.get(1).map(String::as_str) == Some(suite::ONLY_STARTS_ARG) {
+        return std::process::ExitCode::SUCCESS;
+    }
     if args.get(1).map(String::as_str) == Some(cli::VERSION_ARG) {
         return cli::print_version();
     }
@@ -272,6 +277,9 @@ pub fn run() -> std::process::ExitCode {
     #[cfg(windows)]
     if args.get(1).map(String::as_str) == Some(check_listing::ARG) {
         return check_listing::run(std::env::args_os().skip(2));
+    }
+    if let Some(code) = suite::from_settings(&args) {
+        return code;
     }
     // `arke.exe --api <json>`: asks the running Arke, prints its reply and exits (`api.rs`).
     // `--api -` reads the request from stdin: Windows PowerShell 5.1 drops the quotes inside an
@@ -347,6 +355,10 @@ pub fn run() -> std::process::ExitCode {
         } else {
             std::process::ExitCode::FAILURE
         };
+    }
+    #[cfg(windows)]
+    if args.background && !args.embedding && suite::not_at_sign_in() {
+        return std::process::ExitCode::SUCCESS;
     }
     // Before anything in app_main: no log file, residency handoff, tray or window.
     if args.bench == Some(BenchArg::Index) {

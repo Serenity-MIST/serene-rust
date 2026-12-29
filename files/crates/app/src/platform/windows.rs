@@ -1139,6 +1139,16 @@ fn handler_exe(path: &Path) -> Option<PathBuf> {
     handler_string(path, ASSOCSTR_EXECUTABLE).map(PathBuf::from)
 }
 
+/// Whether Windows knows no program for a file like `path`, and would ask which one to take.
+fn nothing_opens(path: &Path) -> bool {
+    let asks = |exe: PathBuf| {
+        (exe.file_name()).is_some_and(|name| name.eq_ignore_ascii_case("OpenWith.exe"))
+    };
+    path.is_file()
+        && (path.extension().is_none()
+            || handler_exe(path).map_or_else(|| handler_progid(path).is_none(), asks))
+}
+
 /// Before `path` goes to a program the user picked: for an archive that may be File Explorer, whose
 /// window "Open folders in Arke" must leave alone.
 fn note_archive_opened(path: &Path) {
@@ -1352,6 +1362,9 @@ impl Shell for WinShell {
             !arke_core::fs::is_ui_thread(),
             "open must not run on the UI thread"
         );
+        if nothing_opens(path) && crate::suite::choose_app(path) {
+            return Ok(());
+        }
         // Past `MAX_PATH` ShellExecuteEx cuts the path, and `…\abcdefg.zip` was opened as `…\ab`
         // (#645): it gets a form short enough that keeps the file's own name.
         let shown = long_path::shell_form(path);
@@ -2507,6 +2520,9 @@ impl Shell for WinShell {
             "choose_app must not run on the UI thread"
         );
         note_archive_opened(path);
+        if crate::suite::choose_app(path) {
+            return Ok(());
+        }
         let owner = owner.map(|h| windows::Win32::Foundation::HWND(h.raw() as *mut _));
         // SAFETY: initializes STA on this dedicated background thread; ShellExecuteEx needs COM.
         let com =

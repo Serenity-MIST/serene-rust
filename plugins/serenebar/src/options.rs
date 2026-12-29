@@ -14,13 +14,10 @@ pub(super) fn appdata_file(name: &str) -> PathBuf {
 
 /// Serene Shell's own defaults, where they are not 0. A value like the default has no file, any other one (0 too) has.
 pub(crate) fn opt_default(o: Opt) -> u32 {
-    match o {
-        Opt::NoLang | Opt::NoStore | Opt::NoBarHibernate | Opt::NoTaskView | Opt::NoSearch => 1,
-        _ => 0,
-    }
+    serene_common::bar_defaults::of(OPTS[o as usize].1)
 }
 
-fn read_opt_file(name: &str) -> Option<u32> {
+pub(super) fn read_opt_file(name: &str) -> Option<u32> {
     std::fs::read_to_string(appdata_file(name)).ok().and_then(|s| s.trim().parse().ok())
 }
 

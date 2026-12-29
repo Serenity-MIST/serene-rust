@@ -50,14 +50,12 @@ What the owner wants, and where it stands. The owner is not a programmer: descri
 
 ## Next
 To build:
-1. Settings in GPUI, what is left: a first page with the most used controls; the displays, colours and wallpapers are
-   still pictures from the older drawing code (`plugins/serene-settings/src/front.rs`).
-2. Taskbar, Start, panels and desktop in the shared look. Time from click to drawn and frames per second against GPUI.
+1. Settings: the previews on the Taskbar page are still pictures from the older drawing code (`plugins/serene-settings/src/front.rs`).
+2. Time from click to drawn and frames per second of the taskbar, Start and panels against GPUI.
 3. Task Manager stays WinRust's native one: the owner loves it as it is, and it is fast. Only its colours follow the suite.
 
 To fix or check:
-1. The updater: CI updates from a server of its own (`scripts/try-update.ps1`: cut off, changed, good). Still open: a new
-   version that installs well but does not start.
+1. The updater: CI updates from a server of its own (`scripts/try-update.ps1`: cut off, changed, a version that does not start, good).
 2. Signed updates: a key in `update-key.pub`, its private half in the repository's Actions secrets (the owner's step).
 
 Questions to answer for every part before it goes on the owner's PC:

@@ -62,7 +62,7 @@ pub const REPLY: &str = "AdminReply";
 pub fn allowed(line: &str) -> bool {
     let words: Vec<&str> = line.split(' ').collect();
     match words.as_slice() {
-        ["windows", "restore"] | ["autoupdate"] | ["autoupdate", "on" | "off"] | ["autoupdate", "notify", "on" | "off"] => true,
+        ["windows", "restore"] | ["autoupdate"] | ["autoupdate", "back"] | ["autoupdate", "on" | "off"] | ["autoupdate", "notify", "on" | "off"] => true,
         ["windows", part, "on" | "off"] => Part::parse(part).is_some_and(|p| p != Part::Explorer),
         ["autoupdate", "approved", v] => crate::install::parse_ver(v).is_some(),
         _ => false,
@@ -83,7 +83,7 @@ pub fn run_silently(line: &str) -> Option<u32> {
     }
     let begun = Instant::now();
     // an update downloads the whole installer; the others take a second or two
-    let limit = Duration::from_secs(if line.starts_with("autoupdate a") || line == "autoupdate" { 900 } else { 60 });
+    let limit = Duration::from_secs(if line.starts_with("autoupdate a") || matches!(line, "autoupdate" | "autoupdate back") { 900 } else { 60 });
     while begun.elapsed() < limit {
         std::thread::sleep(Duration::from_millis(120));
         if let Some(code) = reg::get_text(REQUEST_KEY, REPLY) { return Some(code.trim().parse().unwrap_or(1)); }

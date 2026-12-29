@@ -273,7 +273,6 @@ mod values;
 mod video;
 
 pub(super) use cache::clear_caches;
-#[cfg(test)]
 pub(super) use cache::scaled_wallpaper;
 pub(super) use ink::Ink;
 pub(super) use menu_ui::{menu_row, paint_detail, paint_item};
@@ -281,6 +280,7 @@ pub(super) use popups::prompt_label;
 pub(super) use rows::paint_rows;
 pub(super) use paint::{invalidate_sidebar, invalidate_scroll, paint, prepare_large};
 pub(super) use values::stale;
+pub(super) use video::again;
 
 #[cfg(test)]
 mod tests {

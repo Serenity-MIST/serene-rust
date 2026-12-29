@@ -36,8 +36,9 @@ pub const PALS: [Pal; 14] = [
     Pal { bg: rgb(192, 192, 192), line: rgb(128, 128, 128), hover: rgb(212, 208, 200), active: rgb(160, 160, 160), accent: rgb(0, 0, 128), text: rgb(0, 0, 0), dim: rgb(64, 64, 64) },
     // win7: Aero glass blue
     Pal { bg: rgb(38, 62, 92), line: rgb(92, 122, 158), hover: rgb(58, 90, 128), active: rgb(78, 115, 158), accent: rgb(112, 200, 255), text: rgb(255, 255, 255), dim: rgb(184, 201, 222) },
-    // win7-dark, Serene Shell's own look: graphite and the blue of `normal`, which Serene Files starts with too
-    Pal { bg: rgb(22, 22, 24), line: rgb(46, 46, 50), hover: rgb(36, 36, 40), active: rgb(44, 44, 49), accent: rgb(10, 132, 255), text: rgb(245, 245, 247), dim: rgb(142, 142, 147) },
+    // win7-dark, Serene Shell's own look: the dark theme of Serene Files and Settings (files/crates/ui, `DARK`): its paper, its
+    // hairline, what is under the pointer and pressed, and its ink, which is well below white
+    Pal { bg: rgb(24, 25, 27), line: rgb(40, 42, 45), hover: rgb(34, 35, 38), active: rgb(42, 44, 47), accent: rgb(10, 132, 255), text: rgb(222, 224, 228), dim: rgb(148, 151, 156) },
     // Windows 11 light: neutral surfaces, subtle borders, and the system blue accent
     Pal { bg: rgb(243, 243, 243), line: rgb(229, 229, 229), hover: rgb(234, 234, 234), active: rgb(214, 214, 214), accent: rgb(0, 103, 192), text: rgb(26, 26, 26), dim: rgb(97, 97, 97) },
     // Windows 11 dark: charcoal surfaces and the brighter dark-mode system accent

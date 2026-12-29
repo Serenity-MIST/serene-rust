@@ -558,7 +558,7 @@ mod tile_tests {
         let _lock = POWER_OPT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _guard = HideStartPowerGuard::set(0);
         CONFIRM.set(-1);
-        for p in power_order() {
+        for p in power_order().into_iter().filter(|&p| p != super::menus::SETTINGS) { // Settings opens without a question
             let at = |a| rects(Kind::Start).into_iter().find(|&(_, v)| v == a).unwrap().0;
             let icon = at(Act::Power(p));
             // Only dispatch the icon and Cancel. Never execute the action under test.
@@ -607,6 +607,14 @@ mod tile_tests {
             assert_ne!(crate::power_question(p), crate::power_question(5));
             assert_ne!(crate::power_verb(p), crate::power_verb(5));
         }
+    }
+
+    #[test]
+    fn the_settings_gear_is_first_in_the_row_and_asks_nothing() {
+        use super::{actions_panel::needs_start_power_confirm, base_power_order, menus::SETTINGS, power_face};
+        assert_eq!(base_power_order()[..2], [SETTINGS, 0], "left of the lock");
+        assert!(![true, false].into_iter().any(|mac| needs_start_power_confirm(true, mac, -1, SETTINGS)));
+        assert!((0..=6u8).all(|p| power_face(p) != power_face(SETTINGS)));
     }
 
     #[test]

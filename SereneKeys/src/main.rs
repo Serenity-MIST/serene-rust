@@ -2,6 +2,7 @@ mod saver;
 mod watchdog;
 
 fn main() {
+    serene_common::launch::only_starts();
     let a: Vec<String> = serene_common::launch::args().skip(1).collect();
     let code = match a.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["saver", m @ ("on" | "off")] => saver::run(*m == "on"),

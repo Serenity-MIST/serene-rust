@@ -582,6 +582,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.tray",
         startup::tray_icon,
     )
+    .when(|_| !crate::suite::shell())
     .words(&["notification area", "system tray"])
     .holds(on_off!(tray_icon)),
     Row::new(
@@ -590,6 +591,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.keep_running",
         startup::keep_running,
     )
+    .when(|_| !crate::suite::shell())
     .words(&["background"])
     .windows()
     .holds(on_off!(keep_running)),
@@ -1354,6 +1356,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.global_search",
         search_page::global_search,
     )
+    .when(|_| !crate::suite::search())
     .words(&["index", "this pc"])
     .holds(on_off!(global_search)),
     Row::new(
@@ -1371,6 +1374,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.index_status",
         search_page::index_status,
     )
+    .when(|_| !crate::suite::search())
     .words(&["items", "busy", "changes", "folders", "exclude", "hot"]),
     Row::new(
         (P::Search, G::Index, 10),
@@ -1378,6 +1382,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.skip_build_dirs",
         search_page::skip_build,
     )
+    .when(|_| !crate::suite::search())
     .words(&["node_modules", "target"])
     .holds(on_off!(search_skip_build_dirs)),
     Row::new(
@@ -1387,7 +1392,7 @@ pub(super) static ROWS: &[Row] = &[
         search_page::service,
     )
     // Windows: a service reading the NTFS journal; Linux: one following the disks with fanotify.
-    .when(|_| cfg!(windows) || cfg!(target_os = "linux"))
+    .when(|_| (cfg!(windows) || cfg!(target_os = "linux")) && !crate::suite::search())
     .words(&["live updates", "usn", "fanotify"]),
     Row::new(
         (P::Search, G::Scope, 10),
@@ -1395,6 +1400,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.search_scope",
         search_page::drives,
     )
+    .when(|_| !crate::suite::search())
     .words(&["exclude", "drives", "default", "temp", "cache", "winsxs"])
     .holds(user_data!(
         search_skipped_drives,
@@ -1407,6 +1413,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.search_network_auto",
         search_page::network_auto,
     )
+    .when(|_| !crate::suite::search())
     .holds(on_off!(search_network_auto)),
     Row::new(
         (P::Search, G::Network, 20),
@@ -1414,6 +1421,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.search_network",
         search_page::network_places,
     )
+    .when(|_| !crate::suite::search())
     .holds(user_data!(search_network, search_network_excluded)),
     Row::new(
         (P::Search, G::Ranking, 10),
@@ -1509,6 +1517,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.takeover",
         startup::takeover,
     )
+    .when(|_| !crate::suite::shell())
     .words(&["file explorer", "default"])
     .windows()
     .holds(on_off!(open_folders_in_arke)),
@@ -1521,7 +1530,7 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .windows()
     // A key and an icon only Windows has.
-    .when(|_| cfg!(windows))
+    .when(|_| (cfg!(windows)) && !crate::suite::shell())
     .holds(on_off!(win_e_opens_arke)),
     Row::new(
         (P::Integration, G::WindowsShell, 30),

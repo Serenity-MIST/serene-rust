@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots)
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look) # Look: only the pictures of Start, the panel and a drag
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -15,6 +15,10 @@ public static class K {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
   public static void ModeChanged() { IntPtr r; SendMessageTimeout((IntPtr)0xffff, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 3000, out r); }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  public static void StyleChanged() { PostMessage((IntPtr)0xffff, RegisterWindowMessage("SereneStyleChanged"), IntPtr.Zero, IntPtr.Zero); }
+  public static void Close(string title) { var h = FindWindow(null, title); if (h != IntPtr.Zero) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
   public static bool Drawn() { return FindWindowEx(FindWindow("Shell_TrayWnd", null), IntPtr.Zero, "Windows.UI.Composition.DesktopWindowContentBridge", null) != IntPtr.Zero; }
   public static string Tray() { var h = FindWindow("Shell_TrayWnd", null); if (h == IntPtr.Zero) return "none"; var r = new int[4]; GetWindowRect(h, r); return (IsWindowVisible(h) ? "shown " : "hidden ") + string.Join(",", r); }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
@@ -63,18 +67,47 @@ Expect 'the taskbar runs' (Up serenebar)
 Expect 'the desktop runs' (Up serene-desktop)
 Memory 'processes.txt'
 
+# an icon is dragged over the desktop: what hangs on the pointer is no bigger than the icon, and the place it goes to is marked
+function Drag {
+    [K]::SetCursorPos(32, 96) | Out-Null; Start-Sleep -Milliseconds 300; [K]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+    foreach ($i in 1..24) { [K]::SetCursorPos(32 + $i * 10, 96 + $i * 18) | Out-Null; Start-Sleep -Milliseconds 40 }
+    Start-Sleep 1; Shot '13-dragging'
+    [K]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot '14-dropped'
+}
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+# the machine's own message about its paging file: it takes the focus, and lies where the icon is dragged
+[K]::Close('System Properties'); Start-Sleep 1
 # a click: our keyboard hook takes no notice of a Win key that a program presses
 [K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
+if ($Look) { Drag; return }
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
 Expect 'folders open in Serene Files' (Up serene-files)
 Memory 'processes-with-files.txt'
-Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 4
+Expect 'Serene Files is gone after its last window' (-not (Up serene-files))
 # the whole computer is searched through the search service: Serene Files has no index of its own then
 Start-Process "$pf\serene-files\serene-files.exe" -ArgumentList '--search', 'notepad.exe'; Start-Sleep 10; Shot '03-search'
 Get-Process serene-files -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 2
+# an option of the file manager, changed the way Settings does it: with no window open, and with one
+$filesExe = "$pf\serene-files\serene-files.exe"; $filesSet = "$env:APPDATA\Serene Files\settings.json"
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+function Option([string]$value) { $p = Start-Process $filesExe -ArgumentList '--set', 'show_hidden', $value -PassThru; if (-not $p.WaitForExit(15000)) { $p.Kill(); return $false }; Start-Sleep 3; (Get-Content $filesSet -Raw | ConvertFrom-Json).show_hidden -eq ($value -eq 'true') }
+Expect 'an option of the file manager is changed while it is closed' (Option 'true')
+Start-Process $filesExe -ArgumentList 'C:\Windows'; Start-Sleep 6
+Expect 'and while it is open' (Option 'false')
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force
+# an earlier version started it at sign-in: such a start ends at once and takes its shortcut along
+$link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Serene Files.lnk"; Set-Content $link 'x'
+Start-Process $filesExe -ArgumentList '--background'; Start-Sleep 5
+Expect 'Serene Files does not stay in memory from sign-in' (-not (Up serene-files) -and -not (Test-Path $link))
+# a file that no program is known for: the question which one to take is a window one can see
+$odd = Join-Path $env:RUNNER_TEMP 'something.unknowntype'; Set-Content $odd 'text'
+Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList '--choose-app', "`"$odd`""; Start-Sleep 5; Shot '17-choose-app'
+$ask = Get-Process serene-desktop -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Choose an app'
+Expect 'asking which program opens a file shows a window' ([bool]$ask)
+$ask | Stop-Process -Force
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -85,6 +118,10 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about') {
+    Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$page"
+    Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+}
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 
@@ -117,6 +154,36 @@ Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
+Drag
+
+# a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows
+$app = Join-Path $env:RUNNER_TEMP 'icon.ps1'
+Set-Content $app @'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function Plain([string]$c) { $b = New-Object System.Drawing.Bitmap 32, 32; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear($c); [System.Drawing.Icon]::FromHandle($b.GetHicon()) }
+$f = New-Object System.Windows.Forms.Form; $f.Text = 'Icon'; $f.Icon = Plain 'Magenta'; $f.Add_Shown({ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal' })
+$t = New-Object System.Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $t.Stop(); $f.Icon = Plain 'Lime' }); $t.Start()
+[System.Windows.Forms.Application]::Run($f)
+'@
+function OnBar([string]$color) {
+    $b = New-Object System.Drawing.Bitmap $s.Width, 40; $g = [System.Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen(0, $s.Height - 40, 0, 0, $b.Size); $want = [System.Drawing.Color]::FromName($color); $n = 0
+    for ($x = 0; $x -lt $b.Width; $x += 2) { foreach ($y in 16, 20, 24) { $c = $b.GetPixel($x, $y); if ([math]::Abs($c.R - $want.R) + [math]::Abs($c.G - $want.G) + [math]::Abs($c.B - $want.B) -lt 60) { $n++ } } }
+    $n -ge 12
+}
+$own = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $app
+$end = (Get-Date).AddSeconds(12); while ((Get-Date) -lt $end -and -not ($first = OnBar 'Magenta')) { Start-Sleep -Milliseconds 300 }
+Expect 'the taskbar shows the icon a program gave its window' $first; Shot '16-own-icon'
+$end = (Get-Date).AddSeconds(14); while ((Get-Date) -lt $end -and -not ($then = OnBar 'Lime')) { Start-Sleep -Milliseconds 300 }
+Expect 'and the new one when the program changes it' $then; Shot '16-own-icon-changed'
+Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+
+# the Windows 11 look: no power buttons by the clock there either
+$look = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $look -ErrorAction SilentlyContinue
+Set-Content $look 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
+if ($was) { Set-Content $look $was -NoNewline } else { Remove-Item $look -ErrorAction SilentlyContinue }
+[K]::StyleChanged(); Start-Sleep 4
+
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
 $live = Join-Path $env:RUNNER_TEMP 'live.ps1'
 Set-Content $live @'

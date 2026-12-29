@@ -93,6 +93,13 @@ pub fn version_file() -> PathBuf {
     home().join("version.txt")
 }
 
+/// The version before the last update, kept for a week: `Serene.exe` and `version.txt`.
+pub fn previous_dir() -> PathBuf { home().join("previous") }
+
+/// In `home()`: the version that did not start here. It is not installed by itself again.
+pub const SKIPPED: &str = "skipped.txt";
+pub fn skipped_file() -> PathBuf { home().join(SKIPPED) }
+
 fn installed_version_in(home_dir: &Path, arp_display_version: Option<&str>) -> Option<String> {
     let ver_txt = fs::read_to_string(home_dir.join("version.txt")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     let plug_txt = fs::read_to_string(home_dir.join("plugins.txt")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());

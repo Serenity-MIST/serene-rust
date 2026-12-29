@@ -56,7 +56,14 @@ enum Step {
 }
 
 impl Step {
-    const ALL: [Self; 4] = [Self::Habits, Self::Look, Self::Connect, Self::Know];
+    /// Who opens folders is not asked in Serene Shell, whose desktop opens them here.
+    fn all() -> &'static [Self] {
+        if crate::suite::shell() {
+            &[Self::Habits, Self::Look, Self::Know]
+        } else {
+            &[Self::Habits, Self::Look, Self::Connect, Self::Know]
+        }
+    }
 
     /// Its name in the bottom row.
     fn name(self) -> Cow<'static, str> {
@@ -98,9 +105,9 @@ impl Step {
 
     /// The step after it, or before it.
     fn beside(self, forward: bool) -> Option<Self> {
-        let at = self as usize;
+        let at = Self::all().iter().position(|s| *s == self)?;
         let to = if forward { at + 1 } else { at.checked_sub(1)? };
-        Self::ALL.get(to).copied()
+        Self::all().get(to).copied()
     }
 }
 
@@ -956,7 +963,7 @@ impl WelcomePage {
     /// The row at the bottom: the steps by name, then the ways on.
     fn foot(&self, ink: &OverLights, cx: &mut Context<Self>) -> Div {
         let last = self.step == Step::Know;
-        let names = Step::ALL.into_iter().enumerate().map(|(ix, step)| {
+        let names = Step::all().iter().copied().enumerate().map(|(ix, step)| {
             full_page::foot_name(
                 ("welcome-name", ix),
                 step.name().into_owned(),

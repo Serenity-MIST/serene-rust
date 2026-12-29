@@ -18,6 +18,17 @@ impl Restarts {
         self.starts += 1;
         self.starts <= MAX
     }
+
+    pub(crate) fn spent(&self) -> bool { self.starts > MAX }
+}
+
+/// Something of a version installed in the last week keeps dying: true when the version before it is back in place.
+pub(crate) fn previous_version(what: &str) -> bool {
+    if !serene_common::install::previous_dir().join("version.txt").is_file() { return false; }
+    crate::shell::log(&format!("{what} keeps dying after an update: going back to the previous version"));
+    let code = serene_common::parts::run_silently("autoupdate back");
+    crate::shell::log(&format!("previous version -> {code:?}"));
+    code == Some(0)
 }
 
 #[cfg(test)]
@@ -30,7 +41,7 @@ mod tests {
         let at = |s| t + Duration::from_secs(s);
         let mut r = Restarts::new(t);
         assert!([6, 12, 18].into_iter().all(|s| r.allow(at(s))));
-        assert!(!r.allow(at(24)));
+        assert!(!r.spent() && !r.allow(at(24)) && r.spent());
         assert!(r.allow(at(121)), "a new window: counted from the start");
     }
 

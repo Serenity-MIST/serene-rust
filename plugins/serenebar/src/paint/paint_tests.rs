@@ -124,6 +124,9 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
     const CHILD: &str = "SERENE_POWER_BACKDROP_TEST_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let profile = std::env::temp_dir().join(format!("serene-power-backdrop-{}", std::process::id()));
+        // no style has them by itself; this profile turned them on
+        std::fs::create_dir_all(&profile).unwrap();
+        std::fs::write(profile.join("serenebar-no-power.txt"), "0").unwrap();
         let result = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "paint::paint_tests::power_buttons_at_rest_keep_translucent_bar_background", "--nocapture"])
             .env(CHILD, "1").env("APPDATA", &profile).env_remove("SERENE_STYLE").output().unwrap();

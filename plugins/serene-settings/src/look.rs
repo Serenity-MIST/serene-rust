@@ -282,18 +282,24 @@ pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, 
 /// The colour circles, a ring around the user's own ones.
 pub(super) unsafe fn swatches(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
     let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let mine = st::shared_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
     let step = (r.right - r.left) / SWATCHES as i32;
-    for (i, c) in shown().into_iter().enumerate() {
+    for (i, (c, name, mine)) in circles().into_iter().enumerate() {
         let cx = r.left + step * i as i32 + step / 2;
         let dot = |d: i32| RECT { left: cx - p(d), top: r.top + p(36 - d), right: cx + p(d), bottom: r.top + p(36 + d) };
         unsafe {
-            draw::shape(dc, dot(21), if mine[i] != u32::MAX { t.accent } else { t.sep }, p(42));
+            draw::shape(dc, dot(21), if mine { t.accent } else { t.sep }, p(42));
             draw::shape(dc, dot(19), t.card, p(38));
             draw::shape(dc, dot(16), c, p(32));
-            ink.body(12.0, color_name(i), RECT { left: cx - step / 2, top: r.top + p(64), right: cx + step / 2, bottom: r.top + p(90) }, t.dim, DT_CENTER);
+            ink.body(12.0, name, RECT { left: cx - step / 2, top: r.top + p(64), right: cx + step / 2, bottom: r.top + p(90) }, t.dim, DT_CENTER);
         }
     }
+}
+
+/// The circles in their order: colour, name, and whether it is the user's own.
+pub(super) fn circles() -> [(u32, &'static str, bool); SWATCHES] {
+    let mine = st::shared_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
+    let shown = shown();
+    std::array::from_fn(|i| (shown[i], color_name(i), mine[i] != u32::MAX))
 }
 
 #[cfg(test)]

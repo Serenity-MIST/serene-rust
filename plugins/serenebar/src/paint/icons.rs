@@ -102,7 +102,7 @@ pub(crate) unsafe fn text(dc: HDC, s: &str, r: RECT, c: u32, flags: u32) {
     serene_common::dwrite::draw_text(dc, s, r, c, flags | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 }
 
-unsafe fn window_icon(h: HWND) -> HICON {
+pub(crate) unsafe fn window_icon(h: HWND) -> HICON {
     for which in [1usize, 2, 0] {
         // ICON_BIG, ICON_SMALL2, ICON_SMALL
         let mut r = 0usize;

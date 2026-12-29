@@ -203,6 +203,7 @@ fn serve_log(drive: char) {
 }
 
 fn main() {
+    serene_common::launch::only_starts();
     if serene_common::extract::serve_filter() {
         return;
     }

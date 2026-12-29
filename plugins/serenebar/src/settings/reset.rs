@@ -41,7 +41,7 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
             st::set_start_left(false);
             st::set_tray_all(false);
             off!(Opt::StartProgram, Opt::StartFirst, Opt::NeverCombine, Opt::NoSearch, Opt::SearchPill, Opt::NoTaskView, Opt::NoStore, Opt::StartGrid, Opt::StartWin7, Opt::StartAll, Opt::NoDiscordCount, Opt::Keyboard, Opt::NoLang, Opt::NoNet, Opt::NoSound, Opt::ClassicFlyouts, Opt::NoBatteryPct, Opt::NoDeviceBattery, Opt::NoGear, Opt::NoStartPins, Opt::RecycleBin, Opt::PowerOrder, Opt::NoBarHibernate, Opt::NoPowerConfirm, Opt::CpuWidget, Opt::MemWidget, Opt::GpuWidget, Opt::VramWidget, Opt::NetWidget, Opt::CompactStats, Opt::NoStartSearch, Opt::StartRecent, Opt::HideStartPower);
-            crate::set_power_shown(true);
+            crate::set_power_shown(false);
             refresh_buttons();
             second::invalidate();
             relook(true);
@@ -100,9 +100,9 @@ pub(super) unsafe fn reset_everything() {
     clock_format::reset();
     preferences::reset();
     i18n::style::reset_all();
-    crate::OPTS.iter().for_each(|o| crate::set_opt(o.0, 0));
+    crate::OPTS.iter().for_each(|o| crate::set_opt(o.0, crate::opt_default(o.0)));
     crate::barmon::set_chosen("");
-    crate::set_power_shown(true);
+    crate::set_power_shown(false);
     crate::set_stick(false);
     crate::tiler::stop();
     _ = std::fs::remove_file(crate::barmenu::file()); // the menu's order and the lock go back to their own defaults too

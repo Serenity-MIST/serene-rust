@@ -94,7 +94,8 @@ pub(super) fn hits_with(pages: &[Page], query: &str, visible: impl Fn(usize) -> 
                 }
             });
         }
-        if matches!(page, SECURITY_PAGE | SERENEBAR_PAGE | APPS_PAGE) {
+        // the first page's rows are found on the pages they come from
+        if matches!(page, SECURITY_PAGE | SERENEBAR_PAGE | APPS_PAGE | HOME_PAGE) {
             continue;
         }
         let mut section = "";

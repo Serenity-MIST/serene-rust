@@ -15,6 +15,7 @@ thread_local! {
 mod alt_tab;
 mod exe;
 mod icons;
+pub(crate) mod own_picture;
 mod process;
 mod shown;
 mod win_icon;

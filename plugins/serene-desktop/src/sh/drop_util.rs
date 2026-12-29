@@ -3,16 +3,33 @@ use windows::{core::*, Win32::{Foundation::*, System::{Com::*, DataExchange::Reg
 use super::clip::ui;
 use serene_common::t;
 
-/// Starts an OLE drag of `paths`. A non-null `list` supplies the shell's default drag image; desktop icon drags
-/// pass null and draw their own live, snapped target preview.
-pub fn drag(h: *mut c_void, list: *mut c_void, paths: &[PathBuf]) -> Result<()> {
+/// The picture at the pointer during a drag.
+pub enum Floating {
+    /// What this list window draws for it (or, without a window, Windows' own picture).
+    Of(*mut c_void),
+    /// The desktop's icons. None: Windows' own picture.
+    Icons(Option<crate::desk_alpha::DragPicture>),
+}
+
+/// Starts an OLE drag of `paths`.
+pub fn drag(h: *mut c_void, floating: Floating, paths: &[PathBuf]) -> Result<()> {
     unsafe {
         let hwnd = HWND(h);
         let data = drag_data(hwnd, paths)?;
-        if !list.is_null() {
-            if let Ok(helper) = CoCreateInstance::<_, IDragSourceHelper>(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER) {
-                let _ = helper.InitializeFromWindow(Some(HWND(list)), None, &data);
+        let helper = || CoCreateInstance::<_, IDragSourceHelper>(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER);
+        match floating {
+            Floating::Of(list) if !list.is_null() => if let Ok(helper) = helper() { let _ = helper.InitializeFromWindow(Some(HWND(list)), None, &data); },
+            Floating::Icons(Some(p)) => {
+                let image = SHDRAGIMAGE {
+                    sizeDragImage: SIZE { cx: p.w, cy: p.h }, ptOffset: POINT { x: p.hot.0, y: p.hot.1 },
+                    hbmpDragImage: windows::Win32::Graphics::Gdi::HBITMAP(p.bmp as _), crColorKey: COLORREF(0xFFFF_FFFF),
+                };
+                // it takes the bitmap over, unless it fails
+                if helper().and_then(|helper| helper.InitializeFromBitmap(&image, &data)).is_err() {
+                    let _ = windows::Win32::Graphics::Gdi::DeleteObject(image.hbmpDragImage.into());
+                }
             }
+            _ => {}
         }
         SHDoDragDrop(Some(hwnd), &data, None, DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK)?;
         Ok(())

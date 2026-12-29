@@ -53,12 +53,18 @@ pub(super) fn more(tile: u8) -> Option<Act> {
 /// Start's supported power buttons on this machine (system capabilities only), see `start_power`.
 pub(crate) fn base_power_order() -> &'static [u8] {
     static ORDER: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
-    ORDER.get_or_init(|| crate::start_power(serene_common::power::can_hibernate(), crate::has_other_accounts()))
+    ORDER.get_or_init(|| [&[SETTINGS][..], &crate::start_power(serene_common::power::can_hibernate(), crate::has_other_accounts())].concat())
 }
 
-/// Start's visible power buttons, filtered live by `Opt::HideStartPower`.
+/// The settings gear, left of the power buttons: a button of that row that opens Settings and asks nothing.
+pub(super) const SETTINGS: u8 = 7;
+
+/// Start's visible power buttons, filtered live by `Opt::HideStartPower`. The two-column Windows 7 Start has them in its
+/// shut-down menu, where Settings would be out of place.
 pub(super) fn power_order() -> Vec<u8> {
-    crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower))
+    let mut order = crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower));
+    if crate::start_win7() { order.retain(|&p| p != SETTINGS); }
+    order
 }
 
 /// A power button's icon and what it is called.
@@ -70,6 +76,7 @@ pub(crate) fn power_face(p: u8) -> (&'static str, &'static str) {
         3 => ("\u{E7E8}", t!("Завершение работы", "Shut down", ar: "إيقاف التشغيل", ja: "シャットダウン", pt: "Desligar", zh: "关机", es: "Apagar", tw: "關機", uk: "Завершити роботу", fr: "Arrêter", de: "Herunterfahren", tr: "Kapat", pl: "Zamknij system")),
         5 => ("\u{F3B1}", t!("Выход", "Sign out", ar: "تسجيل الخروج", ja: "サインアウト", pt: "Sair", zh: "注销", es: "Cerrar sesión", tw: "登出", uk: "Вихід", fr: "Se déconnecter", de: "Abmelden", tr: "Oturumu kapat", pl: "Wyloguj się")),
         6 => ("\u{E748}", t!("Сменить пользователя", "Switch user", ar: "تبديل المستخدم", ja: "ユーザーの切り替え", pt: "Trocar usuário", zh: "切换用户", es: "Cambiar de usuario", de: "Benutzer wechseln", fr: "Changer d’utilisateur", tr: "Kullanıcı değiştir", tw: "切換使用者", cs: "Přepnout uživatele", ko: "사용자 전환", uk: "Змінити користувача", pl: "Przełącz użytkownika")),
+        SETTINGS => ("\u{E713}", t!("Настройки Serene", "Serene Settings", ar: "إعدادات Serene", ja: "Serene の設定", pt: "Configurações do Serene", zh: "Serene 设置", es: "Configuración de Serene", de: "Serene-Einstellungen", fr: "Paramètres de Serene", tr: "Serene ayarları", tw: "Serene 設定", ko: "Serene 설정", uk: "Налаштування Serene", pl: "Ustawienia Serene")),
         // the pill's clock glyph: Segoe Fluent's power ring is half drawn, so both places share the clock
         _ => (crate::hibernate_glyph(), t!("Гибернация", "Hibernate", ar: "الإسبات", ja: "休止状態", pt: "Hibernar", zh: "休眠", es: "Hibernar", tw: "休眠", uk: "Гібернація", fr: "Mettre en veille prolongée", de: "Ruhezustand", tr: "Hazırda beklet", pl: "Hibernuj")),
     }

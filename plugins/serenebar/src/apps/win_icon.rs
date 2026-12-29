@@ -76,7 +76,7 @@ pub(crate) unsafe fn win_icon(w: HWND, aumid: &str) -> HICON {
         let ic = msix_exe_icon(&exe, || aumid.to_string());
         if ic.is_null() { item_icon(&exe, icon_px()) } else { ic }
     });
-    if ic.is_null() { own(w) } else { ic }
+    if ic.is_null() { own(w) } else { own_picture::of(w, ic).unwrap_or(ic) }
 }
 
 /// Inserts a loaded icon into `cache` without holding a `RefCell` borrow across `load()`,

@@ -106,10 +106,12 @@ mod sh;
 mod desk;
 
 fn main() {
+    serene_common::launch::only_starts();
     runtime_guard::install();
     if serene_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return serene_common::settings::open_and_wait(&serene_common::launch::args().nth(2).unwrap_or_default());
     }
+    if startup::choose_app() { return; }
     let bin = bin_wanted();
     if let Some(t) = namespace_target().filter(|t| !bin && !is_this_pc_address(t) && !is_network_address(t) && !is_home_address(t)) {
         // control.exe opens its own window; explorer.exe given a namespace address opens it directly (no folder verb involved)

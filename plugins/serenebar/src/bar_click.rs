@@ -84,13 +84,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
         // Serene Settings, as asked (#852); the bar's own settings are on right-click. Without it: the bar's.
         TOOLS if left => fly::toggle_click(fly::Kind::Tools),
         TOOLS => {}
-        GEAR => {
-            AllowSetForegroundWindow(u32::MAX); // else it opens behind the window in front
-            match winserene_settings().map(|exe| i18n::launch::program(&exe.to_string_lossy())) {
-                Some(true) => {}
-                _ => bar_settings(),
-            }
-        }
+        GEAR => open_settings(),
         TAPP..=-900 => {
             let slot = (h - TAPP) as usize;
             if slot == 0 {
@@ -287,5 +281,14 @@ mod window_click_tests {
     fn the_desktop_is_never_the_active_window_of_the_file_managers_button() {
         let buttons = [button(1usize as HWND, 0)];
         assert!(!can_infer_active_window(2usize as HWND, true, false, &buttons));
+    }
+}
+
+/// Serene Settings, or without it the bar's own.
+pub(crate) unsafe fn open_settings() {
+    AllowSetForegroundWindow(u32::MAX); // else it opens behind the window in front
+    match winserene_settings().map(|exe| i18n::launch::program(&exe.to_string_lossy())) {
+        Some(true) => {}
+        _ => bar_settings(),
     }
 }

@@ -111,6 +111,8 @@ pub struct DragGhostIcon {
 #[derive(Clone, PartialEq, Eq)]
 pub struct DragGhost {
     pub icons: Vec<DragGhostIcon>,
+    /// The icons hang on the pointer as well: only their places are marked.
+    pub floating: bool,
     pub insert: Option<[i32; 4]>,
 }
 
@@ -239,6 +241,7 @@ pub fn composite_label(text_alpha: &[u8], w: usize, h: usize, shadow: bool) -> V
 }
 
 
+mod drag_picture;
 mod edit_box;
 mod font;
 mod hit;
@@ -246,6 +249,7 @@ mod input;
 mod label;
 mod rename;
 mod render;
+pub use drag_picture::{DragPicture, drag_picture};
 pub use hit::{drop_row, scaled_tile};
 pub(crate) use label::label_line_height;
 pub use label::{clear_label_cache, set_live, invalidate_wallpaper, request_render, set_drag_ghost, attach};
@@ -304,12 +308,12 @@ mod tests {
         let ghost = DragGhost { icons: vec![
             DragGhostIcon { sys_idx: 1, link: false, x: 100, y: 100, px: 48 },
             DragGhostIcon { sys_idx: 2, link: false, x: 300, y: 50, px: 72 }, // on a monitor with a higher scale
-        ], insert: None };
+        ], floating: true, insert: None };
         let r = drag_ghost_bounds(&ghost).unwrap();
         assert!(r.left <= 98 && r.top <= 48);
         assert!(r.right >= 372 && r.bottom >= 150);
-        assert!(drag_ghost_bounds(&DragGhost { icons: vec![], insert: None }).is_none());
-        let b = drag_ghost_bounds(&DragGhost { icons: vec![], insert: Some([1, 2, 30, 8]) }).unwrap();
+        assert!(drag_ghost_bounds(&DragGhost { icons: vec![], floating: true, insert: None }).is_none());
+        let b = drag_ghost_bounds(&DragGhost { icons: vec![], floating: true, insert: Some([1, 2, 30, 8]) }).unwrap();
         assert!(b.left <= 1 && b.top <= 2 && b.right >= 30 && b.bottom >= 8);
     }
 

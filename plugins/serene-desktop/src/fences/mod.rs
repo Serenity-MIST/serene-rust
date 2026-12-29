@@ -104,6 +104,7 @@ pub(super) fn start_hang_watchdog(chrome: isize) {
         let chrome = chrome as *mut std::ffi::c_void;
         let pid = std::process::id() as u32;
         let mut dumped = 0usize;
+        let began = std::time::Instant::now();
         loop {
             windows_sys::Win32::System::Threading::Sleep(500);
             PROBE_DONE.store(false, Relaxed);
@@ -115,7 +116,8 @@ pub(super) fn start_hang_watchdog(chrome: isize) {
             }
             if !hung { continue; }
             trace(&format!("UI THREAD UNRESPONSIVE >1.5s (probe #{})", dumped + 1));
-            if dumped >= 3 { continue; } // three dumps per instance are plenty
+            // at sign-in everything is slow, and writing a dump holds the desktop up for another second
+            if dumped >= 3 || began.elapsed().as_secs() < 60 { continue; } // three dumps per instance are plenty
             dumped += 1;
             let Some(dir) = env::var_os("APPDATA") else { continue };
             let path = PathBuf::from(dir).join(format!(r"Serene\selfhang-{}.dmp", dumped));

@@ -2,8 +2,8 @@
 //!
 //! Everything that reads or changes Windows stays here, behind a window that is never shown: it gets the timers, the
 //! broadcasts and the results of the threads as the visible one does. The other side draws [`Line`]s and hands clicks back;
-//! a click becomes the same message a click in the old window is, so both do exactly the same. What only makes sense as a
-//! picture (the displays, wallpapers, colour circles) is painted by the old code into a [`Picture`].
+//! a click becomes the same message a click in the old window is, so both do exactly the same. Displays, wallpapers and colour
+//! circles are handed over as [`Drawn`]; the few previews left are painted by the old code into a [`Picture`].
 //!
 //! All of it on one thread, the one that called [`start`] and runs the message loop.
 #![allow(unsafe_op_in_unsafe_fn)]
@@ -12,7 +12,9 @@ use super::*;
 use std::cell::{Cell, OnceCell};
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 
+mod drawn;
 mod pictures;
+pub use drawn::{Display, Drawn, Thumb, drawn, press_circle, press_display, press_thumb, wallpaper};
 pub use pictures::{Mouse, picture, press_picture, program_picture};
 
 const CLASS: &str = "SereneSettingsHost";
@@ -69,7 +71,7 @@ pub enum Control {
     /// None: no such device.
     Slider(Option<f32>),
     State(String, Mood),
-    /// `lines` rows drawn as one picture, see [`picture`].
+    /// `lines` rows that are one drawing: see [`drawn`], else [`picture`].
     Picture { lines: usize },
 }
 
@@ -120,6 +122,7 @@ fn tell(c: Change) { CHANGED.with(|f| if let Some(f) = f.get() { f(c) }) }
 
 /// The elevated helpers and the other jobs that need no window. True: done, the program ends.
 pub fn helper() -> bool {
+    serene_common::launch::only_starts();
     if cli_job() { return true; }
     serene_common::style::set_own_style(serene_common::style::tools_style());
     serene_common::crash::log_panics("serene-settings");
@@ -149,8 +152,8 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         let (mut token, mut input): (usize, windows_sys::Win32::Graphics::GdiPlus::GdiplusStartupInput) = (0, std::mem::zeroed());
         input.GdiplusVersion = 1;
         windows_sys::Win32::Graphics::GdiPlus::GdiplusStartup(&mut token, &input, null_mut());
-        let (pages, layout) = (pages_for(|i| i == page.unwrap_or(0)), display::layout()); // before the borrow: COM can run the window procedure
-        APP.with_borrow_mut(|a| (a.pages, a.page, a.home, a.dpi, a.layout) = (pages, page.unwrap_or(0), false, 96, layout));
+        let (pages, layout) = (pages_for(|i| i == page.unwrap_or(HOME_PAGE)), display::layout()); // before the borrow: COM can run the window procedure
+        APP.with_borrow_mut(|a| (a.pages, a.page, a.home, a.dpi, a.layout) = (pages, page.unwrap_or(HOME_PAGE), false, 96, layout));
         refresh_fonts();
         let inst = GetModuleHandleW(null());
         let wc = WNDCLASSW { lpfnWndProc: Some(host_proc), hInstance: inst, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
@@ -162,7 +165,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         bright::refresh(ping);
         wifi::watch(hwnd);
         bt::refresh(ping);
-        open(page.unwrap_or(0));
+        open(page.unwrap_or(HOME_PAGE));
         // a notification's "Update" button
         if let Some(v) = update.filter(|v| offered(v)) { run_serene_apply(v); }
         SetTimer(hwnd, 2, 4000, None);

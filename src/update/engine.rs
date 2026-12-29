@@ -165,6 +165,9 @@ pub(crate) fn check_release_with_policy(
     if cfg.approved.is_some_and(|v| v != m.version) {
         return Err(serene_common::t!("Версия изменилась. Проверьте снова.", "Release changed. Check again.", ar: "تغيّر الإصدار. تحقق مرة أخرى.", tw: "可用的版本已變更，請重新檢查更新。", uk: "Версія змінилася. Перевірте ще раз.", es: "La versión publicada cambió. Compruebe de nuevo.", de: "Die Version hat sich geändert. Bitte erneut prüfen.", pl: "Wydanie się zmieniło. Sprawdź ponownie.").into());
     }
+    if cfg.approved.is_none() && fs::read_to_string(cfg.home.join(serene_common::install::SKIPPED)).is_ok_and(|s| s.trim() == m.version) {
+        return Ok(serene_common::install::up_to_date(&m.version)); // it did not start here: only when the user asks for it
+    }
     // Only a newer release replaces anything: an older signed manifest is a rollback attack, an equal one would
     // overwrite a local build of the same version. Explicit Stable restore bypasses only this version gate;
     // wait-for-next-Stable over an installed dev build permits equal semver once the baseline advances.

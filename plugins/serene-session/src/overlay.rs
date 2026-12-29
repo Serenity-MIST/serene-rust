@@ -3,9 +3,9 @@ use crate::autostart::{
     missing_autostart, record_running, session_value, start_night_light,
 };
 use crate::overlay_boot::{Handoff, claim_supervisor, desktop_window, start_serenebar_fast};
-use crate::restarts::{PAUSE, Restarts};
+use crate::restarts::{PAUSE, Restarts, previous_version};
 use crate::schedule;
-use crate::shell::{bar_up, dir, find_exe, find_explorer_exe, hotkey_loop, log, watch_stray_windows};
+use crate::shell::{bar_starting, bar_up, dir, find_exe, find_explorer_exe, hotkey_loop, log, watch_stray_windows};
 use crate::{NO_WINDOW, quiet};
 use std::{
     os::windows::process::CommandExt,
@@ -123,6 +123,7 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
     let mut handoff = Handoff::default();
     let mut runtime_check: Option<Instant> = None;
     let began = Instant::now();
+    let mut gone = began; // since when the taskbar has no window
     let (mut bar, mut desk, mut desk_rest) = (Restarts::new(began), Restarts::new(began), began); // desk_rest: no desktop is started before
     let (mut list, expected) = if replace {
         let list = autostart();
@@ -199,8 +200,12 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
         let lent = || serene_common::settings::explorer_lent() || (replace && killed && !serene_common::proc::shell_explorers().is_empty());
         dmiss = if policy.custom_desktop && desktop.exists() && !up() && !lent() { dmiss + 1 } else { 0 };
         if dmiss >= 2 && Instant::now() >= desk_rest && !desk.allow(Instant::now()) {
-            log("overlay: the desktop keeps dying, left alone for 5 minutes");
-            (desk_rest, dmiss) = (Instant::now() + PAUSE, 0);
+            if previous_version("the desktop") {
+                desk = Restarts::new(Instant::now());
+            } else {
+                log("overlay: the desktop keeps dying, left alone for 5 minutes");
+                (desk_rest, dmiss) = (Instant::now() + PAUSE, 0);
+            }
         }
         if dmiss >= 2 && Instant::now() >= desk_rest { let ok = serene_common::launch::executable_args(&desktop, &["--desktop"]); log(&format!("desktop respawn (user token) -> {ok}")); dmiss = 0; }
         // After we ended the shell Explorer, a stray one may come back (Settings, an app, or a restart). End it again,
@@ -213,10 +218,12 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
                 kill_shell_explorer();
             }
         }
-        if bar_up() { misses = 0; continue; }
+        if bar_up() { (misses, gone) = (0, Instant::now()); continue; }
         misses += 1;
-        if misses < 2 { continue; }
-        if !bar.allow(Instant::now()) {
+        if misses < 2 || bar_starting(gone) { continue; }
+        if !bar.allow(Instant::now()) && previous_version("the taskbar") {
+            bar = Restarts::new(Instant::now());
+        } else if bar.spent() {
             // the bar will not stay up: give the system's taskbar (and, if we ended it, Explorer) back and stop
             restore_and_exit(
                 replace,
@@ -228,7 +235,7 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
         }
         log("serenebar respawn via scheduled task"); // a failed start counts as one of the tries
         start_serenebar_fast();
-        misses = 0;
+        (misses, gone) = (0, Instant::now());
     }
 }
 

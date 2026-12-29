@@ -41,6 +41,11 @@ fn olds(dst: &Path) -> Vec<(u64, PathBuf)> {
     v
 }
 
+/// The version the last swap moved aside, until the next run sweeps it.
+pub(crate) fn newest_backup(t: &Path) -> Option<PathBuf> {
+    olds(t).pop().map(|(_, p)| p)
+}
+
 /// Uninstall must remove backups before the live exe, or the next sweep could bring it back.
 pub(crate) fn target_files(t: &Path) -> Vec<PathBuf> {
     let mut files: Vec<_> = olds(t).into_iter().map(|(_, p)| p).collect();
@@ -245,6 +250,17 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         Dir(d)
+    }
+
+    #[test]
+    fn the_version_a_swap_replaced_can_be_kept() {
+        let d = dir("kept");
+        let (t, new) = (d.join("app.exe"), d.join("new.exe"));
+        fs::write(&t, b"one").unwrap();
+        fs::write(&new, b"two").unwrap();
+        assert_eq!(newest_backup(&t), None);
+        swap_all(&new, std::slice::from_ref(&t)).unwrap();
+        assert_eq!(fs::read(newest_backup(&t).unwrap()).unwrap(), b"one");
     }
 
     #[test]

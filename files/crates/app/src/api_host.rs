@@ -57,6 +57,11 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        api::Action::Set { setting, value } => {
+            crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                store.update(|s| s.set_from_outside(&setting, value), cx);
+            });
+        }
         api::Action::Open {
             target,
             path,
@@ -171,6 +176,7 @@ fn start_background_arke() -> bool {
     let mut command = std::process::Command::new(exe);
     command
         .arg("--background")
+        .env(crate::suite::ASKED, "1")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());

@@ -29,6 +29,7 @@ use crate::session_state::SessionKeeper;
 mod export;
 mod favorites;
 mod file;
+mod from_outside;
 mod groups;
 mod migrate;
 mod read;
@@ -39,6 +40,7 @@ use file::{LoadedFiles, Written, read_files_at_start, save_change};
 pub(crate) use file::{
     default_path, home_opens_arke, load, redirection_guard_by_policy, turn_off_takeover,
 };
+pub(crate) use from_outside::{may_set, set_in_file};
 pub(crate) use groups::FavoriteGroup;
 use migrate::{OLD_TAB_SWITCH, OLD_THIS_PC_COLLAPSED, SETTINGS_VERSION};
 
@@ -2113,7 +2115,7 @@ impl Settings {
     /// made it, and the registration, the watcher and the hook stand down until it is back on.
     /// Every part that acts on the choice asks here, none reads the two switches on its own.
     pub(crate) fn folders_open_in_arke(&self) -> bool {
-        self.open_folders_in_arke && self.keep_running
+        self.open_folders_in_arke && self.keep_running && !crate::suite::shell()
     }
 
     /// Turns [`Self::folders_open_in_arke`] on or off, as every switch for it does. On keeps Arke
