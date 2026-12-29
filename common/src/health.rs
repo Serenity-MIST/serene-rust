@@ -31,23 +31,33 @@ fn file(part: &str) -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join(folder).join(format!("{part}.exe"))
 }
 
-/// The memory each running program has of its own, by the name of its exe in small letters: every process of every user, which
-/// needs no rights.
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtQuerySystemInformation(class: u32, info: *mut core::ffi::c_void, len: u32, ret: *mut u32) -> i32;
+}
+
+/// The memory each running program has of its own, by the name of its exe in small letters, as the Task Manager shows it: every
+/// process of every user, which needs no rights.
 pub fn memory() -> std::collections::HashMap<String, u64> {
-    use windows_sys::Win32::System::RemoteDesktop::{WTS_PROCESS_INFO_EXW, WTSEnumerateProcessesExW, WTSFreeMemoryExW, WTSTypeProcessInfoLevel1};
-    const ANY_SESSION: u32 = -2i32 as u32;
     let mut out = std::collections::HashMap::new();
-    let (mut level, mut list, mut n) = (1u32, std::ptr::null_mut::<u16>(), 0u32);
-    unsafe {
-        if WTSEnumerateProcessesExW(std::ptr::null_mut(), &mut level, ANY_SESSION, &mut list, &mut n) == 0 || list.is_null() { return out; }
-        for p in std::slice::from_raw_parts(list as *const WTS_PROCESS_INFO_EXW, n as usize) {
-            if p.pProcessName.is_null() { continue; }
-            let len = (0..260).take_while(|&i| *p.pProcessName.add(i) != 0).count();
-            *out.entry(String::from_utf16_lossy(std::slice::from_raw_parts(p.pProcessName, len)).to_lowercase()).or_default() += u64::from(p.PagefileUsage);
-        }
-        WTSFreeMemoryExW(WTSTypeProcessInfoLevel1, list as *const _, n);
+    let mut buf = vec![0u64; 1 << 16];
+    let mut need = 0u32;
+    // class 5: one entry for each process; the list can grow between two calls
+    while unsafe { NtQuerySystemInformation(5, buf.as_mut_ptr().cast(), (buf.len() * 8) as u32, &mut need) } != 0 {
+        if buf.len() > 1 << 23 { return out; }
+        buf = vec![0u64; buf.len() * 2];
     }
-    out
+    let mut at = buf.as_ptr().cast::<u8>();
+    loop {
+        // SYSTEM_PROCESS_INFORMATION on 64-bit Windows: the next entry at 0, the memory of its own at 8, the name's length at 56, its text at 64
+        let (next, own, len, text) = unsafe { (*at.cast::<u32>(), *at.add(8).cast::<u64>(), *at.add(56).cast::<u16>(), *at.add(64).cast::<*const u16>()) };
+        if !text.is_null() {
+            let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len as usize / 2) }).to_lowercase();
+            *out.entry(name).or_default() += own;
+        }
+        if next == 0 { return out; }
+        at = unsafe { at.add(next as usize) };
+    }
 }
 
 /// When a part last crashed, by its log.
@@ -83,9 +93,10 @@ pub fn rest(on: bool) -> bool {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn this_program_is_among_those_with_memory() {
+    fn this_program_has_a_sensible_amount_of_memory() {
         let me = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_lowercase();
-        assert!(super::memory().get(&me).is_some_and(|b| *b > 100_000));
+        let own = super::memory()[&me];
+        assert!((100_000..500_000_000).contains(&own), "{own}");
     }
 
     #[test]

@@ -29,9 +29,10 @@ pub(crate) fn foreground(w: HWND) {
     let w = w as isize;
     std::thread::spawn(move || {
         // its parts are made a moment after the window
-        for _ in 0..10 {
+        for _ in 0..50 {
             std::thread::sleep(std::time::Duration::from_millis(100));
-            if unsafe { GetForegroundWindow() } as isize != w { break; }
+            if unsafe { IsWindow(w as HWND) } == 0 { break; }
+            if unsafe { GetForegroundWindow() } as isize != w { continue; }
             if let Some(edit) = unsafe { name_box(w as HWND) } { unsafe { stand_by(w as HWND, edit) }; break; }
         }
         AT.store(0, Relaxed);
@@ -230,6 +231,51 @@ mod tests {
         assert!(is_name_box(1148, 1148, true) && is_name_box(1001, 0, true));
         assert!(!is_name_box(1152, 0, false)); // asks for a folder
         assert!(!is_name_box(1001, 0, false));
+    }
+
+    /// With Windows' own dialog, on CI's machine only: nobody wants one to pop up at home.
+    #[test]
+    fn a_real_dialog_goes_to_the_folder_and_keeps_the_name() {
+        use windows_sys::Win32::UI::Controls::Dialogs::{GetSaveFileNameW, OFN_EXPLORER, OPENFILENAMEW};
+        if std::env::var_os("GITHUB_ACTIONS").is_none() { return; }
+        let folder = std::env::temp_dir().join(format!("serene-jump-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let asks = std::thread::spawn(|| unsafe {
+            let (mut file, title, dir) = ([0u16; 600], crate::wide("Serene jump test"), crate::wide(r"C:\Windows"));
+            for (to, from) in file.iter_mut().zip("name.txt".encode_utf16()) { *to = from; }
+            let mut o: OPENFILENAMEW = zeroed();
+            o.lStructSize = size_of::<OPENFILENAMEW>() as u32;
+            (o.lpstrFile, o.nMaxFile, o.lpstrTitle, o.lpstrInitialDir, o.Flags) = (file.as_mut_ptr(), 600, title.as_ptr(), dir.as_ptr(), OFN_EXPLORER);
+            let done = GetSaveFileNameW(&mut o) != 0;
+            (done, String::from_utf16_lossy(&file[..file.iter().position(|&c| c == 0).unwrap()]))
+        });
+        unsafe extern "system" fn list(w: HWND, out: LPARAM) -> i32 {
+            let mut c = [0u16; 60];
+            unsafe {
+                let n = GetClassNameW(w, c.as_mut_ptr(), 60) as usize;
+                (*(out as *mut Vec<String>)).push(format!("{} {}", String::from_utf16_lossy(&c[..n]), GetDlgCtrlID(w)));
+            }
+            1
+        }
+        unsafe {
+            let (mut dialog, mut edit) = (null_mut(), None);
+            for _ in 0..150 {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                dialog = FindWindowW(crate::wide("#32770").as_ptr(), crate::wide("Serene jump test").as_ptr());
+                edit = if dialog.is_null() { None } else { name_box(dialog) };
+                if edit.is_some() { break; }
+            }
+            let mut all: Vec<String> = vec![];
+            EnumChildWindows(dialog, Some(list), &mut all as *mut _ as LPARAM);
+            let edit = edit.unwrap_or_else(|| panic!("no box for the name in {all:?}"));
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            go(dialog, edit, &folder.to_string_lossy());
+            PostMessageW(dialog, WM_COMMAND, IDOK as usize, GetDlgItem(dialog, IDOK) as LPARAM);
+            for _ in 0..50 { if asks.is_finished() { break; } std::thread::sleep(std::time::Duration::from_millis(100)); }
+            assert!(asks.is_finished(), "still open: {all:?}");
+            assert_eq!(asks.join().unwrap(), (true, folder.join("name.txt").to_string_lossy().into_owned()));
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
