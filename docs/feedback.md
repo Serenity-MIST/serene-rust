@@ -12,7 +12,10 @@ What is left of the original plan, and what the owner found since. In this order
       small window.
 - [ ] **4. Low memory:** a limit in the tests, so that no version gets heavier unnoticed.
 - [ ] **5. As fast as GPUI or faster:** compare the taskbar, Start and panels with it, from click to drawn and frames per second.
-- [ ] **6. What the owner finds** in 0.1.1.
+- [ ] **6. The last piece of the hive: one store for icons.** Start, the taskbar, the search and Serene Files each load and keep the icons of
+      programs themselves. The index, the accent, light or dark, the installer and the updates are shared already. Measure first
+      what sharing the icons saves in memory and time; drop it if it is not worth a part that all the others depend on.
+- [ ] **7. What the owner finds** in 0.1.1.
 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath), TwinDesk.
 
