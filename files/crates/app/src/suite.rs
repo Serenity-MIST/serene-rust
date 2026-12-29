@@ -28,6 +28,17 @@ pub(crate) fn shell() -> bool {
     *THERE.get_or_init(|| beside(r"serene-desktop\serene-desktop.exe"))
 }
 
+/// Asks with the shell's own window which program is to open `path`. False: ask Windows. Its window (`OpenWith.exe`) is
+/// started but stays invisible while Explorer isn't the shell.
+#[cfg(windows)]
+pub(crate) fn choose_app(path: &std::path::Path) -> bool {
+    let Some(programs) = std::env::var_os("ProgramFiles").filter(|_| shell()) else {
+        return false;
+    };
+    let desktop = PathBuf::from(programs).join(r"serene-desktop\serene-desktop.exe");
+    std::process::Command::new(desktop).arg("--choose-app").arg(path).spawn().is_ok()
+}
+
 /// Whether the shell's search service is installed ([`crate::suite_index`]).
 pub(crate) fn search() -> bool {
     static THERE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

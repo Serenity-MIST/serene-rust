@@ -174,7 +174,9 @@ pub(crate) unsafe fn shell_execute_path(hw: HWND, path: &Path, params: Option<&s
             ShellVerbPlan::OpenThenDefault => {
                 let open = w("open");
                 let (ok, err) = exec_verb(hw, Some(&open), &file, params_ptr, dir_ptr, open_probe_flags());
-                if try_fallback_after_ex(ok, err) {
+                if err == windows_sys::Win32::Foundation::ERROR_NO_ASSOCIATION && crate::startup::ask_app(path) {
+                    // Windows would ask with a window nobody sees
+                } else if try_fallback_after_ex(ok, err) {
                     // a type that has no "open" verb keeps the default one
                     let _ = exec_verb(hw, None, &file, params_ptr, dir_ptr, default_verb_flags(params_w.is_some()));
                 }

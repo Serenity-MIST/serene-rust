@@ -85,6 +85,29 @@ fn files_args(args: impl Iterator<Item = String>) -> Vec<std::ffi::OsString> {
     out
 }
 
+/// `--choose-app <file>`: only the window that asks which program is to open a file, for Serene Files and for our own desktop
+/// where nothing is known to open it. Windows' own (`OpenWith.exe`) runs but stays invisible while Explorer is not the shell.
+pub(crate) fn choose_app() -> bool {
+    let mut args = env::args_os().skip(1);
+    if args.next().is_none_or(|a| a != "--choose-app") { return false; }
+    let Some(file) = args.next().map(PathBuf::from) else { return true };
+    sh::init();
+    unsafe {
+        ui::init_scale();
+        ui::gdiplus_start();
+        ownstyle::load();
+        ui::dark_mode();
+        appchooser::choose(ptr::null_mut(), &file);
+    }
+    true
+}
+
+/// Asks for `file` in a process of its own, so that the desktop goes on. False: ask Windows.
+pub(crate) fn ask_app(file: &Path) -> bool {
+    !serene_common::settings::explorer_ready() && file.is_file()
+        && env::current_exe().is_ok_and(|me| std::process::Command::new(me).arg("--choose-app").arg(file).spawn().is_ok())
+}
+
 #[cfg(test)]
 #[test]
 fn serene_files_gets_the_path_and_what_to_select() {

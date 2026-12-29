@@ -87,6 +87,12 @@ Expect 'an option of the file manager is changed while it is closed' (Option 'tr
 Start-Process $filesExe -ArgumentList 'C:\Windows'; Start-Sleep 6
 Expect 'and while it is open' (Option 'false')
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force
+# a file that no program is known for: the question which one to take is a window one can see
+$odd = Join-Path $env:RUNNER_TEMP 'something.unknowntype'; Set-Content $odd 'text'
+Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList '--choose-app', "`"$odd`""; Start-Sleep 5; Shot '17-choose-app'
+$ask = Get-Process serene-desktop -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Choose an app'
+Expect 'asking which program opens a file shows a window' ([bool]$ask)
+$ask | Stop-Process -Force
 Start-Process taskmgr; Start-Sleep 6; Shot '04-tasks'
 Expect 'Task Manager opens ours' (Up serene-tasks)
 Get-Process serene-tasks -ErrorAction SilentlyContinue | Stop-Process -Force
