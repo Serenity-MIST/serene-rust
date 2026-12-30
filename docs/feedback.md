@@ -14,6 +14,11 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
 - [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
       at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
       after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
+- [x] **0d. After an update from 0.1.3 to 0.1.4, Settings said "This part of Serene is not installed" for the phone.** The updater left out
+      a file that was new. Fixed on `fix/phone-update`, comes with the next version (the owner, 2026-12-30).
+- [ ] **0e. Not decided, the owner asks first: the phone app and wireless debugging.** The app did not ask for it, and they wondered whether it can
+      do everything without. Only the phone's screen on the PC needs it, and that asks when it is opened. Idea: a line for it in the app's
+      own list of things to allow, marked as optional. Do nothing until the owner says so.
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
