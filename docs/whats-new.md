@@ -12,9 +12,13 @@ Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task 
 - The phone's screen on the PC, with mouse and keyboard (through Android's own Wireless debugging).
 - The app takes the colour of your wallpaper.
 
+Also: a click on a message that a program in the tray shows now reaches that program.
+
 **Connect a phone**: Settings › Phone › Connect a phone. It shows a code for the app, then one that connects.
 `Serene-full.apk` can do more: the phone's notifications on the PC, answers to messages from there, and music that gets quieter during
 a call. Android asks extra questions before it allows that.
+
+Each version of the app has a signature of its own for now: before you install a newer one, uninstall the old one, then connect again.
 
 **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
 rights once, and may warn about an unknown publisher: the program is not signed yet.
