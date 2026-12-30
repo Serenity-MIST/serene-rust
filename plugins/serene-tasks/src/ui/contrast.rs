@@ -19,9 +19,12 @@ impl Rgb {
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
-    /// This colour as text on `bg`: moved towards `strong`, the main text colour, only as far as it takes to be read.
+    /// This colour as text on `bg`: moved towards `strong`, the main text colour, only as far as it takes to be read. On an accent that
+    /// even `strong` is lost on, black or white.
     pub fn readable_on(self, bg: Rgb, strong: Rgb) -> Rgb {
-        (0..8).map(|i| self.lerp(strong, i as f32 / 8.0)).find(|c| c.contrast(bg) >= MIN_CONTRAST).unwrap_or(strong)
+        (0..8).map(|i| self.lerp(strong, i as f32 / 8.0)).find(|c| c.contrast(bg) >= MIN_CONTRAST)
+            .or((strong.contrast(bg) >= MIN_CONTRAST).then_some(strong))
+            .unwrap_or(if Rgb(255, 255, 255).contrast(bg) >= MIN_CONTRAST { Rgb(255, 255, 255) } else { Rgb(0, 0, 0) })
     }
 }
 

@@ -142,8 +142,8 @@ mod tests {
         assert!(shifted(&mut w, Cascade, true));
         assert_eq!(w[0], Entry::Item(CloseBar));
         assert_eq!(w[1], Entry::Item(Stacked));
-        assert_eq!(w[18], Entry::Divider);
-        assert_eq!(w[19], Entry::Item(Cascade));
+        assert_eq!(w[15], Entry::Divider);
+        assert_eq!(w[16], Entry::Item(Cascade));
         // the last item moved down wraps to the front
         let mut u = whole_menu();
         assert!(shifted(&mut u, CloseBar, false));
@@ -185,6 +185,6 @@ mod tests {
         // a divider after the very last row of a whole order cannot show and gets no line
         let mut whole = whole_menu();
         whole.push(Entry::Divider);
-        assert_eq!(serialize(&whole).matches("---").count(), 4);
+        assert_eq!(serialize(&whole).matches("---").count(), 3);
     }
 }

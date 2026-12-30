@@ -38,6 +38,13 @@ pub(crate) fn reload() -> StartPrefs {
     prefs
 }
 
+/// Prefs of a test, until the file changes or [`reload`].
+#[cfg(test)]
+pub(crate) fn pretend(prefs: StartPrefs) {
+    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some((stamp(), prefs));
+    GENERATION.fetch_add(1, Relaxed);
+}
+
 pub(crate) fn generation() -> u64 { GENERATION.load(Relaxed) }
 
 /// The old serenebar-only grid toggle now writes the shared typed preference. Returns true when it was persisted.

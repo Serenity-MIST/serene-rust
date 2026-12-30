@@ -332,6 +332,7 @@ mod tests {
                 *lock_pins() = std::mem::take(&mut self.pins);
                 PINNED_GEN.set(PINNED_GEN.get().wrapping_add(1));
                 crate::set_opt(crate::Opt::StartGrid, self.grid_opt);
+                crate::start_prefs::reload();
                 crate::set_opt(crate::Opt::NoStartPins, self.no_pins_opt);
                 QUERY.set(String::new());
                 QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
@@ -458,7 +459,7 @@ mod tests {
         // 7. The grouped tile layout opens the same letter grid from its letter headers.
         QUERY.set(String::new());
         QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
-        crate::set_opt(crate::Opt::StartGrid, 1);
+        crate::start_prefs::pretend(serene_common::startmenu::StartPrefs { layout: serene_common::startmenu::StartLayout::Grid, group_by_initial: true });
         SCROLL_Y.set(0);
         assert!(start_layout(w).all_grid, "this is the grid layout whose header click used to be blocked");
         let tile_rects = rects(Kind::Start);
