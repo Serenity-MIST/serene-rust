@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [int]$Half) # Look: only the pictures of Start, the panel and a drag; Half 1 or 2: half of it, two machines are done sooner
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [switch]$Phone, [int]$Half) # Look: only the pictures of Start, the panel and a drag; Phone: only try-link.ps1; Half 1 or 2: half of it, two machines are done sooner
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -54,7 +54,7 @@ function Run([string[]]$a, [int]$seconds) {
 # What each program really takes: private = its own, working = with what it shares.
 function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
 # No version may get heavier unnoticed: what a part may have of its own at most, in MB. A part that needs more needs a reason.
-$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
+$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-link' = 10; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
 function Light([string]$when, [int]$all, [int]$bar = $most.serenebar) {
     $sum = 0
     foreach ($g in Get-Process | Where-Object { $most.ContainsKey($_.ProcessName) } | Group-Object ProcessName) {
@@ -105,6 +105,17 @@ public static class T {
   public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
 }
 '@
+# the search window, with real keys
+function Card { [K]::FindWindow('serene_launcher', [NullString]::Value) }
+function Search([string]$text) {
+    [K]::Chord(0x12, 0x20); Start-Sleep 2 # Alt+Space
+    if (-not [K]::IsWindowVisible((Card))) { [K]::Chord(0x12, 0x20); Start-Sleep 2 }
+    [K]::Chord(0x11, 0x41); if ($text) { [System.Windows.Forms.SendKeys]::SendWait($text) } else { [K]::Chord(0x2E) }
+    Start-Sleep 3
+}
+function Away { foreach ($n in 1..2) { if ([K]::IsWindowVisible((Card))) { [K]::Chord(0x1B); Start-Sleep 1 } } }
+
+if ($Phone) { . "$PSScriptRoot\try-link.ps1"; Link-End; if ($script:bad) { exit 1 }; return }
 if ($Half -ne 2) { # ---- part 1: the windows one opens
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'
@@ -142,7 +153,7 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'phone', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
@@ -181,7 +192,9 @@ if ($fw) {
 }
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
+if (Test-Path phone-test\phone.exe) { . "$PSScriptRoot\try-link.ps1" }
 . "$PSScriptRoot\try-search.ps1"
+if (Test-Path phone-test\phone.exe) { Link-End }
 } # ---- end of part 1
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 if ($Half -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }

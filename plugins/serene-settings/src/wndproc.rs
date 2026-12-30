@@ -63,6 +63,10 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             sync_ui_font_row(hwnd);
             return 0;
         }
+        if msg == serene_common::phone::msg() {
+            if APP.with_borrow(|a| a.page == PHONE_PAGE) { refresh_page(hwnd); }
+            return 0;
+        }
         if msg == serene_common::shortcuts::msg() {
             serene_common::shortcuts::reload();
             if APP.with_borrow(|a| a.page == SHORTCUTS_PAGE) {

@@ -119,6 +119,58 @@ jobs:
           name: programs
           path: payload/*.exe
           retention-days: 3
+      # stands in for a phone in the test of the installer
+      - run: cargo build --release --locked -p serene-link --example phone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-test
+          path: target/release/examples/phone.exe
+          retention-days: 3
+
+  phone:
+    name: Phone app
+    needs: plan
+    if: ${{ !needs.plan.outputs.tested }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: link
+          cache-on-failure: true
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.kts', 'android/gradle/wrapper/*') }}
+      # Signed with the owner's key when the repository has it as a secret (base64 of a PKCS12 file, alias "serene"); otherwise with one
+      # made for this build, and a phone takes the next version only after the old one was uninstalled
+      - name: Build
+        env:
+          KEY: ${{ secrets.SERENE_KEYSTORE }}
+          SERENE_KEYSTORE_PASSWORD: ${{ secrets.SERENE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/serene.p12"; export SERENE_KEYSTORE="$RUNNER_TEMP/serene.p12"; fi
+          cd android && ./gradlew --no-daemon -q testStandardDebugUnitTest assembleStandardRelease assembleFullRelease
+          mkdir ../phone && cp app/build/outputs/apk/standard/release/*.apk ../phone/Serene.apk && cp app/build/outputs/apk/full/release/*.apk ../phone/Serene-full.apk
+          rm -f "$RUNNER_TEMP/serene.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone
+          path: phone
+      - run: cargo build --locked -p serene-link
+      - name: The app in an emulator with Serene Link
+        run: scripts/try-phone.sh phone/Serene.apk target/debug/serene-link shots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots-phone
+          path: shots
+          if-no-files-found: ignore
 
   installer:
     name: Installer
@@ -179,6 +231,11 @@ jobs:
         with:
           name: Serene
           path: out
+      - uses: actions/download-artifact@v4
+        if: matrix.part == 'windows'
+        with:
+          name: phone-test
+          path: phone-test
       - name: Install and look at every window
         if: matrix.part == 'windows'
         run: powershell -ExecutionPolicy Bypass -File scripts\try-install.ps1 out\Serene.exe shots -Half 1
@@ -208,7 +265,7 @@ jobs:
 
   pictures:
     name: Pictures
-    needs: test
+    needs: [test, phone]
     if: ${{ !cancelled() && needs.test.result != 'skipped' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -273,11 +330,11 @@ jobs:
 
   release:
     name: Release
-    needs: [plan, installer, test, check, check-files]
+    needs: [plan, installer, phone, test, check, check-files]
     # after a run that passed before, or after everything here passed
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.release == 'true' && (needs.plan.outputs.tested ||
-      (needs.installer.result == 'success' && needs.test.result == 'success' && needs.check.result == 'success' &&
+      (needs.installer.result == 'success' && needs.phone.result == 'success' && needs.test.result == 'success' && needs.check.result == 'success' &&
       needs.check-files.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -292,6 +349,12 @@ jobs:
           path: out
           run-id: ${{ needs.plan.outputs.tested || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: phone
+          path: phone
+          run-id: ${{ needs.plan.outputs.tested || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -299,5 +362,5 @@ jobs:
         run: |
           grep -qx "version $VERSION" out/manifest.txt
           grep -qx "$(sha256sum out/Serene.exe | cut -d' ' -f1) Serene.exe" out/manifest.txt
-          gh release create "$VERSION" out/Serene.exe out/manifest.txt --latest --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+          gh release create "$VERSION" out/Serene.exe out/manifest.txt phone/Serene.apk phone/Serene-full.apk --latest --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
             --title "Serene Shell $VERSION" --notes-file docs/whats-new.md

@@ -15,7 +15,20 @@ pub(crate) enum ToastSource {
     ScreenshotSaved { path: PathBuf, size: String, video: bool },
     LowBattery { pct: i32 },
     Reminder,
-    TrayBalloon,
+    TrayBalloon(Teller),
+}
+
+/// The tray icon that said it, which is told of a click: its window, its message, its number and the version it speaks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct Teller { pub(crate) hwnd: isize, pub(crate) message: u32, pub(crate) id: u32, pub(crate) version: u32 }
+
+impl Teller {
+    /// NIN_BALLOONUSERCLICK as `Shell_NotifyIcon` promises it: (wParam, lParam). None: the program wants no messages.
+    pub(crate) fn click(&self, x: i32, y: i32) -> Option<(usize, isize)> {
+        const CLICKED: u32 = 0x405;
+        if self.hwnd == 0 || self.message == 0 { return None; }
+        Some(if self.version >= 4 { ((x as u16 as usize) | (y as u16 as usize) << 16, (CLICKED | (self.id & 0xffff) << 16) as isize) } else { (self.id as usize, CLICKED as isize) })
+    }
 }
 
 impl ToastSource {
@@ -99,7 +112,7 @@ pub(crate) fn actions_for(card: &ToastCard) -> Vec<CardAction> {
             out.push(CardAction::EditShot);
             out.push(CardAction::OpenFolder);
         }
-        ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon => {
+        ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon(_) => {
             if card.can_expand() {
                 out.push(CardAction::ToggleExpand);
             }

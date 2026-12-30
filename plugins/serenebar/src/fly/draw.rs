@@ -232,12 +232,12 @@ unsafe fn tile_faces() -> (i32, [bool; TILES as usize], [(&'static str, String, 
         Some(false) => t!("Выкл.", "Off", ar: "إيقاف", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉", uk: "Вимк.", pl: "Wył.").to_string(),
         None => t!("Нет", "None", ar: "لا شيء", ja: "なし", pt: "Nenhum", zh: "无", es: "Ninguno", de: "Keine", fr: "Aucun", tr: "Yok", tw: "無", uk: "Немає", pl: "Brak").to_string(),
     };
-    let (hot, vpn) = (crate::quick::hotspot(), crate::quick::vpn());
+    let (hot, vpn, phone) = (crate::quick::hotspot(), crate::quick::vpn(), serene_common::phone::get());
     let bt_sub = {
         let connected: Vec<String> = BT_DEVS.with_borrow(|d| d.iter().filter(|x| x.connected).map(|x| x.name.clone()).collect());
         if bt == Some(true) && !connected.is_empty() { connected.join(", ") } else { onoff(bt) }
     };
-    let states = [won, bt == Some(true), air == Some(true), acc, eco, false, hot == Some(true), night == Some(true), false, vpn == Some(true), !light[0], crate::quiet::on()];
+    let states = [won, bt == Some(true), air == Some(true), acc, eco, false, hot == Some(true), night == Some(true), false, vpn == Some(true), !light[0], crate::quiet::on(), phone.as_ref().is_some_and(|p| p.online)];
     let vpn_sub = if crate::quick::vpn_connecting() { t!("Подключение…", "Connecting…", ar: "جارٍ الاتصال…", ja: "接続中…", pt: "Conectando…", zh: "正在连接…", es: "Conectando…", de: "Verbindung wird hergestellt…", fr: "Connexion…", tr: "Bağlanıyor…", tw: "正在連線…", uk: "Підключення…", pl: "Łączenie…").to_string() } else { onoff(vpn) };
     let mode = match light {
         [true, true] => t!("Светлый", "Light", ar: "فاتح", zh: "浅色", tw: "淺色", ja: "ライト", pt: "Claro", cs: "Světlý", es: "Claro", de: "Hell", fr: "Clair", tr: "Açık", ko: "라이트", uk: "Світлий", pl: "Jasny"),
@@ -257,6 +257,14 @@ unsafe fn tile_faces() -> (i32, [bool; TILES as usize], [(&'static str, String, 
         ("\u{E705}", "VPN".to_string(), vpn_sub),
         ("\u{E793}", t!("Режим Windows", "Windows mode", ar: "وضع Windows", zh: "深浅色模式", tw: "深淺色模式", ja: "Windows のモード", pt: "Modo do Windows", cs: "Režim Windows", es: "Modo de Windows", de: "Windows-Modus", fr: "Mode Windows", tr: "Windows modu", ko: "Windows 모드", uk: "Режим Windows", pl: "Tryb Windows").to_string(), mode.to_string()),
         ("\u{E7ED}", t!("Не беспокоить", "Do not disturb", ar: "عدم الإزعاج", ja: "応答不可", pt: "Não incomodar", zh: "勿扰", cs: "Nerušit", es: "No molestar", de: "Nicht stören", fr: "Ne pas déranger", tr: "Rahatsız etmeyin", tw: "勿擾模式", ko: "방해 금지", uk: "Не турбувати", pl: "Nie przeszkadzać").to_string(), onoff(Some(crate::quiet::on()))),
+        match phone {
+            Some(p) => ("\u{E8EA}", p.name, match (p.online, p.battery) {
+                (false, _) => t!("Не рядом", "Not here", de: "Nicht hier", fr: "Absent", es: "No está aquí").to_string(),
+                (true, Some(b)) => if p.charging { tf!("{b} % · заряжается", "{b}% · charging", de: "{b} % · lädt", fr: "{b} % · en charge", es: "{b} % · cargando") } else { format!("{b}%") },
+                (true, None) => t!("Подключён", "Connected", de: "Verbunden", fr: "Connecté", es: "Conectado").to_string(),
+            }),
+            None => ("\u{E8EA}", String::new(), String::new()),
+        },
     ];
     (q, states, tiles)
 }

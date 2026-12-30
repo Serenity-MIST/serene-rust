@@ -367,6 +367,9 @@ menu_entries! {
             C::AddToShelf => row("shelf").keyed("add_to_shelf"),
             C::TakeOffShelf => plain().label("shelf.remove").glyph(Icon::Close).keyed("delete"),
         }
+        entry("send_to_phone", Icon::Phone, &["suite.send_to_phone"]) => {
+            C::SendToPhone => plain().label("suite.send_to_phone").local(),
+        }
         entry("cloud", Icon::Cloud, &["menu.keep_on_device", "menu.free_up_space"])
             .row_only() => {
             C::KeepOnDevice => row("keep").glyph(Icon::Drive).local(),

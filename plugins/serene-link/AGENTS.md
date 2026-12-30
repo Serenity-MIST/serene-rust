@@ -1,0 +1,21 @@
+# serene-link and the app in `android/`
+
+The owner's phone as a part of the shell, in the home network only: no account, no server, nothing from the internet.
+
+| Way | How |
+|---|---|
+| phone → PC, port 47810 | TLS 1.3, both sides know the other's certificate since pairing (`tls.rs`, `Keys.kt`); HTTP with JSON (`serve.rs`, `Computer.kt`) |
+| the phone looks for the PC, UDP 47811 | "SERENE1 <first 32 of the print>" (`find.rs`) |
+| PC → phone, port 47812 | WebDAV in the app (`Server.kt`), `/_serene/search`, `/_serene/debugging` |
+| our programs → serene-link, 127.0.0.1:47813 | WebDAV of the phone for Serene Files (`tunnel.rs`: goes on after a break), `/_serene/<ring, send, open, screen, pair, unpair>`; the password is in `%LOCALAPPDATA%\Serene\link\local.txt` and in the Credential Manager |
+| PC → phone news | lines of JSON on the open `GET /events` (`phone.rs`, `LinkService.heard`) |
+
+- Other programs use `common/src/phone.rs` only: state in `HKCU\Software\Serene\Link`, the message `SerenePhoneChanged`, what the owner
+  switched off in `LinkOptions`. The taskbar keeps `serene-link.exe` running while a phone is paired (`phone::keep`).
+- Everything but `src/win` runs on any system. `cargo test -p serene-link` has a made-up phone (`tests/both.rs`); on Linux the program
+  itself is a test computer for the emulator (`scripts/try-phone.sh`), and `examples/phone.rs` is a test phone for Windows
+  (`scripts/try-link.ps1`). A change of the protocol goes into both sides and both tests.
+- The phone's screen (`win/screen.rs`): scrcpy from its authors' release, by its SHA-256 only. For a new version change the three constants.
+- The app has two forms: `standard`, and `full` with a notification listener (messages, calls), which Google Play would not take.
+  It needs the Android SDK, so it is built on GitHub (`phone` in `build.yml`). Without the secret `SERENE_KEYSTORE` every build has a
+  key of its own, and a phone takes it only after the older app was uninstalled.

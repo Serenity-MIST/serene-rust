@@ -1734,6 +1734,7 @@ impl Shell for RemoteShell {
     fn load_places(&self) -> Vec<Place> {
         let mut places = self.inner.load_places();
         places.extend(phone_places());
+        places.extend(crate::suite_phone::place());
         places
     }
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
@@ -2827,6 +2828,9 @@ static PHONE_NAMES: parking_lot::Mutex<std::collections::BTreeMap<String, String
 /// One that wasn't connected yet (a tab restored on it) goes by its key without the part that
 /// tells two phones of one name apart (`pixel-7` for `pixel-7-3fa2c1`).
 pub(crate) fn phone_name(path: &Path) -> Option<String> {
+    if let Some(name) = crate::suite_phone::name(path) {
+        return Some(name);
+    }
     let key = path
         .to_str()?
         .strip_prefix("mtp://")?

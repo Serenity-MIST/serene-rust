@@ -156,6 +156,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     pages.push(Page { title: t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Startseite", fr: "Accueil", tr: "Giriş", tw: "首頁", uk: "Головна", pl: "Strona główna").into(), rows: home });
     pages.push(Page { title: files_opts::title().into(), rows: rows(FILES_PAGE, &files_opts::rows) });
     pages.push(Page { title: health::title().into(), rows: rows(HEALTH_PAGE, &health::rows) });
+    pages.push(Page { title: phone::title().into(), rows: rows(PHONE_PAGE, &phone::rows) });
     pages
 }
 
@@ -166,7 +167,7 @@ pub(crate) fn serenebar_installed() -> bool {
 
 pub(crate) fn page_visible_with(page: usize, has_serenebar: bool) -> bool {
     match page {
-        SERENEBAR_PAGE => has_serenebar,
+        SERENEBAR_PAGE | PHONE_PAGE => has_serenebar,
         FILES_PAGE => files_opts::installed() || cfg!(test),
         _ => true,
     }

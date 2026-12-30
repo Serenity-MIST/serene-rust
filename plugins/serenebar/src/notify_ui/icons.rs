@@ -187,7 +187,7 @@ pub(super) fn source_badge(src: &ToastSource, theme: &CardTheme) -> (BadgeGlyph,
         ToastSource::ScreenshotSaved { .. } => (BadgeGlyph::Camera, theme.good),
         ToastSource::LowBattery { .. } => (BadgeGlyph::Battery, theme.bad),
         ToastSource::Reminder => (BadgeGlyph::Clock, theme.warn),
-        ToastSource::TrayBalloon => (BadgeGlyph::Tray, theme.accent),
+        ToastSource::TrayBalloon(_) => (BadgeGlyph::Tray, theme.accent),
     }
 }
 

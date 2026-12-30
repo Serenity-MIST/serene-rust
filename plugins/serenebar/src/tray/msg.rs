@@ -183,7 +183,8 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
                     }
                 }
                 if flags & 0x10 != 0 {
-                    said = balloon(d, &x.key);
+                    let who = x.tip.lines().next().filter(|t| !t.is_empty() && t.chars().count() <= 40).unwrap_or(x.key.trim_end_matches(".exe")).to_string();
+                    said = balloon(d, &x.key).map(|note| (note, who, notify_ui::model::Teller { hwnd: x.hwnd as isize, message: x.cb, id: x.uid, version: x.ver }));
                 }
                 if flags & 8 != 0 && u(292) & 1 != 0 {
                     let hidden = u(288) & 1 != 0; // NIS_HIDDEN
@@ -197,12 +198,11 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
             _ => true,
         }
     });
-    if let Some(note) = said.filter(|_| crate::toast_enabled(opt(Opt::NoToasts))) {
+    if let Some((note, who, teller)) = said.filter(|_| crate::toast_enabled(opt(Opt::NoToasts))) {
         shared::spawn(move || {
             if notif::welcome() {
                 let time = clock::short_time_now();
-                let src_app = note.app.clone();
-                notify_ui::enqueue(notify_ui::ToastCard::new(notify_ui::ToastSource::TrayBalloon, src_app, note.app, note.text, time, notify_ui::model::DEFAULT_TIMEOUT_MS));
+                notify_ui::enqueue(notify_ui::ToastCard::new(notify_ui::ToastSource::TrayBalloon(teller), who, note.app, note.text, time, notify_ui::model::DEFAULT_TIMEOUT_MS));
                 PostMessageW(BAR.load(Relaxed) as HWND, TOAST, 0, 0);
             }
         });

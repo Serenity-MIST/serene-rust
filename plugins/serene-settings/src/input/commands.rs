@@ -225,6 +225,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     }
                     Cmd::PickUpdate(id) => wu::pick(&id),
                     Cmd::PickAllUpdates => wu::pick_all(),
+                    Cmd::Phone(what) => rows::phone::run(what),
                     Cmd::RestartPart(i) => rows::health::restart(i),
                     Cmd::SaveLogs => {
                         say(t!("Собираю журналы…", "Collecting the logs…", de: "Protokolle werden gesammelt …", es: "Reuniendo los registros…", fr: "Collecte des journaux…").into());

@@ -178,6 +178,8 @@ pub(crate) unsafe fn quick_act(h: HWND, act: &str) {
         windows_open::go(w);
     } else if let Some(id) = act.strip_prefix(copied::ACT).and_then(|id| id.parse().ok()) {
         std::thread::spawn(move || serene_common::copied::take(id)); // it waits for the taskbar
+    } else if let Some(at) = act.strip_prefix(on_phone::ACT) {
+        on_phone::go(at);
     } else if act == "store" {
         store_win::open(h);
     } else if act == "issue" {

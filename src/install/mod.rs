@@ -292,7 +292,7 @@ pub(crate) fn rollback_with(settings: Settings, mut on_result: impl FnMut(usize,
     // The bar goes first when everything goes: running on, it would hide the taskbar of the Explorer that comes back.
     // The desktop too: Windows starts Explorer at once with the new shell host below, and it becomes the shell, with a
     // taskbar and Start, only while no other desktop or taskbar is there.
-    for n in ["serene-session.exe", "serenekeys.exe", "serenebar.exe", "serene-desktop.exe"] { // the first two would start it again
+    for n in ["serene-session.exe", "serenekeys.exe", "serenebar.exe", "serene-link.exe", "serene-desktop.exe"] { // the first two would start it again
         let _ = run("taskkill", &["/f", "/im", n]);
     }
     // Explorer comes back in the first steps below: started while Start and Search are blocked, it waits half a minute

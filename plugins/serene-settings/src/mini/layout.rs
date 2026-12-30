@@ -108,7 +108,7 @@ mod tests {
             assert_eq!(c[EXIT].right+c[EXIT].left,w);
         }
         HAS_BAR.set(true);
-        assert_eq!(size(96).1,h+36);
+        assert_eq!(size(96).1,h+72); // the bar and the phone, which comes with it
     }
 
     #[test]

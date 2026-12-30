@@ -201,6 +201,7 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
+        Op::Phone(i) => rows::phone::turn(i),
         Op::Rest => _ = serene_common::health::rest(!serene_common::health::resting()),
         Op::AccentWallpaper => {
             let on = !serene_common::style::accent_follows_wallpaper();

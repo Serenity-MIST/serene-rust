@@ -200,6 +200,8 @@ pub(crate) enum MenuCommand {
     Delete,
     /// Delete's key with Shift: no Recycle Bin, after asking (Shift+Delete).
     DeleteForever,
+    /// The owner's phone, while it is connected (`suite_phone.rs`).
+    SendToPhone,
     CopyPath,
     /// Details tree: the item's path below the folder shown (`src\ui\view.rs`).
     CopyRelativePath,

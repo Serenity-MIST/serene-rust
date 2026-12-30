@@ -22,6 +22,7 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | `serene-search` | `serene-index.exe`, `serene-launcher.exe` | NTFS file search service (reads the MFT, follows the USN journal, answers over a named pipe) and the Alt+Space launcher. Own project: `plugins/serene-search/AGENTS.md`. |
 | `serene-tasks` | `Task manager.exe` | Task manager; installed as an IFEO Debugger for `taskmgr.exe`. Ships `serene-clean.exe` and `debloat.exe` (for optional Speed page actions, not run automatically) next to it. |
 | `serenebar` | `serenebar.exe`, `serenekeys.exe` | The taskbar replacement and its hotkey helper. `plugins/serenebar/AGENTS.md`. |
+| (no entry) | `serene-link.exe` | The owner's Android phone at home: its files for Serene Files, clipboard, messages, touchpad. Installed with serenebar, which starts it once a phone is paired. `plugins/serene-link/AGENTS.md`, the app in `android/`. |
 | `serene-desktop` | `serene-desktop.exe`, `serene-session.exe` | File manager, desktop and shell replacement. `plugins/serene-desktop/AGENTS.md`. |
 | `serene-files` | `serene-desktop.exe` | The same file manager without replacing Explorer. |
 | `serene-settings` | `serene-settings.exe`, `serene-wallpaper.exe` | Settings app. `plugins/serene-settings/AGENTS.md`. `serene-wallpaper.exe` plays video wallpapers behind the desktop icons; the two talk through `%APPDATA%\Serene\wallpaper.txt` (`common/src/live_wallpaper.rs`). |

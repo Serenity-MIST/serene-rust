@@ -1044,6 +1044,13 @@ impl Explorer {
         } else {
             item(lab("shelf", t!("menu.add_to_shelf")), KEYED, C::AddToShelf)
         });
+        if crate::suite_phone::place().is_some() {
+            entries.push(item(
+                t!("suite.send_to_phone").into_owned(),
+                None,
+                C::SendToPhone,
+            ));
+        }
         entries.push(item(
             lab("copy_path", t!("menu.copy_path")),
             None,

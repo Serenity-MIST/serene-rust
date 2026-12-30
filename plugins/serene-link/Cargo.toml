@@ -1,0 +1,31 @@
+[package]
+name = "serene-link"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[lib]
+name = "serene_link"
+path = "src/lib.rs"
+
+[[bin]]
+name = "serene-link"
+path = "src/main.rs"
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] } # TLS 1.3 only, as the phone speaks it too
+rcgen = { version = "0.14", default-features = false, features = ["ring", "crypto"] } # this computer's own certificate, once
+serde_json = "1"
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+serene-common = { path = "../../common", features = ["dwrite"] }
+qrcodegen = "1.8" # the code the phone reads
+windows = { version = "0.62", features = ["Foundation_Collections", "Media_Control", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Networking_WinSock", "Win32_Security_Credentials", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Power", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+[lints]
+workspace = true

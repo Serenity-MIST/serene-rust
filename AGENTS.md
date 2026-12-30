@@ -19,6 +19,7 @@ Nested `AGENTS.md` files are loaded by most tools when you work in that folder; 
 | shell windows, DWM, undocumented COM, UCPD on Windows 11 24H2+, or disk I/O on HDDs | `docs/agents/windows-internals-and-hdd.md` |
 | `common/` (texts, style, registry, MFT) | `common/AGENTS.md` |
 | `plugins/serenebar`, `plugins/serene-desktop`, `plugins/serene-search`, `plugins/serene-tasks`, `plugins/serene-settings` | the `AGENTS.md` in that folder |
+| the phone: `plugins/serene-link`, `android/` | `plugins/serene-link/AGENTS.md` |
 | `mods/` | `mods/README.md` |
 
 ## Check every change

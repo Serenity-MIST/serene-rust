@@ -58,7 +58,7 @@ fn non_null(ic: HICON) -> Option<HICON> {
 /// Only valid synchronously on the UI thread during the current paint call.
 pub(crate) fn lookup_cached(src: &ToastSource, app: &str) -> Option<HICON> {
     match src {
-        ToastSource::TrayBalloon => {
+        ToastSource::TrayBalloon(_) => {
             let app_trim = app.trim();
             TAPPS.with_borrow(|list| {
                 pick_unique(

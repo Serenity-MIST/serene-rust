@@ -656,6 +656,7 @@ fn closing_rows(rows: &mut Vec<MenuEntry>, rename: bool) {
     rows.extend([
         tags_submenu(Vec::new(), true),
         row(C::AddToShelf),
+        row(C::SendToPhone),
         row(C::CopyPath),
         row(C::CopyRelativePath),
         row(C::RevealInExplorer),

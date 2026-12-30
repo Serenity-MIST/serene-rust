@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# The app in an emulator against the real Serene Link (its build for tests): pairs them, copies files both ways, breaks the Wi-Fi in the
+# middle, and takes pictures of the screens. On GitHub's Linux machine: try-phone.sh <apk> <serene-link> <folder for the pictures>
+set -uo pipefail
+apk=$(realpath "$1"); link=$(realpath "$2"); mkdir -p "$3"; shots=$(realpath "$3"); w=$(mktemp -d); bad=0
+sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; export PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"; pkg=dev.serene.phone
+expect() { if [[ $2 == 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; bad=1; fi; }
+shot() { adb exec-out screencap -p > "$shots/$1.png"; }
+until_() { local n=$1; shift; for ((i = 0; i < n; i++)); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+said() { grep -qF "$1" "$w/link.log"; }
+
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+image="system-images;android-35;google_apis;x86_64"
+export ANDROID_AVD_HOME="$w/avd"; mkdir -p "$w/avd" # its two tools look in different places by themselves
+(yes 2> /dev/null || true) | sdkmanager --install "$image" emulator platform-tools > "$w/sdk.log" 2>&1
+echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force > "$w/avd.log" 2>&1 || tail -5 "$w/avd.log"
+emulator -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 3072 > "$w/emulator.log" 2>&1 &
+timeout 120 adb wait-for-device; until_ 200 sh -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]' || { echo "FAIL  the phone starts"; tail -20 "$w/emulator.log"; exit 1; }
+adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82
+
+mkdir -p "$w/pc/Documents" "$w/pc/Pictures"; echo "hello from the computer" > "$w/pc/Documents/notes.txt"; head -c 40000000 /dev/urandom > "$w/big.bin"; cp "$w/big.bin" "$w/pc/Documents/film.bin"
+SERENE_LINK_PHONE=127.0.0.1:47812 "$link" "$w/pc" 10.0.2.2 > "$w/link.log" 2>&1 &
+sleep 1; adb forward tcp:47812 tcp:47812 > /dev/null
+adb install -r "$apk" > /dev/null; expect 'the app installs' $?
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6; shot 1-welcome
+adb shell appops set $pkg MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$pkg > /dev/null; adb shell cmd notification allow_dnd $pkg
+until_ 90 adb shell ping -c 1 -W 1 10.0.2.2; expect "the phone's network is up" $?
+adb shell "am start -a android.intent.action.VIEW -d '$(cat "$w/pc/pair.txt")' $pkg" > /dev/null
+until_ 40 said 'online: true'; expect 'the phone pairs with the code and connects' $?
+until_ 15 said 'battery: Some('; expect 'it says how full its battery is' $?; sleep 2; shot 2-home
+
+at=http://127.0.0.1:47813; me="serene:$(cat "$w/pc/link/local.txt")"; dav() { curl -sS -u "$me" --max-time 150 "$@"; }
+until_ 20 sh -c "curl -s -u '$me' -X PROPFIND -H 'Depth: 1' $at/ | grep -q Download"; expect "the phone's folders are open" $?
+dav -X PROPFIND -H 'Depth: 1' $at/ | tr '>' '>\n' | grep -i href | head -20
+dav -T "$w/big.bin" $at/Download/film.bin -o /dev/null; dav $at/Download/film.bin -o "$w/back.bin"; cmp -s "$w/big.bin" "$w/back.bin"; expect 'a big file goes there and comes back the same' $?
+(sleep 0.4; adb shell svc wifi disable; sleep 6; adb shell svc wifi enable) & dav --limit-rate 12M $at/Download/film.bin -o "$w/again.bin"; cmp -s "$w/big.bin" "$w/again.bin"; expect 'a copy goes on after the Wi-Fi was away' $?; wait $!
+[[ $(dav -o /dev/null -w '%{http_code}' -X MOVE -H "Destination: $at/Download/kino%20b.bin" -H 'Overwrite: F' $at/Download/film.bin) == 201 ]] && adb shell ls /sdcard/Download | grep -q 'kino b.bin'; expect 'a file is renamed' $?
+[[ $(dav -o /dev/null -w '%{http_code}' -X MKCOL $at/Download/new/) == 201 && $(dav -o /dev/null -w '%{http_code}' -X DELETE $at/Download/new/) == 204 ]]; expect 'a folder is made and deleted' $?
+[[ $(curl -s -o /dev/null -w '%{http_code}' $at/) == 401 ]]; expect 'nobody without the password' $?
+! timeout 5 openssl s_client -connect 127.0.0.1:47812 < /dev/null 2> /dev/null | grep -q 'HTTP'; expect 'nobody without the certificate' $?
+
+dav -T "$w/pc/Documents/notes.txt" "$at/Download/Trip%20to%20Rome.txt" -o /dev/null; dav "$at/_serene/search?q=rome%20trip" | tee -a "$w/link.log" | grep -q '"/Download/Trip to Rome.txt"\|Download\\/Trip to Rome'; expect "the search finds the phone's files" $?
+until_ 60 sh -c "tail -3 '$w/link.log' | grep -q 'online: true' || adb shell dumpsys notification | grep -q 'Connected to'"
+own() { dav -X POST -d "$2" $at/_serene/$1 -o /dev/null -w '%{http_code}'; }
+there() { [[ $(own tell '{"t":"clip","text":"https://example.com/page"}') == 200 ]]; }; until_ 60 there; until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Carry on here"'; expect 'a copied address is offered on the phone' $?
+[[ $(own ring '{}') == 200 ]] && until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Here I am"'; expect 'the phone rings when it is looked for' $?
+adb shell am start -n $pkg/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'a shared text'" > /dev/null; until_ 15 said 'clip a shared text'; expect 'a shared text is on the clipboard of the computer' $?
+adb shell mkdir -p /sdcard/DCIM/Camera; adb push "$shots/2-home.png" /sdcard/DCIM/Camera/IMG_1.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/IMG_1.png > /dev/null
+until_ 30 test -s "$w/pc/Photos/IMG_1.png"; expect 'a new photo is on the computer' $?
+
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 170)); sleep 3; }
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 2
+tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; shot 4-folder
+tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
+said 'input m '; expect 'and says how far' $?
+tab 1; shot 6-home-later
+# Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
+adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
+
+# the app that also shows messages and calls
+full="$(dirname "$apk")/Serene-full.apk"
+if [[ -f $full ]]; then
+    adb install -r "$full" > /dev/null; expect 'the full app takes the place of the other' $?
+    adb shell cmd notification allow_listener $pkg/dev.serene.phone.Notices; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+    adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Dinner_at_eight tag1 text"; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
+    shot 7-full
+fi
+adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?
+exit $bad

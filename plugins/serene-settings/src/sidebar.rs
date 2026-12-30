@@ -322,7 +322,7 @@ mod tests {
         assert!(matches!(&all[0], Entry::Item(h) if h.page == HOME_PAGE));
         assert!(matches!(all[1], Entry::Group(groups::Group::System)));
         let no_bar = entries_with(&p, "  ", |i| page_visible_with(i, false));
-        assert_eq!(no_bar.iter().filter(|e| e.is_item()).count(), p.len() - 1);
+        assert_eq!(no_bar.iter().filter(|e| e.is_item()).count(), p.len() - 2, "the bar and the phone, which comes with it");
         assert_eq!(no_bar.iter().filter(|e| !e.is_item()).count(), 5);
         p[1].rows = ["Вывод", "Ввод"].iter().flat_map(|h| [Row::Header((*h).into()), Row::Info("Громкость".into(), String::new())]).collect();
         let list = entries_with(&p, "громк", |i| i != SERENEBAR_PAGE);

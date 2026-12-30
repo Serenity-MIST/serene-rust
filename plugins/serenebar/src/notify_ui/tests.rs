@@ -5,7 +5,7 @@ use super::anim::CardAnim;
 use super::app_icon::{exact_stem_matches, resolve_identity};
 use super::draw::sdf_shadow_alpha;
 use super::measure::{BTN_H, BTN_ROW_GAP, CHIP_GAP, PAD_X, CardMetrics, btn_origin_x, card_button_rects, card_buttons_for_card, compute_card_height, est_btn_widths, est_text_w, estimate_card_height, layout_button_rows};
-use super::model::{CardAction, DEFAULT_TIMEOUT_MS, MAX_PENDING, MAX_VISIBLE, SHOT_TIMEOUT_MS, ToastCard, ToastSource, actions_for};
+use super::model::{CardAction, DEFAULT_TIMEOUT_MS, MAX_PENDING, MAX_VISIBLE, SHOT_TIMEOUT_MS, Teller, ToastCard, ToastSource, actions_for};
 use super::place::{AnchorInput, BarEdge, NotifySide, PresentMode, card_width, fit_active_with_leaving, fit_visible_count, mode_for, notify_side_from_opt, s, stack_rects};
 use super::queue::{DeferredQueue, NotifyQueue};
 use super::spring::{Animated, PANEL_SPRING, RETREAT_SPRING, Spring};
@@ -913,4 +913,12 @@ fn lagoon_40_theme_has_no_opacity_clamp_and_applies_glow_tint() {
     let lbl = super::icons::action_label(CardAction::OpenApp, &c);
     assert_eq!(lbl, "Открыть приложение"); // unit tests run in Russian locale; English is "Open app"
     assert!(!lbl.to_lowercase().contains("conversation") && !lbl.to_lowercase().contains("переписк"));
+}
+
+#[test]
+fn a_click_is_told_to_the_program_as_windows_would() {
+    let t = Teller { hwnd: 5, message: 0x8001, id: 7, version: 0 };
+    assert_eq!(t.click(100, 200), Some((7, 0x405)));
+    assert_eq!(Teller { version: 4, ..t }.click(100, 200), Some((200 << 16 | 100, 7 << 16 | 0x405)));
+    assert_eq!(Teller { message: 0, ..t }.click(1, 1), None);
 }
