@@ -5,7 +5,7 @@ use super::*;
 
 /// A corner radius in logical px, 0 in the square styles.
 pub(super) fn rr(v: i32) -> i32 {
-    if style().square() { 0 } else { sc(v) }
+    sc(v)
 }
 
 /// The bar sits at the top of the screen (by position setting, or the tiling style with no position chosen).
@@ -187,9 +187,6 @@ pub(super) fn dev_slot() -> i32 {
 /// The width of the right group: exactly what paint() draws at those offsets. A wider slot was a hole between the
 /// volume icon and the clock (and a click on empty space opened the battery panel).
 pub(super) fn sys_w() -> i32 {
-    if !tray_grid::active() {
-        return unsafe { mac::status().0.w }; // the Oxid dock lays the group out by its symbols' ink
-    }
     let g = tray_grid::metrics();
     let total = g.sys_logical_width(
         opt(Opt::NoLang) == 0,
@@ -211,25 +208,19 @@ pub(super) unsafe fn text_size(dc: HDC, f: HFONT, s: &str) -> (i32, i32) {
 /// The clock cell: along a horizontal bar, the wider of the time and the date in the bar's own fonts (with equal air on
 /// both sides); along a vertical side bar, the stacked clock height.
 pub(super) fn clock_w() -> i32 {
-    if opt(Opt::NoClock) != 0 || second::hides().clock {
+    if opt(Opt::NoClock) != 0 {
         return 0;
     }
     if vert() {
         return paint::vert_clock_h();
     }
-    clock_width_for(false)
+    clock_width()
 }
 
-// Secondary bars always paint the two-line clock, even if the primary uses the dock.
-pub(super) fn clock_width_for(dock: bool) -> i32 {
+fn clock_width() -> i32 {
     unsafe {
         let [f_txt, f_small, _, f_bold] = bar_fonts();
         let dc = CreateCompatibleDC(null_mut());
-        if dock {
-            let w = text_size(dc, f_txt, &mac::clock_line()).0 + 2 * sc(10);
-            DeleteDC(dc);
-            return w;
-        }
         let (tm, dt) = clock_texts();
         let w = clock_cell_w(text_size(dc, f_bold, &tm).0, text_size(dc, f_small, &dt).0);
         DeleteDC(dc);

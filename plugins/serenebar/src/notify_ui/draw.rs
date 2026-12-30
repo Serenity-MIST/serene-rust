@@ -47,7 +47,7 @@ impl CardTheme {
             good: serene_common::style::GOOD,
             warn: serene_common::style::WARN,
             bad: serene_common::style::BAD,
-            square: st.square(),
+            square: false,
             glass: is_mac,
             light: if is_mac { i18n::style::mac_light() } else { st.light() },
             opacity: if is_mac { 92 } else { i18n::style::bar_opacity() },

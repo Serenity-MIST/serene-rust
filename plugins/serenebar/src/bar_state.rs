@@ -248,7 +248,6 @@ pub(crate) const OPTS: [(Opt, &str); 123] = [
     (Opt::WinSnap, "serenebar-win-snap.txt"), // 1: register bars directly with Explorer as appbars and suspend serenebar's own drag snapping (#3875)
     (Opt::VramWidget, "serenebar-widget-vram.txt"), // (#3858)
     (Opt::NoAlwaysOnTopBorder, "serenebar-no-aot-border.txt"), // 1: no accent border on always-on-top windows (#3943)
-    (Opt::OpaqueMaximized, "serenebar-opaque-maximized.txt"), // 1: bar turns 100% opaque while a window is maximized on its monitor (#4153)
     (Opt::NoTrayLine, "serenebar-no-tray-line.txt"), // 1: no hairline between the app buttons and the tray side
 ];
 thread_local! {

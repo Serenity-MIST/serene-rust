@@ -513,7 +513,7 @@ mod bar_tests {
     fn system_group_is_as_wide_as_it_draws() {
         use crate::*;
         if mac_dock() {
-            return; // this PC runs the Oxid dock, which lays the group out by its symbols' ink (mac::status)
+            return; // this PC runs the Oxid dock, which lays the group out by its symbols' ink (art::status)
         }
         set_opt(Opt::NoLang, 0);
         set_opt(Opt::NoNet, 0);

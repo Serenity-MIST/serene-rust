@@ -71,21 +71,6 @@ pub(super) fn power_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
     pw.iter().enumerate().map(|(i, &p)| (r(w - 16 - n * 44 + 44 * i as i32, h - 52, w - 16 - n * 44 + 44 * (i as i32 + 1) - 4, h - 12), Act::Power(p))).collect()
 }
 
-/// Win7 Start's left-column rows: (pinned rows, total rows). Pins show only while nothing is typed.
-pub(super) fn win7_rows() -> (usize, usize) {
-    let q_empty = QUERY.with_borrow(|q| q.is_empty());
-    let pin_n = visible_pin_count(q_empty);
-    (pin_n, pin_n + filtered().len())
-}
-
-/// Largest Win7 Start scroll offset (logical px) for the current rows and the real panel height.
-pub(super) fn win7_max_scroll() -> i32 {
-    let (_, h) = size(Kind::Start);
-    let (_, total) = win7_rows();
-    win7::max_scroll(h, total)
-}
-
-
 pub(crate) fn move_to_bar(k: Kind, bar: HWND, top: bool) {
     if is_open(k) {
         unsafe { at_bar(bar, |b| place_at_bar(k, bar, b, top)) };

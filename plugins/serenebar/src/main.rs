@@ -37,8 +37,7 @@ mod alt_order; // Alt+Tab order: normal windows before always-on-top overlays
 mod always_on_top; // built-in "Always on top" for any window (#3943)
 mod slider; // the sliders' arithmetic, kept pure so it can be tested without Windows
 mod file_manager;
-mod mac; // the macOS style's dock
-mod liquid; // its Liquid Glass, drawn by rust-glass
+mod art; // the macOS style's dock
 mod fade; // the glass going over from one look to the next, pure
 mod quick;
 mod surface;
@@ -81,7 +80,6 @@ mod rem; // reminders of the calendar
 mod days; // days off, moved working days and day names of the calendar, from the user's file
 mod lunar; // Chinese lunar dates of the calendar, pure so they can be tested on the host
 mod week; // the week number of a date: pure, testable on the host
-mod shelf; // the notch a dock that got out of the way leaves at the bottom edge
 mod soda_music; // the floating taskbar player beside Search
 mod argus; // Argus's taskbar readings, hosted on the bar when its own taskbar is hidden
 mod barmenu; // the bar's right-click menu: which items it has, in what order

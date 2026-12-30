@@ -33,9 +33,6 @@ thread_local! {
 
 /// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
 pub(crate) unsafe fn cleanup_inactive_style() {
-    liquid::sync_gpu();
-    shelf::release();
-    mac::release_unused();
 }
 
 /// Applies a full style transition (from a broadcast or a direct `style.txt` edit on disk).
@@ -70,7 +67,6 @@ unsafe fn poll_style_change(hwnd: HWND) {
         apply_style_change(hwnd);
     } else if tr.stop_liquid_gpu {
         LAST_STYLE.set(Some(cur));
-        liquid::sync_gpu();
         InvalidateRect(hwnd, null(), 0);
         second::invalidate();
     } else {
@@ -86,10 +82,9 @@ pub(crate) fn should_defer_for_slide(sliding: bool, overdue: bool) -> bool {
 pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
     match wp {
         _ if wp == DIM_TIMER => dim::tick(hwnd),
-        _ if wp == 41 => mac::width_step(hwnd),
+        _ if wp == 41 => art::width_step(hwnd),
         _ if wp == 43 => {
             KillTimer(hwnd, 43);
-            liquid::refresh(hwnd);
             InvalidateRect(hwnd, null(), 0);
         }
         _ if wp == 42 => {
@@ -132,7 +127,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
         _ if wp == 3 => {
             tiler::watch();
             fs_update(hwnd);
-            paint::sync_opaque_maximized(hwnd);
         }
         _ if wp == tray::hover::TIMER => tray::hover::show(hwnd),
         _ if wp == 44 => edge_watch(hwnd),
@@ -219,11 +213,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             repaint_if_changed(hwnd, false);
         }
         _ => {
-            // Settings may have lower integrity than this bar. Reuse the main
-            // bar's one-second tick when its style broadcast cannot reach us.
-            if wp == 1 && BAR.load(Relaxed) == hwnd as isize && i18n::style::atmos::changed() {
-                PostMessageW(hwnd, i18n::style::msg(), 0, 0);
-            }
             poll_style_change(hwnd); // catches direct style.txt / glass.txt edits without broadcast
             second::follow_hidden(); // a display taken off or put back on the list in serene-settings
             outside_click::sweep(); // expire a swallowed outside-click whose button-up was lost

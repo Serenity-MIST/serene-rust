@@ -5,14 +5,13 @@ use super::surface::{bg_layer, frame_buffer, layer_matches};
 use super::vertical::paint_vert;
 
 pub(crate) unsafe fn paint(hwnd: HWND) {
-    let _t = liquid::Span::new("bar-frame");
     let mut ps: PAINTSTRUCT = zeroed();
     let wdc = BeginPaint(hwnd, &mut ps);
     let mut cr: RECT = zeroed();
     GetClientRect(hwnd, &mut cr);
     let h = cr.bottom;
     if cr.right <= 0 || h <= 0 { EndPaint(hwnd, &ps); return; }
-    let alpha = bar_alpha_for(hwnd);
+    let alpha = bar_alpha();
     let per_pixel = alpha < 255;
     let dib = per_pixel || crate::dim::enabled();
     let previous = FRAME.get().bmp;
@@ -21,7 +20,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     // Keep the other pixels and the animation timers from the last full frame.
     if previous == FRAME.get().bmp && !vert() && layer_matches(hwnd, per_pixel) && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
     BUSY.set(false); super::strip::note_frame(cr, alpha);
-    let _frame = false.then(|| liquid::frame(dc, bits, cr.right, h));
     let mut bg = Vec::new();
     // the background (gradient, facets, hairlines) is the same every frame: drawn once per size / style, then copied
     BitBlt(dc, 0, 0, cr.right, h, bg_layer(wdc, cr), 0, 0, SRCCOPY);

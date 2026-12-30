@@ -80,7 +80,7 @@ fn unfinished(all: &[(HWND, Progress)]) -> Option<(HWND, Option<u32>)> {
 pub(crate) unsafe fn work() -> Option<Work> {
     forget_closed();
     let (w, percent) = ALL.with_borrow(|all| unfinished(all))?;
-    Some(Work { program: mac::app_name(&exe_of(w)), percent })
+    Some(Work { program: art::app_name(&exe_of(w)), percent })
 }
 
 impl Work {
@@ -140,8 +140,8 @@ pub(crate) unsafe fn paint(dc: HDC, x: i32, y: i32, size: i32, wins: &[HWND], gl
     let left = x + at.min(size - len);
     if glass {
         let r = h as f32 / 2.0;
-        mac::fill_round(dc, x as f32, top as f32, size as f32, h as f32, r, 0, 0.5);
-        mac::fill_round(dc, left as f32, top as f32, len as f32, h as f32, r, col, 1.0);
+        art::fill_round(dc, x as f32, top as f32, size as f32, h as f32, r, 0, 0.5);
+        art::fill_round(dc, left as f32, top as f32, len as f32, h as f32, r, col, 1.0);
         return;
     }
     let part = |l: i32, len: i32, rim: i32| RECT { left: l - rim, top: top - rim, right: l + len + rim, bottom: top + h + rim };

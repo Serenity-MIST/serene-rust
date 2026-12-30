@@ -98,15 +98,6 @@ pub(in crate::fly) fn filtered() -> Vec<usize> {
     (all, seg) = windows_recent(all);
     SEG.set(seg);
     return all;
-    // the macOS style shows the favourites as tiles over the list: the list does not repeat them
-    let fav = favorites();
-    let a = APPS.lock().unwrap();
-    let names: Vec<&str> = fav.iter().filter_map(|&i| a.get(i).map(|x| x.lower.as_str())).collect();
-    let keep: Vec<bool> = all.iter().map(|&i| a.get(i).is_none_or(|x| !names.contains(&x.lower.as_str()))).collect();
-    // the recent apps move up by the rows that went from before them, and lose the ones that went from among them
-    let kept = |from: usize, to: usize| keep[from.min(keep.len())..to.min(keep.len())].iter().filter(|k| **k).count();
-    SEG.set(Seg { at: kept(0, seg.at), n: kept(seg.at, seg.at + seg.n), new: kept(seg.at, seg.at + seg.new) });
-    all.into_iter().zip(keep).filter(|k| k.1).map(|k| k.0).collect()
 }
 
 /// Pins from outside the catalog must still be searchable by the label shown on their tile.

@@ -63,7 +63,7 @@ impl Look {
     }
 
     pub(in crate::fly) fn diameter(self, dip: i32) -> i32 {
-        if self.style.square() { 0 } else { sc(dip) }
+        sc(dip)
     }
 
     pub(in crate::fly) unsafe fn paint(self, canvas: &mut crate::surface::Surface, cr: RECT) {

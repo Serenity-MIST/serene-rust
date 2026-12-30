@@ -70,7 +70,7 @@ pub(super) fn corner_diameter(dpi: u32, square: bool) -> i32 {
 /// Called after a popup has its final window size: trims the native light frame and rounds its corners when styled rounded.
 pub(super) unsafe fn trim(hwnd: HWND, w: i32, h: i32) {
     let inset = frame_inset();
-    let d = corner_diameter(super::popup_dpi(), serene_common::style::style().square());
+    let d = corner_diameter(super::popup_dpi(), false);
     let rgn = if d <= 0 {
         CreateRectRgn(inset, inset, w - inset, h - inset)
     } else {

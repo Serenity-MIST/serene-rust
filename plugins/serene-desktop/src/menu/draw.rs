@@ -119,7 +119,7 @@ unsafe extern "system" fn visit(hwnd: HWND, lp: LPARAM) -> i32 {
 /// every menu, submenus included, is a `#32768` window of this thread.
 unsafe fn shape() {
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
-    let square = serene_common::style::style().square();
+    let square = false;
     let mut f = Found { hwnds: [ptr::null_mut(); 8], n: 0 };
     EnumThreadWindows(GetCurrentThreadId(), Some(visit), &mut f as *mut Found as LPARAM);
     for hwnd in f.hwnds[..f.n].iter().copied() {

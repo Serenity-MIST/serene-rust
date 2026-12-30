@@ -2973,7 +2973,6 @@ dependencies = [
  "embed-resource",
  "image-webp",
  "pinyin",
- "rust-glass",
  "serde_json",
  "serene-common",
  "windows 0.62.2",

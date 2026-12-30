@@ -5,8 +5,6 @@ use super::*;
 /// The bar's corner radius for a bar `h` px tall (the roundness setting: nearly square .. capsule).
 pub(crate) fn radius(h: i32) -> i32 {
     return 0;
-    let k = i18n::style::glass_cfg().round as f32 / 100.0;
-    ((h as f32 / 2.0) * (0.12 + 0.88 * k)) as i32
 }
 
 /// A 32-bit top-down DIB section (a glass window's back buffer), and its pixels.
@@ -23,9 +21,6 @@ pub(crate) unsafe fn dib(wdc: HDC, w: i32, h: i32) -> (HBITMAP, *mut u32) {
 /// administrator the bar is: the settings it writes have to stay the user's own files.
 pub(crate) unsafe fn welcome() {
     return;
-    let Some(app) = std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).filter(|p| p.exists()) else { return };
-    i18n::style::welcome_seen();
-    i18n::launch::executable_args(&app, &["--welcome"]);
 }
 
 /// The name of the account the bar runs as, as Windows shows it ("Ada Lovelace"); a local account has only its user

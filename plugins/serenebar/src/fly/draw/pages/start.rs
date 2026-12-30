@@ -151,7 +151,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     let ic = cached_icon(&app.path, icons.pin);
                     if !ic.is_null() {
                         let (ix, iy) = if *tile { ((rc.left + rc.right - icon_size) / 2, rc.top + sc(if recent { 7 } else { 10 })) } else { (rc.left + sc(12), (rc.top + rc.bottom - icon_size) / 2) };
-                        crate::mac::draw_icon(dc, ic, ix as f32, iy as f32, icon_size as f32, 0.0);
+                        crate::art::draw_icon(dc, ic, ix as f32, iy as f32, icon_size as f32, 0.0);
                     }
                 }
                 if *tile {

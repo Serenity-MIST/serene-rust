@@ -13,7 +13,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
         EndPaint(hwnd, &ps);
         return;
     }
-    let alpha = bar_alpha_for(hwnd);
+    let alpha = bar_alpha();
     let per_pixel = alpha < 255;
     let dib = per_pixel || crate::dim::enabled();
     let (dc, bits) = FRAMES.with_borrow_mut(|frames| {

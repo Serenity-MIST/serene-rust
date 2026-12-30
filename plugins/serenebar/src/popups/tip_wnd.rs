@@ -56,7 +56,7 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
     }
     // the paint lands on a memory picture and goes to the screen as one Blt: the fade line and the hover
     // states move several times a second, and painting their steps straight onto the window would flicker
-    let (bmp, _) = mac::dib(wdc, r.right, r.bottom);
+    let (bmp, _) = art::dib(wdc, r.right, r.bottom);
     let mdc = CreateCompatibleDC(wdc);
     let old = SelectObject(mdc, bmp);
     if shot::notice_on() {

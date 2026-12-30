@@ -168,21 +168,10 @@ pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             KillTimer(hwnd, wp);
             preview(hwnd);
         }
-        WM_TIMER if wp == dock::FOLLOW_TIMER => dock::follow(hwnd),
-        WM_TIMER if wp == dock::FRAME_TIMER => {
+        WM_TIMER if wp == FRAME_TIMER => {
             KillTimer(hwnd, wp);
             InvalidateRect(hwnd, null(), 0);
         }
-        WM_TIMER if wp == dock::EDGE_TIMER => update(BAR.load(Relaxed) as HWND),
-        WM_TIMER if wp == dock::WALL_TIMER => dock::refresh(hwnd),
-        WM_TIMER if wp == dock_anim::ANIM_TIMER => dock_anim::step(hwnd),
-         // the wallpaper, once it is on screen
-        
-        
-        
-        
-        
-        
         WM_MOUSEMOVE => {
             if crate::dim::amount(hwnd) > 0 {
                 crate::dim::wake(BAR.load(Relaxed) as HWND);

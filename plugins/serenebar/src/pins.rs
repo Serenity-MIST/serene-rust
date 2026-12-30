@@ -60,7 +60,7 @@ pub(super) fn pin_for_other_exe(p: &[Pin], exe: &str, id: &str) -> Option<usize>
     };
     find(&|p| pin_of_other_exe(&p.target, &p.args, &p.aumid, exe, id)).or_else(|| {
         // two different app ids are two apps, whatever their files say
-        let copy = |p: &Pin| (id.is_empty() || p.aumid.is_empty()) && pin_of_a_copy(&p.target, exe, |f| unsafe { crate::mac::app_name(f) });
+        let copy = |p: &Pin| (id.is_empty() || p.aumid.is_empty()) && pin_of_a_copy(&p.target, exe, |f| unsafe { crate::art::app_name(f) });
         if opt(Opt::JoinCopies) != 0 { find(&copy) } else { None }
     })
 }

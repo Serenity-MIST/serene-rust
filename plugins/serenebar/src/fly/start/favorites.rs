@@ -54,8 +54,8 @@ pub(super) fn pin_name(p: &str) -> String {
         return serene_common::tables::start_name(&plain).to_owned();
     }
     let exe = p.to_lowercase();
-    let known = unsafe { crate::mac::real_name(&exe, null_mut(), "") };
-    let known = if known.is_empty() { unsafe { crate::mac::app_name(&exe) } } else { known };
+    let known = unsafe { crate::art::real_name(&exe, null_mut(), "") };
+    let known = if known.is_empty() { unsafe { crate::art::app_name(&exe) } } else { known };
     // a file that only says its own name as it is spelled on disk ("chatgpt") reads better with a capital
     if known.is_empty() || known == stem { plain } else { known }
 }

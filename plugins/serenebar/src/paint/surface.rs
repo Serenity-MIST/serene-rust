@@ -45,7 +45,7 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
     let h = cr.bottom;
     let p = pal();
     let flat = crate::opt(Opt::FlatBar) != 0;
-    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, style().light(), format!("{:?}", style()), [p.bg, p.text, p.line, p.accent], atmosphere::texture_key(), SCALE.get().to_bits(), flat));
+    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, style().light(), format!("{:?}", style()), [p.bg, p.text, p.line, p.accent], SCALE.get().to_bits(), flat));
     let (mut dc, mut bmp, k) = BG.get();
     if k == key && !dc.is_null() {
         return dc;
@@ -229,8 +229,6 @@ pub(super) fn bar_alpha_of(opacity: u8) -> u8 { ((255 * opacity.min(100) as u32 
 /// The background's alpha for the chosen bar opacity (never 0 so the bar stays clickable).
 pub(crate) fn bar_alpha() -> u8 { atmosphere::bar_alpha() }
 
-/// The background's alpha for `hwnd`, turning 100% opaque when `Opt::OpaqueMaximized` is active on its monitor.
-pub(crate) unsafe fn bar_alpha_for(hwnd: HWND) -> u8 { atmosphere::bar_alpha_for(hwnd) }
 
 /// Vertical inset of the bar's buttons from the bar's top and bottom edges; the Windows 7 style is a little lower.
 pub(crate) fn bar_btn_inset() -> i32 {

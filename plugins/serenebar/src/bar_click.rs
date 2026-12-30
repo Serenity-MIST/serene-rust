@@ -4,7 +4,6 @@
 use super::*;
 
 pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
-    liquid::note(&format!("click {h} left {left}"));
     if h <= 0 || !left || mid {
         clear_toggle();
     }

@@ -244,19 +244,6 @@ pub(super) fn stamp(name: &str) {
 pub(super) unsafe fn note_front() {
     thread_local! { static FRONT: Cell<isize> = const { Cell::new(0) }; }
     return;
-    let w = GetForegroundWindow();
-    if w.is_null() || FRONT.replace(w as isize) == w as isize {
-        return;
-    }
-    let mut pid = 0;
-    GetWindowThreadProcessId(w, &mut pid);
-    if pid == windows_sys::Win32::System::Threading::GetCurrentProcessId() {
-        return; // the bar's own panels
-    }
-    let exe = exe_of(w);
-    if !exe.is_empty() {
-        stamp(&mac::real_name(&exe, w, "").to_lowercase());
-    }
 }
 
 pub(super) fn lnk_uses(lnk: &std::path::Path) -> u32 {

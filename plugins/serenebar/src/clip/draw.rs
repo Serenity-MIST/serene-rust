@@ -18,7 +18,7 @@ unsafe fn rrect_path(r: RectF, rad: f32) -> *mut GpPath {
 pub(super) unsafe fn draw_rrect_f(dc: HDC, r: RectF, fill_col: u32, border_col: Option<u32>, rad: f32) {
     let (w, h) = (r.w(), r.h());
     if w <= 0.0 || h <= 0.0 { return; }
-    let rad = if crate::style().square() { 0.0 } else { rad };
+    let rad = rad;
     let mut g: *mut GpGraphics = null_mut();
     if rad <= 0.0 || GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() {
         let br = CreateSolidBrush(fill_col);
@@ -57,7 +57,7 @@ pub(super) unsafe fn draw_rrect(dc: HDC, r: Rect, fill_col: u32, border_col: Opt
 /// Floating pill surface with a subtle outer contrast halo so light/dark bars stay legible on any backdrop.
 pub(super) unsafe fn draw_bar_frame(dc: HDC, r: Rect, fill_col: u32, border_col: u32, rad: i32) {
     let mut g: *mut GpGraphics = null_mut();
-    if !crate::style().square() && rad > 0 && GdipCreateFromHDC(dc, &mut g) == 0 && !g.is_null() {
+    if rad > 0 && GdipCreateFromHDC(dc, &mut g) == 0 && !g.is_null() {
         GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
         let halo = RectF { left: r.left as f32 - 1.0, top: r.top as f32 - 1.0, right: r.right as f32 + 1.0, bottom: r.bottom as f32 + 1.0 };
         let path = rrect_path(halo, (rad + 1) as f32);
@@ -160,7 +160,7 @@ pub(super) unsafe fn draw_selection_chrome(dc: HDC, r: Rect, accent: u32, show_h
             GdipCreateSolidFill(argb(accent, 255), &mut br_acc);
             GdipCreateSolidFill(0xFFFF_FFFF, &mut br_wht);
             if !br_acc.is_null() && !br_wht.is_null() {
-                let dot = if crate::style().square() { GdipFillRectangle } else { GdipFillEllipse };
+                let dot = GdipFillEllipse;
                 for (hx, hy) in [(r.left, r.top), (r.right, r.top), (r.left, r.bottom), (r.right, r.bottom)] {
                     let (fx, fy) = (hx as f32, hy as f32);
                     dot(g, br_acc as *mut GpBrush, fx - outer_d / 2.0, fy - outer_d / 2.0, outer_d, outer_d);

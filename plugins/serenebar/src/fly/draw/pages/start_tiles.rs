@@ -91,7 +91,7 @@ pub(super) unsafe fn draw_pin_tile(dc: HDC, rc: RECT, item: &crate::start_pins::
             let ic = cached_icon(&wpath, px);
             let icon_top = rc.top + sc(10);
             if !ic.is_null() {
-                crate::mac::draw_icon(dc, ic, ((rc.left + rc.right - px) / 2) as f32, icon_top as f32, px as f32, 0.0);
+                crate::art::draw_icon(dc, ic, ((rc.left + rc.right - px) / 2) as f32, icon_top as f32, px as f32, 0.0);
             }
             SelectObject(dc, f_small);
             draw_tile_label(dc, &app_name_for_path(apps, path), RECT { left: rc.left + sc(4), top: icon_top + px + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) });
@@ -113,7 +113,7 @@ pub(super) unsafe fn draw_pin_tile(dc: HDC, rc: RECT, item: &crate::start_pins::
                     let (mc, mr) = ((m % 2) as i32, (m / 2) as i32);
                     let mx = box_rc.left + pad + mc * (mini + gap);
                     let my = box_rc.top + pad + mr * (mini + gap);
-                    crate::mac::draw_icon(dc, ic, mx as f32, my as f32, mini as f32, 0.0);
+                    crate::art::draw_icon(dc, ic, mx as f32, my as f32, mini as f32, 0.0);
                 }
             }
             SelectObject(dc, f_small);

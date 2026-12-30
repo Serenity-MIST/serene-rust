@@ -36,7 +36,7 @@ fn detach_active() -> HWND {
 pub(super) fn close_with(glass: bool, motion_enabled: bool) {
     let h = detach_active();
     if FLY.get().is_none() { unsafe { crate::notify_ui::flush_pending(); } }
-    let fade = should_fade_out(glass, motion_enabled);
+    let fade = should_fade_out(false, motion_enabled);
     if h.is_null() {
         if !fade { unsafe { kill_ghost() }; }
         return;
@@ -60,7 +60,6 @@ pub(super) fn close_with(glass: bool, motion_enabled: bool) {
             KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 6); KillTimer(h, RECLAIM_TIMER);
             serene_common::frames::next(h, 3);
         } else {
-            crate::liquid::forget(h);
             DestroyWindow(h); // glass (Oxid) and reduced-motion flyouts have no fade-out
         }
     }
@@ -68,7 +67,7 @@ pub(super) fn close_with(glass: bool, motion_enabled: bool) {
 
 /// Glass (Oxid) flyouts never fade in or out, so closing destroys them immediately instead of
 /// keeping a ghost window alive until a `DwmFlush`-paced timer arrives.
-pub(super) fn should_fade_out(glass: bool, motion_enabled: bool) -> bool { !glass && motion_enabled }
+pub(super) fn should_fade_out(glass: bool, motion_enabled: bool) -> bool { motion_enabled }
 
 /// Detaches the current flyout for seamless replacement without destroying it yet, keeping foreground ownership on this thread.
 pub(super) fn detach_for_replace() -> HWND {
@@ -80,7 +79,6 @@ pub(super) fn detach_for_replace() -> HWND {
         let bar_held = start_bar::forget();
         if (DRAG.replace(0) != 0 || bar_held) && GetCapture() == h { ReleaseCapture(); }
         KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3);
-        crate::liquid::aside(h, true);
         REPLACING.set(h);
         h
     }
@@ -103,7 +101,7 @@ pub(crate) unsafe fn sweep_ghost() {
 
 pub(super) unsafe fn kill_ghost() {
     let (g, _, _) = GHOST.replace((null_mut(), 0, (0, 0)));
-    if !g.is_null() { crate::liquid::forget(g); DestroyWindow(g); }
+    if !g.is_null() { DestroyWindow(g); }
 }
 
 pub(super) fn opening_opacity(now: u64) -> f32 {
@@ -119,18 +117,6 @@ pub(super) unsafe fn anim_step(hw: HWND) {
     let now = now_ms();
     let (g, gt0, gpos) = GHOST.get();
     let glass = (hw == FH.get() && FLY.get().is_some_and(fly_glass)) || (GetWindowLongPtrW(hw, GWL_EXSTYLE) & WS_EX_LAYERED as isize) == 0;
-    if glass {
-        if hw == g {
-            kill_ghost();
-        } else {
-            if hw == FH.get() {
-                let (x, y) = FIN.get();
-                SetWindowPos(hw, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-            KillTimer(hw, 3);
-        }
-        return;
-    }
     if !serene_common::motion::enabled() {
         // Windows' animation effects off: no fade or rise, a flyout is at its place opaque at once
         if hw == g {

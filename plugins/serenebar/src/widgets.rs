@@ -52,7 +52,7 @@ fn record(samples: &mut [u8; HISTORY], percent: u8) -> bool {
 }
 
 pub(crate) fn meter_width() -> i32 {
-    if crate::opt(Opt::CpuWidget) == 2 && !vert() && !second::hides().widgets { sc(30) } else { 0 }
+    if crate::opt(Opt::CpuWidget) == 2 && !vert() { sc(30) } else { 0 }
 }
 
 pub(crate) fn cpu_tip() -> String {
@@ -139,9 +139,6 @@ fn own() -> (Vec<String>, bool) {
 
 /// What the bar being drawn or measured shows: nothing on another monitor's dock whose widgets are hidden.
 fn texts() -> Vec<String> {
-    if second::hides().widgets {
-        return Vec::new();
-    }
     let mut v = OWN.lock().unwrap().clone();
     v.extend(TEXTS.lock().unwrap().iter().cloned());
     v
@@ -243,7 +240,7 @@ pub(crate) unsafe fn paint_for(dc: HDC, x0: i32, top: i32, bot: i32, glass: bool
         let w = ws.get(i).copied().unwrap_or(0);
         let r = RECT { left: x, top: pt, right: x + w, bottom: pb };
         let pill = mix(pal().bg, pal().hover, 0.8);
-        if glass { crate::mac::wash(dc, r, 0.1, sc(8)); } else if alpha == 255 { fill(dc, r, pill, sc(8)); }
+        if alpha == 255 { fill(dc, r, pill, sc(8)); }
         SelectObject(dc, f_small);
         if let Some(p) = serene_common::mods::parts::decode(s) {
             draw::pill(dc, f_small, &p, RECT { left: x + sc(PAD), top: pt, right: x + w - sc(PAD), bottom: pb }, pill);

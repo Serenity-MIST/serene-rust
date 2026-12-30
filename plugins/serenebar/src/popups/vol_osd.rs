@@ -137,7 +137,6 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
     shot::forget_notice();
     thumb_drop();
     TIP_BTNS.set(Vec::new());
-    liquid::forget(tw);
     TIP_OSD.set(Some(kind));
     set_tip_transparent(tw, true);
     SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(16), rr(16)), 1);
@@ -192,7 +191,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
         OsdKind::Volume => {
             let (vol, muted) = VOL.get();
             let vol = vol.clamp(0, 100);
-            let ink = if muted { i18n::style::atmos::current().map_or(pal().dim, |t| t.bad) } else { pal().text };
+            let ink = if muted { pal().dim } else { pal().text };
             (vol_osd_glyph(vol, muted), ink, vol, muted)
         }
         OsdKind::Brightness(level) => ("\u{E706}", pal().text, level.clamp(0, 100), false),
@@ -246,7 +245,6 @@ pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind)
     fill(dc, r, border, rad);
     let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };
     fill(dc, inner, pal().bg, (rad - 2).max(0));
-    crate::paint::atmosphere::paper(dc, inner, (rad - 2).max(0));
     paint_vol_osd_content(dc, r.right, r.bottom, kind);
     BitBlt(wdc, 0, 0, r.right, r.bottom, dc, 0, 0, SRCCOPY);
     SelectObject(dc, old);

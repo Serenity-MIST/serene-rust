@@ -39,7 +39,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
     let (page, lunar_ui) = (calendar_page(), lunar_ui());
     let weeks = settings::clock_format::shows_week(); // week numbers left of the rows, with the clock's
     let grey = mix(p.dim, p.bg, 0.35);
-    let red = mix(crate::paint::atmosphere::signal(BAD), p.text, 0.2); // a day off, readable on the light and the dark ground
+    let red = mix(BAD, p.text, 0.2); // a day off, readable on the light and the dark ground
     let round = sc(mz(18));
     for row in rows {
         let (top, bottom) = (cy + 84 + 40 * row, cy + 120 + 40 * row);

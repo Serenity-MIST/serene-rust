@@ -10,13 +10,9 @@ pub(crate) unsafe fn fill(dc: HDC, r: RECT, c: u32, rad: i32) {
 }
 
 unsafe fn fill_flat(dc: HDC, r: RECT, c: u32, rad: i32) {
-    let rad = if style().square() { 0 } else { rad };
+    let rad = rad;
     let (w, h) = ((r.right - r.left) as f32, (r.bottom - r.top) as f32);
     if w <= 0.0 || h <= 0.0 {
-        return;
-    }
-    // on a frame of glass: straight into its pixels (`rad` is the corner's diameter)
-    if liquid::fill(dc, r.left as f32, r.top as f32, w, h, rad.max(0) as f32 / 2.0, c, 1.0) {
         return;
     }
     let mut g: *mut GpGraphics = null_mut();
@@ -98,7 +94,7 @@ pub(crate) unsafe fn bolt(dc: HDC, r: RECT) {
 }
 
 pub(crate) unsafe fn text(dc: HDC, s: &str, r: RECT, c: u32, flags: u32) {
-    let c = atmosphere::signal(c);
+    let c = c;
     serene_common::dwrite::draw_text(dc, s, r, c, flags | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 }
 

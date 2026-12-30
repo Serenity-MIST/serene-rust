@@ -140,7 +140,7 @@ pub(super) unsafe fn frame(h: HWND) {
     set(35, mix(p.bg, p.text, 0.03)); // caption: one surface with the section list
     set(36, p.text);
     set(34, mix(p.bg, p.text, 0.1));
-    set(33, if style().square() { 1 } else { 2 });
+    set(33, 2);
 }
 
 /// The content height in logical px.

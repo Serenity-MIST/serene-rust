@@ -128,7 +128,6 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     kill_ghost();
                 }
             } else {
-                crate::liquid::forget(hw);
                 DestroyWindow(hw);
             }
             return 0;

@@ -15,7 +15,7 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 }
                 // the app's icon on the glass, its name and what is open; a hairline under them
                 if !ic.is_null() {
-                    crate::mac::draw_icon(dc, *ic, sc(14) as f32, sc(9) as f32, sc(32) as f32, 0.0);
+                    crate::art::draw_icon(dc, *ic, sc(14) as f32, sc(9) as f32, sc(32) as f32, 0.0);
                 } else {
                     SelectObject(dc, f_glyph);
                     text(dc, glyph, r(14, 9, 46, 41), pal().accent, DT_CENTER);
@@ -32,12 +32,12 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 if has_back {
                     let br = menu_back_rect(w);
                     if hot(Act::MenuBack) {
-                        crate::mac::wash(dc, br, 0.16, sc(15));
+                        crate::art::wash(dc, br, 0.16, sc(15));
                     }
                     SelectObject(dc, f_glyph);
                     text(dc, "\u{E72B}", br, if hot(Act::MenuBack) { pal().text } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
                 }
-                fill(dc, r(12, mhead_h() + 4, w - 12, mhead_h() + 5), crate::mac::hair(), 0);
+                fill(dc, r(12, mhead_h() + 4, w - 12, mhead_h() + 5), crate::art::hair(), 0);
             } else if let Some((ic, glyph, title, sub)) = hd {
                 if MHEAD_ACT.with_borrow(|a| a.is_some()) {
                     g(Act::MenuHead, menu_head_rect(w), pal().bg, pal().hover, sc(8));

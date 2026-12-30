@@ -160,7 +160,7 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     let now = now_ms();
     let over = crate::barmon::with_others(|others| {
         primary_over_edge(second::current_edge(), crate::barmon::rect(), others, bar_h(), dock_gap(), crate::edge::edge_px(), BAR_P.get() > 0.0, (pt.x, pt.y))
-    }) || shelf::under(pt);
+    });
     let mac_cov = false;
     let keep = primary_keep_open(pt, over);
     let hides = match i18n::style::autohide_mode() {
@@ -190,7 +190,6 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
         island::wake(); // hides over a fullscreen app, comes back after it
         notify_ui::on_fullscreen(fs);
         if fs {
-            mac::corner_hide(); // at once: the screen's corner is the film's (its "leave full screen" is often there)
             // a menu still open here is on another monitor's bar (flyout_holds_bar): the game does not need that screen
             if !fly::is_open(fly::Kind::Menu) { fly::close_now(); }
             popups::hide_tip_for_fullscreen(hwnd);
@@ -209,7 +208,7 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     } else if fs {
         match fullscreen_bar_fix(true, BAR_P.get(), bar_sliding(), IsWindowVisible(hwnd) != 0) {
             FullscreenBarFix::Slide => bar_anim(hwnd),
-            FullscreenBarFix::Hide => { ShowWindow(hwnd, SW_HIDE); mac::corner_hide(); }
+            FullscreenBarFix::Hide => { ShowWindow(hwnd, SW_HIDE); }
             FullscreenBarFix::None => {}
         }
         if popups::tip_is_osd() && popups::osd_suppressed() {

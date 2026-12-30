@@ -59,8 +59,8 @@ impl Prompt<'_> {
         if title_h == 0 || SetWindowPos(h, HWND_TOPMOST, x, y, w, height, SWP_NOACTIVATE) == 0 {
             return false;
         }
-        let corner: i32 = if style().square() { 1 } else { 2 };
-        if DwmSetWindowAttribute(h, 33, &corner as *const i32 as _, 4) != 0 && !style().square() {
+        let corner: i32 = 2;
+        if DwmSetWindowAttribute(h, 33, &corner as *const i32 as _, 4) != 0 {
             let region = CreateRoundRectRgn(0, 0, w + 1, height + 1, px(24), px(24));
             if SetWindowRgn(h, region, 1) == 0 {
                 DeleteObject(region);

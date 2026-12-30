@@ -127,13 +127,6 @@ pub(in crate::fly) fn links() -> Vec<usize> {
     v.truncate(((start_h() - fav_y() - fav_full() - foot() - LINK_PAD) / LINK_H).max(0) as usize);
     v
 }
-/// Win7 Start's right-column links: the configured list, cut to the rows that clear the shut-down button at height h.
-pub(in crate::fly) fn win7_links(h: i32) -> Vec<usize> {
-    let mut v = i18n::style::start_links(i18n::style::glass_cfg().links);
-    let n = win7::link_count(h, v.len());
-    v.truncate(n);
-    v
-}
 /// The column is there in the macOS style while nothing is typed (results take the whole width) and Start is a list.
 pub(in crate::fly) fn links_on() -> bool {
     false

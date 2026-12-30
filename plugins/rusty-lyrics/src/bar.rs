@@ -55,7 +55,7 @@ pub struct Look {
 impl Look {
     fn now() -> Look {
         let &Pal { bg, line, hover, text, dim, .. } = style::pal();
-        Look { bg, line, hover, text, dim, square: style::style().square(), face: style::ui_face() }
+        Look { bg, line, hover, text, dim, square: false, face: style::ui_face() }
     }
 }
 

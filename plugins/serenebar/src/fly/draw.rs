@@ -3,10 +3,6 @@
 mod pages;
 use pages::*;
 pub(in crate::fly) use pages::{volume_key_delta, volume_rects, volume_size};
-mod mac;
-use mac::*;
-pub(crate) mod win7;
-pub(crate) use win7::*;
 use super::*;
 
 /// A raised rounded surface: a hairline edge (a soft shadow on the light style) around `base`.
@@ -56,7 +52,7 @@ pub(super) unsafe fn fill_alpha(dc: HDC, rc: RECT, argb: u32, rad: i32) {
 
 /// Fills and/or outlines a rounded rect with semi-transparent ARGB colours through GDI+.
 pub(super) unsafe fn fill_outline_alpha(dc: HDC, rc: RECT, fill_argb: u32, stroke_argb: u32, stroke_w: f32, rad: i32) {
-    let rad = if style().square() { 0 } else { rad };
+    let rad = rad;
     let (w, h) = ((rc.right - rc.left) as f32, (rc.bottom - rc.top) as f32);
     if w <= 0.0 || h <= 0.0 {
         return;
@@ -101,7 +97,6 @@ thread_local! { static CANVAS: RefCell<crate::surface::Surface> = RefCell::defau
 
 pub(super) fn release_canvas() { CANVAS.take(); forget_moving(); }
 pub(super) unsafe fn paint(hw: HWND, k: Kind) {
-    let _t = crate::liquid::Span::new("panel-frame");
     let mut ps: PAINTSTRUCT = zeroed();
     let wdc = BeginPaint(hw, &mut ps);
     let mut cr: RECT = zeroed();
@@ -120,7 +115,6 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
         IntersectClipRect(dc, ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right, ps.rcPaint.bottom);
     }
     PatBlt(dc, 0, 0, cr.right, cr.bottom, BLACKNESS); // the smooth corners blend with what is under them
-    let _frame = (matches!(k, Kind::Quick | Kind::Volume)).then(|| crate::liquid::frame(dc, bits, cr.right, cr.bottom));
     if let Some(look) = menus::desktop::current(k) {
         look.paint(&mut canvas, cr);
     } else {
@@ -140,18 +134,12 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
 
 unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, cr: RECT, glass: bool) {
     let (dc, bits) = (canvas.dc, canvas.bits);
-    let win7_start = false;
-    let _pb = crate::liquid::Span::new("  p-base");
-    if glass {
-        crate::liquid::base(hw, bits, cr.right, cr.bottom, glass_radius(k), crate::liquid::Mat::Panel, false);
-    } else {
+    {
         let d = rr(serene_common::style::MENU_CORNER_D);
         fill(dc, cr, if style().light() { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, d);
         fill(dc, inset(cr, 1), pal().bg, d);
-        crate::paint::atmosphere::flyout_background(dc, inset(cr, 1), false);
+        serene_common::style::backdrop(dc, inset(cr, 1), sc(100) as f32 / 100.0);
     }
-    drop(_pb);
-    let _pc = crate::liquid::Span::new("  p-content");
     SetBkMode(dc, TRANSPARENT as i32);
     let (face, gface) = (ui_face(), serene_common::style::icon_face());
     let mut font = |f, px, wt| canvas.font(f, sc(if k == Kind::Cal { mz(px) } else { px }), wt);

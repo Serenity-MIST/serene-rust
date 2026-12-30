@@ -85,7 +85,7 @@ pub fn drawn(row: usize) -> Option<Drawn> {
             let now = serene_common::style::bar_style();
             Drawn::Looks(serene_common::style::ALL.iter().skip(from).take(look::GALLERY_COLS).map(|&s| {
                 let p = serene_common::style::base_pal(s);
-                Look { name: s.title(), chosen: s == now, square: s.square(), ground: p.bg, text: p.text, dim: p.dim, bar: p.active, accent: p.accent }
+                Look { name: s.title(), chosen: s == now, square: false, ground: p.bg, text: p.text, dim: p.dim, bar: p.active, accent: p.accent }
             }).collect(), look::GALLERY_COLS)
         }
         Row::BarPosition(0) => Drawn::Positions(position_ui::names(), position_ui::current()),

@@ -24,9 +24,8 @@ pub(super) unsafe fn note_frame(cr: RECT, alpha: u8) {
 fn strip_left(x: i32) -> i32 { x + sc(2) }
 
 pub(crate) unsafe fn draw_widgets(dc: HDC, l: &Layout, top: i32, bot: i32, alpha: u8) {
-    if !second::lent() { // another monitor's dock has them elsewhere
-        SLOT.set((l.wid.0, l.wid.1 - argus::width(), top));
-    }
+    // another monitor's dock has them elsewhere
+    SLOT.set((l.wid.0, l.wid.1 - argus::width(), top));
     widgets::paint(dc, l.wid.0, top, bot, alpha);
 }
 
@@ -55,7 +54,6 @@ pub(super) unsafe fn repaint(hwnd: HWND, wdc: HDC, dc: HDC, bits: *mut u32, cr: 
     }
     let strip = RECT { left, right, ..cr };
     let draw = || {
-        let _frame = false.then(|| liquid::frame(dc, bits, w, h));
         let _pm = serene_common::dwrite::premultiplied_scope(alpha < 255);
         SetBkMode(dc, TRANSPARENT as i32);
         let old = SelectObject(dc, bar_fonts()[0]);

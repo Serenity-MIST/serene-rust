@@ -24,7 +24,7 @@ fn differs(a: &Look, b: &Look) -> bool {
 unsafe fn look_of(icon: HICON) -> Option<Look> {
     let screen = GetDC(null_mut());
     let dc = CreateCompatibleDC(screen);
-    let (bmp, bits) = crate::mac::dib(screen, SIDE, SIDE);
+    let (bmp, bits) = crate::art::dib(screen, SIDE, SIDE);
     ReleaseDC(null_mut(), screen);
     let mut out = None;
     if !bmp.is_null() && !bits.is_null() {

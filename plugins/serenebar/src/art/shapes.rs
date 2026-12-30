@@ -25,7 +25,7 @@ pub(crate) fn hair() -> u32 {
 }
 
 pub(crate) unsafe fn fill_round(dc: HDC, x: f32, y: f32, w: f32, h: f32, rad: f32, c: u32, a: f32) {
-    if a <= 0.004 || w <= 0.0 || h <= 0.0 || liquid::fill(dc, x, y, w, h, rad, c, a) {
+    if a <= 0.004 || w <= 0.0 || h <= 0.0 {
         return;
     }
     let g = canvas(dc);

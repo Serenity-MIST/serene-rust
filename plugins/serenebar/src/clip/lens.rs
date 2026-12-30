@@ -115,7 +115,7 @@ pub(super) unsafe fn paint(dc: HDC, s: &St) {
         let grid = Rect { left: l + pad, top: t + pad, right: l + pad + gw, bottom: t + pad + gh };
         let mut dp = [POINT { x: grid.left, y: grid.top }, POINT { x: grid.right, y: grid.bottom }];
         LPtoDP(dc, dp.as_mut_ptr(), 2);
-        let rad = if crate::style().square() { 0 } else { px(6) };
+        let rad = px(6);
         let rgn = CreateRoundRectRgn(dp[0].x, dp[0].y, dp[1].x + 1, dp[1].y + 1, rad, rad);
         SelectClipRgn(dc, rgn);
         let (cx, cy) = (grid.left + 8 * k, grid.top + 5 * k);

@@ -174,7 +174,7 @@ unsafe fn item_icon_at(f: &windows::Win32::UI::Shell::IShellItemImageFactory, px
         (px, px)
     };
     // An all-transparent/empty bitmap paired with an all-zero mask renders as a solid black square in
-    // GDI+ (`mac::bitmap_of`); return null so callers fall back to the target or system icon (#1033).
+    // GDI+ (`art::bitmap_of`); return null so callers fall back to the target or system icon (#1033).
     if let Some(byte_len) = (mw as usize).checked_mul(mh as usize).and_then(|n| n.checked_mul(4)) {
         let mut bi: BITMAPINFO = zeroed();
         bi.bmiHeader = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: mw, biHeight: -mh, biPlanes: 1, biBitCount: 32, biCompression: 0, ..zeroed() };
@@ -234,7 +234,7 @@ unsafe fn reload_icons_now() {
         let icon = if manager { lnk_icon(&wide(&target), &target) } else { lnk_icon(&lnk, &target) };
         (lnk, target, icon)
     }).collect();
-    mac::forget_icons();
+    art::forget_icons();
     icon_contrast::clear_cache();
     PINS.with_borrow_mut(|pins| {
         for (lnk, target, icon) in loaded {

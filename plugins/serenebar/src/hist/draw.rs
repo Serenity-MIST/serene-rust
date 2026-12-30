@@ -7,7 +7,7 @@ use super::layout::*;
 use super::panel::mk_font;
 
 unsafe fn draw_card_border(dc: HDC, r: RECT, fill_c: u32, border_c: u32, border_px: i32, rad: i32) {
-    if crate::style().light() && !crate::style().square() {
+    if crate::style().light() {
         crate::fill(dc, RECT { top: r.top + crate::sc(1), bottom: r.bottom + crate::sc(2), ..r }, crate::mix(crate::pal().bg, crate::pal().dim, 0.16), rad);
     }
     crate::fill(dc, r, border_c, rad);
@@ -31,7 +31,7 @@ unsafe fn draw_dib_preview(dc: HDC, thumb: &[u8], w: i32, h: i32, dst: RECT) {
     let img_rc = RECT { left, top, right: left + dw, bottom: top + dh };
 
     let saved = SaveDC(dc);
-    if !crate::style().square() {
+    {
         let rgn = CreateRoundRectRgn(img_rc.left, img_rc.top, img_rc.right + 1, img_rc.bottom + 1, crate::sc(8), crate::sc(8));
         if !rgn.is_null() {
             ExtSelectClipRgn(dc, rgn, RGN_AND);

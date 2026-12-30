@@ -183,7 +183,6 @@ pub(super) unsafe fn show_tip_at(s: String, cx: i32, buttons: bool, anchor: Opti
         show_osd_pill(tw, OsdKind::Volume);
         return true;
     }
-    liquid::forget(tw);
     TIP_OSD.set(None);
     set_tip_transparent(tw, false);
     shot::forget_notice(); // whatever is said now takes a screenshot's notice's place
@@ -216,7 +215,6 @@ unsafe fn show_notice_bar(tw: HWND, cx: i32) -> bool {
         return false;
     }
     if TIP_OSD.replace(None).is_some() {
-        liquid::forget(tw); // an OSD pill was up: the notice would be drawn as one, and clicks would go through it
     }
     set_tip_transparent(tw, false);
     let (dc, f) = (GetDC(tw), tip_font());
@@ -245,8 +243,7 @@ unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
     // The dock is down (over an app that fills the screen, or a film): a readout over where its symbol would be hangs
     // in mid-air. It keeps to what is on screen then: the notch, or the screen's edge.
     let bar = BAR.load(Relaxed) as HWND;
-    let up = true;
-    if let Some(y) = tip_resting_y(true, shelf::top(), mt + mh, h, sc(6)) {
+    if let Some(y) = tip_resting_y(true, None, mt + mh, h, sc(6)) {
         SetWindowPos(tw, HWND_TOPMOST, ml + (mw - w) / 2, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         return;
     }
@@ -287,7 +284,6 @@ pub(super) unsafe fn hide_tip(bar: HWND) {
     if !tw.is_null() {
         set_tip_transparent(tw, false);
         if IsWindowVisible(tw) != 0 {
-            liquid::forget(tw);
             ShowWindow(tw, SW_HIDE);
         }
     }

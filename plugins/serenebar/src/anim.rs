@@ -175,7 +175,7 @@ fn slide_durations() -> (f32, f32) { slide_durations_for(serene_common::motion::
 
 pub(super) fn bar_target() -> f32 {
     // hides for a fullscreen game or video, and with "auto-hide" on while the pointer is away (never otherwise: not over the desktop,
-    // not in any style) — and the macOS dock while it lies over an app that fills the screen (fs_update sets DESK_HIDE for mac::covered)
+    // not in any style) — and the macOS dock while it lies over an app that fills the screen (fs_update sets DESK_HIDE for art::covered)
     if FULLSCREEN.load(Relaxed) || ((i18n::style::autohide()) && DESK_HIDE.load(Relaxed)) { 0.0 } else { 1.0 }
 }
 
@@ -269,13 +269,11 @@ pub(super) unsafe fn bar_step(hwnd: HWND) {
         SetWindowPos(hwnd, HWND_TOPMOST, px, py, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | if raise { 0 } else { SWP_NOZORDER });
         slide.last_pos = Some((px, py));
     }
-    shelf::update(); // the notch comes as the dock goes
     if p == target {
         finish_bar_slide(hwnd);
         InvalidateRect(hwnd, null(), 0); // a bar first painted off screen got no WM_PAINT: per-pixel it would stay blank
         if p == 0.0 {
             ShowWindow(hwnd, SW_HIDE); // not just moved away: a hidden bar cannot cover a game
-            mac::corner_hide();
         }
     } else {
         BAR_SLIDE.set(Some(slide));

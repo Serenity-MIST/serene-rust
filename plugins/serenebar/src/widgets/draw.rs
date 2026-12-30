@@ -150,7 +150,7 @@ impl Drop for Canvas {
 
 impl Canvas {
     unsafe fn on(dc: HDC) -> Option<Canvas> {
-        let g = crate::mac::canvas(dc);
+        let g = crate::art::canvas(dc);
         (!g.is_null()).then_some(Canvas(g))
     }
 

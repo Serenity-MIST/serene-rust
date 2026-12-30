@@ -17,7 +17,6 @@ impl Drop for ReplaceGuard {
         if !h.is_null() {
             if REPLACING.get() == h { REPLACING.set(null_mut()); }
             unsafe {
-                crate::liquid::forget(h);
                 if IsWindow(h) != 0 { DestroyWindow(h); }
             }
         }
@@ -48,7 +47,6 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
     // Close any previous flyout immediately when another replaces it so two panels never overlap.
     close_now();
     DEACT.set((None, 0));
-    crate::liquid::note("open: start");
     unsafe {
         HV.with_borrow_mut(|m| m.retain(|k, _| *k < 1_000_000)); // flyout keys are >= 1_000_000: no stale glow from the last panel
         CTX.set(None);
@@ -131,11 +129,10 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             }
             _ => {}
         }
-        crate::liquid::note("open: state read");
         let (sys_bx, sys_bw) = crate::bar_x_w();
         // screen y of the Start button on a side bar, at the bar's own scale
         let sys_start_y = if vert() && k == Kind::Start { crate::barmon::top() + crate::bar_layout(crate::BAR.load(Relaxed) as HWND).btn_pos(0) } else { 0 };
-        let quiet = PREVIEW.load(Relaxed) && crate::liquid::PICTURE.get().is_some(); // drawn into a picture, not shown
+        let quiet = false;
         let class = wide("serenebar_fly");
         // the macOS style: glass, so not layered (DWM blurs only behind plain windows), and no fade: it is there at once
         let glass = false;
@@ -217,11 +214,9 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             hw
         });
         if hw.is_null() { return; }
-        crate::liquid::note("open: window made");
         ShowWindow(hw, if activate { SW_SHOW } else { SW_SHOWNOACTIVATE });
         if FH.get() != hw || IsWindow(hw) == 0 { return; }
         if k == Kind::Cal { hover_calendar(hw); }
-        crate::liquid::note("open: shown");
         if let Some(job) = catalog {
             job.join().unwrap();
             if FH.get() != hw || IsWindow(hw) == 0 { return; }
@@ -244,7 +239,6 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         if activate && !quiet && GetForegroundWindow() != hw {
             unfocused_watch();
         }
-        crate::liquid::note("open: focused");
         if matches!(k, Kind::Quick | Kind::Wifi | Kind::Bt | Kind::Mixer | Kind::Cal) {
             SetTimer(hw, 1, 1000, None);
         }

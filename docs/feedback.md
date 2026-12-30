@@ -17,6 +17,11 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
 - [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
       at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
       after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
+- [ ] **0l. Copying between the phone and the PC runs at about 100 Mbit/s on a 400 Mbit/s link** (the owner, 2026-12-30). With both on
+      Wi-Fi each byte crosses the air twice, so about that is to be expected. To measure on the real phone, then to try: several
+      connections for one copy, no wait after each 4 MB (`tunnel.rs`, `PIECE`), and Wi-Fi Direct, which leaves the router out.
+- [ ] **0m. One look only: Serene's** (the owner, 2026-12-30). All other themes and their code go, and the switch "Opaque when a window is
+      maximized", which brought the old solid bar back. The bar is see-through; Start has Serene's colours, light or dark with Windows.
 - [x] **0d. After an update from 0.1.3 to 0.1.4, Settings said "This part of Serene is not installed" for the phone.** The updater left out
       a file that was new. Fixed on `fix/phone-update`, comes with the next version (the owner, 2026-12-30).
 - [ ] **0e. For the next version, decided by the owner (2026-12-30): text copied on the phone is on the PC without a tap.**

@@ -21,7 +21,7 @@ thread_local! {
 // Ignore a stale measurement while the bar is changing size or switching sides.
 pub(super) fn width(w: i32) -> i32 {
     let (measured, reserved) = SLOT.get();
-    if reserved == 0 || w != measured || vert() || at_top() || dock() || second::lent() { 0 } else { reserved }
+    if reserved == 0 || w != measured || vert() || at_top() || dock() { 0 } else { reserved }
 }
 
 // The transparent margins can extend beyond the screen. Count the gap to the right as well,

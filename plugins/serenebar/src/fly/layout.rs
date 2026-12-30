@@ -123,7 +123,6 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             });
             v
         }
-        Kind::Tools => crate::tools_keys().iter().enumerate().map(|(i, &key)| (win7::tool_rect(i), Act::Tool(key))).collect(),
         Kind::Start => {
             let mut content_h = None;
             let mut v = {

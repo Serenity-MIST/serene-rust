@@ -286,7 +286,6 @@ fn widget_pills_respect_bar_opacity_and_glass() {
         set_own_style(OwnStyle::Fixed(Style::Mac));
         let glass_base = 0xFF20_60A0u32;
         std::slice::from_raw_parts_mut(bits, (w * h) as usize).fill(glass_base);
-        let _frame = liquid::frame(dc, bits, w, h);
         widgets::paint_for(dc, 8, 4, 44, true, 255);
         GdiFlush();
         let px_glass = std::slice::from_raw_parts(bits, (w * h) as usize);
