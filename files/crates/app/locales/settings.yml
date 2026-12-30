@@ -77,78 +77,6 @@ settings.appearance:
   uk: Оформлення
   sk: Vzhľad
   cs: Vzhled
-settings.theme:
-  en: Theme
-  zh-TW: 主題
-  zh-CN: 主题
-  de: Design
-  es: Tema
-  pt-BR: Tema
-  ja: テーマ
-  ru: "Тема"
-  fr: "Thème"
-  ko: "테마"
-  th: "ธีม"
-  vi: Chủ đề
-  it: Tema
-  pl: Motyw
-  uk: Тема
-  sk: Motív
-  cs: Motiv
-settings.theme_system:
-  en: System
-  zh-TW: "跟隨系統"
-  zh-CN: 跟随系统
-  de: System
-  es: Sistema
-  pt-BR: Sistema
-  ja: システム
-  ru: "Системная"
-  fr: "Système"
-  ko: "시스템"
-  th: "ระบบ"
-  vi: Hệ thống
-  it: Sistema
-  uk: Система
-  pl: Systemowy
-  sk: Systémový
-  cs: Systémový
-settings.theme_light:
-  en: Light
-  zh-TW: 淺色
-  zh-CN: 浅色
-  de: Hell
-  es: Claro
-  pt-BR: Claro
-  ja: ライト
-  ru: "Светлая"
-  fr: "Clair"
-  ko: "밝게"
-  th: "สว่าง"
-  vi: Sáng
-  it: Chiaro
-  pl: Jasny
-  uk: Світла
-  sk: Svetlý
-  cs: Světlý
-settings.theme_dark:
-  en: Dark
-  zh-TW: 深色
-  zh-CN: 深色
-  de: Dunkel
-  es: Oscuro
-  pt-BR: Escuro
-  ja: ダーク
-  ru: "Темная"
-  fr: "Sombre"
-  ko: "어둡게"
-  th: "มืด"
-  vi: Tối
-  it: Scuro
-  pl: Ciemny
-  uk: Темна
-  sk: Tmavý
-  cs: Tmavý
 settings.group_colors:
   en: "Theme and color"
   zh-TW: "主題與顏色"
@@ -185,24 +113,6 @@ settings.group_details:
   uk: Докладне подання
   sk: Zobrazenie podrobností
   cs: Zobrazení Podrobnosti
-settings.accent:
-  en: Accent color
-  zh-TW: 強調色
-  zh-CN: 强调色
-  de: Akzentfarbe
-  es: Color de énfasis
-  pt-BR: Cor de destaque
-  ja: アクセント カラー
-  ru: "Цвет выделения"
-  fr: "Couleur d'accentuation"
-  ko: "강조 색"
-  th: "สีเน้น"
-  vi: Màu nhấn
-  it: Colore di accento
-  pl: Kolor akcentu
-  uk: Акцентний колір
-  sk: Farba zvýraznenia
-  cs: Barva zvýraznění
 settings.custom:
   en: Custom
   zh-TW: 自訂
@@ -221,78 +131,6 @@ settings.custom:
   uk: Користувацький
   sk: Vlastná
   cs: Vlastní
-settings.tint:
-  en: "Background tint"
-  zh-TW: "背景色調"
-  zh-CN: "背景色调"
-  de: Hintergrundtönung
-  es: Tinte de fondo
-  pt-BR: Matiz do plano de fundo
-  ja: 背景の色合い
-  ru: "Оттенок фона"
-  fr: "Teinte d'arrière-plan"
-  ko: "배경 색조"
-  th: "สีพื้นหลัง"
-  vi: Sắc thái nền
-  it: Tonalità dello sfondo
-  pl: Odcień tła
-  uk: Відтінок фону
-  sk: Odtieň pozadia
-  cs: Odstín pozadí
-settings.theme_gray:
-  en: Dark gray
-  zh-TW: 深灰
-  zh-CN: 深灰
-  de: Dunkelgrau
-  es: Gris oscuro
-  pt-BR: Cinza escuro
-  ja: ダーク グレー
-  ru: "Темно-серая"
-  fr: "Gris foncé"
-  ko: "어두운 회색"
-  th: "เทาเข้ม"
-  vi: Xám đậm
-  it: Grigio scuro
-  pl: Ciemnoszary
-  uk: Темно-сіра
-  sk: Tmavosivý
-  cs: Tmavě šedý
-settings.dark_style:
-  en: Dark style
-  zh-TW: 深色樣式
-  zh-CN: 深色样式
-  de: Dunkler Stil
-  es: Estilo oscuro
-  pt-BR: Estilo escuro
-  ja: ダークのスタイル
-  ru: "Темный стиль"
-  fr: "Style sombre"
-  ko: "어두운 스타일"
-  th: "สไตล์มืด"
-  vi: Kiểu tối
-  it: Stile scuro
-  pl: Styl ciemny
-  uk: Темний стиль
-  sk: Tmavý štýl
-  cs: Tmavý styl
-accent.arke:
-  en: Serene Shell
-  zh-TW: Serene Shell
-  zh-CN: Serene Shell
-  de: Serene Shell
-  es: Serene Shell
-  pt-BR: Serene Shell
-  ja: Serene Shell
-  ru: Serene Shell
-  fr: Serene Shell
-  ko: Serene Shell
-  th: Serene Shell
-  vi: Serene Shell
-  it: Serene Shell
-  pl: Serene Shell
-  uk: Serene Shell
-  sk: Serene Shell
-  cs: Serene Shell
 accent.blue:
   en: Blue
   zh-TW: "藍色"
