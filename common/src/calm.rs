@@ -88,7 +88,7 @@ pub fn wake_all() {
 }
 
 /// pid -> it has a window that is on the screen; false: all of its windows are minimized. Programs without windows are not listed.
-fn windows() -> HashMap<u32, bool> {
+pub(crate) fn windows() -> HashMap<u32, bool> {
     unsafe extern "system" fn each(w: HWND, out: LPARAM) -> windows_sys::core::BOOL {
         unsafe {
             let mut r: RECT = std::mem::zeroed();

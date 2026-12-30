@@ -9,7 +9,10 @@ fn pick(from: Vec<Row>, want: impl Fn(&Row) -> bool) -> impl Iterator<Item = Row
 
 /// `title`: the title of a page, which heads the rows from there.
 pub(super) fn rows(title: impl Fn(usize) -> String) -> Vec<Row> {
-    let mut out = vec![Row::Header(title(PERSONAL_PAGE))];
+    let mut out = vec![
+        hinted(Row::Item(title(CARE_PAGE), String::new(), Cmd::OpenPage(CARE_PAGE)), t!("Что замедляет компьютер или занимает диск, и кнопка, чтобы это исправить", "What makes the PC slow or fills its disk, and a button to fix it", de: "Was den PC bremst oder die Platte füllt, und ein Knopf dagegen", es: "Qué frena el PC o llena el disco, y un botón para arreglarlo", fr: "Ce qui ralentit le PC ou remplit le disque, et un bouton pour y remédier", pt: "O que deixa o PC lento ou enche o disco, e um botão para corrigir", uk: "Що сповільнює ПК або займає диск, і кнопка, щоб виправити", pl: "Co spowalnia komputer lub zapełnia dysk i przycisk, by to naprawić")),
+        Row::Header(title(PERSONAL_PAGE)),
+    ];
     out.push(Row::Item(t!("Выбрать картинку…", "Choose a wallpaper…", ar: "اختيار خلفية…", ja: "壁紙を選択…", pt: "Escolher papel de parede…", zh: "选择壁纸…", es: "Elegir fondo…", de: "Hintergrundbild wählen …", fr: "Choisir un fond d’écran…", tr: "Duvar kâğıdı seç…", tw: "選擇桌布…", uk: "Вибрати шпалери…", pl: "Wybierz tapetę…").into(), String::new(), Cmd::Wallpaper));
     out.extend(pick(look::personal_rows(), |r| matches!(r, Row::Switch(_, _, Op::AccentWallpaper))));
     out.extend(pick(pages::personalization_rows(), |r| matches!(r, Row::Toggle { name, .. } if matches!(*name, "AppsUseLightTheme" | "SystemUsesLightTheme"))));

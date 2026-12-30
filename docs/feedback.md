@@ -141,30 +141,31 @@ Added by the owner on 2026-12-29:
 
 Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
-- [ ] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
+- [x] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
       (the Task Manager's Speed page and heat map, the disk cleaner).
-- [ ] **For 0.1.6: the see-through taskbar is readable over any window** (the owner, 2026-12-30). With a white window behind the bar the
+- [x] **For 0.1.6: the see-through taskbar is readable over any window** (the owner, 2026-12-30). With a white window behind the bar the
       clock, the tray and the apps' names can hardly be read: `atmosphere::ground()` looks only at the wallpaper. It stays see-through,
       also on the side and on other monitors, and follows windows as they move.
-- [ ] **For 0.1.6: sending to the phone shows how far it is** (the owner, 2026-12-30). "Send to the phone" (`tunnel.rs` `send`) says nothing until
+- [x] **For 0.1.6: sending to the phone shows how far it is** (the owner, 2026-12-30). "Send to the phone" (`tunnel.rs` `send`) says nothing until
       it is done. It gets the copy window that a paste has: how far, how fast, cancel.
-- [ ] **For 0.1.6: a file for the phone goes through one program** (the owner, 2026-12-30, saw two busy in the Task Manager). A paste goes from
+- [x] **For 0.1.6: a file for the phone goes through one program** (the owner, 2026-12-30, saw two busy in the Task Manager). A paste goes from
       Serene Files over 127.0.0.1 to serene-link and from there to the phone, so the Task Manager counts it up to three times. Also
       for 0l: `tunnel.rs` `put` takes 4 MB, sends them, waits for the answer, and only then takes the next; to be measured on the real phone.
       Measured by the owner on 0.1.5 (2026-12-30): a zip of about 700 MB in 59.8 s, so about 12 MB/s on average, 18 at the peak, going up and down.
       To look at too: `WIFI_MODE_FULL_HIGH_PERF` does no more on new Android what it did (their phone has Android 16).
-- [ ] **For 0.1.6: a copy to a phone that is away waits, and says so** (from the owner's logs, 2026-12-30). The phone's connection broke and was back
+- [x] **For 0.1.6: a copy to a phone that is away waits, and says so** (from the owner's logs, 2026-12-30). The phone's connection broke and was back
       52 s later; a paste in between failed after 17 s with "name taken" (`remote_shell.rs`: `found_at` did not get an answer, which counts
       as "something is there"), though the name was free.
-- [ ] **For 0.1.6, from the owner (2026-12-30), started:**
-      - [ ] The app brings the phone back to a chosen Wi-Fi (the 5 GHz access point of their room) by itself while its Bluetooth is connected to
+- [x] **For 0.1.6, from the owner (2026-12-30), started:**
+      - [x] The app brings the phone back to a chosen Wi-Fi (the 5 GHz access point of their room) by itself while its Bluetooth is connected to
             the laptop: Samsung does not go back to it after the router was restarted.
-      - [ ] Nothing to download later: what the clipboard helper needs (adb) comes with Serene.
-      - [ ] In the phone's app: which apps' notifications show on the PC (somebody else may sit at the laptop: no WhatsApp).
-      - [ ] The phone's screen on the PC goes: not needed. "Find my phone" stays.
-      - [ ] Disconnecting the phone in Settings always forgets it, also when the phone cannot be reached or has a new app: it gave an error.
-      - [ ] Serene Files is two buttons on the taskbar: the pinned one opens another one beside it, also after pinning again. Their log
+      - [x] Nothing to download later: what the clipboard helper needs (adb) comes with Serene.
+      - [x] In the phone's app: which apps' notifications show on the PC (somebody else may sit at the laptop: no WhatsApp).
+      - [x] The phone's screen on the PC goes: not needed. "Find my phone" stays.
+      - [x] Disconnecting the phone in Settings always forgets it, also when the phone cannot be reached or has a new app: it gave an error.
+      - [x] Serene Files is two buttons on the taskbar: the pinned one opens another one beside it, also after pinning again. Their log
             has five shortcuts, "Serene Files" to "Serene Files (5)".
+      - [x] A much better look for the app, with its settings and updates easy to find (gear on the first page). (the owner, 2026-12-30)
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
 - [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).

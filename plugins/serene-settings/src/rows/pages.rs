@@ -157,6 +157,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     pages.push(Page { title: files_opts::title().into(), rows: rows(FILES_PAGE, &files_opts::rows) });
     pages.push(Page { title: health::title().into(), rows: rows(HEALTH_PAGE, &health::rows) });
     pages.push(Page { title: phone::title().into(), rows: rows(PHONE_PAGE, &phone::rows) });
+    pages.push(Page { title: care::title().into(), rows: rows(CARE_PAGE, &care::rows) });
     pages
 }
 

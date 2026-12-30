@@ -19,6 +19,10 @@ The owner's phone as a part of the shell, in the home network only: no account, 
   away `tunnel.rs` knocks on its port (`X-Serene-Knock`): that wakes it up and it connects anew. While it answers it holds a wake lock.
 - adb (`win/adb.rs`) is packed into serene-link.exe by `build.rs` from `adb\`, which `scripts/fetch-adb.ps1` fills; it only starts the
   clipboard helper (`win/helper.rs`, `Shell.kt`). A build without the files works, but has no helper.
+- A file for the phone goes straight there: Serene Files asks for a pass (`arke-platform` `suite_phone::send_file`, `suite_put`) and sends it itself.
+- "Wi-Fi beside your PC" (`HomeWifi.kt`): only the clipboard helper may change the Wi-Fi, so it works while that runs. Apps that stay on the phone: `Muted.kt`.
+- The app's screens: `Home.kt` (welcome, tabs, first page), `Options.kt` (settings, updates), `Files.kt`, `Remote.kt`, `Muted.kt`; colours and
+  building blocks in `Look.kt`, `Icons.kt`, `Sea.kt`. `scripts/try-phone.sh` taps their texts: change both.
 - The app has two forms: `standard`, and `full` with a notification listener (messages, calls), which Google Play would not take.
   It needs the Android SDK, so it is built on GitHub (`phone` in `build.yml`). Without the secret `SERENE_KEYSTORE` every build has a
   key of its own, and a phone takes it only after the older app was uninstalled.

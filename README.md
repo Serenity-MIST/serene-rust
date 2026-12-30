@@ -10,6 +10,7 @@
 <p align="center">
   <a href="#install"><b>Install</b></a> ·
   <a href="#what-it-replaces">What it replaces</a> ·
+  <a href="#pc-care">PC care</a> ·
   <a href="#your-phone">Your phone</a> ·
   <a href="#light-on-your-pc">Speed</a> ·
   <a href="#questions">Questions</a> ·
@@ -24,14 +25,14 @@ One installer puts them all in, and one uninstall gives you Windows back.
 
 | Windows' | Serene's |
 |---|---|
-| **Taskbar** | See-through, with Start and your apps in the middle. Show desktop hides in the far right corner. |
+| **Taskbar** | See-through and readable over any window, with Start and your apps in the middle. Show desktop hides in the far right corner. |
 | **Start** | Every app in two compact columns under its letter, with search on top. |
 | **Quick settings** | Sound, night light, what is playing and the other switches in one panel. |
 | **Calendar and notifications** | Reminders and every notification under the calendar, the phone's too. They stay until you clear them. |
 | **Desktop** | Icons close together, without names if you like. Live wallpapers can run behind them. |
 | **File Explorer** | Serene Files: tabs, split view, quick look, tags, workspaces, folder sizes at once, and a gallery of all your photos and videos. |
 | **Search** | Apps, files, settings and the phone's files in one box, as you type. |
-| **Settings** | Windows' settings and Serene's in one place, with a search. |
+| **Settings** | Windows' settings and Serene's in one place, with a search and [PC care](#pc-care). |
 | **Task Manager** | Processes, performance, start-up apps and services, with a memory and processor heat map. |
 | **Phone Link** | Files, clipboard, notifications and more, see [Your phone](#your-phone). |
 
@@ -52,6 +53,12 @@ You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on
 <img src="docs/images/task-manager.png" alt="Task Manager with its heat map">
 </details>
 
+## PC care
+
+A page in Settings that says in plain words what makes your PC slow or fills its disk: a busy program, full memory, too many programs
+at the start, forgotten downloads, an old Windows. One button puts right what needs no question. Your own files are never touched;
+where they are in the way, it opens the folder and you decide.
+
 ## Your phone
 
 ![The phone's files, notifications and app](docs/images/phone.png)
@@ -62,9 +69,10 @@ At home, over your own Wi-Fi. No account, and no server in between.
 - **Its photos and videos** in Pictures, Videos and the Gallery, without filling the PC: a file is fetched when you open it.
 - **One clipboard.** What you copy on the PC is on the phone, and the other way round: by itself after a one-time setup, or with one tap.
 - **Search finds its files**, also while it is away.
-- **Notifications** on the PC, with answers to messages from there. Do Not Disturb goes both ways.
+- **Notifications** on the PC, from the apps you choose, with answers to messages from there. Do Not Disturb goes both ways.
 - **Touchpad and remote:** the phone moves the pointer, types, and controls music and sound.
-- **Its screen on the PC**, and a ring when you cannot find it.
+- **Back to the right Wi-Fi:** while its Bluetooth is connected to the PC, the phone returns to the Wi-Fi you chose.
+- **A ring** when you cannot find it.
 
 To connect it, open Settings › Phone on the PC and scan the code with the app. You need Android 10 or later. There are two apps on the
 [Releases](https://github.com/Serenity-MIST/serene-rust/releases) page:

@@ -36,10 +36,20 @@ unsafe extern "system" {
     fn NtQuerySystemInformation(class: u32, info: *mut core::ffi::c_void, len: u32, ret: *mut u32) -> i32;
 }
 
-/// The memory each running program has of its own, by the name of its exe in small letters, as the Task Manager shows it: every
-/// process of every user, which needs no rights.
-pub fn memory() -> std::collections::HashMap<String, u64> {
-    let mut out = std::collections::HashMap::new();
+/// A running process of any user.
+#[derive(Clone, Debug)]
+pub struct Process {
+    pub pid: u32,
+    pub name: String,
+    /// The time the processor worked for it, in 100 ns.
+    pub cpu: u64,
+    /// The memory it has of its own, as the Task Manager shows it.
+    pub memory: u64,
+}
+
+/// Every process of every user, which needs no rights.
+pub fn processes() -> Vec<Process> {
+    let mut out = vec![];
     let mut buf = vec![0u64; 1 << 16];
     let mut need = 0u32;
     // class 5: one entry for each process; the list can grow between two calls
@@ -49,15 +59,24 @@ pub fn memory() -> std::collections::HashMap<String, u64> {
     }
     let mut at = buf.as_ptr().cast::<u8>();
     loop {
-        // SYSTEM_PROCESS_INFORMATION on 64-bit Windows: the next entry at 0, the memory of its own at 8, the name's length at 56, its text at 64
-        let (next, own, len, text) = unsafe { (*at.cast::<u32>(), *at.add(8).cast::<u64>(), *at.add(56).cast::<u16>(), *at.add(64).cast::<*const u16>()) };
+        // SYSTEM_PROCESS_INFORMATION on 64-bit Windows: the next entry at 0, the memory of its own at 8, the time in programs at 40 and in
+        // Windows at 48, the name's length at 56, its text at 64, the process' number at 80
+        let (next, memory, cpu, len, text, pid) = unsafe {
+            (*at.cast::<u32>(), *at.add(8).cast::<u64>(), *at.add(40).cast::<u64>() + *at.add(48).cast::<u64>(), *at.add(56).cast::<u16>(), *at.add(64).cast::<*const u16>(), *at.add(80).cast::<usize>() as u32)
+        };
         if !text.is_null() {
-            let name = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len as usize / 2) }).to_lowercase();
-            *out.entry(name).or_default() += own;
+            out.push(Process { pid, name: String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, len as usize / 2) }), cpu, memory });
         }
         if next == 0 { return out; }
         at = unsafe { at.add(next as usize) };
     }
+}
+
+/// The memory each running program has of its own, by the name of its exe in small letters.
+pub fn memory() -> std::collections::HashMap<String, u64> {
+    let mut out = std::collections::HashMap::new();
+    for p in processes() { *out.entry(p.name.to_lowercase()).or_default() += p.memory; }
+    out
 }
 
 /// When a part last crashed, by its log.
@@ -97,6 +116,13 @@ mod tests {
         let me = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_lowercase();
         let own = super::memory()[&me];
         assert!((100_000..500_000_000).contains(&own), "{own}");
+    }
+
+    #[test]
+    fn this_process_is_found_with_its_time() {
+        let me = super::processes().into_iter().find(|p| p.pid == std::process::id()).unwrap();
+        let (_, total) = unsafe { crate::eco::times(windows_sys::Win32::System::Threading::GetCurrentProcess()) }.unwrap();
+        assert!(me.cpu <= total && total - me.cpu < 50_000_000, "{} of {total}", me.cpu);
     }
 
     #[test]
