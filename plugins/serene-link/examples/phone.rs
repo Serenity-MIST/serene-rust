@@ -75,6 +75,7 @@ impl Test {
         let mut r = self.connect()?;
         Head { first: "GET /events HTTP/1.1".into(), fields: vec![] }.write(&mut r.from)?;
         r.from.flush()?;
+        r.from.sock.set_read_timeout(Some(Duration::from_secs(130)))?;
         self.note(&format!("connected {}", r.head()?.map_or(0, |h| h.status())));
         self.ask("POST /about", r#"{"battery":73,"charging":true}"#)?;
         while let Some(l) = r.line()? { self.note(&format!("told {l}")); }
@@ -95,7 +96,7 @@ fn main() {
         spawn(move || if let Ok((s, _)) = tls::accept(&config, tcp) && let Err(e) = t.talk(s) { t.note(&format!("broke {e}")); });
     });
     let stays = t.clone();
-    spawn(move || loop { let _ = stays.stay(); sleep(Duration::from_secs(1)); });
+    spawn(move || loop { if let Err(e) = stays.stay() { stays.note(&format!("lost {e}")); } sleep(Duration::from_secs(1)); });
     let mut done = 0;
     loop {
         let lines = fs::read_to_string(beside.join("ask.txt")).unwrap_or_default();

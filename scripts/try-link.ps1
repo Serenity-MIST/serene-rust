@@ -6,10 +6,11 @@ Set-Content "$root\DCIM\rome holiday.jpg" 'x'; Set-Content "$root\Download\from 
 $link = "$pf\serenebar\serene-link.exe"; $key = 'HKCU:\Software\Serene\Link'
 Expect 'Serene Link is installed and rests without a phone' ((Test-Path $link) -and -not (Up serene-link))
 Expect 'the phone may reach this computer in the home network only' ([bool](Get-NetFirewallRule -DisplayName 'Serene Link' -ErrorAction SilentlyContinue | Get-NetFirewallAddressFilter | Where-Object RemoteAddress -eq 'LocalSubnet'))
+if (Test-Path phone-test\serene-link.exe) { Copy-Item phone-test\serene-link.exe $link -Force } # a newer one than in the installer, while it is being written
 function Heard([string]$what, [int]$seconds = 10) { foreach ($n in 1..($seconds * 2)) { if ((Get-Content "$home_\heard.txt" -Raw -ErrorAction SilentlyContinue) -like "*$what*") { return $true }; Start-Sleep -Milliseconds 500 }; $false }
 function Said([string]$line) { [IO.File]::AppendAllText("$home_\ask.txt", "$line`n"); Start-Sleep 1 }
 
-$phone = Start-Process (Resolve-Path 'phone-test\phone.exe') -ArgumentList "`"$root`"", "`"$env:LOCALAPPDATA\Serene\link`"" -PassThru -WindowStyle Hidden; Start-Sleep 2
+$fake = Start-Process (Resolve-Path 'phone-test\phone.exe') -ArgumentList "`"$root`"", "`"$env:LOCALAPPDATA\Serene\link`"" -PassThru -WindowStyle Hidden; Start-Sleep 2
 Start-Process $link; $on = Heard 'connected 200' 15; Start-Sleep 2
 Expect 'a paired phone connects' $on
 $now = Get-ItemProperty $key -ErrorAction SilentlyContinue
@@ -23,6 +24,7 @@ Said 'POST /clip {"text":"copied on the phone"}'; Expect 'a text of the phone is
 Add-Type 'using System; using System.Runtime.InteropServices; public static class Q { [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s); public static int State() { int s; SHQueryUserNotificationState(out s); return s; } }'
 Write-Host "Windows says $([Q]::State()) to messages (5: show them)"
 Said 'POST /notice {"kind":"message","app":"Messages","title":"Ada","text":"Are you coming tonight?","key":"k1"}'; Start-Sleep 2; Shot '30-phone-message'
+$tip = New-Object System.Windows.Forms.NotifyIcon; $tip.Icon = [System.Drawing.SystemIcons]::Information; $tip.Visible = $true; Start-Sleep 1; $tip.ShowBalloonTip(5000, 'Another program', 'says something', 'None'); Start-Sleep 2; Shot '30-other-message'; $tip.Dispose()
 Said 'POST /notice {"kind":"call","state":"ringing","who":"Ada"}'; Start-Sleep 2; Shot '30-phone-call'; Said 'POST /notice {"kind":"call","state":"over"}'
 Expect 'what the phone says is taken' (Heard 'said Some(200) to POST /notice')
 Said 'POST /do {"what":"volume","value":0.3}'; Expect 'the phone is answered when it wants something done' (Heard 'to POST /do')
@@ -51,9 +53,10 @@ function Link-End {
     $help = & (Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe | Select-Object -First 1).FullName --help 2>&1 | Out-String; Expect 'it knows what we ask of it' ($help -like '*--serial*' -and $help -like '*--window-title*')
     Start-Process $link -ArgumentList '--unpair' -Wait; Start-Sleep 2
     Expect 'the phone is let go: it is told, and nothing of it is left' ((Heard '"unpaired"') -and -not (Test-Path $key))
-    Stop-Process $phone -Force -ErrorAction SilentlyContinue; Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    Stop-Process $fake -Force -ErrorAction SilentlyContinue; Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
     Start-Process $link -ArgumentList '--pair'; Start-Sleep 3; Shot '30-phone-pair'
     Expect 'the code for a new phone is shown' ([K]::FindWindow('SereneLinkCode', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Close('Connect a phone'); Start-Sleep 3
     Expect 'without a phone Serene Link does not stay' (-not (Up serene-link))
+    Get-ChildItem "$env:LOCALAPPDATA\Serene" -Filter *.log | ForEach-Object { Copy-Item $_.FullName (Join-Path $Shots "log-$($_.Name).txt") }
     Copy-Item "$home_\heard.txt" (Join-Path $Shots 'phone-heard.txt')
 }

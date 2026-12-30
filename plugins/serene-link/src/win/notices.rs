@@ -53,7 +53,7 @@ fn say(title: String, text: String, click: Click) {
         copy(&mut n.szInfo, if text.is_empty() { " " } else { &text });
         n.dwInfoFlags = NIIF_USER | NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME;
         n.hBalloonIcon = LoadIconW(windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null()), 1 as _);
-        Shell_NotifyIconW(NIM_MODIFY, &n);
+        if Shell_NotifyIconW(NIM_MODIFY, &n) == 0 { serene_common::story::tell("phone link", "a message was not taken"); }
     });
 }
 
