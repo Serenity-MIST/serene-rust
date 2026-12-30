@@ -95,6 +95,8 @@ struct Formats {
     logical: u16,
     /// The zone the files came from, which the shell marks them with.
     zone: u16,
+    /// Serene's desktop sets the folder they are to go to (`suite_handover.rs`).
+    into: u16,
 }
 
 impl Formats {
@@ -111,6 +113,12 @@ impl Formats {
                 performed: register(w!("Performed DropEffect")),
                 logical: register(w!("Logical Performed DropEffect")),
                 zone: register(CFSTR_ZONEIDENTIFIER),
+                // SAFETY: a NUL-terminated name, valid for the call.
+                into: unsafe {
+                    RegisterClipboardFormatW(PCWSTR(
+                        arke_core::wide(crate::suite_handover::FORMAT).as_ptr(),
+                    )) as u16
+                },
             }
         })
     }
@@ -243,6 +251,33 @@ unsafe fn medium_number(medium: &STGMEDIUM) -> Option<u32> {
     // SAFETY: pairs with the GlobalLock above.
     let _ = unsafe { GlobalUnlock(global) };
     Some(value)
+}
+
+/// The path in a medium of global memory, up to its NUL.
+///
+/// # Safety
+/// `medium` must be a valid medium.
+unsafe fn medium_path(medium: &STGMEDIUM) -> Option<PathBuf> {
+    if medium.tymed != TYMED_HGLOBAL.0.cast_unsigned() {
+        return None;
+    }
+    // SAFETY: the medium holds an HGLOBAL, as its tymed says.
+    let global = unsafe { medium.u.hGlobal };
+    // SAFETY: a valid HGLOBAL of the caller's medium.
+    let units = unsafe { GlobalSize(global) } / 2;
+    // SAFETY: a valid HGLOBAL of the caller's medium; unlocked below.
+    let ptr = unsafe { GlobalLock(global) }.cast::<u16>();
+    if ptr.is_null() {
+        return None;
+    }
+    // SAFETY: the block is locked and `units` long; global memory is aligned for this.
+    let text = unsafe { std::slice::from_raw_parts(ptr, units) };
+    let end = text.iter().position(|&unit| unit == 0);
+    let path = end.map(|end| PathBuf::from(super::os_string_from_wide(&text[..end])));
+    // Ignored as in `medium_number`.
+    // SAFETY: pairs with the GlobalLock above.
+    let _ = unsafe { GlobalUnlock(global) };
+    path
 }
 
 /// A medium's value, for debug lines: the number in it, or its size and kind.
@@ -869,6 +904,8 @@ impl IDataObject_Impl for RemoteData_Impl {
         } else if formats.in_memory(asked.cfFormat)
             || (asked.cfFormat == CF_HDROP.0 && self.paths.is_some())
             || (asked.cfFormat == formats.zone && self.zone().is_some())
+            // Not to be read: says that it can be set.
+            || asked.cfFormat == formats.into
         {
             TYMED_HGLOBAL
         } else {
@@ -898,6 +935,16 @@ impl IDataObject_Impl for RemoteData_Impl {
         // SAFETY: the caller's medium, valid for the call (or null).
         let given = unsafe { medium.as_ref() };
         if let (Some(asked), Some(given)) = (asked, given) {
+            if asked.cfFormat == Formats::get().into {
+                // SAFETY: the caller's valid medium.
+                let into = unsafe { medium_path(given) }.ok_or(E_INVALIDARG)?;
+                let taken = crate::suite_handover::take(crate::suite_handover::Handover {
+                    sources: self.items.sources.clone(),
+                    into,
+                    is_move: self.items.cut,
+                });
+                return if taken { Ok(()) } else { Err(E_FAIL.into()) };
+            }
             if log::log_enabled!(target: LOG, log::Level::Debug) {
                 // SAFETY: the caller's valid medium.
                 let value = unsafe { describe_medium(given) };
