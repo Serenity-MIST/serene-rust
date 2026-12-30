@@ -92,7 +92,7 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # a click: our keyboard hook takes no notice of a Win key that a program presses
 # The buttons are in the middle, so Start's place goes with their number: clicks from the left on the empty bar, until one meets it.
 function Fly { $f = [K]::FindWindow('serenebar_fly', [NullString]::Value); if ($f -ne [IntPtr]::Zero -and [K]::IsWindowVisible($f)) { $f } }
-function OpenStart { for ($x = [int]($s.Width / 2) - 220; $x -lt $s.Width / 2; $x += 14) { [K]::Click($x, $s.Height - 24); Start-Sleep -Milliseconds 700; if (Fly) { $script:startX = $x; return } } }
+function OpenStart { for ($x = [int]($s.Width / 2) - 220; $x -lt $s.Width / 2; $x += 14) { [K]::Click($x, $s.Height - 24); Start-Sleep -Milliseconds 700; if (Fly) { $script:startX = $x + 8; return } } }
 OpenStart; Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([bool](Fly)); [K]::Click($startX, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
 if ($Look) { Drag; return }
@@ -177,7 +177,7 @@ function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
     Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
     Expect "$what opens at once" (($all | Sort-Object)[2] -lt 200)
 }
-Quick 'Start' 26 120 ($s.Height - 160)
+OpenStart; Start-Sleep 1; Quick 'Start' $startX ([int]($s.Width / 2)) ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 Memory 'processes-after-use.txt'; Light 'after use' 200 45

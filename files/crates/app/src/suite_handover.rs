@@ -65,6 +65,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_command_of_the_desktop_is_taken() {
+        let ask = |into: &str| {
+            let text = serde_json::json!({"v": 1, "cmd": "set", "setting": PASTE, "value": into});
+            crate::api::parse(text.to_string().as_bytes()).is_ok()
+        };
+        assert!(ask(&std::env::temp_dir().to_string_lossy()));
+        assert!(!ask("Desktop") && !ask(""));
+    }
+
+    #[test]
     fn only_a_folder_that_is_here_is_a_place() {
         assert!(is_place(&std::env::temp_dir()));
         assert!(!is_place(Path::new("Desktop")) && !is_place(Path::new("")));

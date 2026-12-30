@@ -61,7 +61,7 @@ Expect 'by Serene Files itself' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene 
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 function Link-End {
-    Search 'rome holiday'; Start-Sleep 3; Shot '30-phone-search'; Expect 'the search asks the phone too' (Heard '/_serene/search'); Away
+    Search 'rome holiday'; Start-Sleep 3; Shot '30-phone-search'; Expect 'the search has the list of the phone' (Heard 'GET /_serene/index'); Away
     Start-Process $link -ArgumentList '--screen' -Wait; Start-Sleep 2; Shot '30-phone-screen'
     Expect "the window for the phone's screen opens" ([K]::FindWindow('SereneLinkScreen', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Chord(0x0D); Start-Sleep 25; Shot '30-phone-screen-next'
     Expect 'the viewer is fetched and is the right one' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe -ErrorAction SilentlyContinue))
