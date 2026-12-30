@@ -1,4 +1,4 @@
-//! serene-desktop: wallpaper, the saved window place and where the desktop icons may go.
+//! serene-desktop: wallpaper and where the desktop icons may go.
 //! (split out of main.rs; shares its items through `super::*`).
 
 use super::*;
@@ -7,7 +7,6 @@ thread_local! {
     pub(super) static WALL_STAMP: std::cell::RefCell<Option<serene_common::wallpaper::Stamps>> = const { std::cell::RefCell::new(None) };
     static WALL_FIT: std::cell::Cell<Option<wall::Fit>> = const { std::cell::Cell::new(None) }; // how WALL was laid out
     static WALL_BG: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) }; // desktop colour used in Fit/Center margins
-    static RESTORING_PLACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; // true while startup SetWindowPlacement runs
 }
 
 /// The desktop's icon list covers every monitor (#125); the icons then keep to the monitors' areas (desk::Grid).
@@ -66,88 +65,6 @@ pub(super) fn follow_wallpaper(h: HWND) {
         let list = ST.with_borrow(|st| st.list);
         unsafe { desk_alpha::invalidate_wallpaper(list); redraw_desktop(h); }
     }
-}
-
-/// Where the file manager window was when it last closed: %APPDATA%\serene-desktop\window.txt, `max|normal left top right bottom`
-/// (the restored rectangle, so un-maximizing goes back to the size it had).
-pub(super) fn place_file() -> PathBuf {
-    PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"serene-desktop\window.txt")
-}
-
-pub(super) fn parse_place(s: &str) -> Option<(bool, RECT)> {
-    let mut it = s.split_whitespace();
-    let max = match it.next()? { "max" => true, "normal" => false, _ => return None };
-    let n: Vec<i32> = it.map(str::parse).collect::<Result<_, _>>().ok()?;
-    let [left, top, right, bottom] = n[..] else { return None };
-    (right - left >= 200 && bottom - top >= 150).then_some((max, RECT { left, top, right, bottom })) // junk or a collapsed window: default size
-}
-
-pub(super) fn save_place(h: HWND) {
-    let mut wp: WINDOWPLACEMENT = unsafe { std::mem::zeroed() };
-    wp.length = size_of::<WINDOWPLACEMENT>() as u32;
-    if unsafe { GetWindowPlacement(h, &mut wp) } == 0 { return; }
-    let r = wp.rcNormalPosition;
-    let f = place_file();
-    let _ = fs::create_dir_all(f.parent().unwrap_or(&f));
-    let _ = serene_common::files::save(f, format!("{} {} {} {} {}", if wp.showCmd == SW_SHOWMAXIMIZED as u32 { "max" } else { "normal" }, r.left, r.top, r.right, r.bottom));
-}
-
-/// Saved width (in DIP) of the left navigation pane: %APPDATA%\serene-desktop\nav.txt.
-pub(super) fn nav_file() -> PathBuf { place_file().with_file_name("nav.txt") }
-
-pub(super) fn load_nav_w() -> Option<i32> {
-    fs::read_to_string(nav_file()).ok()?.trim().parse().ok()
-}
-
-pub(super) fn save_nav_w(w: i32) {
-    let f = nav_file();
-    let _ = fs::create_dir_all(f.parent().unwrap_or(&f));
-    let _ = serene_common::files::save(f, w.to_string());
-}
-
-/// A folder's sort order in folders.txt: `column ascending` (columns of sort_rows, 1 = ascending).
-pub(super) fn parse_sort(s: &str) -> Option<(usize, bool)> {
-    let (c, a) = s.trim().split_once(' ')?;
-    let c: usize = c.parse().ok()?;
-    (c <= 3).then_some((c, a == "1"))
-}
-
-/// Converts a `WINDOWPLACEMENT::rcNormalPosition` (workspace coordinates) into screen coordinates
-/// for `CreateWindowExW` using the monitor's `(rcMonitor, rcWork)` pair.
-pub(super) fn workspace_to_screen(r: RECT, monitor: RECT, work: RECT) -> serene_common::place::Place {
-    let dx = work.left.saturating_sub(monitor.left);
-    let dy = work.top.saturating_sub(monitor.top);
-    serene_common::place::Place {
-        x: r.left.saturating_add(dx),
-        y: r.top.saturating_add(dy),
-        w: r.right.saturating_sub(r.left),
-        h: r.bottom.saturating_sub(r.top),
-    }
-}
-
-/// The saved place and its initial screen-coordinate rect for `CreateWindowExW`, if still on a monitor.
-pub(super) fn saved_place() -> Option<(bool, RECT, serene_common::place::Place)> {
-    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO, MONITOR_DEFAULTTONULL, MonitorFromRect};
-    let (max, r) = parse_place(&fs::read_to_string(place_file()).ok()?)?;
-    let mon = unsafe { MonitorFromRect(&r, MONITOR_DEFAULTTONULL) };
-    if mon.is_null() { return None; }
-    let mut mi: MONITORINFO = unsafe { std::mem::zeroed() };
-    mi.cbSize = size_of::<MONITORINFO>() as u32;
-    let screen = if unsafe { GetMonitorInfoW(mon, &mut mi) } != 0 {
-        workspace_to_screen(r, mi.rcMonitor, mi.rcWork)
-    } else {
-        workspace_to_screen(r, r, r)
-    };
-    Some((max, r, screen))
-}
-
-pub(super) fn restoring_place() -> bool { RESTORING_PLACE.get() }
-
-pub(super) fn with_restoring_place<R>(f: impl FnOnce() -> R) -> R {
-    struct Reset(bool);
-    impl Drop for Reset { fn drop(&mut self) { RESTORING_PLACE.set(self.0); } }
-    let _reset = Reset(RESTORING_PLACE.replace(true));
-    f()
 }
 
 /// The bar's actual edge wins over a stale work area left by its previous position.

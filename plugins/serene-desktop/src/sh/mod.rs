@@ -12,7 +12,6 @@ mod copy_sink;
 mod rename_sink;
 mod clip;
 mod pad;
-mod later;
 #[allow(clippy::duplicate_mod)]
 mod menu_util;
 #[allow(clippy::duplicate_mod)]
@@ -22,7 +21,6 @@ mod bg_menu;
 mod drop_async;
 mod drop_util;
 mod drop;
-mod tab_drop;
 
 pub use portable::{PORTABLE, PortableDevice, is_portable, paste_target, portable_device_list, portable_properties, portable_rows, open_portable, PortablePidl, marshal_portable, enter_portable};
 use portable::name_of;
@@ -32,10 +30,8 @@ pub use fileop::{paste_items, move_as, copy_as, delete_recycle, delete_permanent
 #[cfg(test)]
 pub use fileop::{fileop, test_provider_conflicts};
 
-pub use later::{image_so_far, picture_path};
-pub use clip::{start_thumbs, image, clip_set, has_files, can_paste, can_paste_link, clip_get, clip_clear, clip_text, clip_text_get, data_object_for, when_free};
+pub use clip::{image, clip_set, has_files, can_paste, can_paste_link, clip_get, clip_clear, clip_text, clip_text_get, data_object_for, when_free};
 pub use handover::paste as paste_handover;
-pub use pad::pad_group;
 
 pub use menu_util::{menu_msg, MenuChoice};
 pub(crate) use menu_util::{top_windows, keep_on_screen};
@@ -49,7 +45,6 @@ pub use drop_util::{Floating, drag, takes_files, open_with_files, create_shortcu
 pub use drop_async::end_async_drop;
 pub(crate) use drop_async::dispatch_drop;
 pub use drop::register_drop;
-pub use tab_drop::register_tab_drop;
 
 #[derive(Clone, Copy)]
 pub enum Op { Copy, Move, #[cfg_attr(not(test), allow(dead_code))] Erase } // Erase: for good, the shell asks first

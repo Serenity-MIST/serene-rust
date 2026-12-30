@@ -2,49 +2,6 @@ use std::{ffi::c_void, path::PathBuf};
 use windows::{core::*, Win32::{Foundation::*, System::{Com::*, DataExchange::{IsClipboardFormatAvailable, RegisterClipboardFormatW}, Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock}, Ole::*}, UI::Shell::{Common::ITEMIDLIST, *}}};
 use super::{fileop::{wide, item}, drop_util::hdrop_paths};
 
-/// Background thumbnail loaders: GetImage for each (era, row, path) asked for, result handed to `pictures`.
-/// Bounded concurrency (2..=4 workers) keeps thumbnails responsive without thrashing Shell COM caches against icon workers.
-pub fn start_thumbs(main: isize) {
-    use crate::thumbq::{Ask, THUMBS};
-    let threads = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).clamp(2, 4));
-    for _ in 0..threads {
-        std::thread::spawn(move || unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            loop {
-                let Ask { era, cgen, row, path, make, time, size } = THUMBS.next(|| crate::wm::LISTING.current());
-                if cgen != crate::listing::pictures::cache_gen() { continue; }
-                let t = crate::thumb();
-                match super::later::picture(&path, t, make.then_some((main, era))) {
-                    super::later::ThumbFetch::Image(bmp) => {
-                        let padded = super::pad::pad(bmp.0, t, 0, path.is_dir());
-                        windows_sys::Win32::Graphics::Gdi::DeleteObject(bmp.0 as _);
-                        if padded.is_null() {
-                            crate::listing::pictures::enqueue_retry(main, era, cgen, row, path, time, size);
-                            continue;
-                        }
-                        crate::listing::pictures::enqueue(main, era, cgen, row, path, time, size, t, padded as isize);
-                    }
-                    super::later::ThumbFetch::Pending => {}
-                    super::later::ThumbFetch::NoThumb => {
-                        if !make {
-                            THUMBS.push(Ask { era, cgen, row, path, make: true, time, size }, || crate::wm::LISTING.current());
-                        } else {
-                            crate::listing::pictures::enqueue_no_thumb(main, era, cgen, row, path, time, size, t);
-                        }
-                    }
-                    super::later::ThumbFetch::Transient => {
-                        if !make {
-                            THUMBS.push(Ask { era, cgen, row, path, make: true, time, size }, || crate::wm::LISTING.current());
-                        } else {
-                            crate::listing::pictures::enqueue_retry(main, era, cgen, row, path, time, size);
-                        }
-                    }
-                }
-            }
-        });
-    }
-}
-
 /// The item's picture, at most `size` on a side, as an HBITMAP the caller deletes. Blocks: for worker threads.
 pub fn image(path: &PathBuf, size: i32) -> Option<isize> {
     unsafe {

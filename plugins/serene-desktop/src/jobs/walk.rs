@@ -63,22 +63,10 @@ pub(super) fn job_done(r: Result<JobProduct, JobError>) -> JobDone {
 /// Runs a worker and posts its error and undo record back as WM_JOB.
 pub(super) fn spawn(h: isize, what: String, f: impl FnOnce(&Arc<Progress>) -> Result<JobProduct, JobError> + Send + 'static) -> bool {
     let Some(p) = begin(h, what) else { return false };
-    let ticker = std::thread::spawn({
-        let p = p.clone();
-        move || {
-            // repaint the status line a few times a second while the job runs
-            while RUNNING.load(Relaxed) {
-                unsafe { crate::ui::status_dirty(h as _) };
-                std::thread::sleep(std::time::Duration::from_millis(200));
-            }
-            drop(p);
-        }
-    });
     std::thread::spawn(move || {
         background_io(); // the whole job (walking, copying, deleting) stays friendly to the UI and other apps
         let r = f(&p);
         complete(&p, matches!(r, Err(_) | Ok(JobProduct::Partial(..))));
-        let _ = ticker.join();
         let _ = crate::wm::JOB.post(h, job_done(r));
     });
     true

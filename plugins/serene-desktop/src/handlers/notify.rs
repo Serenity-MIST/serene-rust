@@ -1,149 +1,71 @@
 //! serene-desktop: WM_NOTIFY dispatch and list context menus.
 
-use super::{EDITING, RETRY, TYPED, ask_picture, look_soon, renamed, utf16_prefix_len};
+use super::{EDITING, RETRY, utf16_prefix_len};
 use crate::*;
 
 pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
         let nm = &*(lp as *const NMHDR);
         let list = ST.with_borrow(|st| st.list);
         match nm.code {
-            LVN_ITEMCHANGING => {
-                // a date heading is a handle, not a file: clicking it must not select or focus it
-                let lv = &*(lp as *const NMLISTVIEW);
-                if lv.uChanged & LVIF_STATE != 0 && lv.uNewState & LVIS_SELECTED != 0 && lv.uOldState & LVIS_SELECTED == 0 {
-                    let hdr = ST.with_borrow(|st| usize::try_from(lv.iItem).ok().and_then(|i| st.rows.get(i)).is_some_and(|r| false));
-                    if hdr { return 1; }
-                }
-            }
-            LVN_ITEMCHANGED | LVN_ODSTATECHANGED => { ui::trim_pending_shift(nm.hwndFrom); ui::status_dirty(h); details::refresh(); { desk_alpha::request_render(list); } }
+            LVN_ITEMCHANGED | LVN_ODSTATECHANGED => desk_alpha::request_render(list),
             LVN_GETDISPINFOW if nm.hwndFrom == list => {
                 let it = &mut (*(lp as *mut NMLVDISPINFOW)).item;
-                // a request that arrives while ST is borrowed is skipped; icon extraction runs outside the borrow (#722)
-                let need_icon = ST.with(|c| {
-                    let Ok(mut st) = c.try_borrow_mut() else { return None };
-                    let State { dir, rows, labels, thumbs, himl, ghiml, grouped_icons, .. } = &mut *st;
-                    let drives = this_pc(dir);
-                    let full_paths = is_home(dir);
-                    let i = usize::try_from(it.iItem).ok()?;
-                    let n = rows.len();
-                    let r = rows.get_mut(i)?;
-                    if it.mask & LVIF_TEXT != 0 && it.cchTextMax > 0 {
-                        let s = if drives { ui::drive_text(&r.name, it.iSubItem) }
-                            else { match it.iSubItem { 0 if *thumbs => {
-                                // thumbnail labels are built only for the items the list asks for (visible ones)
-                                if labels.len() != n { labels.resize(n, String::new()); }
-                                if labels[i].is_empty() { labels[i] = ui::thumb_label(list, &display_label(&r.name, false, full_paths)); }
-                                labels[i].clone()
-                            }, 0 => display_label(&r.name, true, full_paths), 1 => date_text(r.shown_time()), 2 => type_text(&r.name, r.dir), _ if r.size == SIZE_UNKNOWN => String::new(), _ => size_text(r.size) } };
-                        let u: Vec<u16> = s.encode_utf16().take(utf16_prefix_len(&s, it.cchTextMax as usize - 1)).collect();
-                        ptr::copy_nonoverlapping(u.as_ptr(), it.pszText, u.len());
-                        *it.pszText.add(u.len()) = 0;
-                    }
-                    // the thumbnail view's own drawing dims a cut file's picture (LVIS_CUT); the details rows are painted by hand (ui.rs)
-                    if it.mask & LVIF_STATE != 0 && it.stateMask & LVIS_CUT != 0 && !drives && clipcue::state(&crate::exact::row_path(dir, &r.name)) == clipcue::CUT { it.state |= LVIS_CUT; }
-                    if it.mask & LVIF_IMAGE != 0 && *thumbs && !drives {
-                        let no_thumbs = icons_only::on();
-                        if !no_thumbs {
-                            ask_picture(h, dir, r, i);
-                            if r.thumb == -1 { look_soon(list, i); }
-                        }
-                        it.iImage = if !no_thumbs && r.thumb >= 0 { r.thumb } else { I_IMAGENONE };
-                        // until the picture comes (or when thumbnails are off): the file type's HD icon,
-                        // made below outside the borrow (#722), padded for ghiml in the grouped icon view.
-                        if no_thumbs || r.thumb < 0 {
-                            let target = if *grouped_icons { Some((*ghiml, true)) } else { Some((*himl, false)) };
-                            return Some((r.icon, r.dir, (r.icon < 0).then(|| (dir.clone(), r.name.clone(), r.dir)), i, target));
-                        }
-                    } else if it.mask & LVIF_IMAGE != 0 {
-                        return Some((r.icon, r.dir, (r.icon < 0).then(|| (dir.clone(), r.name.clone(), r.dir)), i, None));
-                    }
-                    None
+                // a request that arrives while ST is borrowed is skipped; the icon is read outside the borrow (#722)
+                let row = ST.with(|c| {
+                    let st = c.try_borrow().ok()?;
+                    let r = st.rows.get(usize::try_from(it.iItem).ok()?)?;
+                    Some((st.dir.clone(), r.clone()))
                 });
-                if let Some((cached, is_dir, fetch, i, thumb_list)) = need_icon {
-                    let sys = match fetch {
-                        Some((dir, name, is_dir)) => {
-                            let idx = icon_of(&dir.join(&name), is_dir);
-                            store_row_icon(&dir, i, &name, is_dir, idx);
-                            idx
-                        }
-                        None => cached,
-                    };
-                    it.iImage = match thumb_list {
-                        Some((himl, grouped)) => thumbicons::thumb_icon(h, himl, grouped, sys, is_dir, Some(i)).unwrap_or(I_IMAGENONE),
-                        None => desktop_icon(sys),
-                        None => sys,
-                    };
+                let Some((dir, r)) = row else { return 0 };
+                if it.mask & LVIF_TEXT != 0 && it.cchTextMax > 0 {
+                    let s = shown_name(&r.name);
+                    let u: Vec<u16> = s.encode_utf16().take(utf16_prefix_len(&s, it.cchTextMax as usize - 1)).collect();
+                    ptr::copy_nonoverlapping(u.as_ptr(), it.pszText, u.len());
+                    *it.pszText.add(u.len()) = 0;
                 }
-            }
-            LVN_ODFINDITEMW if nm.hwndFrom == list => {
-                // typing a name in the list selects the matching row (#81, #130); -1 = no match, the selection stays
-                let f = &*(lp as *const NMLVFINDITEMW);
-                if f.lvfi.flags & (LVFI_STRING | LVFI_PARTIAL) == 0 || f.lvfi.psz.is_null() { return -1; }
-                let mut n = 0;
-                while *f.lvfi.psz.add(n) != 0 { n += 1; }
-                let typed = String::from_utf16_lossy(std::slice::from_raw_parts(f.lvfi.psz, n));
-                TYPED.set(Some(std::time::Instant::now()));
-                let start = usize::try_from(f.iStart).unwrap_or(0);
-                let hit = ST.with(|c| c.try_borrow().ok().and_then(|st| {
-                    let drives = this_pc(&st.dir); // a drive is found by its label and by its letter
-                    let full_paths = is_home(&st.dir);
-                    find_row(st.rows.len(), start, &typed, |i| st.rows.get(i).filter(|r| true).into_iter()
-                        .flat_map(move |r| [Some(display_label(&r.name, true, full_paths)), drives.then(|| ui::drive_text(&r.name, 0))]).flatten())
-                }));
-                return hit.map_or(-1, |i| i as LRESULT);
+                if it.mask & LVIF_STATE != 0 && it.stateMask & LVIS_CUT != 0 && clipcue::state(&exact::row_path(&dir, &r.name)) == clipcue::CUT { it.state |= LVIS_CUT; }
+                if it.mask & LVIF_IMAGE != 0 {
+                    let mut icon = r.icon;
+                    if icon < 0 {
+                        icon = icon_of(&dir.join(&r.name), r.dir);
+                        store_row_icon(&dir, it.iItem as usize, &r.name, r.dir, icon);
+                    }
+                    it.iImage = desktop_icon(icon);
+                }
             }
             LVN_ITEMACTIVATE => {
                 let a = &*(lp as *const NMITEMACTIVATE);
                 open_row(h, a.iItem, a.uKeyFlags);
             }
-            LVN_COLUMNCLICK => {
-                let c = (*(lp as *const NMLISTVIEW)).iSubItem as usize;
-                let asc = if SORT_COL.load(Relaxed) == c { !SORT_ASC.load(Relaxed) } else { true };
-                sort_column(h, list, c, asc);
-            }
-            code if code == LVN_BEGINDRAG => {
-                ui::finish_pending_shift(list);
+            LVN_BEGINDRAG => {
                 let (_, _, paths) = selected();
                 if drag_taken_by_job(h, &paths) { return 0; }
                 let paths = match real_paths(&paths) { Ok(p) => p, Err(e) => { warn(h, &e); return 0; } }; // out of a zip: real files first
-                drag_log(&format!("BEGINDRAG desk={} selected={}", true, paths.len()));
-                if paths.is_empty() { // only the Recycle Bin: no file for OLE (#261)
-                    let p = (*(lp as *const NMLISTVIEW)).ptAction;
-                    desk::drag_start((p.x, p.y));
-                    desk::drag_icon(h, list);
-                }
-                if !paths.is_empty() {
-                    let is_desk = true;
-                    if is_desk {
-                        let p = (*(lp as *const NMLISTVIEW)).ptAction;
-                        desk::drag_start((p.x, p.y));
-                        desk::drag_preview_begin(list);
-                    }
-                    // the desktop marks the place itself; at the pointer hang the icons, no bigger than they are there
-                    let r = if is_desk { sh::drag(h, sh::Floating::Icons(desk::picture()), &paths) } else { sh::drag(h, sh::Floating::Of(list as _), &paths) };
-                    drag_log(&format!("drag finished: {r:?}"));
-                    desk::forget_if_cancelled();
-                    // dropped on the desktop itself: the icons were moved (or went into a folder icon), no reload needed
-                    let handled = is_desk && desk::drag_end(h, list);
-                    drag_log(&format!("moved on the desktop: {handled}"));
-                    if !handled { after_job(h); }
-                }
-            }
-            LVN_KEYDOWN => {
-                return 0; // handled in the message loop via handle_list_key
-
+                drag_log(&format!("BEGINDRAG selected={}", paths.len()));
+                let p = (*(lp as *const NMLISTVIEW)).ptAction;
+                desk::drag_start((p.x, p.y));
+                if paths.is_empty() { desk::drag_icon(h, list); return 0; } // only the Recycle Bin: no file for OLE (#261)
+                desk::drag_preview_begin(list);
+                // the desktop marks the place itself; at the pointer hang the icons, no bigger than they are there
+                let r = sh::drag(h, sh::Floating::Icons(desk::picture()), &paths);
+                drag_log(&format!("drag finished: {r:?}"));
+                desk::forget_if_cancelled();
+                // dropped on the desktop itself: the icons were moved (or went into a folder icon), no reload needed
+                let handled = desk::drag_end(h, list);
+                drag_log(&format!("moved on the desktop: {handled}"));
+                if !handled { reload(); }
             }
             LVN_BEGINLABELEDITW => {
                 EDITING.take();
                 let idx = usize::try_from((*(lp as *const NMLVDISPINFOW)).item.iItem).ok();
-                let row = idx.and_then(|i| ST.with_borrow(|st| st.rows.get(i).map(|r| (false, r.dir, r.name.clone()))));
-                if row.as_ref().is_some_and(|(hdr, _, name)| *hdr || is_special_row(name)) { return 1; } // a heading, a namespace row or the home folder cannot be renamed
-                let orig = row.as_ref().map(|r| r.2.clone());
+                let row = idx.and_then(|i| ST.with_borrow(|st| st.rows.get(i).map(|r| (r.dir, r.name.clone()))));
+                if row.as_ref().is_some_and(|(_, name)| is_special_row(name)) { return 1; } // a namespace row or the home folder cannot be renamed
+                let orig = row.as_ref().map(|r| r.1.clone());
                 EDITING.set(orig.clone().map(|name| (cur_dir(), name)));
                 let e = SendMessageW(list, LVM_GETEDITCONTROL, 0, 0) as HWND;
                 if e != 0 as HWND {
                     LABEL_OLD.store(SetWindowLongPtrW(e, GWLP_WNDPROC, label_proc as *const () as isize), std::sync::atomic::Ordering::Relaxed);
-                    if let (Some(i), Some((_, is_dir, name))) = (idx, row) {
+                    if let (Some(i), Some((is_dir, name))) = (idx, row) {
                         desk_alpha::begin_rename(list, e, i, is_dir, &name);
                     }
                     if let Some((at, for_name, typed)) = RETRY.with_borrow_mut(|r| r.take()) {
@@ -156,24 +78,24 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                 desk_alpha::request_render(list);
             }
             LVN_ENDLABELEDITW => {
-                ui::end_rename(list);
+                ui::end_rename();
                 let it = &(*(lp as *const NMLVDISPINFOW)).item;
                 // the rows may have shifted under the name box (a reload): go by the name it opened on, never by the index
                 let row = EDITING.take().and_then(|(dir, old)| ST.with_borrow(|st| {
                     if st.dir != dir { return None; }
                     let i = st.rows.iter().position(|r| r.name == old)?;
-                    Some((i, dir, old, st.rows[i].dir))
+                    Some((i, dir, old))
                 }));
                 if !it.pszText.is_null() {
                     let new = wstr(it.pszText);
                     if !new.is_empty() && ui::has_invalid_name_chars(&new) {
                         // refused (#683): returning FALSE ends this editor, so retry_rename reopens it on the typed text with an explanation; separators alone would also move the item
-                        if let Some((i, _, orig, _)) = row {
+                        if let Some((i, _, orig)) = row {
                             RETRY.with_borrow_mut(|r| *r = Some((i, orig, new)));
                             PostMessageW(h, WM_RETRY, 0, 0);
                         }
                     } else if !new.is_empty() {
-                        if let Some((_, dir, old, is_dir)) = row {
+                        if let Some((_, dir, old)) = row {
                             let from = exact::row_path(&dir, &old);
                             let new = ui::keep_link_ext(&from, new);
                             let old_file = from.file_name().map(exact::show_name).unwrap_or_default();
@@ -184,10 +106,7 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                                 match outcome {
                                     sh::Outcome::Done => {
                                         record_rename(&from, name.as_deref());
-                                        match name {
-                                            // the desktop maps its saved cells by name: reload there; a folder window keeps the row in place, unless its folder was merged into another
-                                            _ => _ = PostMessageW(h, WM_APP, 0, 0),
-                                        }
+                                        PostMessageW(h, WM_APP, 0, 0); // the desktop maps its saved cells by name: reload
                                     }
                                     sh::Outcome::Failed(e) if exact::beyond_shell(&from) => warn(h, &e),
                                     _ => {} // shell reports failures itself; cancelled does nothing
@@ -203,21 +122,6 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
         0
 }
 
-/// The menu for row `i` (-1: none) of a folder window, opened at `at` (screen): a drive's own menu, the item menu of the
-/// selection, or the background menu. A right click and the keyboard (#670) both open it.
-unsafe fn list_menu(h: HWND, i: isize, at: POINT) {
-    let (_, dir, paths) = selected();
-    if !paths.is_empty() { item_menu(h, &dir, &paths, Some(at)); }
-    else { bg_menu(h, Some(at)); }
-}
-
-/// The context-menu key and Shift+F10 in a folder window: the menu under the focused selected row, or the background menu
-/// at the list's corner when nothing is selected. The desktop has its own desk::context_menu (#670).
-pub(crate) unsafe fn keyboard_menu(h: HWND, list: HWND) {
-    let (i, at) = under_selected(list);
-    list_menu(h, i, at);
-}
-
 /// The focused selected row and the screen point under its name; -1 and the list's corner when nothing is selected.
 pub(crate) unsafe fn under_selected(list: HWND) -> (isize, POINT) {
     use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
@@ -226,51 +130,4 @@ pub(crate) unsafe fn under_selected(list: HWND) -> (isize, POINT) {
     let mut at = if i >= 0 && put(list, LVM_GETITEMRECT, i as usize, &mut r as *mut _ as isize) != 0 { POINT { x: r.left, y: r.bottom } } else { POINT { x: ui::sc(8), y: ui::sc(8) } };
     ClientToScreen(list, &mut at);
     (i, at)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The row the list is told when `typed` is typed with the search starting at row `start`.
-    fn typed_row(start: i32, typed: &str) -> isize {
-        let text = w(typed);
-        let mut f: NMLVFINDITEMW = unsafe { std::mem::zeroed() }; // no window: `hwndFrom` is null, like `ST.list` in a test
-        f.hdr.code = LVN_ODFINDITEMW;
-        f.iStart = start;
-        f.lvfi.flags = LVFI_STRING | LVFI_PARTIAL;
-        f.lvfi.psz = text.as_ptr();
-        unsafe { on_notify(ptr::null_mut(), &f as *const _ as LPARAM) }
-    }
-
-    fn show(dir: &str, names: &[&str]) {
-        ST.with_borrow_mut(|st| {
-            st.dir = PathBuf::from(dir);
-            st.rows = names.iter().map(|n| Row { display_date: None, name: n.to_string(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
-        });
-    }
-
-    #[test]
-    fn typing_selects_by_the_name_the_list_shows() {
-        // search results carry whole paths, the list shows the file names
-        show(r"C:\", &[r"C:\a\report.txt", r"C:\b\tool.lnk"]);
-        ui::set_search(Some("o".into()));
-        assert_eq!(typed_row(0, "rep"), 0);
-        assert_eq!(typed_row(0, "Tool"), 1);
-        assert_eq!(typed_row(0, "c"), -1, "no shown name starts with the drive letter");
-        ui::set_search(None);
-        // a folder
-        show(r"C:\a", &["notes.txt", "report.txt", "Reports"]);
-        assert_eq!(typed_row(0, "rep"), 1);
-        assert_eq!(typed_row(2, "rep"), 2);
-        assert_eq!(typed_row(0, "x"), -1);
-        // This PC: by the volume label and by the letter
-        show(THIS_PC, &[r"C:\", r"D:\"]);
-        ui::DRIVES.set([(r"C:\", "System (C:)"), (r"D:\", "Games (D:)")].map(|(root, title)| ui::Drive { root: root.into(), title: title.into(), kind: "", cap: None, icon: 0, sys: -1 }).into());
-        assert_eq!(typed_row(0, "games"), 1);
-        assert_eq!(typed_row(0, "d"), 1);
-        assert_eq!(typed_row(0, "c"), 0);
-        ui::DRIVES.take();
-        show("", &[]);
-    }
 }

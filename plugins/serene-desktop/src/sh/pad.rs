@@ -92,11 +92,6 @@ pub(super) unsafe fn pad(src: *mut c_void, t: i32, top: i32, scale_up: bool) -> 
     }
 }
 
-/// Like `pad`, but for the grouped icon view: leaves `top` transparent pixels above `src` for the date heading.
-pub unsafe fn pad_group(src: *mut c_void) -> *mut c_void {
-    unsafe { pad(src, crate::thumb(), crate::ui::sc(crate::GROUP_HEAD_PAD), false) }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

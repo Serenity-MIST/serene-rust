@@ -2,49 +2,28 @@
 use crate::*;
 use super::{names, desktop_label_size, desktop_scale, icons_hidden, set_desktop_label_size, set_desktop_scale, set_icons_hidden, toggle_bin_hidden, DESKTOP_SIZES, LABEL_SIZES};
 
-/// "Show the full Windows menu on right-click" replaces Serene's background menu with Windows'
-/// on the desktop (#2584) and on right-clicked real folders (#2882); the 3-lines toolbar button
-/// (`!from_right_click`) always opens Serene's own folder settings menu.
-fn use_shell_bg(desktop: bool, full_menu: bool, from_right_click: bool, real_dir: bool) -> bool {
-    if desktop { full_menu } else { full_menu && from_right_click && real_dir }
-}
-
-/// True when `dir` is a real filesystem directory (not This PC, search results, Recycle Bin, ZIP archive, or MTP device).
-fn is_real_folder_bg(dir: &Path, searching: bool) -> bool {
-    !searching && !no_folder(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none()
-        && !sh::is_portable(&dir.to_path_buf()) && dir.is_absolute() && dir.is_dir()
-}
-
-/// Opens Windows' native background Shell context menu (desktop or real directory) and handles Serene actions.
-/// Returns `true` if the Shell menu ran, or `false` if busy/refused so the caller falls back to Serene's menu.
-#[allow(unsafe_op_in_unsafe_fn)]
-unsafe fn try_shell_bg(h: HWND, dir: &Path, desktop: bool, at: Option<POINT>) -> bool {
+/// Opens Windows' own background menu of the desktop. `true` if it ran, `false` if busy or refused, so that Serene's comes.
+unsafe fn full_menu(h: HWND, dir: &Path, at: Option<POINT>) -> bool {
     if sh::is_busy() { return false; }
-    let extra = [(MENU_BG_FULL, full_menu_label())];
-    let picked = if desktop { sh::show(h, &[], &extra, at, false) } else { sh::show_folder_bg(h, dir, &extra, at) };
-    match picked {
+    match sh::show(h, &[], &[(MENU_BG_FULL, full_menu_label())], at, false) {
         Ok(sh::MenuChoice::Custom(id)) if id == MENU_BG_FULL => flip_marker(&full_menu_marker()),
         Ok(sh::MenuChoice::Custom(id)) if id == MENU_PROPERTIES => properties(&dir.to_path_buf()),
-        Ok(sh::MenuChoice::Paste) => { paste(h, &dir.to_path_buf()); reload(h); }
-        Ok(sh::MenuChoice::Shell { mutates }) if !desktop => {
-            if mutates { record_unsupported(); }
-            reload(h);
-        }
+        Ok(sh::MenuChoice::Paste) => { paste(h, &dir.to_path_buf()); reload(); }
+        Ok(sh::MenuChoice::Shell { mutates: true }) => { record_unsupported(); reload(); }
         Ok(_) => {}
         Err(_) => return false,
     }
     true
 }
 
-/// Right click on empty space: the folder's own menu.
+/// Menu ids of the switches whose names stand in their own modules.
+const ICONS_ONLY: i32 = 210;
+const SHORTCUT_ARROWS: i32 = 211;
+
 #[allow(unsafe_op_in_unsafe_fn)]
 pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let dir = cur_dir();
-    let real_dir = is_real_folder_bg(&dir, false);
-    let from_right_click = at.is_some();
-    if use_shell_bg(true, full_menu_marker().exists(), from_right_click, real_dir) && try_shell_bg(h, &dir, true, at) {
-        return;
-    }
+    if full_menu_marker().exists() && full_menu(h, &dir, at) { return; }
     let menu_at = at.or_else(|| { let mut pt = POINT::default(); GetCursorPos(&mut pt); Some(pt) });
     let m = CreatePopupMenu();
     let mut layouts_menu = layouts::Menu::default();
@@ -79,7 +58,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let view = CreatePopupMenu();
     let sizes = CreatePopupMenu();
     // Explorer's three names, plus the step between that only we have
-    for (id, size, name) in [(43usize, 125, Some(viewmode::large_label())), (42, 100, Some(viewmode::medium_label())), (41, 85, None), (40, 75, Some(viewmode::small_label()))] {
+    for (id, size, name) in [(43usize, 125, Some(large_label())), (42, 100, Some(medium_label())), (41, 85, None), (40, 75, Some(small_label()))] {
         menu::item(sizes, id, "\u{E8A9}", &name.map_or_else(|| format!("{size}%"), |n| format!("{n} ({size}%)")), desktop_scale() == size);
     }
     menu::submenu(view, "\u{E8A9}", t!("Размер значков рабочего стола", "Desktop icon size", ar: "حجم رموز سطح المكتب", ja: "デスクトップ アイコンのサイズ", pt: "Tamanho dos ícones da área de trabalho", zh: "桌面图标大小", es: "Tamaño de los iconos del escritorio", de: "Größe der Desktopsymbole", fr: "Taille des icônes du bureau", tr: "Masaüstü simge boyutu", tw: "桌面圖示大小", uk: "Розмір значків робочого стола", pl: "Rozmiar ikon pulpitu"), sizes);
@@ -109,8 +88,8 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     menu::item(view, 68, "\u{E7F4}", t!("Показать системные значки", "Show system icons", ja: "システム アイコンを表示", pt: "Mostrar ícones do sistema", zh: "显示系统图标", es: "Mostrar iconos del sistema", de: "Systemsymbole anzeigen", fr: "Afficher les icônes système", tr: "Sistem simgelerini göster", tw: "顯示系統圖示", ko: "시스템 아이콘 표시", uk: "Показати системні значки", pl: "Pokaż ikony systemowe"), system_icons_shown());
     menu::item(view, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
     menu::item(view, 70, "\u{E74D}", ask_delete::permanent_default_label(), ask_delete::permanent_default_yes());
-    menu::item(view, viewmode::ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
-    menu::item(view, viewmode::SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
+    menu::item(view, ICONS_ONLY as usize, "\u{E8A5}", icons_only::label(), icons_only::on());
+    menu::item(view, SHORTCUT_ARROWS as usize, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
     let program = folder_program();
     menu::item(view, 64, "\u{E8B7}", &folder_program_label(program.as_deref()), program.is_some());
     menu::item(view, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
@@ -138,49 +117,27 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             let rule = desk::autosort::enable();
             SORT_COL.store(rule.col, Relaxed);
             SORT_ASC.store(rule.asc, Relaxed);
-            reload(h);
+            reload();
             let after = desk::snapshot(list).0;
             super::undo::record_layout(before, after);
             return;
         }
         7 => return set_icons_hidden(!icons_hidden()), // the list is still filled: no reload (#267)
-        46 => { calc_dir_folder_sizes(h, false, None); return; }
-        47 => {
-            flip_marker(&auto_sizes_marker());
-            if auto_sizes_marker().exists() {
-                maybe_auto_calc_folder_sizes(h, &dir);
-            } else {
-                cancel_dir_sizes();
-            }
-            return;
-        }
         45 => toggle_bin_hidden(), // the reload below adds or removes the Recycle Bin row (#1073)
         68 => toggle_sysicons(), // the reload below adds or removes the system rows
-56 => { fences::create(h, Some(at)); return; } // a new fence next to the pointer
-        _ if (viewmode::FIRST..=date_format::LAST).contains(&(id as usize)) => return viewmode::pick(h, id as usize),
-        _ if (selmenu::ALL..=selmenu::INVERT).contains(&(id as usize)) => return selmenu::pick(id as usize),
-        _ if (start_dir::FIRST..=start_dir::LAST).contains(&(id as usize)) => return start_dir::pick(h, id as usize, &dir),
-        49 => return flip_marker(&zip_default_marker()),
+        56 => { fences::create(h, Some(at)); return; } // a new fence next to the pointer
         63 => return ask_delete::flip(),
         70 => return ask_delete::flip_permanent_default(),
+        ICONS_ONLY => return icons_only::flip(),
+        SHORTCUT_ARROWS => return desk_arrow::flip(h),
         57 => return flip_marker(&full_menu_marker()),
         64 => return switch_folder_program(h),
-        16 => toggle_show_hidden(), // the reload below lists them
-        66 => toggle_show_system(),
         17 => open_cmd(&dir),
         33 | 34 => return open_admin(h, &dir, id == 34),
         35 => return serene_common::settings::open("ms-settings:display"),
         36 => return serene_common::settings::open("ms-settings:personalization"),
-        20..=23 => { SORT_COL.store(id as usize - 20, Relaxed); folders::remember_sort(h, &dir); } // the reload below sorts again
-        30 | 31 => { SORT_ASC.store(id == 30, Relaxed); folders::remember_sort(h, &dir); }
-        65 => folders::sort_everywhere(h),
-        13 => flip_group(&dir, Group::Date),
-        58 => flip_group(&dir, Group::Type),
-        14 => flip_marker(&mixed_marker()),
-        15 => { flip_marker(&preview::off_marker()); preview::reset_off_cache(); }
         18 => open_term(h, &dir),
         19 => open_code(h, std::slice::from_ref(&dir)),
-        32 => flip_marker(&single_marker()),
         40..=43 => set_desktop_scale(DESKTOP_SIZES[id as usize - 40]), // keep saved icon positions, mapped to the new grid
         60..=62 => set_desktop_label_size(LABEL_SIZES[id as usize - 60]),
         71 => names::toggle_names(),
@@ -192,15 +149,15 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             if !layouts::before_arrange(h) { return; }
             if let Some(col) = listing::desk_sort_col(id) { SORT_COL.store(col, Relaxed); SORT_ASC.store(true, Relaxed); }
             desk::autosort::note_sort(listing::desk_sort_col(id), true);
-            reload(h);
+            reload();
             let after = desk::snapshot(list).0;
             super::undo::record_layout(before, after);
             return;
         }
         3 => return paste_here(h, &dir),
         48 => {
-            let made = paste_shortcuts(h, &dir);
-            reload(h);
+            paste_shortcuts(h, &dir);
+            reload();
             return;
         }
         28 => return undo_last(h),
@@ -208,58 +165,9 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         5 => properties(&dir),
         _ => {}
     }
-    if id != 0 { reload_kept(h); }
+    if id != 0 { reload(); }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn full_windows_menu_applies_to_desktop_and_right_clicked_real_folders() {
-        // Desktop background (#2584): follows full_menu regardless of click source or real_dir.
-        assert!(use_shell_bg(true, true, true, true));
-        assert!(use_shell_bg(true, true, false, false));
-        assert!(!use_shell_bg(true, false, true, true));
-        assert!(!use_shell_bg(true, false, false, false));
-        // Folder background (#2882): requires full_menu, right-click (not 3-lines toolbar button), and a real directory.
-        assert!(use_shell_bg(false, true, true, true));
-        assert!(!use_shell_bg(false, false, true, true));
-        assert!(!use_shell_bg(false, true, false, true)); // 3-lines button keeps Serene's own folder settings menu
-        assert!(!use_shell_bg(false, true, true, false)); // virtual / zip / This PC / search view stays on Serene's menu
-        assert!(!use_shell_bg(false, false, false, false));
-    }
-
-    #[test]
-    fn real_folder_bg_excludes_virtual_zip_and_search_views() {
-        let dir = std::env::temp_dir().join(format!("rx-real-folder-bg-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let zip_inner = dir.join("archive.zip").join("sub");
-        fs::write(dir.join("archive.zip"), b"PK").unwrap();
-
-        assert!(is_real_folder_bg(&dir, false));
-        assert!(!is_real_folder_bg(&dir, true)); // search results view
-        assert!(!is_real_folder_bg(Path::new(THIS_PC), false));
-        assert!(!is_real_folder_bg(Path::new(BIN), false));
-        assert!(!is_real_folder_bg(&zip_inner, false));
-        assert!(!is_real_folder_bg(&PathBuf::from(sh::PORTABLE).join("Phone"), false));
-        assert!(!is_real_folder_bg(&dir.join("missing"), false));
-
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn bg_menu_ids_are_disjoint_from_viewmode() {
-        let bg_ids: &[usize] = &[
-            1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-            20, 21, 22, 23, 30, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44,
-            45, 46, 47, 48, 49, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 90, 91,
-        ];
-        for &id in bg_ids {
-            assert!(!(viewmode::FIRST..=date_format::LAST).contains(&id), "bg_menu id {id} collides with viewmode");
-        }
-        assert!((viewmode::FIRST..=date_format::LAST).contains(&viewmode::ICONS_ONLY));
-        assert!((viewmode::FIRST..=date_format::LAST).contains(&viewmode::SHORTCUT_ARROWS));
-    }
-}
+fn large_label() -> &'static str { t!("Крупные значки", "Large icons", ar: "أيقونات كبيرة", ja: "大きいアイコン", pt: "Ícones grandes", zh: "大图标", es: "Íconos grandes", de: "Große Symbole", fr: "Grandes icônes", tr: "Büyük simgeler", tw: "大圖示", ko: "큰 아이콘", uk: "Великі значки", pl: "Duże ikony") }
+fn medium_label() -> &'static str { t!("Обычные значки", "Medium icons", ar: "أيقونات متوسطة", ja: "中アイコン", pt: "Ícones médios", zh: "中等图标", es: "Íconos medianos", de: "Mittelgroße Symbole", fr: "Icônes moyennes", tr: "Orta boy simgeler", tw: "中圖示", ko: "보통 아이콘", uk: "Звичайні значки", pl: "Średnie ikony") }
+fn small_label() -> &'static str { t!("Мелкие значки", "Small icons", ar: "أيقونات صغيرة", ja: "小さいアイコン", pt: "Ícones pequenos", zh: "小图标", es: "Íconos pequeños", de: "Kleine Symbole", fr: "Petites icônes", tr: "Küçük simgeler", tw: "小圖示", ko: "작은 아이콘", uk: "Дрібні значки", pl: "Małe ikony") }

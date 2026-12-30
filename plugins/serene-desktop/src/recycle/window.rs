@@ -20,11 +20,6 @@ unsafe fn relook(h: HWND) {
 }
 
 pub(super) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    if crate::date_format::changed(m) {
-        let list = LIST.get();
-        if !list.is_null() { InvalidateRect(list, ptr::null(), 0); }
-        return 0;
-    }
     let style_changed = m == serene_common::style::msg() || (m == WM_SETTINGCHANGE && wp == SPI_SETNONCLIENTMETRICS as usize);
     let windows_changed = (m == WM_THEMECHANGED || (m == WM_SETTINGCHANGE && wp == 0))
         && serene_common::style::refresh_light();

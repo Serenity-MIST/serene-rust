@@ -57,9 +57,9 @@ pub(crate) unsafe fn fit_pills<const N: usize>(h: HWND, edits: [HWND; N], pills:
 #[test]
 fn a_dialog_has_its_own_scale_and_the_main_window_keeps_its() {
     set_dpi(144);
-    let (new_w, desktop) = (NEW_W.replace(77), dpi_gen());
+    let desktop = dpi_gen();
     assert_eq!(at_dpi(96, || (sc(10), at_dpi(192, || sc(10)), sc(10))), (10, 20, 10));
     assert_eq!(sc(10), 15);
-    assert_eq!((NEW_W.replace(new_w), dpi_gen()), (77, desktop), "what is cached for the main window stays");
+    assert_eq!(dpi_gen(), desktop, "what is cached for the main window stays");
     assert_eq!(at_dpi(0, || sc(10)), 15); // GetDpiForWindow of a window that is gone
 }

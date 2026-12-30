@@ -30,10 +30,8 @@ pub(super) fn start(h: HWND) {
     let (at, error) = run(h, &pairs, true);
     let done: Vec<(PathBuf, PathBuf)> = pairs.into_iter().zip(at).filter(|((from, _), at)| from != at).map(|((from, _), at)| (from, at)).collect();
     if !done.is_empty() {
-        let now: Vec<PathBuf> = done.iter().map(|(_, now)| now.clone()).collect();
         record(UndoAction::Renames(done));
- // search results stay on screen, `run` gave them their new names
-        reload_then(h, move || );
+        reload();
     }
     if let Some(e) = error { warn(h, &e); }
 }
@@ -59,14 +57,12 @@ pub(super) fn run(h: HWND, pairs: &[(PathBuf, PathBuf)], stop: bool) -> (Vec<Pat
 fn rename_rows(moved: &HashMap<&PathBuf, &PathBuf>) -> Vec<(String, String)> {
     let (list, names) = ST.with_borrow_mut(|st| {
         let mut names = Vec::new();
-        for (i, r) in st.rows.iter_mut().enumerate().filter(|(_, r)| true) {
+        for r in &mut st.rows {
             let Some(to) = moved.get(&exact::row_path(&st.dir, &r.name)) else { continue };
-            // a search result and an icon of the public desktop carry their whole path
+            // an icon of the public desktop carries its whole path
             let new = Path::new(&r.name).with_file_name(name_of(to)).to_string_lossy().into_owned();
             names.push((std::mem::replace(&mut r.name, new.clone()), new));
             r.icon = -1;
-            if r.thumb == -1 { r.thumb = -2; } // a picture asked for under the old path has to be asked for again
-            if let Some(l) = st.labels.get_mut(i) { l.clear(); }
         }
         (st.list, names)
     });

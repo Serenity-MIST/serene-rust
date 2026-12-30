@@ -151,9 +151,7 @@ impl Choices {
         let dir = cur_dir();
         if id == NEW_SHORTCUT_ID {
             if !can_create(&dir) { return true; }
-            if let Some(lnk) = unsafe { shortcut::ask(h, &dir) } {
-                reload_then(h, move || );
-            }
+            if unsafe { shortcut::ask(h, &dir) }.is_some() { reload(); }
             return true;
         }
         let Some(k) = self.kinds.get((id - NEW_ID) as usize) else { return false };
@@ -161,7 +159,8 @@ impl Choices {
         let made = create_kind(&dir, k);
         if let Some(ref name) = made {
             if let Some(pt) = at { desk::expect_new_at(name, pt); }
-            reload_then(h, || rename_new(made));
+            reload();
+            rename_new(made);
         }
         true
     }

@@ -3,8 +3,6 @@
 
 use super::*;
 
-pub(crate) mod start_dir;
-
 const FORWARDED: &str = "--wr-session-child";
 
 /// Keep ordinary folder windows free of admin rights. A process launched from an elevated shell
@@ -12,7 +10,7 @@ const FORWARDED: &str = "--wr-session-child";
 /// With UAC off there is no non-elevated session token to borrow: the window then opens in this
 /// process, as it does for Windows' own Explorer.
 /// Return true whenever this process must stop, even if the handoff failed.
-pub(super) fn stop_for_forwarding() -> bool {
+fn stop_for_forwarding() -> bool {
     match forward_file_window_with(admin_membership(), serene_common::launch::uac_disabled(), serene_common::launch::args().skip(1), |args| {
         env::current_exe().is_ok_and(|exe| serene_common::launch::executable_args(&exe, args))
     }) {
@@ -63,9 +61,32 @@ fn forward_file_window_with(admin: Option<bool>, uac_off: bool, args: impl Itera
     if launch(&refs) { Forward::Launched } else { Forward::Failed }
 }
 
-/// Folders open in Serene Files when it is installed: every way in (folder verbs, Win+E, the bar, the desktop) starts this
-/// program, so this is the one place that hands them on. False = this program shows the folder itself.
-pub(super) fn hand_to_serene_files() -> bool {
+/// Started with a folder: Serene Files shows it. Every way in (folder verbs, Win+E, the bar, the desktop) starts this program,
+/// so this is the one place that hands them on. Without Serene Files, Windows' own Explorer shows the folder.
+pub(super) fn open_folder() {
+    if stop_for_forwarding() || hand_to_serene_files() { return; }
+    let (path, select) = parse_start_path(start_args());
+    let folder = if select || path.is_file() { path.parent().map(Path::to_path_buf).unwrap_or(path) } else { path };
+    let address = if folder.as_os_str().is_empty() { "shell:MyComputerFolder".into() } else { folder.to_string_lossy() };
+    explore(&address);
+}
+
+/// Opens `address` in a real Explorer window. Only the "open" verb of folders is ours, "explore" still has Explorer's own
+/// handler. The hop mark stops any loop that remains.
+pub(super) fn explore(address: &str) {
+    if env::var_os("RX_NS_HOP").is_some() { return; }
+    unsafe { env::set_var("RX_NS_HOP", "1") }; // inherited by whatever the shell starts from here
+    let (f, v) = (w(address), w("explore"));
+    let mut sei: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    sei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    sei.fMask = 0x0000_0100 | 0x0000_0400; // SEE_MASK_NOASYNC (we exit right after) | SEE_MASK_FLAG_NO_UI
+    sei.lpVerb = v.as_ptr();
+    sei.lpFile = f.as_ptr();
+    sei.nShow = SW_SHOWNORMAL;
+    unsafe { ShellExecuteExW(&mut sei) };
+}
+
+fn hand_to_serene_files() -> bool {
     let exe = PathBuf::from(serene_common::launch::program_files_dir()).join(r"serene-files\serene-files.exe");
     if !exe.is_file() { return false; }
     std::process::Command::new(&exe).args(files_args(start_args())).spawn().is_ok()
@@ -75,7 +96,7 @@ pub(super) fn hand_to_serene_files() -> bool {
 fn files_args(args: impl Iterator<Item = String>) -> Vec<std::ffi::OsString> {
     let args: Vec<String> = args.collect();
     let new_window = args.iter().any(|a| a == "--new-window");
-    let (p, select) = parse_start_path_with(args.into_iter(), Path::new(""));
+    let (p, select) = parse_start_path(args.into_iter());
     let mut out: Vec<std::ffi::OsString> = vec![];
     if new_window { out.push("--new-window".into()); }
     if !p.as_os_str().is_empty() {
@@ -118,19 +139,11 @@ fn serene_files_gets_the_path_and_what_to_select() {
     assert_eq!(of(&["--new-window", r"D:\"]), ["--new-window", r"D:\"]);
 }
 
-/// Command line -> (folder to open, file to select there). Understands `/select,"C:\a\b.txt"` (what browsers and other
-/// apps pass for "show in folder"), a plain folder, or a plain file path (its folder, file selected).
-pub(super) fn start_target() -> (PathBuf, Option<String>) {
-    parse_start_target_with(start_args(), &start_dir::default_start_dir())
-}
-
 fn start_args() -> impl Iterator<Item = String> { serene_common::launch::args().skip(1).filter(|a| a != FORWARDED) }
 
-/// The path on the command line as it stands: whether it is a file or a folder is not asked, a disk may take long to tell.
-pub(super) fn start_path() -> PathBuf { parse_start_path_with(start_args(), &start_dir::loading_start_dir()).0 }
-
-/// The path, and whether it is to be selected in its folder.
-fn parse_start_path_with(args: impl Iterator<Item = String>, default_dir: &Path) -> (PathBuf, bool) {
+/// The path on the command line (empty: none), and whether it is to be selected in its folder. Understands `/select,"C:\a\b.txt"`
+/// (what browsers and other apps pass for "show in folder") and the other ways Explorer is started.
+pub(super) fn parse_start_path(args: impl Iterator<Item = String>) -> (PathBuf, bool) {
     let mut explicit_select = false;
     let mut rest: Vec<String> = Vec::new();
     for raw in args.filter(|arg| arg != "--new-window") {
@@ -181,36 +194,11 @@ fn parse_start_path_with(args: impl Iterator<Item = String>, default_dir: &Path)
         }
     }
     let p = normalize_launch_path(&rest.join(" "));
-    if p.as_os_str().is_empty() { (default_dir.to_path_buf(), false) } else { (p, explicit_select) }
+    let select = explicit_select && !p.as_os_str().is_empty();
+    (p, select)
 }
 
-#[cfg(test)]
-pub(super) fn parse_start_target(args: impl Iterator<Item = String>) -> (PathBuf, Option<String>) {
-    parse_start_target_with(args, Path::new(start_dir::DEFAULT_DIR))
-}
-
-pub(super) fn parse_start_target_with(args: impl Iterator<Item = String>, default_dir: &Path) -> (PathBuf, Option<String>) {
-    let (p, explicit_select) = parse_start_path_with(args, default_dir);
-    if explicit_select {
-        if let (Some(d), Some(name)) = (p.parent(), p.file_name()) {
-            return (d.to_path_buf(), Some(name.to_string_lossy().into_owned()));
-        }
-        return (p, None);
-    }
-    if this_pc(&p) || is_home(&p) {
-        return (p, None);
-    }
-    // a .zip is an archive, opened like a folder: the archive itself, not its folder with the file selected (#1788)
-    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file() {
-        return (p, None);
-    }
-    match (p.is_file(), p.parent()) {
-        (true, Some(d)) => (d.to_path_buf(), p.file_name().map(|n| n.to_string_lossy().into_owned())),
-        _ => (p, None),
-    }
-}
-
-pub(super) fn normalize_launch_path(raw: &str) -> PathBuf {
+fn normalize_launch_path(raw: &str) -> PathBuf {
     let trimmed = raw.trim().trim_matches('"');
     let without_sep = trimmed.trim_end_matches(['\\', '/']);
     if without_sep.strip_prefix(r"\\?\").unwrap_or(without_sep).as_bytes().get(1..) == Some(b":") {
@@ -222,127 +210,9 @@ pub(super) fn normalize_launch_path(raw: &str) -> PathBuf {
     }
 }
 
-pub(super) fn parse_tab(s: &str) -> Option<(PathBuf, Option<String>)> {
-    let (dir, name) = s.split_once('\0')?;
-    (!dir.is_empty()).then(|| (dir.into(), (!name.is_empty()).then(|| name.to_string())))
-}
-
-/// Hands `dir` to the open window as a new tab, with `name` selected there if given;
-/// false = there is no open window, or it does not answer.
-pub(super) fn give_selection_to_open_window(dir: &std::path::Path, name: Option<&str>) -> bool {
-    use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
-    let dir = dir.to_path_buf();
-    let dir = if sh::is_portable(&dir) { dir } else { std::path::absolute(&dir).unwrap_or(dir) };
-    let text = w(&format!("{}\0{}", dir.display(), name.unwrap_or_default()));
-    unsafe {
-        let open = FindWindowW(w("RustExplorer").as_ptr(), ptr::null());
-        if open.is_null() { return false; }
-        let mut pid = 0;
-        GetWindowThreadProcessId(open, &mut pid);
-        AllowSetForegroundWindow(pid);
-        let c = COPYDATASTRUCT { dwData: TAB_MAGIC, cbData: (text.len() * 2) as u32, lpData: text.as_ptr() as *mut _ };
-        let mut r = 0usize;
-        SendMessageTimeoutW(open, WM_COPYDATA, 0, &c as *const _ as isize, SMTO_ABORTIFHUNG, 3000, &mut r) != 0 && r == 1
-    }
-}
-
-/// Another app asked the shell to show `p` in a folder window (SHOpenFolderAndSelectItems): open its folder here, select it, come to front.
-pub(super) fn shell_select(h: isize, p: PathBuf) {
-    let h = h as HWND;
-    let (Some(dir), Some(name)) = (p.parent(), p.file_name()) else { return };
-    // search results list other rows than the folder itself
-    let name = name.to_string_lossy().into_owned();
-    if !cur_dir().as_os_str().eq_ignore_ascii_case(dir.as_os_str()) { go_then(h, dir.to_path_buf(), move || select_row(&name)); } else { select_row(&name); }
-    unsafe {
-        if IsIconic(h) != 0 { ShowWindow(h, SW_RESTORE); }
-        serene_common::fg::force(h); // a plain SetForegroundWindow is refused when the asking app is not in front (#272)
-    }
-}
-
-/// Selects and scrolls to the row called `name` in the current folder.
-pub(super) fn select_row(name: &str) {
-    let (list, i) = ST.with_borrow(|st| (st.list, st.rows.iter().position(|r| r.name.eq_ignore_ascii_case(name))));
-    let Some(i) = i else { return };
-    unsafe {
-        let mut it: LVITEMW = std::mem::zeroed();
-        it.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
-        put(list, LVM_SETITEMSTATE, usize::MAX, &it as *const _ as isize); // the shell selects it alone
-        it.state = LVIS_SELECTED | LVIS_FOCUSED;
-        put(list, LVM_SETITEMSTATE, i, &it as *const _ as isize);
-        put(list, LVM_ENSUREVISIBLE, i, 0);
-        center_row(list, i as i32);
-    }
-}
-
-/// Brings the selected row near the middle of the view: on a virtual list `LVM_ENSUREVISIBLE` alone can leave
-/// the row off-screen when the window has just been sized, which makes "show in folder" hard to spot.
-fn center_row(list: HWND, i: i32) {
-    unsafe {
-        #[repr(C)] struct ItemRect { item: i32, rc: RECT }
-        let mut ir = ItemRect { item: 0, rc: std::mem::zeroed() };
-        let row_h = if put(list, LVM_GETITEMRECT, 0, &mut ir as *mut _ as isize) != 0 {
-            (ir.rc.bottom - ir.rc.top).max(1)
-        } else {
-            (((put(list, LVM_GETITEMSPACING, 0, 0) >> 16) & 0xFFFF) as i32).max(1)
-        };
-        let mut vr: RECT = std::mem::zeroed();
-        let view_h = if put(list, LVM_GETVIEWRECT, 0, &mut vr as *mut _ as isize) != 0 {
-            vr.bottom - vr.top
-        } else {
-            let mut cr: RECT = std::mem::zeroed();
-            GetClientRect(list, &mut cr);
-            cr.bottom - cr.top
-        };
-        let per_page = (view_h / row_h).max(1);
-        let count = put(list, LVM_GETITEMCOUNT, 0, 0) as i32;
-        let want = (i - per_page / 2).clamp(0, (count - per_page).max(0));
-        let top = put(list, LVM_GETTOPINDEX, 0, 0) as i32;
-        if top != want { put(list, LVM_SCROLL, 0, ((top - want) * row_h) as isize); }
-    }
-}
-
-static TRANSIENT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Hands this start's folder to the open window. When the shell started us as the folder's handler for
-/// `SHOpenFolderAndSelectItems`, it waits ~20 s for a window of this process to call `SelectItem`: stay as a
-/// stand-in until the file selection arrives, instead of exiting immediately and losing it.
-pub(super) fn hand_over_start() -> bool {
-    let (dir, name) = window_target();
-    if !give_selection_to_open_window(&dir, name.as_deref()) { return false; }
-    if name.is_none() && !sh::is_portable(&dir) { wait_select(&dir); }
-    true
-}
-
-fn wait_select(dir: &Path) {
-    use std::sync::atomic::Ordering;
-    TRANSIENT.store(true, Ordering::Relaxed);
-    sh::init();
-    // hidden so the shell can find our stand-in without disturbing the real window in front
-    let (cls, title) = (w("STATIC"), w(""));
-    let h = unsafe { CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, cls.as_ptr(), title.as_ptr(), WS_POPUP, 0, 0, 0, 0, 0 as _, 0 as _, 0 as _, ptr::null()) };
-    if h.is_null() { return; }
-    for desktop_pidl in [false, true] { let _ = shellwin::add(h as isize, dir, true, desktop_pidl); }
-    unsafe { SetTimer(h, 1, 22_000, None); }
-    let mut msg: MSG = unsafe { std::mem::zeroed() };
-    while serene_common::msg::next(&mut msg) {
-        if msg.message == WM_TIMER && msg.wParam == 1 { break; }
-        unsafe { DispatchMessageW(&msg); }
-    }
-    shellwin::revoke();
-}
-
-/// A stand-in's `SelectItem`: deliver the file to the open window, or start a window on it.
-pub(super) fn on_resident_select(path: &Path, dir: &str) -> windows::core::Result<()> {
-    use std::{os::windows::process::CommandExt, sync::atomic::Ordering};
-    if TRANSIENT.load(Ordering::Relaxed) {
-        let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from(dir));
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| path.to_string_lossy().into_owned());
-        give_selection_to_open_window(&parent, Some(&name));
-        unsafe { PostQuitMessage(0); }
-        return Ok(());
-    }
+/// Another app asked the shell to show `path` in a folder (`SHOpenFolderAndSelectItems`): a window opens on it.
+pub(super) fn on_resident_select(path: &Path) -> windows::core::Result<()> {
+    use std::os::windows::process::CommandExt;
     let exe = std::env::current_exe().map_err(|_| windows::Win32::Foundation::E_FAIL)?;
     std::process::Command::new(exe).raw_arg(format!("/select,\"{}\"", path.display())).spawn().map_err(|_| windows::Win32::Foundation::E_FAIL)?;
     Ok(())

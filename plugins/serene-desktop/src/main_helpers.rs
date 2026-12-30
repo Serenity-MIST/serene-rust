@@ -26,44 +26,30 @@ pub(crate) fn focus_is_text_input(root: HWND) -> bool {
     }
 }
 
-/// The window over its whole monitor without caption and border; again = back where it was.
-pub(crate) unsafe fn toggle_fullscreen(h: HWND) { unsafe {
-    thread_local! { static WAS: std::cell::Cell<Option<WINDOWPLACEMENT>> = const { std::cell::Cell::new(None) }; }
-    let style = GetWindowLongW(h, GWL_STYLE) as u32;
-    if style & WS_OVERLAPPEDWINDOW != 0 {
-        let mut place: WINDOWPLACEMENT = std::mem::zeroed();
-        place.length = size_of::<WINDOWPLACEMENT>() as u32;
-        let mut mi: windows_sys::Win32::Graphics::Gdi::MONITORINFO = std::mem::zeroed();
-        mi.cbSize = size_of_val(&mi) as u32;
-        use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
-        if GetWindowPlacement(h, &mut place) == 0 || GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut mi) == 0 {
-            return;
-        }
-        WAS.set(Some(place));
-        SetWindowLongW(h, GWL_STYLE, (style & !WS_OVERLAPPEDWINDOW) as i32);
-        let r = mi.rcMonitor;
-        SetWindowPos(h, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-    } else if let Some(place) = WAS.take() {
-        SetWindowLongW(h, GWL_STYLE, (style | WS_OVERLAPPEDWINDOW) as i32);
-        SetWindowPlacement(h, &place);
-        SetWindowPos(h, ptr::null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-    }
-}}
+const HOME: &str = "::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}";
 
-/// The mouse wheel over the folder area (items, empty space and margins). With Ctrl: bigger or smaller, as in Explorer.
-/// Without it: empty space in the list reports itself transparent, so there and in the left margin Windows gives the wheel
-/// to the window behind the list, which passes it on (#1779). True when the message is done with.
-pub(crate) unsafe fn folder_wheel(msg: &MSG) -> bool { unsafe {
-    // Either wheel axis may be delivered to the focused list while the pointer is over the tabs.
-    let ctrl = msg.wParam & 0x0008 != 0; // MK_CONTROL
-    if msg.message == WM_MOUSEHWHEEL { return false; }
+/// Network and Home by their shell addresses: Serene Files has pages of its own for them.
+pub(crate) fn is_files_address(address: &str) -> bool {
+    let a = address.trim();
+    let a = a.get(..6).filter(|s| s.eq_ignore_ascii_case("shell:")).map_or(a, |_| &a[6..]);
+    [NETWORK, "NetworkPlacesFolder", HOME, "HomeFolder", "QuickAccess"].iter().any(|k| a.eq_ignore_ascii_case(k))
+}
+
+/// Ctrl and the mouse wheel over the desktop: bigger or smaller icons, as in Explorer. True when the message is done with.
+pub(crate) unsafe fn icon_size_wheel(msg: &MSG) -> bool { unsafe {
     let list = ST.with_borrow(|st| st.list);
-    if ctrl {
-        if msg.hwnd != list && !ui::over_list_area(list, msg.lParam) { return false; }
-        zoom(GetAncestor(msg.hwnd, GA_ROOT), (msg.wParam >> 16) as u16 as i16 as i32);
-    } else {
-        return false;
-        SendMessageW(list, WM_MOUSEWHEEL, msg.wParam, msg.lParam);
-    }
+    if msg.wParam & 0x0008 == 0 || msg.hwnd != list { return false; } // MK_CONTROL
+    thread_local!(static REST: std::cell::Cell<i32> = const { std::cell::Cell::new(0) });
+    let (steps, rest) = wheel_steps(REST.get(), (msg.wParam >> 16) as u16 as i16 as i32);
+    REST.set(rest);
+    let size = (0..steps.abs()).fold(desktop_scale(), |s, _| desktop_size_step(s, steps > 0));
+    if size != desktop_scale() { set_desktop_scale(size); reload(); }
     true
 }}
+
+/// Wheel `delta` on top of the `rest` of earlier ones -> (whole notches of 120, new rest). Fine wheels and touchpads send
+/// parts of a notch; turning the other way starts again from zero.
+pub(crate) fn wheel_steps(rest: i32, delta: i32) -> (i32, i32) {
+    let sum = if rest.signum() == delta.signum() { rest + delta } else { delta };
+    (sum / 120, sum % 120)
+}

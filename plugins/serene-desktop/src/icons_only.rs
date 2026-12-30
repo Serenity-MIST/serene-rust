@@ -58,45 +58,23 @@ fn broadcast() {
 
 /// Applies a changed IconsOnly state to this window: drops cached thumbnails, rebuilds icon-view image lists
 /// and redraws folder windows / details pane, or resets desktop thumbnails and requests a full desktop render.
-pub(crate) fn apply(h: HWND) {
-    let _ = h;
+pub(crate) fn apply() {
     desk_thumbs::reset();
     let list = ST.with_borrow(|st| st.list);
     if !list.is_null() { unsafe { desk_alpha::request_render(list); } }
-    return;
-    listing::pictures::renumber();
-    let (himl, ghiml, main_list, glist, active) = ST.with_borrow(|st| (st.himl, st.ghiml, st.main_list, st.glist, st.list));
-    let px = thumb();
-    if px > 0 {
-        unsafe {
-            let new_himl = if himl != 0 { replace_normal_imagelist(main_list, himl, px, px) } else { 0 };
-            let new_ghiml = if ghiml != 0 { replace_normal_imagelist(glist, ghiml, px, px + ui::sc(GROUP_HEAD_PAD)) } else { 0 };
-            ST.with_borrow_mut(|st| { st.himl = new_himl; st.ghiml = new_ghiml; });
-        }
-    }
-    listing::pictures::forget();
-    unsafe {
-        for l in [main_list, glist] {
-            if !l.is_null() { InvalidateRect(l, ptr::null(), 1); }
-        }
-        if !active.is_null() && active != main_list && active != glist {
-            InvalidateRect(active, ptr::null(), 1);
-        }
-    }
-    details::refresh();
 }
 
 /// Menu switch: toggles HKCU `Explorer\Advanced\IconsOnly` (unless forced by Group Policy), applies it here
 /// and broadcasts to other windows and Explorer.
-pub(crate) fn flip(h: HWND) {
+pub(crate) fn flip() {
     let (cur, forced) = read_registry();
     FORCED.store(forced, Relaxed);
     if forced {
-        if ON.swap(cur, Relaxed) != cur { apply(h); }
+        if ON.swap(cur, Relaxed) != cur { apply(); }
         return;
     }
     if !serene_common::reg::set_dword(ADVANCED_KEY, "IconsOnly", u32::from(!cur)) { return; }
-    if reload() { apply(h); }
+    if reload() { apply(); }
     broadcast();
 }
 

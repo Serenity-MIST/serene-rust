@@ -11,7 +11,7 @@ use crate::{desk_icons, w};
 static SHOWN: AtomicBool = AtomicBool::new(true);
 
 /// Present when the user chose to hide shortcut arrows on desktop and folder icons (#3949).
-fn marker() -> PathBuf { crate::place_file().with_file_name("no-shortcut-arrows") }
+fn marker() -> PathBuf { crate::settings_dir().join("no-shortcut-arrows") }
 
 pub(crate) fn load_in(path: &Path) -> bool { !path.exists() }
 
@@ -55,16 +55,6 @@ pub(crate) fn apply(h: HWND) {
     unsafe {
         if !list.is_null() { crate::desk_alpha::invalidate_wallpaper(list); }
         crate::redraw_desktop(h);
-    }
-    return;
-    let (main_list, glist, active) = crate::ST.with_borrow(|st| (st.main_list, st.glist, st.list));
-    unsafe {
-        for l in [main_list, glist] {
-            if !l.is_null() { InvalidateRect(l, ptr::null(), 1); }
-        }
-        if !active.is_null() && active != main_list && active != glist {
-            InvalidateRect(active, ptr::null(), 1);
-        }
     }
 }
 

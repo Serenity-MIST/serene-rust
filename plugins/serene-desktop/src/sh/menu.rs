@@ -55,7 +55,6 @@ unsafe fn show_inline(hwnd: HWND, target: &MenuTarget, extra: &[(u32, &str)], pt
         let menu = CreatePopupMenu()?;
         let mut popup = crate::menu::Popup::new(menu.0);
         query_shell_menu(&cm, menu, target.query_flags(shift))?;
-        if extra.iter().any(|&(id, _)| id == crate::MENU_PIN) { hide_shell_pins(&cm, menu); }
         hide_shell_start_pins(&cm, menu);
         insert_extra_items(menu, extra, target.extra_at_bottom());
         if themed { popup.apply_shell_theme(); }
@@ -217,7 +216,6 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
             };
             if cancel_w.load(Relaxed) { return; }
 
-            if extra_owned.iter().any(|&(id, _)| id == crate::MENU_PIN) { hide_shell_pins(&cm, menu); }
             hide_shell_start_pins(&cm, menu);
             insert_extra_items(menu, &extra_owned, target.extra_at_bottom());
             if themed { popup.apply_shell_theme(); }

@@ -103,7 +103,6 @@ pub(crate) fn start_transfer(
 
 /// Handles a deferred drag-and-drop transfer posted by `IDropTarget::Drop` (`WM_DROP_TRANSFER`).
 pub(crate) fn run_drop(h: HWND, drop: DropTransfer) {
-    super::pasted::remember_selection();
     start_transfer(h, drop.paths, drop.dir, drop.cut, 0, drop.after, drop.async_drop);
 }
 
@@ -171,14 +170,14 @@ pub(crate) fn make_shortcuts(h: HWND, paths: &[PathBuf], dir: &Path) -> Vec<Path
 pub(crate) fn shortcuts_on_desktop(h: HWND, paths: &[PathBuf]) {
     if let Some(desktop_dir) = sh::desktop_dirs().into_iter().next() {
         let made = make_shortcuts(h, paths, &desktop_dir);
-        if !made.is_empty() { reload(h); }
+        if !made.is_empty() { reload(); }
     }
 }
 
 /// Whether "Create shortcut" can work on `paths`, shown in `dir`: a drive, This PC and the Recycle Bin have no file to
 /// point a `.lnk` at, and This PC is no folder to put one in.
 pub(crate) fn can_make_shortcuts(paths: &[PathBuf], dir: &Path) -> bool {
-    !no_folder(dir) && !paths.is_empty() && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some() && !is_bin(p))
+    !paths.is_empty() && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some() && !is_bin(p))
 }
 
 pub(crate) fn create_shortcut_label() -> &'static str {

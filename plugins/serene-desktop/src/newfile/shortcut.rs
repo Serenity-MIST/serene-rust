@@ -132,7 +132,7 @@ unsafe fn submit() {
     let Some((target, more)) = parse_target(&target) else {
         return fail(win, t!("Введите полный путь к файлу или папке", "Enter the full path of a file or folder", ar: "أدخل المسار الكامل لملف أو مجلد", ja: "ファイルまたはフォルダーの完全なパスを入力してください", pt: "Insira o caminho completo de um arquivo ou pasta", zh: "请输入文件或文件夹的完整路径", es: "Escribe la ruta completa de un archivo o una carpeta", de: "Geben Sie den vollständigen Pfad einer Datei oder eines Ordners ein", fr: "Entrez le chemin complet d’un fichier ou d’un dossier", tr: "Bir dosyanın veya klasörün tam yolunu girin", tw: "請輸入檔案或資料夾的完整路徑", ko: "파일 또는 폴더의 전체 경로를 입력하세요", uk: "Введіть повний шлях до файлу або папки", pl: "Podaj pełną ścieżkę pliku lub folderu").into());
     };
-    let Some(name) = clean_name(&name).map(str::to_string) else { return warn(win, bad_name_text()) };
+    let Some(name) = clean_name(&name).map(str::to_string) else { return warn(win, ui::bad_name_text()) };
     let args = format!("{more} {}", args.trim()).trim().to_string();
     DLG.with_borrow_mut(|d| if let Some(d) = d { d.busy = true; });
     let to = win as isize;
@@ -222,7 +222,7 @@ pub(super) unsafe fn ask(h: HWND, dir: &Path) -> Option<PathBuf> {
     if let Some(open) = DLG.with_borrow(|d| d.as_ref().map(|d| d.win)) { SetForegroundWindow(open); return None; } // the desktop stays usable behind it
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxNewShortcut"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner = ptr::null_mut();
+    let owner: HWND = ptr::null_mut();
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(480), bottom: ui::sc(294) };
     AdjustWindowRectEx(&mut r, style, 0, ex);

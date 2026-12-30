@@ -2,14 +2,14 @@
 //! Always shows the untruncated name even when thumbnail or column labels are ellipsized, and never
 //! obscures the hovered label with an image popup.
 #![allow(unsafe_op_in_unsafe_fn)]
-use std::{cell::{Cell, RefCell}, path::Path, ptr};
+use std::{cell::{Cell, RefCell}, ptr};
 use windows_sys::Win32::{
     Foundation::*,
     Graphics::Gdi::*,
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::*,
 };
-use crate::{SIZE_UNKNOWN, ST, date_text, display_label, is_home, size_text, this_pc, type_text, ui::{self, fill, font, pal, rc, sc}, w};
+use crate::{ST, date_text, size_text, type_text, ui::{fill, font, pal, rc, sc}, w};
 use serene_common::{style::ui_face, t};
 
 const MAX_W_DIP: i32 = 380;
@@ -31,21 +31,18 @@ thread_local! {
 fn type_label() -> &'static str { t!("Тип", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "项目类型", es: "Tipo", de: "Typ", fr: "Type", tr: "Tür", tw: "項目類型", ko: "유형", uk: "Тип", pl: "Typ") }
 fn size_label() -> &'static str { t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar") }
 fn modified_label() -> &'static str { t!("Дата изменения", "Date modified", ar: "تاريخ التعديل", ja: "更新日時", pt: "Data de modificação", zh: "修改日期", es: "Fecha de modificación", de: "Änderungsdatum", fr: "Date de modification", tr: "Değiştirilme tarihi", tw: "修改日期", ko: "수정한 날짜", uk: "Дата змінення", pl: "Data modyfikacji") }
-fn location_label() -> &'static str { t!("Расположение", "Location", ar: "الموقع", ja: "場所", pt: "Local", zh: "位置", es: "Ubicación", de: "Speicherort", fr: "Emplacement", tr: "Konum", tw: "位置", ko: "위치", uk: "Розташування", pl: "Lokalizacja") }
 
 pub(crate) fn format_item_tip(
     title: &str,
     kind: &str,
     size: Option<String>,
     modified: &str,
-    location: Option<&str>,
 ) -> Option<TipContent> {
     if title.is_empty() { return None; }
     let mut lines = Vec::with_capacity(4);
     if !kind.is_empty() { lines.push(format!("{}: {kind}", type_label())); }
     if let Some(s) = size.filter(|s| !s.is_empty()) { lines.push(format!("{}: {s}", size_label())); }
     if !modified.is_empty() { lines.push(format!("{}: {modified}", modified_label())); }
-    if let Some(loc) = location.filter(|l| !l.is_empty()) { lines.push(format!("{}: {loc}", location_label())); }
     Some(TipContent { title: title.to_string(), details: lines.join("\n") })
 }
 
@@ -53,26 +50,8 @@ fn content_for_row(row: usize) -> Option<TipContent> {
     ST.with(|c| {
         let st = c.try_borrow().ok()?;
         let r = st.rows.get(row)?;
-        let drives = this_pc(&st.dir);
-        if drives {
-            let (title, kind, cap) = ui::drive_info(&r.name)?;
-            let mut lines = Vec::new();
-            if !kind.is_empty() { lines.push(format!("{}: {kind}", type_label())); }
-            if let Some((free, total)) = cap {
-                lines.push(format!("{}: {}", ui::free_label(), size_text(free)));
-                lines.push(format!("{}: {}", size_label(), size_text(total)));
-            }
-            return Some(TipContent { title, details: lines.join("\n") });
-        }
-        let full_paths = is_home(&st.dir);
-        let title = display_label(&r.name, false, full_paths);
-        let kind = type_text(&r.name, r.dir);
-        let size = (r.size != SIZE_UNKNOWN).then(|| size_text(r.size));
-        let modified = date_text(r.shown_time());
-        let loc = full_paths.then(|| {
-            Path::new(&r.name).parent().map(|p| p.to_string_lossy().into_owned())
-        }).flatten();
-        format_item_tip(&title, &kind, size, &modified, loc.as_deref())
+        let size = (!r.dir).then(|| size_text(r.size));
+        format_item_tip(&crate::shown_name(&r.name), &type_text(&r.name, r.dir), size, &date_text(r.time))
     })
 }
 

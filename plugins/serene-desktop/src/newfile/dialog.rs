@@ -212,7 +212,7 @@ pub(crate) unsafe fn add_type_dialog(h: HWND) {
         hCursor: LoadCursorW(0 as _, IDC_ARROW), hbrBackground: GetSysColorBrush(1) as _, ..std::mem::zeroed()
     });
     let title = t!("Новый тип файла", "New file type", ar: "نوع ملف جديد", ja: "新しいファイルの種類", pt: "Novo tipo de arquivo", zh: "新建文件类型", es: "Nuevo tipo de archivo", de: "Neuer Dateityp", fr: "Nouveau type de fichier", tr: "Yeni dosya türü", tw: "新增檔案類型", uk: "Новий тип файлу", pl: "Nowy typ pliku");
-    let owner = ptr::null_mut();
+    let owner: HWND = ptr::null_mut();
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(420), bottom: ui::sc(228) };
     AdjustWindowRectEx(&mut r, style, 0, ex);
