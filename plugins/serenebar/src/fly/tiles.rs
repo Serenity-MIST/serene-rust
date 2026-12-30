@@ -89,25 +89,6 @@ pub(super) fn order_file() -> std::path::PathBuf {
 // network), and an arrow to its list where it has one. The others are round buttons with the name under them, five a row.
 // Under them one slider a row, the player, and the battery beside the gear. Everything is a lighter patch of the
 // same glass, never a solid slab. Any switch can be dragged to any place and takes that place's shape.
-pub(super) const QW: i32 = 408; // the panel's width
-pub(super) const QM: i32 = 14; // its margin
-const Q_WIDE: (i32, i32) = (186, 60); // room for "Mobile hotspot" beside the icon and the arrow
-const Q_ROUND: (i32, i32) = (76, 80);
-const Q_ROUND_Y: i32 = QM + 2 * (60 + 8) + 2;
-const Q_OUT: i32 = 40; // the sound output's row under the volume slider
-/// The order when nothing was moved: Wi-Fi, Bluetooth, the hotspot and airplane mode wide; then energy saver, night
-/// light, accessibility, live captions and projecting.
-const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11, 12];
-
-/// The sound output's capsule in the glass panel: `y` is the top of its row, right under the volume slider.
-pub(super) fn out_row(w: i32, y: i32) -> RECT {
-    r(QM, y + 2, w - QM, y + 2 + 32)
-}
-
-/// Rows of round buttons on the glass panel.
-pub(super) fn round_rows(visible_count: usize) -> i32 {
-    visible_count.saturating_sub(4).div_ceil(5).max(1) as i32
-}
 
 /// The first slider's row.
 pub(super) fn sl_top() -> i32 {
@@ -123,11 +104,6 @@ pub(super) fn slot_size() -> (i32, i32) {
 pub(super) fn tile_badge_rect(l: i32, t: i32) -> RECT { r(l + 10, t + 10, l + 44, t + 44) }
 pub(super) fn tile_more_rect(l: i32, t: i32) -> RECT { r(l + 66, t + 8, l + 96, t + 38) }
 pub(super) fn tile_vpn_quit_rect(l: i32, t: i32) -> RECT { r(l + 44, t + 12, l + 66, t + 34) }
-
-/// The grid place of a visible tile.
-pub(super) fn place_of(id: u8) -> usize {
-    visible_tiles().iter().position(|&x| x == id).unwrap_or(0)
-}
 
 /// The tile as it lies in the grid, scaled; `None` when hidden on this PC.
 pub(super) fn tile_rect(id: u8) -> Option<RECT> {

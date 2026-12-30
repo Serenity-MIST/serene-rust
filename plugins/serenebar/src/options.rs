@@ -165,7 +165,6 @@ pub(crate) fn set_opt(o: Opt, v: u32) {
     let f = appdata_file(OPTS[o as usize].1);
     let _ = if v == opt_default(o) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
     if matches!(o, Opt::NoDeviceBattery) { devbat::on_opt_change(v != 0); }
-    if matches!(o, Opt::StartProgram) { start_program::forget(); }
     // The global reset uses the same setting path as the explicit Off choice.
     if matches!(o, Opt::StartRecent) && StartRecentLayout::from_opt(v) == StartRecentLayout::Off {
         crate::fly::clear_windows_recent();
@@ -209,7 +208,7 @@ mod tests {
 
     #[test]
     fn screenshot_region_is_opt_in_and_style_independent() {
-        assert!(!prtsc_region_of(0)); // the documented default is the whole screen for every style
+        assert!(!prtsc_region_of(0)); // the documented default is the whole screen
         assert!(prtsc_region_of(1));
         assert!(!prtsc_region_of(2));
         assert!(!prtsc_region_of(u32::MAX));

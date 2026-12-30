@@ -6,10 +6,6 @@ use super::*;
 pub(crate) fn decode_island_opacity(raw: u32) -> Option<u8> {
     raw.checked_sub(1).map(|v| v.min(100) as u8)
 }
-/// Encodes an explicit opacity (`Some(0..=100)`) or "Follow taskbar" (`None` -> `0`) for `Opt::IslandOpacity`.
-pub(crate) fn encode_island_opacity(pct: Option<u8>) -> u32 {
-    pct.map_or(0, |v| v.min(100) as u32 + 1)
-}
 /// Resolves Dynamic Island opacity (`0..=100`) from taskbar opacity and `Opt::IslandOpacity`.
 /// Unset (`0`) follows `bar_opacity` (floored at 40% so a clear bar does not hide the island).
 /// Explicit values (`1..=101`) apply verbatim.
@@ -72,7 +68,7 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
         *dst = (p >> 8 & 0xFF) as u8; // green channel = coverage
     }
 
-    // 2. the content: black in the macOS style (the island is, whatever the dock's glass), else the bar's colours
+    // 2. the content, in the bar's colours
     let p = pal();
     let (bg, line, white, dim, accent) = (p.bg, p.line, p.text, p.dim, p.accent);
     // the line at rest is a neutral grey, seen on a light and on a dark screen alike; it turns into the pill as it grows

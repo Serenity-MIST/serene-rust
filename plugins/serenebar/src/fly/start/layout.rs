@@ -23,7 +23,6 @@ pub(in crate::fly) fn is_physical_kbd_name(name: &str) -> bool {
     !low.is_empty() && !low.contains("tabtip") && !low.contains("virtual")
 }
 
-
 /// Evaluates whether a physical keyboard is attached (called when Start opens, not per paint).
 pub(in crate::fly) fn refresh_phys_kbd() {
     PHYS_KBD.set(unsafe { has_physical_keyboard() });
@@ -80,13 +79,8 @@ pub(in crate::fly) fn store_on() -> bool {
 
 /// Start's width in logical px.
 pub(in crate::fly) fn start_w() -> i32 { 560 }
-/// One row of the list.
-pub(super) fn row_h() -> i32 { 40 }
 /// Start's height below its app list.
 pub(in crate::fly) fn foot() -> i32 { START_FOOT }
-
-/// Where the app list ends at the right.
-pub(in crate::fly) fn list_right(w: i32) -> i32 { w - 12 }
 
 /// Where the recent apps are in Start's list: `n` rows from row `at` on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -101,49 +95,9 @@ pub(in crate::fly) fn start_h() -> i32 {
     room.min(640).max(list_y() + 40 * 3 + START_FOOT)
 }
 
-/// App rows that fit in Start; in the grid, the tiles that fit.
-pub(in crate::fly) fn start_rows() -> usize {
-    if grid() {
-        return GRID_COLS * ((start_h() - list_y() - foot()) / GRID_H).max(1) as usize;
-    }
-    rows_in(start_h(), list_y())
-}
-
-/// Start as a grid of tiles, like Windows 11's (Settings), while nothing is typed: search results stay a list.
-pub(in crate::fly) fn grid() -> bool {
-    crate::start_prefs::grid() && QUERY.with_borrow(|q| q.is_empty())
-}
-
-/// Apps per step of the arrow keys and the wheel: a row of tiles in the grid, one row of the list.
-pub(in crate::fly) fn start_step() -> usize {
-    if grid() { GRID_COLS } else { 1 }
-}
-
 /// Whether `app` is listed under the expanded Start folder `open`.
 pub(in crate::fly) fn is_open_folder_child(app: &AppEntry, open: &str) -> bool {
     !app.is_group && !open.is_empty() && group_of(&app.path_str) == Some(open)
-}
-
-/// Apps under an expanded Start folder shift right by half an icon.
-pub(in crate::fly) const FOLDER_HALF_ICON: i32 = 12;
-
-/// Where the `i`th row of Start's list sits.
-pub(in crate::fly) fn app_rect(w: i32, i: usize) -> RECT {
-    if grid() {
-        let (c, row, cw) = ((i % GRID_COLS) as i32, (i / GRID_COLS) as i32, (w - 24) / GRID_COLS as i32);
-        return r(12 + c * cw, list_y() + row * GRID_H, 12 + (c + 1) * cw, list_y() + (row + 1) * GRID_H);
-    }
-    r(12, list_y() + row_h() * i as i32, list_right(w), list_y() + row_h() * (i as i32 + 1))
-}
-
-/// The furthest Start can scroll: whole rows of tiles in the grid.
-pub(in crate::fly) fn scroll_max() -> usize {
-    let st = start_step();
-    filtered().len().saturating_sub(start_rows()).div_ceil(st) * st
-}
-
-pub(in crate::fly) fn rows_in(h: i32, top: i32) -> usize {
-    ((h - top - foot()) / row_h()).clamp(0, ROWS as i32) as usize
 }
 
 // Search results include folders and documents. The last four bytes may start inside a UTF-8 character.

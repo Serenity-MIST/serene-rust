@@ -59,7 +59,7 @@ pub use panel::{close, close_now, init, preview_start, toggle, toggle_click};
 pub(crate) use panel::{move_over_pill, preview_type, sweep_ghost, toggle_month, typed};
 pub(crate) use pos::{move_menu, move_to_bar};
 pub use state::{MItem, sleep_now};
-pub(crate) use state::{active_hwnd, menu_row_h, menu_width};
+pub(crate) use state::{active_hwnd};
 pub(crate) use sync::{brightness_changed, bt_changed, radios_changed, refresh_mixer, wifi_changed};
 use reads::ReadSlot;
 pub(crate) use appicons::*;
@@ -162,7 +162,6 @@ const RADIOS_CHANGED: u32 = WM_APP + 4;
 const BT_CHANGED: u32 = WM_APP + 5;
 static BT_NOTE: Mutex<Option<String>> = Mutex::new(None);
 static READ_TARGET: AtomicIsize = AtomicIsize::new(0);
-const ROWS: usize = 10;
 const WM_APP_ICON: u32 = WM_APP + 20;
 const ICON_TIMER: usize = 7; // icons that finished loading are shown together, not with a repaint each
 const RECLAIM_TIMER: usize = 8; // reclaims focus from stock Start when it briefly steals activation
@@ -230,16 +229,6 @@ pub(super) unsafe fn start_preferences_changed() {
 }
 
 pub(crate) fn clear_windows_recent() { start::clear_windows_recent(); }
-
-/// Update Start without clearing its session history when switching between enabled layouts.
-pub(crate) fn set_windows_recent_layout(layout: crate::StartRecentLayout) {
-    crate::set_opt(crate::Opt::StartRecent, layout as u32);
-    if is_open(Kind::Start) {
-        close_start_letters();
-        clamp_start_scroll(size(Kind::Start).0);
-        unsafe { invalidate() };
-    }
-}
 
 /// Keeps Start's selection and any open pin interaction in sync with the pinned-page setting.
 pub(crate) unsafe fn pinned_page_option_changed() {

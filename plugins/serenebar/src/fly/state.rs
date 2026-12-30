@@ -64,7 +64,6 @@ thread_local! {
     pub(super) static BT_READ: RefCell<ReadSlot<BtSnapshot>> = const { RefCell::new(ReadSlot::new()) };
 }
 
-
 pub(super) static FLY_HW: AtomicIsize = AtomicIsize::new(0); // current open flyout HWND for keyboard-hook Esc dismissal
 pub(super) static EXE_GEN: AtomicU64 = AtomicU64::new(0);
 
@@ -111,7 +110,6 @@ pub(super) struct NetworkSnapshot {
 }
 
 // ---------- geometry ----------
-
 
 /// One row of a menu flyout: a label (with a window's icon when it stands for a window), a dim keyboard hint on the right,
 /// a dot when it is the current choice, red when it destroys something, a separator line above it when `sep`. With `sub` it
@@ -197,11 +195,6 @@ pub(super) fn mrow() -> i32 { menu_row_h() }
 pub(super) fn mhead_h() -> i32 { MHEAD_H }
 
 pub use serene_common::power::sleep_now;
-
-/// Start's restart and shut down buttons finish a waiting Windows update on the way (the macOS style).
-pub(super) fn update_at_power() -> bool {
-    false
-}
 
 #[derive(Clone, Copy)]
 pub(super) struct QuickState {

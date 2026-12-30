@@ -48,7 +48,7 @@ fn search_only_pins_do_not_expand_administrator_eligibility() {
     assert!(admin_target_in(&apps, "unknown.lnk").is_none());
 }
 
-/// The same menu for the app `ai` of APPS: a row of the list, or a tile of the favourites over it (macOS style).
+/// The same menu for the app `ai` of APPS: a row of the list.
 pub(in crate::fly) unsafe fn app_menu_of(hw: HWND, ai: usize, x: i32, y: i32) {
     let Some(lnk) = lock_apps().get(ai).map(|a| a.path.clone()) else { return };
     let path = wstr(&lnk);

@@ -52,7 +52,7 @@ pub(super) unsafe fn press_button(hwnd: HWND, i: i32, msg: u32, wp: WPARAM) {
         CLOCK if msg == WM_LBUTTONDOWN => panel(hwnd, fly::Kind::Cal),
         CHEV if msg == WM_LBUTTONDOWN => choose(hwnd),
         SEARCH if msg == WM_LBUTTONDOWN => search::open(hwnd),
-        0 if msg == WM_LBUTTONDOWN => if !crate::start_program::open_chosen() { panel(hwnd, fly::Kind::Start) },
+        0 if msg == WM_LBUTTONDOWN => panel(hwnd, fly::Kind::Start),
         1.. => {
             if msg == WM_LBUTTONDOWN && fly::any_open() { fly::close(); }
             if msg == WM_MBUTTONDOWN && crate::opt(crate::Opt::MidNew) == 2 { return; }
@@ -182,7 +182,7 @@ pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             let now = (hwnd, over());
             if HOT.replace(now) != now {
                 tray::hover::leave(hwnd);
-                SetTimer(hwnd, PREVIEW_TIMER, crate::bar_input::hover_ms(crate::opt(crate::Opt::PreviewDelay), false).0, None);
+                SetTimer(hwnd, PREVIEW_TIMER, crate::bar_input::hover_ms(crate::opt(crate::Opt::PreviewDelay)), None);
                 // measured at this monitor's scale, as the bar is painted: the tip appears over the cell
                 if (TAPP..TAPP + 64).contains(&now.1) || matches!(now.1, CLOCK | CHEV | LANG | WIFI_I | VOL_I | BAT_I) { at_monitor(hwnd, || {
                     let mut cr = RECT::default();

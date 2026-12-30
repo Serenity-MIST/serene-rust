@@ -52,4 +52,3 @@ pub(crate) fn set_grid(grid: bool) -> bool {
     true
 }
 
-pub(crate) fn grid() -> bool { current().layout == StartLayout::Grid }

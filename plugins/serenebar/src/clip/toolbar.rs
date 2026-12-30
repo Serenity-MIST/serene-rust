@@ -1,5 +1,5 @@
 //! Screenshot toolbar preferences. A snip takes one snapshot for both drawing and hit testing.
-use super::{SelAction, Tool, sel_item_meta};
+use super::{SelAction, Tool};
 use std::sync::{LazyLock, Mutex};
 
 pub(super) const BUTTONS: &[(&str, SelAction)] = &[
@@ -51,13 +51,6 @@ fn parse(text: &str) -> Order {
     order
 }
 
-fn encode(order: &[(SelAction, bool)]) -> String {
-    order.iter().map(|&(act, visible)| {
-        let key = BUTTONS.iter().find(|p| p.1 == act).unwrap().0;
-        if visible { key.to_string() } else { format!("-{key}") }
-    }).collect::<Vec<_>>().join(" ")
-}
-
 static ORDER: LazyLock<Mutex<Order>> = LazyLock::new(|| {
     Mutex::new(parse(&std::fs::read_to_string(path()).unwrap_or_default()))
 });
@@ -66,37 +59,12 @@ pub(super) fn current() -> Order {
     ORDER.lock().unwrap().clone()
 }
 
-pub(crate) fn buttons() -> Vec<(&'static str, bool, bool)> {
-    current().iter().map(|&(act, visible)| (sel_item_meta(act).1, tools(act), visible)).collect()
-}
-
-pub(crate) fn change(index: usize, op: usize) {
-    let mut order = current();
-    if op == 2 {
-        order[index].1 = !order[index].1;
-    } else {
-        let target = if op == 0 { index.saturating_sub(1) } else { index + 1 };
-        if target >= order.len() || tools(order[index].0) != tools(order[target].0) {
-            return;
-        }
-        order.swap(index, target);
-    }
-    if serene_common::files::save(path(), encode(&order)).is_ok() {
-        *ORDER.lock().unwrap() = order;
-    }
-}
-
-pub(crate) fn reset() {
-    let _ = std::fs::remove_file(path());
-    *ORDER.lock().unwrap() = parse("");
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn order_round_trips_hidden_actions_and_keeps_groups_separate() {
+    fn order_keeps_hidden_actions_and_separate_groups() {
         let order = parse("copy -box pen -pin -text");
         assert_eq!(order[0], (SelAction::Tool(Tool::Rect), false));
         assert_eq!(order[1], (SelAction::Tool(Tool::Pen), true));
@@ -104,6 +72,5 @@ mod tests {
         assert!(order.contains(&(SelAction::Ocr, false)));
         assert!(order.contains(&(SelAction::Tool(Tool::Text), true)));
         assert_eq!(order.len(), BUTTONS.len());
-        assert_eq!(parse(&encode(&order)), order);
     }
 }

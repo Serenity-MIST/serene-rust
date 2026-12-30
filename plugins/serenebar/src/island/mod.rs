@@ -28,13 +28,12 @@ mod tick;
 mod wnd;
 
 use draw::*;
-pub(crate) use draw::{decode_island_opacity, encode_island_opacity};
 pub(crate) use feed::{brightness, keys, language, remind, update};
 use feed::{covered, poll_media, vol_glyph};
 use gfx::*;
 pub(crate) use gfx::gp_rounded;
 use layout::*;
-pub(crate) use layout::{alerting, alerts_enabled, hud_on, preview_size, SIZES};
+pub(crate) use layout::{alerting, alerts_enabled, hud_on, preview_size};
 use layout::hit;
 use surface::*;
 use tick::*;
@@ -349,31 +348,21 @@ mod tests {
 
     #[test]
     fn island_opacity_follows_taskbar_by_default_and_overrides_explicitly() {
-        // Default (0 = Follow taskbar) preserves legacy behavior in every style.
-        assert_eq!(decode_island_opacity(0), None);
-        assert_eq!(encode_island_opacity(None), 0);
+        // 0 = follow the taskbar
         assert_eq!(resolve_island_opacity(100, 0), 100);
         assert_eq!(resolve_island_opacity(70, 0), 70);
         assert_eq!(resolve_island_opacity(0, 0), 40);
 
         // Explicit 0% works even if the taskbar is 100% solid.
-        assert_eq!(encode_island_opacity(Some(0)), 1);
-        assert_eq!(decode_island_opacity(1), Some(0));
         assert_eq!(resolve_island_opacity(100, 1), 0);
 
         // Explicit 100% works even if the taskbar is 0% transparent (#3290).
-        assert_eq!(encode_island_opacity(Some(100)), 101);
-        assert_eq!(decode_island_opacity(101), Some(100));
         assert_eq!(resolve_island_opacity(0, 101), 100);
 
         // Intermediate values and out-of-range clamping.
         for pct in [30u8, 50, 55, 70, 80, 85] {
-            let encoded = encode_island_opacity(Some(pct));
-            assert_eq!(decode_island_opacity(encoded), Some(pct));
-            assert_eq!(resolve_island_opacity(0, encoded), pct);
+            assert_eq!(resolve_island_opacity(0, u32::from(pct) + 1), pct);
         }
-        assert_eq!(encode_island_opacity(Some(255)), 101);
-        assert_eq!(decode_island_opacity(500), Some(100));
         assert_eq!(resolve_island_opacity(250, 0), 100);
         assert_eq!(resolve_island_opacity(0, u32::MAX), 100);
     }

@@ -16,7 +16,6 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 v.extend(vpn_quit_rect(i));
             }
             let mc = media_card(w);
-            let glass = false;
             for j in 0..3u8 {
                 let x = mc.right - sc(16 + 40 * (3 - j as i32));
                 let inset = sc(10); // round buttons on the card
@@ -124,17 +123,12 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             v
         }
         Kind::Start => {
-            let mut content_h = None;
-            let mut v = {
-                let layout = start_layout(w);
-                content_h = Some(layout.content_h);
-                let mut nodes_v = start_content_rects(w, &layout);
-                if !start_letters_active() {
-                    nodes_v.extend(layout.rail.iter().enumerate().filter_map(|(i, t)| Some((clip_to_vp(r(t.left, t.top, t.right, t.bottom))?, Act::StartLetter(i)))));
-                }
-                nodes_v
-            };
-            v.extend(start_bar::strip(content_h).map(|rc| (rc, Act::StartScroll))); // over the rows, under an open card or menu
+            let layout = start_layout(w);
+            let mut v = start_content_rects(w, &layout);
+            if !start_letters_active() {
+                v.extend(layout.rail.iter().enumerate().filter_map(|(i, t)| Some((clip_to_vp(r(t.left, t.top, t.right, t.bottom))?, Act::StartLetter(i)))));
+            }
+            v.extend(start_bar::strip(Some(layout.content_h)).map(|rc| (rc, Act::StartScroll))); // over the rows, under an open card or menu
             if store_on() {
                 v.push((r(20, start_top(), w - 20, start_top() + 52), Act::Store));
             }

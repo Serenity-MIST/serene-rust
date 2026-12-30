@@ -11,7 +11,9 @@
 
 use super::*;
 
-pub(crate) use serene_common::barmenu::{CATALOG, Entry, Item, default_order, divided, has_divider_above, parse, serialize, shifted, shown};
+pub(crate) use serene_common::barmenu::{CATALOG, Entry, Item, parse, shown};
+#[cfg(test)]
+use serene_common::barmenu::{default_order, divided, has_divider_above, serialize, shifted};
 
 pub(crate) fn file() -> PathBuf {
     appdata_file("serenebar-barmenu.txt")
@@ -19,10 +21,6 @@ pub(crate) fn file() -> PathBuf {
 
 pub(crate) fn order() -> Vec<Entry> {
     parse(&std::fs::read_to_string(file()).unwrap_or_default())
-}
-
-pub(crate) fn save(entries: &[Entry]) {
-    let _ = serene_common::files::save(file(), serialize(entries));
 }
 
 #[cfg(test)]

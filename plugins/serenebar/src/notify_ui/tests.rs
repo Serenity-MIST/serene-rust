@@ -122,9 +122,9 @@ fn live_side_change_preserves_continuity_and_shares_preference_key() {
     let mut cap = DockCapState::new();
     let br_r = DockBridge { edge_x: 1320.0, cy: 1042.0, dock_h: 52.0, dock_r: 26.0, right_side: true };
     let br_l = DockBridge { edge_x: 600.0, cy: 1042.0, dock_h: 52.0, dock_r: 26.0, right_side: false };
-    cap.update(t0, Some(AnchorSample { uid: 1, shape: super::anim::CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br_r, exiting: false }), 1.0, false, false);
+    cap.update(t0, Some(AnchorSample { uid: 1, shape: super::anim::CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br_r, exiting: false }), 1.0, false);
     assert!(cap.pose(t_sw, 1.0).pull_dx > 2.0);
-    cap.update(t_sw, Some(AnchorSample { uid: 1, shape: super::anim::CardShape { x: 570.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br_l, exiting: false }), 1.0, false, false);
+    cap.update(t_sw, Some(AnchorSample { uid: 1, shape: super::anim::CardShape { x: 570.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br_l, exiting: false }), 1.0, false);
     assert_eq!(cap.pose(t_sw, 1.0).pull_dx, 0.0);
     assert!(!cap.active_bridge(t_sw + Duration::from_millis(60), 1.0).unwrap().0.right_side);
 }
@@ -688,8 +688,8 @@ fn liquid_sdf_mirrors_masks_dock_border_and_handles_recoil_stacking_and_reduced(
     assert!(smin_poly(4.0, 4.0, 16.0) < 1e-4);
     let br = |right_side: bool| DockBridge { edge_x: if right_side { 1320.0 } else { 600.0 }, cy: 1042.0, dock_h: 52.0, dock_r: 26.0, right_side };
     let cap = CapPose { pull_dx: 7.0, neck_k: 18.0, stretch_t: 0.78 };
-    let rg = LiquidGeom::new(CardShape { x: 1325.0, y: 970.0, w: 180.0, h: 98.0, r: 14.0 }, 14.0, br(true), cap, 1.0, false);
-    let lg = LiquidGeom::new(CardShape { x: 415.0, y: 970.0, w: 180.0, h: 98.0, r: 14.0 }, 14.0, br(false), cap, 1.0, false);
+    let rg = LiquidGeom::new(CardShape { x: 1325.0, y: 970.0, w: 180.0, h: 98.0, r: 14.0 }, 14.0, br(true), cap, 1.0);
+    let lg = LiquidGeom::new(CardShape { x: 415.0, y: 970.0, w: 180.0, h: 98.0, r: 14.0 }, 14.0, br(false), cap, 1.0);
     for dx in [-10.0, -1.0, 0.0, 2.5, 5.0, 12.0] {
         for dy in [-30.0, -15.0, 0.0, 20.0] {
             let (rs, ls) = (rg.sample(1320.0 + dx, 1042.0 + dy), lg.sample(600.0 - dx, 1042.0 + dy));
@@ -704,26 +704,24 @@ fn liquid_sdf_mirrors_masks_dock_border_and_handles_recoil_stacking_and_reduced(
     assert_eq!(rg.sample(1265.0, 1016.0).border_hide, 0.0);
     assert_eq!(rg.sample(1265.0, 1016.0).shadow_allow, 0.0);
     assert!(rg.sample(1326.0, 1042.0).shadow_allow > 0.8);
-    let sq = LiquidGeom::new(CardShape { x: 1325.0, y: 970.0, w: 180.0, h: 98.0, r: 0.0 }, 0.0, DockBridge { dock_r: 0.0, ..br(true) }, cap, 1.0, true);
-    assert_eq!(sq.neck_k, 0.0);
 
     let (t0, mut st, b) = (Instant::now(), DockCapState::new(), br(true));
-    st.update(t0, Some(AnchorSample { uid: 1, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false, false);
+    st.update(t0, Some(AnchorSample { uid: 1, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false);
     assert!(st.pose(t0 + Duration::from_millis(80), 1.0).pull_dx > 3.0);
-    st.update(t0 + Duration::from_millis(220), Some(AnchorSample { uid: 1, shape: CardShape { x: 1329.5, y: 970.0, w: 350.0, h: 98.0, r: 14.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false, false);
+    st.update(t0 + Duration::from_millis(220), Some(AnchorSample { uid: 1, shape: CardShape { x: 1329.5, y: 970.0, w: 350.0, h: 98.0, r: 14.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false);
     assert_eq!(st.pose(t0 + Duration::from_millis(900), 1.0).pull_dx, 0.0);
     assert!(!st.is_moving(t0 + Duration::from_millis(900)));
     // Settled card stays idle during stacking above it.
-    st.update(t0 + Duration::from_millis(950), Some(AnchorSample { uid: 1, shape: CardShape { x: 1330.0, y: 970.0, w: 364.0, h: 98.0, r: 14.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false, false);
+    st.update(t0 + Duration::from_millis(950), Some(AnchorSample { uid: 1, shape: CardShape { x: 1330.0, y: 970.0, w: 364.0, h: 98.0, r: 14.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false);
     assert!(!st.is_moving(t0 + Duration::from_millis(960)));
     // Dismissal re-catches cleanly; interrupted reversal preserves continuity; reduced motion snaps to zero.
-    st.update(t0 + Duration::from_millis(1000), Some(AnchorSample { uid: 1, shape: CardShape { x: 1324.0, y: 1000.0, w: 180.0, h: 68.0, r: 18.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: true }), 1.0, false, false);
+    st.update(t0 + Duration::from_millis(1000), Some(AnchorSample { uid: 1, shape: CardShape { x: 1324.0, y: 1000.0, w: 180.0, h: 68.0, r: 18.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: true }), 1.0, false);
     let mid_d = st.pose(t0 + Duration::from_millis(1080), 1.0);
     assert!(mid_d.neck_k > 6.0);
-    st.update(t0 + Duration::from_millis(1080), Some(AnchorSample { uid: 1, shape: CardShape { x: 1324.0, y: 1000.0, w: 180.0, h: 68.0, r: 18.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false, false);
+    st.update(t0 + Duration::from_millis(1080), Some(AnchorSample { uid: 1, shape: CardShape { x: 1324.0, y: 1000.0, w: 180.0, h: 68.0, r: 18.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false);
     let after_int = st.pose(t0 + Duration::from_millis(1080), 1.0);
     assert!((after_int.pull_dx - mid_d.pull_dx).abs() < 0.05 && (after_int.neck_k - mid_d.neck_k).abs() < 0.05);
-    st.update(t0 + Duration::from_millis(1100), Some(AnchorSample { uid: 2, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, false, true);
+    st.update(t0 + Duration::from_millis(1100), Some(AnchorSample { uid: 2, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: b, exiting: false }), 1.0, true);
     assert!(!st.pose(t0 + Duration::from_millis(1100), 1.0).is_active());
 }
 
@@ -735,13 +733,13 @@ fn dock_cap_recoil_survives_last_card_removal_and_stops_cleanly_at_idle() {
 
     let br = DockBridge { edge_x: 1320.0, cy: 1042.0, dock_h: 52.0, dock_r: 26.0, right_side: true };
     let (t0, mut st) = (Instant::now(), DockCapState::new());
-    st.update(t0, Some(AnchorSample { uid: 1, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false, false);
+    st.update(t0, Some(AnchorSample { uid: 1, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false);
     let t_rm = t0 + Duration::from_millis(110);
     let before = st.pose(t_rm, 1.0);
     assert!(before.pull_dx > 4.0);
 
     // Last card removed while stretched: position and velocity persist, cap-only bridge stays active.
-    st.update(t_rm, None, 1.0, false, false);
+    st.update(t_rm, None, 1.0, false);
     let after = st.pose(t_rm, 1.0);
     assert!((after.pull_dx - before.pull_dx).abs() < 0.05);
     assert!(st.cap_only_moving(t_rm));
@@ -755,20 +753,20 @@ fn dock_cap_recoil_survives_last_card_removal_and_stops_cleanly_at_idle() {
     let t_int = t_rm + Duration::from_millis(50);
     let mid = st.pose(t_int, 1.0);
     assert!(mid.pull_dx > 0.5);
-    st.update(t_int, Some(AnchorSample { uid: 2, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false, false);
+    st.update(t_int, Some(AnchorSample { uid: 2, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false);
     assert!((st.pose(t_int, 1.0).pull_dx - mid.pull_dx).abs() < 0.05);
 
     // After final removal and settle, bridge clears and no further frames are requested.
-    st.update(t_int, None, 1.0, false, false);
+    st.update(t_int, None, 1.0, false);
     let t_done = t_int + Duration::from_millis(600);
-    st.update(t_done, None, 1.0, false, false);
+    st.update(t_done, None, 1.0, false);
     assert!(!st.cap_only_moving(t_done));
     assert!(!st.is_moving(t_done));
     assert!(st.active_bridge(t_done, 1.0).is_none());
 
     // Reduced motion drops active recoil bridge immediately.
-    st.update(t_done, Some(AnchorSample { uid: 3, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false, false);
-    st.update(t_done + Duration::from_millis(80), None, 1.0, false, true);
+    st.update(t_done, Some(AnchorSample { uid: 3, shape: CardShape { x: 1320.0, y: 1016.0, w: 30.0, h: 52.0, r: 26.0 }, target_w: 364.0, target_gap: 10.0, bridge: br, exiting: false }), 1.0, false);
+    st.update(t_done + Duration::from_millis(80), None, 1.0, true);
     assert!(st.active_bridge(t_done + Duration::from_millis(80), 1.0).is_none());
     assert!(!st.is_moving(t_done + Duration::from_millis(80)));
 }

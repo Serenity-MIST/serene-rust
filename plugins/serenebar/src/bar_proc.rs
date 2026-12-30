@@ -118,8 +118,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             }
         }
         WIN_START => {
-            // wp 1: the program chosen for Start did not start
-            if wp == 1 || !start_program::open_chosen() { fly::toggle(fly::Kind::Start) }
+            fly::toggle(fly::Kind::Start);
             dim::wake(hwnd);
         }
         ALT_TAB => { dim::wake(hwnd); alt_tab(wp == 1, lp == 1); }

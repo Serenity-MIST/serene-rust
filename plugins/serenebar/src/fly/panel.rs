@@ -112,7 +112,6 @@ pub(super) fn opening_opacity(now: u64) -> f32 {
 pub(super) unsafe fn anim_step(hw: HWND) {
     let now = now_ms();
     let (g, gt0, gpos) = GHOST.get();
-    let plain = (GetWindowLongPtrW(hw, GWL_EXSTYLE) & WS_EX_LAYERED as isize) == 0;
     if !serene_common::motion::enabled() {
         // Windows' animation effects off: no fade or rise, a flyout is at its place opaque at once
         if hw == g {
@@ -200,7 +199,7 @@ pub(crate) fn move_over_pill(x: i32) {
 }
 
 // Re-evaluate visibility after the flyout transition, even if the fullscreen poll is asleep.
-/// `--preview start` with OXID_PREVIEW_TYPE: Start as it is with `q` typed.
+/// `--preview start` with SERENE_PREVIEW_TYPE: Start as it is with `q` typed.
 pub(crate) unsafe fn preview_type(q: &str) {
     close_start_letters();
     QUERY.set(q.to_string());
@@ -260,7 +259,7 @@ pub(crate) fn toggle_month(cx: i32, top: i32) {
 
 /// A standalone preview has no sign-in scan. Prepare the hidden flyout in
 /// parallel with that scan, but always finish loading before its first paint.
-pub fn preview_start(mut catalog: Option<std::thread::JoinHandle<()>>) {
+pub fn preview_start(catalog: Option<std::thread::JoinHandle<()>>) {
     if catalog.is_none() { load_apps(); }
     open_panel(Kind::Start, catalog);
 }

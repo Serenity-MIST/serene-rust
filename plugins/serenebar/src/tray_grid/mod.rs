@@ -75,11 +75,6 @@ impl Grid {
     }
 }
 
-/// The places of the system group.
-pub(crate) fn active() -> bool {
-    true
-}
-
 /// Converts a logical icon dimension to physical pixels using DPI scale only (never text `FontPct`).
 pub(crate) fn glyph_px_for_dpi(scale: f32, logical: i32) -> i32 {
     ((logical as f32 * scale).round() as i32).max(1)

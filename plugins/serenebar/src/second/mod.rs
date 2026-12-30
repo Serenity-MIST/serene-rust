@@ -1,6 +1,5 @@
 //! serenebar: a bar on every other monitor (#124), like Windows 11's: Start, the same pins and windows, the clock, and the
-//! tray icons chosen for that monitor (#305). The system group stays on the main bar. With the Oxid style it is the main
-//! dock itself, drawn a second time (dock.rs); on the Left and Right edges it stands vertically along the monitor's height.
+//! tray icons chosen for that monitor (#305). The system group stays on the main bar. On the Left and Right edges it stands vertically along the monitor's height.
 //! A button with windows shows their previews on hover, and a click on one with several steps through them. A right click
 //! opens the same menus as on the primary bar (app menu, the bar menu, Start, the clock), next to this bar at the click.
 use super::*;
@@ -18,7 +17,7 @@ thread_local! {
     // the scale the rest of the bar (and the shared icon caches) run at, noted while a bar is drawn at its own monitor's scale
     static BASE: Cell<f32> = const { Cell::new(1.0) };
     static DEPTH: Cell<u32> = const { Cell::new(0) };
-    // icon caches of the other scales (scale in percent; an Oxid dock: minus the icon's size, px): the shared ones hold icons rendered at the main bar's pixel size,
+    // icon caches of the other scales (scale in percent): the shared ones hold icons rendered at the main bar's pixel size,
     // and a 24 px icon stretched over 42 px is jagged, so each scale gets icons rendered at its own size
     pub(super) static ICONS: RefCell<HashMap<i32, HashMap<String, HICON>>> = RefCell::new(HashMap::new());
     pub(super) static HOT: Cell<(HWND, i32)> = const { Cell::new((null_mut(), NONE)) };

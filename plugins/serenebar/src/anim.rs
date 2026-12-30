@@ -5,10 +5,6 @@ use super::*;
 
 // the dock answers the pointer: in in a fifth of a second, out in a seventh (Serene's bar keeps its calmer pace).
 // The wall-clock slide keeps these per style: same curve, the durations the two styles always had.
-const DOCK_SHOW_MS: f32 = 200.0;
-const DOCK_HIDE_MS: f32 = 150.0;
-const DOCK_FAST_SHOW_MS: f32 = 80.0;
-const DOCK_FAST_HIDE_MS: f32 = 60.0;
 const BAR_SHOW_MS: f32 = 380.0;
 const BAR_HIDE_MS: f32 = 240.0;
 const BAR_FAST_SHOW_MS: f32 = 140.0;
@@ -28,14 +24,9 @@ impl SlideSpeed {
 
 pub(crate) fn slide_speed() -> SlideSpeed { SlideSpeed::from_opt(opt(Opt::HideSlide)) }
 
-pub(crate) fn slide_durations_for(animations_on: bool, speed: SlideSpeed, dock: bool) -> (f32, f32) {
+pub(crate) fn slide_durations_for(animations_on: bool, speed: SlideSpeed) -> (f32, f32) {
     if !animations_on || speed == SlideSpeed::Off { return (1.0, 1.0); }
-    match (speed, dock) {
-        (SlideSpeed::Fast, true) => (DOCK_FAST_SHOW_MS, DOCK_FAST_HIDE_MS),
-        (SlideSpeed::Fast, false) => (BAR_FAST_SHOW_MS, BAR_FAST_HIDE_MS),
-        (_, true) => (DOCK_SHOW_MS, DOCK_HIDE_MS),
-        (_, false) => (BAR_SHOW_MS, BAR_HIDE_MS),
-    }
+    if speed == SlideSpeed::Fast { (BAR_FAST_SHOW_MS, BAR_FAST_HIDE_MS) } else { (BAR_SHOW_MS, BAR_HIDE_MS) }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -158,24 +149,14 @@ pub(super) fn bar_off() -> i32 {
 /// A fullscreen game or video still makes it slide: nothing of it is to be left there.
 fn leans() -> bool { false }
 
-/// How far the dock lies down (0 it stands, 1 flat) when its way out or in is `p` done.
-pub(crate) fn lie(p: f32) -> f32 { (1.0 - p) * (1.0 - p) }
-
-/// 0 below `a`, 1 above `b`, smooth between.
-pub(crate) fn smooth(a: f32, b: f32, x: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 thread_local! {
     static SLID_ONCE: Cell<bool> = const { Cell::new(false) }; // the dock has slid in before (it has a frame to show)
 }
 
-fn slide_durations() -> (f32, f32) { slide_durations_for(serene_common::motion::enabled(), slide_speed(), false) }
+fn slide_durations() -> (f32, f32) { slide_durations_for(serene_common::motion::enabled(), slide_speed()) }
 
 pub(super) fn bar_target() -> f32 {
-    // hides for a fullscreen game or video, and with "auto-hide" on while the pointer is away (never otherwise: not over the desktop,
-    // not in any style) — and the macOS dock while it lies over an app that fills the screen (fs_update sets DESK_HIDE for art::covered)
+    // hides for a fullscreen game or video, and with "auto-hide" on while the pointer is away (never otherwise: not over the desktop)
     if FULLSCREEN.load(Relaxed) || ((i18n::style::autohide()) && DESK_HIDE.load(Relaxed)) { 0.0 } else { 1.0 }
 }
 
@@ -331,24 +312,16 @@ mod tests {
     }
 
     #[test]
-    fn slide_durations_for_respects_motion_speed_and_dock() {
+    fn slide_durations_for_respects_motion_and_speed() {
         use SlideSpeed::*;
-        // Normal preserves the exact existing durations for both standard bar and dock.
-        assert_eq!(slide_durations_for(true, Normal, false), (BAR_SHOW_MS, BAR_HIDE_MS));
-        assert_eq!(slide_durations_for(true, Normal, true), (DOCK_SHOW_MS, DOCK_HIDE_MS));
-        // Fast is strictly faster than Normal for both standard bar and dock, and stays animated (> 1 ms).
-        let (bf_in, bf_out) = slide_durations_for(true, Fast, false);
-        assert!(bf_in > 1.0 && bf_in < BAR_SHOW_MS && bf_out > 1.0 && bf_out < BAR_HIDE_MS);
-        let (df_in, df_out) = slide_durations_for(true, Fast, true);
-        assert!(df_in > 1.0 && df_in < DOCK_SHOW_MS && df_out > 1.0 && df_out < DOCK_HIDE_MS);
-        // Off reuses the instant (1, 1) path for both standard bar and dock.
-        assert_eq!(slide_durations_for(true, Off, false), (1.0, 1.0));
-        assert_eq!(slide_durations_for(true, Off, true), (1.0, 1.0));
-        // Global Windows animations off always produces (1, 1) regardless of slide speed.
+        assert_eq!(slide_durations_for(true, Normal), (BAR_SHOW_MS, BAR_HIDE_MS));
+        // Fast is strictly faster than Normal, and stays animated (> 1 ms).
+        let (fast_in, fast_out) = slide_durations_for(true, Fast);
+        assert!(fast_in > 1.0 && fast_in < BAR_SHOW_MS && fast_out > 1.0 && fast_out < BAR_HIDE_MS);
+        assert_eq!(slide_durations_for(true, Off), (1.0, 1.0));
+        // Windows' animations off: at once, whatever the speed.
         for speed in [Normal, Fast, Off] {
-            for dock in [false, true] {
-                assert_eq!(slide_durations_for(false, speed, dock), (1.0, 1.0));
-            }
+            assert_eq!(slide_durations_for(false, speed), (1.0, 1.0));
         }
     }
 

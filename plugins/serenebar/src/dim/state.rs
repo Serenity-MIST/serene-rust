@@ -5,14 +5,6 @@ pub(crate) const STRENGTH_CHOICES: [u32; 6] = [40, 50, 60, 70, 80, 90];
 pub(crate) const DEFAULT_DELAY_MS: u32 = 600;
 /// Stored option value for immediate dimming (`0` is reserved for the default because `set_opt(_, 0)` deletes the file).
 pub(crate) const DELAY_IMMEDIATE_OPT: u32 = 1;
-/// `(stored_opt_value, delay_ms)` choices shown in Bar Settings.
-pub(crate) const DELAY_CHOICES: [(u32, u32); 5] = [
-    (DELAY_IMMEDIATE_OPT, 0),
-    (300, 300),
-    (0, DEFAULT_DELAY_MS),
-    (1500, 1500),
-    (3000, 3000),
-];
 
 pub(crate) const DIM_FADE_MS: u64 = 400;
 pub(crate) const REVEAL_FADE_MS: u64 = 150;

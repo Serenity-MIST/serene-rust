@@ -96,7 +96,6 @@ unsafe fn variant(icon: HICON, size: i32, bg: u32, text: u32, allow_badge: bool)
 /// stale handle would otherwise be drawn for a new icon.
 pub(super) fn clear_cache() {
     ICONS.with_borrow_mut(|c| c.clear());
-    unsafe { crate::art::forget_tray_icons() };
 }
 
 unsafe fn draw_impl(dc: HDC, x: i32, y: i32, icon: HICON, size: i32, allow_badge: bool) {

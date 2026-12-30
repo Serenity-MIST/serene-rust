@@ -117,7 +117,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     if let Some(look) = menus::desktop::current(k) {
         look.paint(&mut canvas, cr);
     } else {
-        paint_panel(hw, k, &mut canvas, cr);
+        paint_panel(k, &mut canvas, cr);
     }
     panel_keys::ring(dc, k);
     BitBlt(wdc, 0, 0, cr.right, cr.bottom, dc, 0, 0, SRCCOPY);
@@ -131,7 +131,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     EndPaint(hw, &ps);
 }
 
-unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, cr: RECT) {
+unsafe fn paint_panel(k: Kind, canvas: &mut crate::surface::Surface, cr: RECT) {
     let dc = canvas.dc;
     {
         let d = rr(serene_common::style::MENU_CORNER_D);
@@ -145,14 +145,9 @@ unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, c
     let (f_semi, _f_head, f_gs, f_label, f_tiny) = (font(face, 13, 600), font(face, 18, 700), font(gface, 11, 400), font(face, 12, 600), font(face, 11, 400));
     let of = SelectObject(dc, f_txt);
     let (w, h) = size(k);
-    // hover highlight that fades; the key is the element's position (flyout keys start at 1_000_000)
-
-    let over = OVER.get();
-    let hot = |a: Act| over == Some(a);
     // one pass for all the labels: each on its own cost most of a millisecond (the calendar opens its own)
     if k != Kind::Cal { serene_common::dwrite::begin_text_frame(dc, cr.right, cr.bottom); }
     match k {
-        
         Kind::Quick => paint_quick(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_gs, f_tiny),
         Kind::Volume => paint_volume(dc, w, h, f_txt, f_glyph, f_semi, f_gs),
         Kind::Cal => {

@@ -141,12 +141,12 @@ pub use catalog::apps_folder;
 pub use loader::load_apps;
 pub(in crate::fly) use loader::start_dirs_changed;
 pub use pins_io::{start_pin, start_pinned, start_toggle};
-pub(in crate::fly) use filter::{arrow_row, clear_windows_recent, filtered, note_windows_recent_launch};
-pub(in crate::fly) use layout::{FOLDER_HALF_ICON, Seg, app_rect, foot, grid, is_open_folder_child, list_right, list_y, refresh_phys_kbd, scroll_max, show_start_kbd, show_start_search, start_h, start_kbd_rect, start_rows, start_step, start_top, start_w, store_on};
+pub(in crate::fly) use filter::{clear_windows_recent, filtered, note_windows_recent_launch};
+pub(in crate::fly) use layout::{Seg, foot, is_open_folder_child, list_y, refresh_phys_kbd, show_start_kbd, show_start_search, start_h, start_kbd_rect, start_top, start_w, store_on};
 pub(in crate::fly) use pins_io::{find_loose_exes, on_files, pinned_load, save_pins};
 #[cfg(test)]
 pub(in crate::fly) use pins_io::score;
 #[cfg(test)]
 pub(in crate::fly) use catalog::{Shown, apps_folder_target, group_of, grouped, shown_like_windows};
 #[cfg(test)]
-pub(in crate::fly) use layout::{has_exe_suffix, is_physical_kbd_name, rows_in};
+pub(in crate::fly) use layout::{has_exe_suffix, is_physical_kbd_name};

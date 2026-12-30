@@ -15,7 +15,7 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 }
                 // the app's icon on the glass, its name and what is open; a hairline under them
                 if !ic.is_null() {
-                    crate::art::draw_icon(dc, *ic, sc(14) as f32, sc(9) as f32, sc(32) as f32, 0.0);
+                    crate::art::draw_icon(dc, *ic, sc(14) as f32, sc(9) as f32, sc(32) as f32);
                 } else {
                     SelectObject(dc, f_glyph);
                     text(dc, glyph, r(14, 9, 46, 41), pal().accent, DT_CENTER);

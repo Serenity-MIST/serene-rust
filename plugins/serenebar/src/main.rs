@@ -37,8 +37,7 @@ mod alt_order; // Alt+Tab order: normal windows before always-on-top overlays
 mod always_on_top; // built-in "Always on top" for any window (#3943)
 mod slider; // the sliders' arithmetic, kept pure so it can be tested without Windows
 mod file_manager;
-mod art; // the macOS style's dock
-mod fade; // the glass going over from one look to the next, pure
+mod art; // shapes and icons drawn with GDI+
 mod quick;
 mod surface;
 mod tray;
@@ -137,7 +136,6 @@ mod bar_timer;
 mod bar_input;
 mod bar_wheel;
 mod startup;
-mod start_program; // the program Start opens instead of ours
 #[cfg(test)]
 mod main_tests;
 use geometry::*;

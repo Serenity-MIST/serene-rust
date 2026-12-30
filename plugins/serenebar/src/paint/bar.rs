@@ -184,7 +184,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         SelectObject(dc, f_small);
         text(dc, &dt, RECT { left: cb.left, top: mid - sc(1), right: cb.right, bottom: cb.bottom }, mix(pal().dim, pal().text, 0.35), DT_CENTER);
     }
-    // Windows 7: the show-desktop strip at the bar's right end — layout() reserves sc(showdesk_w()) right of the
+    // The show-desktop strip at the bar's right end — layout() reserves sc(showdesk_w()) right of the
     // clock, and hit() sends a click there to SHOWDESK (#87's sliver, now wide enough to aim at)
     serene_common::dwrite::finish_text_frame();
     }

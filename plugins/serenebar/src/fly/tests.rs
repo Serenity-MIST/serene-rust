@@ -108,16 +108,6 @@ mod fly_tests {
         assert_eq!(items.iter().map(|it| (it.label.as_str(), it.on)).collect::<Vec<_>>(), [("1. LG", false), ("USB", false), ("2. LG", true)]);
     }
 
-    #[test]
-    fn start_keeps_its_rows_on_a_short_screen() {
-        use super::{rows_in, ROWS};
-        assert_eq!(rows_in(640, 128), ROWS); // the usual panel: ten rows under the store banner
-        assert_eq!(rows_in(640, 66), ROWS, "no banner: still ten, the panel keeps its size");
-        assert_eq!(rows_in(480, 128), 6); // 1600x1200 at 200 %: a shorter panel, the search field stays on screen
-        assert_eq!(rows_in(128 + 112 + 3 * 40, 128), 3);
-        assert_eq!(rows_in(100, 128), 0, "nonsense in, nothing out");
-    }
-
     /// A window's row in an app's menu has a × of its own, inside the row and on top of it; other rows have none (#401).
     #[test]
     fn a_window_row_has_its_own_close_box() {
@@ -602,8 +592,6 @@ mod tile_tests {
         assert_eq!(visible_order(base, TileCaps { wifi: true, bluetooth: true, airplane: true, hotspot: true, vpn: true, phone: true }), (0..13).collect::<Vec<u8>>());
         assert_eq!(tile_rows_for(10), 4);
         assert_eq!(tile_rows_for(9), 3);
-        // the glass panel: four wide ones, the rest round, five a row
-        assert_eq!([3, 9, 10, 11].map(round_rows), [1, 1, 2, 2]);
     }
 
     #[test]

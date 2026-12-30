@@ -228,8 +228,7 @@ pub(super) fn bar_alpha_of(opacity: u8) -> u8 { ((255 * opacity.min(100) as u32 
 /// The background's alpha for the chosen bar opacity (never 0 so the bar stays clickable).
 pub(crate) fn bar_alpha() -> u8 { atmosphere::bar_alpha() }
 
-
-/// Vertical inset of the bar's buttons from the bar's top and bottom edges; the Windows 7 style is a little lower.
+/// Vertical inset of the bar's buttons from the bar's top and bottom edges.
 pub(crate) fn bar_btn_inset() -> i32 {
     sc(4)
 }

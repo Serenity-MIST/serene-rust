@@ -134,11 +134,6 @@ pub(super) fn sc(v: i32) -> i32 {
     (v as f32 * display_scale()) as i32
 }
 
-/// Taskbar symbols use the chosen size; slots and hit targets stay unchanged.
-pub(super) fn icon_sc(v: i32) -> i32 {
-    sc((v as f32 * i18n::style::icon_size() as f32 / 100.0).round() as i32).max(1)
-}
-
 pub(super) fn bar_h() -> i32 {
     let d = [-6, 0, 8, -12][i18n::style::bar_size() as usize % 4]; // small / normal / large / very small
     if vert() { sc(fit::side_width(d, side_titles())) } else { sc(BAR_H + d) }

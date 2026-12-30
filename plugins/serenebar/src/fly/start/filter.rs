@@ -147,24 +147,6 @@ fn filtered_all() -> Vec<usize> {
     res
 }
 
-/// What a pinned file is called: a program by the name it goes by (its Start menu name, else what the file says of
-/// itself), anything else by its file name.
-pub(super) fn pin_name(p: &str) -> String {
-    if let Some(name) = crate::fly::resolve_uwp_pin_name(p) {
-        return name;
-    }
-    let stem = std::path::Path::new(p).file_stem().unwrap_or_default().to_string_lossy().to_string();
-    let plain: String = stem.chars().take(1).flat_map(char::to_uppercase).chain(stem.chars().skip(1)).collect();
-    if !p.to_lowercase().ends_with(".exe") {
-        return serene_common::tables::start_name(&plain).to_owned();
-    }
-    let exe = p.to_lowercase();
-    let known = unsafe { crate::art::real_name(&exe, null_mut(), "") };
-    let known = if known.is_empty() { unsafe { crate::art::app_name(&exe) } } else { known };
-    // a file that only says its own name as it is spelled on disk ("chatgpt") reads better with a capital
-    if known.is_empty() || known == stem { plain } else { known }
-}
-
 /// A pin that still leads somewhere: a store app, or a file that is there. A shortcut pinned from the dock is gone
 /// once it is unpinned there, and its tile would be a name without an icon that opens nothing.
 pub(super) fn pin_alive(p: &str) -> bool {
@@ -211,19 +193,6 @@ pub(super) fn search(apps: &[AppEntry], q: &str, uses: impl Fn(&str) -> u32) -> 
 fn runs(program: &str, q: &str) -> bool {
     let file = program.rsplit('\\').next().unwrap_or_default();
     file.starts_with(q) && (q.chars().count() >= 3 || file.strip_suffix(".exe") == Some(q))
-}
-
-/// The row the arrows pick. With no explicit selection, Down starts at the first row and Up at the last;
-/// otherwise they move by a list row or grid row and clamp to the available entries.
-pub(in crate::fly) fn arrow_row(chosen: Option<usize>, down: bool, step: usize, n: usize) -> usize {
-    debug_assert!(step > 0);
-    debug_assert!(n > 0);
-    match chosen {
-        None if down => 0,
-        None => (n - 1) / step * step,
-        Some(i) if down => i.saturating_add(step).min(n - 1),
-        Some(i) => i.saturating_sub(step),
-    }
 }
 
 #[cfg(test)]
@@ -303,7 +272,7 @@ mod pinned_search_tests {
         let lookup = |q: &str| {
             QUERY.set(q.to_string());
             QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
-            filtered_all().0.into_iter().map(|i| lock_apps()[i].path_str.clone()).collect::<Vec<_>>()
+            filtered_all().into_iter().map(|i| lock_apps()[i].path_str.clone()).collect::<Vec<_>>()
         };
         assert_eq!(lookup("Pinned Demo"), vec![path.clone()]);
         {

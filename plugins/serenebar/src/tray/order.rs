@@ -7,7 +7,6 @@ thread_local! {
     static LAST_CLICK: Cell<(usize, u32, u32)> = const { Cell::new((0, 0, 0)) }; // (icon window, icon id, tick) of the last left click
 }
 
-
 pub(super) fn packed_position(pt: POINT) -> usize {
     ((pt.x as u32 & 0xffff) | (pt.y as u32) << 16) as usize
 }
@@ -249,14 +248,6 @@ pub(super) fn flip_shown(cur: &mut Vec<String>, key: &str) {
         Some(p) => drop(cur.remove(p)),
         None => cur.push(key.to_string()),
     }
-}
-
-/// Back to the icons a fresh install keeps on the bar.
-pub(crate) fn reset_shown() {
-    let _ = std::fs::remove_file(appdata_file("serenebar-tray.txt"));
-    SHOWN.set(windows_promoted());
-    unsafe { second::invalidate(); }
-    OVER_ORDER.with_borrow_mut(|order| { let _ = std::fs::remove_file(&order.file); order.keys.clear(); });
 }
 
 pub(crate) fn toggle_shown(key: &str) {

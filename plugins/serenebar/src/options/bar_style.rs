@@ -23,21 +23,6 @@ pub(crate) fn show_labels() -> bool {
     uncombine() && !vert()
 }
 
-/// The width of the show-desktop strip at the bar's right end, in logical px.
-pub(crate) fn showdesk_w() -> i32 {
-    12
-}
-
-/// Effective Search state: `(shown, wide_pill)`.
-pub(crate) fn search_state() -> (bool, bool) {
-    (opt(Opt::NoSearch) == 0, opt(Opt::SearchPill) != 0)
-}
-
-/// Effective Task View button visibility.
-pub(crate) fn taskview_shown() -> bool {
-    opt(Opt::NoTaskView) == 0
-}
-
 /// Effective Mod store banner visibility in Start.
 pub(crate) fn store_shown() -> bool {
     opt(Opt::NoStore) == 0

@@ -110,8 +110,6 @@ pub(crate) fn one_line() -> bool {
     CURRENT.get().inline
 }
 
-pub(crate) fn custom() -> bool { CURRENT.get() != Format::default() }
-
 pub(crate) fn custom_time() -> bool { CURRENT.get().hour != 0 }
 
 pub(crate) fn hour_mode() -> u8 { CURRENT.get().hour }

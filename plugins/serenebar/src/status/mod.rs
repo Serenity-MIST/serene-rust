@@ -98,21 +98,6 @@ pub(crate) unsafe fn chevron(dc: HDC, cx: i32, cy: i32, s: i32, deg: f32, c: u32
     GdipDeleteGraphics(g);
 }
 
-/// The network icon of the bar and the panels, for the current state.
-pub(crate) unsafe fn net_icon(dc: HDC, cx: i32, cy: i32, s: i32, f_glyph: HFONT) {
-    if themes::network(dc, cx, cy, s * 5 / 4, pal().text) { return; }
-    let (on, off) = (pal().text, mix(pal().dim, pal().bg, 0.45));
-    match net() {
-        Link::Wifi(q) => wifi_glyph(dc, cx, cy, s, arcs_lit(q), on, off, 0),
-        Link::NoInternet(q) => wifi_glyph(dc, cx, cy, s, arcs_lit(q), mix(on, pal().bg, 0.3), off, 2),
-        Link::Offline => wifi_glyph(dc, cx, cy, s, 0, on, mix(pal().dim, pal().bg, 0.2), 1),
-        Link::Cable => {
-            SelectObject(dc, f_glyph);
-            text(dc, "\u{E839}", RECT { left: cx - s, top: cy - s, right: cx + s, bottom: cy + s }, on, DT_CENTER);
-        }
-    }
-}
-
 pub(crate) mod themes;
 mod volume;
 mod wifi;

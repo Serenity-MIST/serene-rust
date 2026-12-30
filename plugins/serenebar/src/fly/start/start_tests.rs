@@ -96,29 +96,6 @@ mod windows_recent_tests {
 
 
 #[cfg(test)]
-mod navigation_tests {
-    use super::*;
-
-    #[test]
-    fn first_down_selects_first_row() {
-        assert_eq!(arrow_row(None, true, 1, 5), 0);
-    }
-
-    #[test]
-    fn first_up_selects_last_grid_row() {
-        assert_eq!(arrow_row(None, false, 2, 5), 4);
-    }
-
-    #[test]
-    fn arrows_move_by_step_and_clamp() {
-        assert_eq!(arrow_row(Some(0), true, 2, 5), 2);
-        assert_eq!(arrow_row(Some(4), true, 2, 5), 4);
-        assert_eq!(arrow_row(Some(1), false, 2, 5), 0);
-    }
-
-}
-
-#[cfg(test)]
 mod pinyin_tests {
     use super::*;
     use serene_common::apps::score_pre;

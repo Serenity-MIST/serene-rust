@@ -21,26 +21,6 @@ pub(super) unsafe fn slide(a: Act, x: i32, rect: RECT) -> bool {
     false
 }
 
-/// What Enter opens, plain or elevated: the row under the pointer, else the one the keyboard is on.
-pub(super) fn enter_target(hw: HWND) -> Act {
-    match unsafe { pointer_target(hw) } {
-        (true, Some(Act::App(i))) => Act::App(i),
-        _ => Act::App(SEL.get()),
-    }
-}
-
-/// Resolve the live pointer against Start, not the last WM_MOUSEMOVE (the window may not have received one).
-pub(super) unsafe fn pointer_target(hw: HWND) -> (bool, Option<Act>) {
-    let mut pt: POINT = zeroed();
-    if GetCursorPos(&mut pt) == 0 || WindowFromPoint(pt) != hw {
-        return (false, None);
-    }
-    if ScreenToClient(hw, &mut pt) == 0 {
-        return (false, None);
-    }
-    (true, act_at(Kind::Start, pt.x, pt.y).map(|(_, act)| act))
-}
-
 /// Starts the i-th app of the filtered Start list and counts the launch (search ranks by it). false = no such row.
 pub(super) unsafe fn launch(i: usize) -> bool {
     let Some(app) = filtered().get(i).and_then(|&ai| lock_apps().get(ai).cloned()) else { return false };

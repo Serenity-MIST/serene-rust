@@ -5,7 +5,6 @@ use super::*;
 const PIXEL_FORMAT_32BPP_ARGB: i32 = 0x0026_200A;
 
 thread_local! {
-    static TRAY: RefCell<HashMap<isize, (usize, Vec<u8>)>> = RefCell::new(HashMap::new()); // the same for tray icons
     static BMPS: RefCell<HashMap<isize, (usize, Vec<u8>)>> = RefCell::new(HashMap::new()); // HICON -> GDI+ bitmap and its pixels
 }
 
@@ -109,8 +108,8 @@ pub(crate) unsafe fn canvas(dc: HDC) -> *mut GpGraphics {
     g
 }
 
-/// Draws bitmap `b` at (x, y) `s` px wide, smoothly scaled; `dark` 0..1 dims it (pressed).
-unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32, dark: f32) -> bool {
+/// Draws bitmap `b` at (x, y) `s` px wide, smoothly scaled.
+unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32) -> bool {
     if b.is_null() {
         return false;
     }
@@ -125,55 +124,18 @@ unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32, dark: f
         // drawn at its own size: nothing to resample
         GdipSetInterpolationMode(g, windows_sys::Win32::Graphics::GdiPlus::InterpolationModeNearestNeighbor);
     }
-    let mut attrs: *mut GpImageAttributes = null_mut();
-    if dark > 0.01 {
-        let k = 1.0 - 0.45 * dark.min(1.0);
-        let mut m: ColorMatrix = zeroed();
-        m.m[0] = k;
-        m.m[6] = k;
-        m.m[12] = k;
-        m.m[18] = 1.0;
-        m.m[24] = 1.0;
-        GdipCreateImageAttributes(&mut attrs);
-        GdipSetImageAttributesColorMatrix(attrs, ColorAdjustTypeDefault, 1, &m, null(), ColorMatrixFlagsDefault);
-    }
-    GdipDrawImageRectRect(g, b as *mut GpImage, x, y, s, s, 0.0, 0.0, bw as f32, bh as f32, UnitPixel, attrs, 0, null_mut());
-    if !attrs.is_null() {
-        GdipDisposeImageAttributes(attrs);
-    }
+    GdipDrawImageRectRect(g, b as *mut GpImage, x, y, s, s, 0.0, 0.0, bw as f32, bh as f32, UnitPixel, null(), 0, null_mut());
     GdipDeleteGraphics(g);
     true
 }
 
-/// Draws `ic` at (x, y) `s` px wide, smoothly scaled; `dark` 0..1 dims it (pressed). Falls back to DrawIconEx.
-pub(crate) unsafe fn draw_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, dark: f32) {
+/// Draws `ic` at (x, y) `s` px wide, smoothly scaled. Falls back to DrawIconEx.
+pub(crate) unsafe fn draw_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32) {
     let b = bitmap_of(ic);
-    if !b.is_null() && draw_bitmap(dc, b, x, y, s, dark) {
+    if !b.is_null() && draw_bitmap(dc, b, x, y, s) {
         return;
     }
     DrawIconEx(dc, x as i32, y as i32, ic, s as i32, s as i32, 0, null_mut(), DI_NORMAL);
-}
-
-/// Draws a tray icon like `draw_icon_temp`, its bitmap kept between frames: a hover repaints the whole dock at the
-/// screen's rate. Apps replace these icons and their handles are reused: `forget_tray_icons` whenever one changes.
-pub(crate) unsafe fn draw_tray_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32) -> bool {
-    if ic.is_null() {
-        return false;
-    }
-    let b = TRAY.with_borrow_mut(|m| match m.get(&(ic as isize)) {
-        Some(b) => b.0,
-        None => {
-            let Some((b, px)) = load_bitmap(ic) else { return 0 };
-            m.insert(ic as isize, (b as usize, px));
-            b as usize
-        }
-    });
-    draw_bitmap(dc, b as *mut GpBitmap, x, y, s, 0.0)
-}
-
-/// Tray icons came, went or changed (see `draw_tray_icon`).
-pub(crate) unsafe fn forget_tray_icons() {
-    TRAY.with_borrow_mut(|m| forget_icons_in(m));
 }
 
 /// Draws `ic` smoothly at `s` px through a bitmap that is not kept in the handle-keyed cache: for icons that apps and
@@ -185,7 +147,7 @@ pub(crate) unsafe fn draw_icon_temp(dc: HDC, ic: HICON, x: f32, y: f32, s: f32) 
     let Some((b, _px)) = load_bitmap(ic) else {
         return false;
     };
-    let ok = draw_bitmap(dc, b, x, y, s, 0.0);
+    let ok = draw_bitmap(dc, b, x, y, s);
     GdipDisposeImage(b as *mut GpImage);
     ok
 }

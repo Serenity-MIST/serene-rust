@@ -19,7 +19,6 @@ pub(super) fn navigation_origin(chosen: bool, selected: usize, total: usize, wp:
 }
 
 pub(in crate::fly) fn move_start_sel(w: i32, wp: usize) -> bool {
-    // Win7: single-column linear list — Down/Up/Left/Right all move by one row.
     let dir = match wp as u16 {
         VK_UP => NavDir::Up,
         VK_DOWN => NavDir::Down,
@@ -47,7 +46,6 @@ pub(in crate::fly) fn move_start_sel(w: i32, wp: usize) -> bool {
     true
 }
 pub(in crate::fly) unsafe fn activate_start_sel(w: i32) -> bool {
-    // Win7: sel is a row index (0..N in the left-column linear list).
     let query_empty = QUERY.with_borrow(|q| q.is_empty());
     let pin_count = visible_pin_count(query_empty);
     let sel = SEL.get();
@@ -82,8 +80,7 @@ pub(super) unsafe fn activate_pin_item(w: i32, idx: usize) -> bool {
     }
 }
 
-/// Opens the Pinned Group card for pin `idx`, growing from `from` (the clicked tile or row). Shared by every style
-/// that can open a group card, including Win7, where the card grows out of the group's left-column row.
+/// Opens the Pinned Group card for pin `idx`, growing from `from` (the clicked tile or row).
 pub(in crate::fly) unsafe fn open_pin_group_at(idx: usize, from: RECT) {
     close_start_letters();
     OPEN_PIN_GROUP.set(Some(OpenPinGroup { idx, from, t0: std::time::Instant::now(), scroll_row: 0, sel: 0 }));

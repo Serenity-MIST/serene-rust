@@ -6,7 +6,7 @@ use super::*;
 mod state;
 
 pub(crate) use state::{
-    DEFAULT_STRENGTH, DELAY_CHOICES, STRENGTH_CHOICES, darken_pixels,
+    darken_pixels,
 };
 
 use state::{BarDim, Config, NEAR_PX, delay_ms_of, next_tick_ms, rect_contains, rect_intersects, strength_pct};

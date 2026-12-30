@@ -137,7 +137,7 @@ pub(super) fn run() {
                 fly::toggle_month(barmon::left() + barmon::width() / 2, barmon::top() + sc(40));
             } else if p == "start" {
                 fly::preview_start(catalog.and_then(|r| r.ok()));
-                if let Ok(q) = std::env::var("OXID_PREVIEW_TYPE") {
+                if let Ok(q) = std::env::var("SERENE_PREVIEW_TYPE") {
                     fly::preview_type(&q); // as if this had been typed into the search
                 }
             } else {
