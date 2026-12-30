@@ -56,7 +56,7 @@ You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on
 ## PC care
 
 A page in Settings that says in plain words what makes your PC slow or fills its disk: a busy program, full memory, too many programs
-at the start, forgotten downloads, an old Windows. You fix each one by itself, and the page lists what was changed, with Undo. Your own files are
+at the start, forgotten downloads, an old Windows. You fix each one by itself, and "Recent fixes" below it is a timeline of what was changed and when, with Undo. Your own files are
 never touched; where they are in the way, it opens the folder and you decide.
 
 ## Your phone

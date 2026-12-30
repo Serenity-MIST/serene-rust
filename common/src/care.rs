@@ -142,7 +142,7 @@ pub fn look(quick: impl FnOnce(&Facts)) -> Facts {
         programs: programs(&before, &now, &windows, whole), memory, startup: startup::count(), days: unsafe { GetTickCount64() } / 86_400_000,
         saving: on_mains() && power_mode::chosen() == Some(power_mode::Mode::Efficiency),
         hard_disk: storage::probe_volume(drive).is_ok_and(|p| p.media == storage::MediaKind::Hdd),
-        free, total, old_windows: PathBuf::from(format!("{drive}:\\Windows.old")).is_dir(), fixed: fixed::list(), ..Default::default()
+        free, total, old_windows: PathBuf::from(format!("{drive}:\\Windows.old")).is_dir(), fixed: fixed::holding(), ..Default::default()
     };
     quick(&f);
     f.temp = files::dir_bytes(&std::env::temp_dir(), files::TEMP_AGE);

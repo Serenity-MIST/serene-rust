@@ -166,8 +166,9 @@ Start-Process "$pf\serene-settings\serene-settings.exe" 'care'; Start-Sleep 14; 
 Expect 'the page PC care stays open while it measures' (Up serene-settings)
 # the first finding put right, then taken back; what else is found moves the rows, so this is only told
 $busy.Refresh(); $was = $busy.PriorityClass
-[K]::Click(600, 322); Start-Sleep 14; Shot '05-settings-care-fixed'; $busy.Refresh(); $slow = $busy.PriorityClass
-[K]::Click(600, 628); Start-Sleep 14; Shot '05-settings-care-undone'; $busy.Refresh()
+[K]::Click(600, 375); Start-Sleep 14; Shot '05-settings-care-fixed'; $busy.Refresh(); $slow = $busy.PriorityClass
+Start-Process "$pf\serene-settings\serene-settings.exe" 'fixes'; Start-Sleep 5; Shot '05-settings-fixes'
+[K]::Click(600, 190); Start-Sleep 8; Shot '05-settings-fixes-undone'; $busy.Refresh()
 "PC care: $was, put right $slow, undone $($busy.PriorityClass)"
 $busy | Stop-Process -Force; Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

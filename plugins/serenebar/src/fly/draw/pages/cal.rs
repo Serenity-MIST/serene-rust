@@ -135,7 +135,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                     g(Act::NoteOpen(n.id), rect, card, mix(card, pal().text, 0.06), sc(10));
                     SelectObject(dc, f_label);
                     let title = RECT { left: sc(24), top: rect.top + sc(6), right: sc(w - 56), bottom: rect.top + sc(24) };
-                    let when = crate::notif_when::label(n.at);
+                    let when = serene_common::when::label(n.at, crate::clock::short_time);
                     SelectObject(dc, f_small);
                     let when_w = if when.is_empty() { 0 } else { serene_common::dwrite::measure_text(dc, &when, title.right - title.left, 0).0 };
                     text(dc, &when, RECT { left: title.right - when_w - sc(2), ..title }, pal().dim, DT_RIGHT);

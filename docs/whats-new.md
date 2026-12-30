@@ -1,7 +1,7 @@
 Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
 **PC care**, new in Settings: what makes this PC slow or fills its disk, in plain words. You fix each
-thing by itself, and a list shows what was changed, with Undo beside it: a busy program that steps back, a power mode. Deleting old temporary
+thing by itself, and the new page "Recent fixes" shows day by day what was changed, with Undo beside it: a busy program that steps back, a power mode. Deleting old temporary
 files cannot be undone, so it asks first. Your own files are never touched.
 
 **The taskbar** stays see-through and can be read over any window now, a white one too: the clock, the icons beside it and the apps' names.

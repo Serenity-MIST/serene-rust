@@ -27,7 +27,7 @@ impl Group {
 /// Which sidebar section a page belongs to, keeping `PAGE_KEYS` / `ICONS` indices intact.
 pub(super) fn page_group(page: usize) -> Option<Group> {
     match page {
-        0..=BT_PAGE | CARE_PAGE => Some(Group::System),
+        0..=BT_PAGE | CARE_PAGE | FIXES_PAGE => Some(Group::System),
         APPS_PAGE..=WU_PAGE => Some(Group::AppsUpdates),
         PERSONAL_PAGE..=MENU_PAGE | FILES_PAGE | PHONE_PAGE => Some(Group::Serene),
         SECURITY_PAGE..=SHORTCUTS_PAGE => Some(Group::SecurityShortcuts),
@@ -49,7 +49,7 @@ pub(super) fn entries_with(pages: &[Page], query: &str, visible: impl Fn(usize) 
         let mut out = Vec::with_capacity(pages.len() + 5);
         let mut last = None;
         // the first page stands above the sections
-        let order = [HOME_PAGE, CARE_PAGE].into_iter().chain(0..=MENU_PAGE).chain([FILES_PAGE, PHONE_PAGE]).chain(SECURITY_PAGE..ABOUT_PAGE).chain([HEALTH_PAGE, ABOUT_PAGE]).filter(|&i| i < pages.len());
+        let order = [HOME_PAGE, CARE_PAGE, FIXES_PAGE].into_iter().chain(0..=MENU_PAGE).chain([FILES_PAGE, PHONE_PAGE]).chain(SECURITY_PAGE..ABOUT_PAGE).chain([HEALTH_PAGE, ABOUT_PAGE]).filter(|&i| i < pages.len());
         for page in order.filter(|&i| visible(i)) {
             if let Some(g) = page_group(page).filter(|&g| last != Some(g)) {
                 out.push(Entry::Group(g));

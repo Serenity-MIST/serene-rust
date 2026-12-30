@@ -70,7 +70,6 @@ mod notif_keep;
 mod notif_phone;
 mod notif_state;
 mod wall_accent; // the accent colour from the wallpaper
-mod notif_when; // the time beside a notification
 mod notif_watch; // event-driven wpndatabase watcher + metadata-only timing log
 mod notify_ui; // unified adaptive theme-aware notification cards
 mod lowbat; // the low battery notice without Explorer: once a level, the rule is pure

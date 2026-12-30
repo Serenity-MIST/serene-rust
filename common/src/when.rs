@@ -1,7 +1,8 @@
-//! When a notification came, as the list under the calendar shows it: the time today, "Yesterday" and the time, else the date and the time.
+//! When something was, as a list shows it: the time today, "Yesterday" and the time, else the date and the time.
+use crate::t;
 use windows_sys::Win32::{
     Foundation::{FILETIME, SYSTEMTIME},
-    Globalization::GetDateFormatEx,
+    Globalization::{GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS},
     System::{SystemInformation::GetSystemTimeAsFileTime, Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime}},
 };
 
@@ -35,7 +36,8 @@ fn ticks(t: &SYSTEMTIME) -> i64 {
     (365 * y + y / 4 - y / 100 + y / 400 + doy) * DAY
 }
 
-fn now() -> i64 {
+/// 100 ns since 1601, UTC.
+pub fn now() -> i64 {
     let mut ft = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
     unsafe { GetSystemTimeAsFileTime(&mut ft) };
     (ft.dwHighDateTime as i64) << 32 | ft.dwLowDateTime as i64
@@ -49,15 +51,36 @@ fn short_date(t: &SYSTEMTIME) -> String {
 }
 
 /// `at`: 100 ns since 1601, UTC (WinRT's `UniversalTime`); 0 = not known, no text.
-pub(crate) fn label(at: i64) -> String {
+/// `clock` writes the time of day.
+pub fn label(at: i64, clock: impl Fn(&SYSTEMTIME) -> String) -> String {
     if at <= 0 { return String::new(); }
     let (Some(then), Some(today)) = (local(at), local(now())) else { return String::new() };
-    let time = crate::clock::short_time(&then);
+    let time = clock(&then);
     match age(ticks(&then), ticks(&today)) {
         Age::Today => time,
-        Age::Yesterday => format!("{} {time}", t!("Вчера", "Yesterday", ar: "أمس", ja: "昨日", pt: "Ontem", zh: "昨天", es: "Ayer", de: "Gestern", fr: "Hier", tr: "Dün", tw: "昨天", ko: "어제", uk: "Вчора", cs: "Včera", pl: "Wczoraj")),
+        Age::Yesterday => format!("{} {time}", yesterday()),
         Age::Older => format!("{} {time}", short_date(&then)),
     }
+}
+
+fn yesterday() -> &'static str { t!("Вчера", "Yesterday", ar: "أمس", ja: "昨日", pt: "Ontem", zh: "昨天", es: "Ayer", de: "Gestern", fr: "Hier", tr: "Dün", tw: "昨天", ko: "어제", uk: "Вчора", cs: "Včera", pl: "Wczoraj") }
+
+/// "Today", "Yesterday" or the date, to head the things of that day.
+pub fn day(at: i64) -> String {
+    let (Some(then), Some(today)) = (local(at), local(now())) else { return String::new() };
+    match age(ticks(&then), ticks(&today)) {
+        Age::Today => t!("Сегодня", "Today", ar: "اليوم", ja: "今日", pt: "Hoje", zh: "今天", es: "Hoy", de: "Heute", fr: "Aujourd’hui", tr: "Bugün", tw: "今天", ko: "오늘", uk: "Сьогодні", cs: "Dnes", pl: "Dzisiaj").into(),
+        Age::Yesterday => yesterday().into(),
+        Age::Older => short_date(&then),
+    }
+}
+
+/// The time of day as this user's Windows writes it.
+pub fn time(at: i64) -> String {
+    let Some(t) = local(at) else { return String::new() };
+    let mut b = [0u16; 40];
+    let n = unsafe { GetTimeFormatEx(std::ptr::null(), TIME_NOSECONDS, &t, std::ptr::null(), b.as_mut_ptr(), b.len() as i32) };
+    String::from_utf16_lossy(&b[..(n - 1).max(0) as usize])
 }
 
 #[cfg(test)]
@@ -76,6 +99,7 @@ mod tests {
     }
     #[test]
     fn an_unknown_time_says_nothing() {
-        assert_eq!(label(0), "");
+        assert_eq!(label(0, |_| "?".into()), "");
+        assert!(!time(now()).is_empty() && super::day(now()) == "Сегодня");
     }
 }

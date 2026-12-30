@@ -2,12 +2,12 @@
 //! and what was changed is listed with a way back.
 //! `serene_common::care` measures and weighs.
 use super::*;
-use serene_common::{care::{self, Facts, Finding, fixed::{self, Fix}}, power};
+use serene_common::{care::{self, Facts, Finding, fixed}, power};
 use std::{sync::Mutex, time::Instant};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Do {
-    /// Puts right the one finding, or takes back the one change, with this `id`.
+    /// Puts right the one finding, or takes back the one entry of the history, with this `id`.
     Fix(u64), Undo(u64),
     Again, TaskManager, Startup, Restart, Downloads, OldWindows, BySize,
 }
@@ -55,7 +55,7 @@ fn measure() {
 }
 
 /// The same thing again in a list that was measured anew meanwhile.
-fn id(of: &impl std::fmt::Debug) -> u64 {
+pub(super) fn id(of: &impl std::fmt::Debug) -> u64 {
     use std::hash::{DefaultHasher, Hash, Hasher};
     let mut h = DefaultHasher::new();
     format!("{of:?}").hash(&mut h);
@@ -65,7 +65,7 @@ fn id(of: &impl std::fmt::Debug) -> u64 {
 /// Not by its percent, which is another each time.
 fn id_of(f: &Finding) -> u64 { if let Finding::Busy { name, .. } = f { id(name) } else { id(f) } }
 
-fn item(label: &str, value: String, d: Do) -> Row { Row::Item(label.into(), value, Cmd::Care(d)) }
+pub(super) fn item(label: &str, value: String, d: Do) -> Row { Row::Item(label.into(), value, Cmd::Care(d)) }
 
 pub(super) fn rows() -> Vec<Row> {
     seen(|s| rows_for(s.facts.as_ref(), s.looking && s.facts.is_none(), s.counting, s.fixing))
@@ -83,6 +83,7 @@ fn rows_for(facts: Option<&Facts>, first: bool, counting: bool, fixing: bool) ->
         v.push(Row::Info(t!("Исправляю…", "Putting it right…", de: "Wird behoben …", es: "Arreglando…", fr: "Correction…", pt: "Corrigindo…", uk: "Виправляю…", pl: "Naprawiam…").into(), String::new()));
     }
     v.push(item(t!("Проверить ещё раз", "Look again", de: "Noch einmal prüfen", es: "Mirar otra vez", fr: "Vérifier à nouveau", pt: "Verificar de novo", uk: "Перевірити ще раз", pl: "Sprawdź ponownie"), String::new(), Do::Again));
+    v.push(hinted(Row::Item(fixes::title().into(), String::new(), Cmd::OpenPage(FIXES_PAGE)), t!("Что изменено, когда, и как это вернуть", "What was changed, when, and how to undo it", de: "Was wann geändert wurde, und der Weg zurück", es: "Qué cambió, cuándo y cómo deshacerlo", fr: "Ce qui a changé, quand, et comment l’annuler", pt: "O que mudou, quando e como desfazer", uk: "Що змінено, коли і як це скасувати", pl: "Co i kiedy zmieniono oraz jak to cofnąć")));
 
     v.push(Row::Header(t!("Скорость", "Speed", de: "Tempo", es: "Velocidad", fr: "Vitesse", pt: "Velocidade", uk: "Швидкість", pl: "Szybkość").into()));
     let speed: Vec<Row> = found.iter().filter(|f| !f.about_disk()).map(row).collect();
@@ -102,31 +103,15 @@ fn rows_for(facts: Option<&Facts>, first: bool, counting: bool, fixing: bool) ->
         t!("Спросит сначала: оттуда файлы не вернуть", "Asks first: files do not come back from there", de: "Fragt zuerst: Von dort kommt nichts zurück", es: "Pregunta antes: de ahí no vuelven", fr: "Demande d’abord : rien n’en revient", pt: "Pergunta antes: de lá não voltam", uk: "Спершу запитає: звідти не повернути", pl: "Najpierw zapyta: stamtąd nic nie wraca")));
     v.push(hinted(item(t!("Большие программы", "Large programs", de: "Große Programme", es: "Programas grandes", fr: "Gros programmes", pt: "Programas grandes", uk: "Великі програми", pl: "Duże programy"), String::new(), Do::BySize),
         t!("Все программы по размеру: ненужную можно удалить", "Every program by its size, to remove what you do not need", de: "Alle Programme nach Größe, um Unnötiges zu entfernen", es: "Todos por tamaño, para quitar lo que no necesitas", fr: "Tous par taille, pour retirer l’inutile", pt: "Todos por tamanho, para remover o que não precisa", uk: "Усі за розміром: зайве можна видалити", pl: "Wszystkie według rozmiaru, by usunąć zbędne")));
-    let done = facts.map(|f| &f.fixed[..]).unwrap_or_default();
-    if !done.is_empty() { v.push(Row::Header(t!("Что изменено здесь", "Changed here", de: "Hier geändert", es: "Cambiado aquí", fr: "Modifié ici", pt: "Alterado aqui", uk: "Змінено тут", pl: "Zmienione tutaj").into())); }
-    v.extend(done.iter().map(|f| {
-        if !f.can_undo() { return hinted(Row::Info(name(f), String::new()), t!("Вернуть нельзя", "Cannot be undone", de: "Lässt sich nicht rückgängig machen", es: "No se puede deshacer", fr: "Ne peut pas être annulé", pt: "Não pode ser desfeito", uk: "Не можна скасувати", pl: "Nie można cofnąć")); }
-        let undo = t!("Вернуть", "Undo", de: "Rückgängig", es: "Deshacer", fr: "Annuler", pt: "Desfazer", uk: "Скасувати", pl: "Cofnij");
-        item(&name(f), undo.into(), Do::Undo(id(f)))
-    }));
     v
 }
 
 fn power_size(b: u64) -> String { crate::power::size(b) }
 
-/// What was done, as a line of the list.
-fn name(f: &Fix) -> String {
-    match f {
-        Fix::Calmed { name, .. } => tf!("{} уступает другим программам", "{} steps back for other programs", de: "{} lässt anderen Programmen den Vortritt", es: "{} cede el paso a otros programas", fr: "{} passe après les autres programmes", pt: "{} cede a vez a outros programas", uk: "{} поступається іншим програмам", pl: "{} ustępuje innym programom", name),
-        Fix::FullSpeed => t!("Режим питания: сбалансированный", "Power mode: Balanced", de: "Energiemodus: Ausbalanciert", es: "Modo de energía: Equilibrado", fr: "Mode d’alimentation : Équilibré", pt: "Modo de energia: Equilibrado", uk: "Режим живлення: збалансований", pl: "Tryb zasilania: Zrównoważony").into(),
-        Fix::Cleaned(said) => said.clone(),
-    }
-}
-
 fn row(f: &Finding) -> Row {
     match f {
         Finding::Busy { name, percent, calm } => hinted(item(&tf!("{} занимает процессор", "{} keeps the processor busy", de: "{} beschäftigt den Prozessor", es: "{} ocupa el procesador", fr: "{} occupe le processeur", pt: "{} ocupa o processador", uk: "{} займає процесор", pl: "{} zajmuje procesor", name), format!("{percent}%"), if *calm { Do::Fix(id_of(f)) } else { Do::TaskManager }),
-            if *calm { t!("Работает в фоне. Нажмите, и она уступит другим; ниже это можно вернуть", "In the background. Click, and it steps back for the others; you can undo it below", de: "Im Hintergrund. Klicken, und es lässt anderen den Vortritt; unten rückgängig zu machen", es: "En segundo plano. Pulsa y cederá el paso; abajo se puede deshacer", fr: "En arrière-plan. Cliquez : il passe après les autres ; annulable plus bas", pt: "Em segundo plano. Clique e ele cede a vez; abaixo dá para desfazer", uk: "У фоні. Натисніть, і вона поступиться іншим; нижче це можна скасувати", pl: "W tle. Kliknij, a ustąpi innym; niżej można to cofnąć") }
+            if *calm { t!("Работает в фоне. Нажмите, и она уступит другим: это можно вернуть", "In the background. Click, and it steps back for the others; you can undo it", de: "Im Hintergrund. Klicken, und es lässt anderen den Vortritt; lässt sich rückgängig machen", es: "En segundo plano. Pulsa y cederá el paso; se puede deshacer", fr: "En arrière-plan. Cliquez : il passe après les autres ; annulable", pt: "Em segundo plano. Clique e ele cede a vez; dá para desfazer", uk: "У фоні. Натисніть, і вона поступиться іншим; це можна скасувати", pl: "W tle. Kliknij, a ustąpi innym; można to cofnąć") }
             else { t!("Возможно, ей сейчас есть чем заняться; закрыть можно в диспетчере задач", "It may have work to do right now; the Task Manager can close it", de: "Vielleicht hat es gerade zu tun; der Task-Manager kann es schließen", es: "Quizá esté trabajando; el Administrador de tareas puede cerrarlo", fr: "Il travaille peut-être ; le Gestionnaire des tâches peut le fermer", pt: "Pode estar trabalhando; o Gerenciador de Tarefas pode fechá-lo", uk: "Можливо, вона зараз працює; закрити можна в диспетчері завдань", pl: "Może właśnie pracuje; zamkniesz go w Menedżerze zadań") }),
         Finding::Memory { percent, most } => hinted(item(t!("Память почти занята", "The memory is nearly full", de: "Der Arbeitsspeicher ist fast voll", es: "La memoria está casi llena", fr: "La mémoire est presque pleine", pt: "A memória está quase cheia", uk: "Пам’ять майже зайнята", pl: "Pamięć jest prawie pełna"), format!("{percent}%"), Do::TaskManager),
             &tf!("Больше всего: {}", "Most of it: {}", de: "Am meisten: {}", es: "Lo que más: {}", fr: "Surtout : {}", pt: "Maior parte: {}", uk: "Найбільше: {}", pl: "Najwięcej: {}", most.iter().map(|(n, b)| format!("{n} {}", power_size(*b))).collect::<Vec<_>>().join(", "))),
@@ -135,7 +120,7 @@ fn row(f: &Finding) -> Row {
         Finding::Days(n) => hinted(item(t!("Давно не перезагружался, дней", "Not restarted for days", de: "Tage ohne Neustart", es: "Días sin reiniciar", fr: "Jours sans redémarrage", pt: "Dias sem reiniciar", uk: "Давно не перезавантажувався, днів", pl: "Dni bez ponownego uruchomienia"), n.to_string(), Do::Restart),
             t!("«Завершение работы» не считается: Windows хранит своё состояние. Нажмите, чтобы перезагрузить (сначала спросит)", "“Shut down” does not count: Windows keeps its state. Click to restart (asks first)", de: "„Herunterfahren“ zählt nicht: Windows merkt sich seinen Zustand. Klicken für Neustart (fragt zuerst)", es: "«Apagar» no cuenta: Windows guarda su estado. Pulsa para reiniciar (pregunta antes)", fr: "« Arrêter » ne compte pas : Windows garde son état. Cliquez pour redémarrer (demande d’abord)", pt: "“Desligar” não conta: o Windows guarda o estado. Clique para reiniciar (pergunta antes)", uk: "«Завершення роботи» не рахується: Windows зберігає стан. Натисніть, щоб перезавантажити (спершу запитає)", pl: "„Zamknij” się nie liczy: Windows zachowuje stan. Kliknij, aby uruchomić ponownie (najpierw zapyta)")),
         Finding::Saving => hinted(Row::Item(t!("Компьютер экономит энергию, хотя подключён к сети", "The PC saves power although it is plugged in", de: "Der PC spart Strom, obwohl er am Netz ist", es: "El PC ahorra energía aunque está enchufado", fr: "Le PC économise l’énergie bien qu’il soit branché", pt: "O PC economiza energia mesmo na tomada", uk: "ПК економить енергію, хоча підключений до мережі", pl: "Komputer oszczędza energię, choć jest podłączony").into(), String::new(), Cmd::Care(Do::Fix(id_of(f)))),
-            t!("Нажмите, чтобы выбрать сбалансированный режим; ниже это можно вернуть", "Click for the power mode Balanced; you can undo it below", de: "Klicken für den Energiemodus Ausbalanciert; unten rückgängig zu machen", es: "Pulsa para el modo Equilibrado; abajo se puede deshacer", fr: "Cliquez pour le mode Équilibré ; annulable plus bas", pt: "Clique para o modo Equilibrado; abaixo dá para desfazer", uk: "Натисніть, щоб обрати збалансований режим; нижче це можна скасувати", pl: "Kliknij, by wybrać tryb Zrównoważony; niżej można to cofnąć")),
+            t!("Нажмите, чтобы выбрать сбалансированный режим: это можно вернуть", "Click for the power mode Balanced; you can undo it", de: "Klicken für den Energiemodus Ausbalanciert; lässt sich rückgängig machen", es: "Pulsa para el modo Equilibrado; se puede deshacer", fr: "Cliquez pour le mode Équilibré ; annulable", pt: "Clique para o modo Equilibrado; dá para desfazer", uk: "Натисніть, щоб обрати збалансований режим; це можна скасувати", pl: "Kliknij, by wybrać tryb Zrównoważony; można to cofnąć")),
         Finding::HardDisk => hinted(Row::State(t!("Windows стоит на жёстком диске", "Windows is on a hard disk", de: "Windows liegt auf einer Festplatte", es: "Windows está en un disco duro", fr: "Windows est sur un disque dur", pt: "O Windows está em um HD", uk: "Windows на жорсткому диску", pl: "Windows jest na dysku twardym").into(), "HDD".into(), Tone::Off),
             t!("SSD ускорит этот компьютер больше, чем любая программа", "An SSD would do more for this PC than any program", de: "Eine SSD brächte diesem PC mehr als jedes Programm", es: "Un SSD haría más por este PC que cualquier programa", fr: "Un SSD ferait plus pour ce PC que n’importe quel programme", pt: "Um SSD faria mais por este PC que qualquer programa", uk: "SSD дасть більше, ніж будь-яка програма", pl: "SSD dałby więcej niż jakikolwiek program")),
         Finding::Full { free, .. } => Row::State(t!("На диске Windows мало места", "The disk of Windows is nearly full", de: "Das Laufwerk von Windows ist fast voll", es: "El disco de Windows está casi lleno", fr: "Le disque de Windows est presque plein", pt: "O disco do Windows está quase cheio", uk: "На диску Windows мало місця", pl: "Dysk Windows jest prawie pełny").into(), power_size(*free), Tone::Todo),
@@ -150,10 +135,10 @@ fn row(f: &Finding) -> Row {
 
 /// One thing at a time, away from the window; then the page looks again.
 fn work(what: impl FnOnce(&Facts) -> Option<String> + Send + 'static) {
-    let Some(facts) = seen(|s| { let f = (!s.fixing).then(|| s.facts.clone())??; s.fixing = true; Some(f) }) else { return };
+    let Some(facts) = seen(|s| (!std::mem::replace(&mut s.fixing, true)).then(|| s.facts.clone().unwrap_or_default())) else { return };
     std::thread::spawn(move || {
         let said = what(&facts);
-        let fixed = fixed::list();
+        let fixed = fixed::holding();
         seen(|s| { (s.fixing, s.looking) = (false, true); if let Some(f) = &mut s.facts { f.fixed = fixed; } });
         note(said.unwrap_or_else(|| t!("Изменить ничего не удалось", "Nothing could be changed", de: "Es ließ sich nichts ändern", es: "No se pudo cambiar nada", fr: "Rien n’a pu être changé", pt: "Nada pôde ser alterado", uk: "Нічого не вдалося змінити", pl: "Nie udało się nic zmienić").into()));
         measure();
@@ -170,10 +155,11 @@ pub(crate) unsafe fn run(hwnd: HWND, what: Do) {
     };
     match what {
         Do::Again => look(true),
-        Do::Fix(which) => work(move |f| fixed::fix(care::findings(f).iter().find(|x| x.fixable() && id_of(x) == which)?).map(|f| name(&f))),
-        Do::Undo(which) => work(move |f| {
-            let it = f.fixed.iter().find(|x| id(x) == which)?;
-            fixed::undo(it).then(|| tf!("Возвращено как было: {}", "Put back: {}", de: "Zurückgesetzt: {}", es: "Deshecho: {}", fr: "Annulé : {}", pt: "Desfeito: {}", uk: "Повернуто: {}", pl: "Cofnięto: {}", name(it)))
+        Do::Fix(which) => work(move |f| fixed::fix(care::findings(f).iter().find(|x| x.fixable() && id_of(x) == which)?).map(|f| fixes::name(&f))),
+        Do::Undo(which) => work(move |_| {
+            let all = fixed::history();
+            let it = all.iter().find(|x| id(x) == which)?;
+            fixed::undo(it).then(|| tf!("Возвращено как было: {}", "Put back: {}", de: "Zurückgesetzt: {}", es: "Deshecho: {}", fr: "Annulé : {}", pt: "Desfeito: {}", uk: "Повернуто: {}", pl: "Cofnięto: {}", fixes::name(&it.fix)))
         }),
         // Serene's own, where it stands in for that of Windows
         Do::TaskManager => system("taskmgr.exe", ""),
@@ -208,12 +194,5 @@ mod tests {
         assert!(ids.len() == 2 && ids[0] != ids[1]);
         assert!(ids.iter().all(|&i| has(&rows_for(Some(&slow), false, false, false), Do::Fix(i))));
         assert_eq!(id_of(&care::findings(&Facts { programs: vec![busy(50)], ..good })[0]), ids[0], "measured again it is the same");
-    }
-
-    #[test]
-    fn what_was_changed_has_a_way_back() {
-        let fixed = vec![Fix::FullSpeed, Fix::Cleaned("Удалено файлов: 3".into())];
-        let rows = rows_for(Some(&Facts { fixed: fixed.clone(), ..Default::default() }), false, false, false);
-        assert!(has(&rows, Do::Undo(id(&fixed[0]))) && !has(&rows, Do::Undo(id(&fixed[1]))), "deleted files do not come back");
     }
 }

@@ -1,6 +1,7 @@
-//! What PC care changed, one by one, each with what it takes to put it back. Written down for the user, so that it can be undone after
-//! Settings was closed, too.
+//! What PC care changed, one by one with its time, each with what it takes to put it back. Written down for the user, so that it can be
+//! undone after Settings was closed, too.
 use super::*;
+use crate::when;
 use std::sync::Mutex;
 use windows_sys::Win32::Foundation::HANDLE;
 
@@ -19,8 +20,6 @@ pub enum Fix {
 }
 
 impl Fix {
-    pub fn can_undo(&self) -> bool { !matches!(self, Fix::Cleaned(_)) }
-
     fn write(&self) -> String {
         match self {
             Fix::Calmed { name, was } => format!("calmed\t{name}\t{}", was.iter().map(|w| format!("{}:{}:{}", w.pid, w.born, w.class)).collect::<Vec<_>>().join(" ")),
@@ -43,45 +42,73 @@ impl Fix {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum State {
+    /// Still so, and can be undone.
+    Holds,
+    /// Over by itself: a program that was started again is as it was, or another power mode was chosen since. Files are gone for good.
+    Gone,
+    /// Taken back, at this time.
+    Undone(i64),
+}
+
+/// A line of the history. `at`: as `when::now`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Entry { pub at: i64, pub fix: Fix, pub state: State }
+
+impl Entry {
+    fn write(&self) -> String { format!("{}\t{}\t{}\n", self.at, if let State::Undone(t) = self.state { t } else { 0 }, self.fix.write()) }
+
+    fn read(line: &str) -> Option<Entry> {
+        let mut p = line.splitn(3, '\t');
+        let (at, undone) = (p.next()?.parse().ok()?, p.next()?.parse::<i64>().ok()?);
+        Some(Entry { at, fix: Fix::read(p.next()?)?, state: if undone > 0 { State::Undone(undone) } else { State::Holds } })
+    }
+}
+
 static FILE: Mutex<()> = Mutex::new(());
 /// The list keeps this many, the newest.
-const MOST: usize = 12;
+const MOST: usize = 100;
 
 fn path() -> Option<PathBuf> { Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Serene\care.txt")) }
 
-fn load() -> Vec<Fix> { path().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| t.lines().filter_map(Fix::read).collect()).unwrap_or_default() }
+fn load() -> Vec<Entry> { path().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| t.lines().filter_map(Entry::read).collect()).unwrap_or_default() }
 
-fn save(all: &[Fix]) -> bool {
-    let Some(p) = path() else { return false };
-    let _ = p.parent().map(std::fs::create_dir_all);
-    std::fs::write(p, all.iter().map(|f| f.write() + "\n").collect::<String>()).is_ok()
-}
-
-fn change<R>(f: impl FnOnce(&mut Vec<Fix>) -> R) -> R {
+fn change(f: impl FnOnce(&mut Vec<Entry>)) {
     let _one = FILE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(p) = path() else { return };
     let mut all = load();
-    let r = f(&mut all);
-    save(&all);
-    r
+    f(&mut all);
+    let _ = p.parent().map(std::fs::create_dir_all);
+    let _ = std::fs::write(p, all.iter().map(Entry::write).collect::<String>());
 }
 
 /// The newest first.
-fn add(all: &mut Vec<Fix>, f: Fix) {
-    all.insert(0, f);
+fn add(all: &mut Vec<Entry>, at: i64, fix: Fix) {
+    all.insert(0, Entry { at, fix, state: State::Holds });
     all.truncate(MOST);
 }
 
-pub fn cleaned(said: &str) { change(|all| add(all, Fix::Cleaned(said.into()))); }
+pub fn cleaned(said: &str) { change(|all| add(all, when::now(), Fix::Cleaned(said.into()))); }
 
-/// What of it still holds: a program that was started again is as it was, and the owner may have chosen another power mode since.
-pub fn list() -> Vec<Fix> {
-    let _one = FILE.lock().unwrap_or_else(|e| e.into_inner());
-    load().into_iter().filter(|f| match f {
-        Fix::Calmed { was, .. } => was.iter().any(|w| with(w, |_| ()).is_some()),
-        Fix::FullSpeed => power_mode::chosen() == Some(power_mode::Mode::Balanced),
-        Fix::Cleaned(_) => true,
-    }).collect()
+/// The newest first, each with how it is now.
+pub fn history() -> Vec<Entry> {
+    let mut all = { let _one = FILE.lock().unwrap_or_else(|e| e.into_inner()); load() };
+    // of the same setting only the last change is there to undo
+    let mut power = false;
+    for e in all.iter_mut().filter(|e| e.state == State::Holds) {
+        let holds = match &e.fix {
+            Fix::Calmed { was, .. } => was.iter().any(|w| with(w, |_| ()).is_some()),
+            Fix::FullSpeed => !std::mem::replace(&mut power, true) && power_mode::chosen() == Some(power_mode::Mode::Balanced),
+            Fix::Cleaned(_) => false,
+        };
+        if !holds { e.state = State::Gone; }
+    }
+    all
 }
+
+/// What is still so.
+pub fn holding() -> Vec<Fix> { history().into_iter().filter(|e| e.state == State::Holds).map(|e| e.fix).collect() }
 
 fn with<R>(w: &Was, f: impl FnOnce(HANDLE) -> R) -> Option<R> {
     let h = eco::open(w.pid)?;
@@ -105,11 +132,7 @@ pub fn fix(found: &Finding) -> Option<Fix> {
         Finding::Saving => power_mode::set(power_mode::Mode::Balanced).then_some(Fix::FullSpeed)?,
         _ => return None,
     };
-    change(|all| {
-        // the same again: only the last one counts
-        all.retain(|f| !matches!((f, &done), (Fix::FullSpeed, Fix::FullSpeed)));
-        add(all, done.clone());
-    });
+    change(|all| add(all, when::now(), done.clone()));
     Some(done)
 }
 
@@ -127,15 +150,19 @@ fn step_back(pid: u32) -> Option<Was> {
     was
 }
 
-/// Puts this one back as it was, and takes it from the list.
-pub fn undo(f: &Fix) -> bool {
-    let ok = match f {
+/// Puts this one back as it was, and writes down when.
+pub fn undo(e: &Entry) -> bool {
+    let ok = put_back(&e.fix);
+    if ok { change(|all| if let Some(x) = all.iter_mut().find(|x| x.at == e.at && x.fix == e.fix) { x.state = State::Undone(when::now()); }); }
+    ok
+}
+
+fn put_back(f: &Fix) -> bool {
+    match f {
         Fix::Calmed { was, .. } => was.iter().filter_map(|w| with(w, |h| { eco::throttle(h, false); unsafe { SetPriorityClass(h, w.class) != 0 } })).all(|ok| ok),
         Fix::FullSpeed => power_mode::set(power_mode::Mode::Efficiency),
-        Fix::Cleaned(_) => return false,
-    };
-    if ok { change(|all| if let Some(i) = all.iter().position(|x| x == f) { all.remove(i); }); }
-    ok
+        Fix::Cleaned(_) => false,
+    }
 }
 
 #[cfg(test)]
@@ -146,7 +173,10 @@ mod tests {
     fn what_was_done_is_read_as_it_was_written() {
         for f in [Fix::Calmed { name: "My updater".into(), was: vec![Was { pid: 4, born: 133_000_000_000_000_000, class: 32 }, Was { pid: 8, born: 5, class: 16384 }] }, Fix::FullSpeed] {
             assert_eq!(Fix::read(&f.write()).as_ref(), Some(&f));
-            assert!(f.can_undo());
+            for state in [State::Holds, State::Undone(9)] {
+                let e = Entry { at: 7, fix: f.clone(), state };
+                assert_eq!(Entry::read(e.write().trim_end()), Some(e));
+            }
         }
         assert_eq!(Fix::read(&Fix::Cleaned("a\tb\nc".into()).write()), Some(Fix::Cleaned("a b c".into())));
         assert_eq!(Fix::read("something newer\tx"), None);
@@ -155,8 +185,8 @@ mod tests {
     #[test]
     fn the_list_has_the_newest_first_and_an_end() {
         let mut all = vec![];
-        for i in 0..20 { add(&mut all, Fix::Cleaned(i.to_string())); }
-        assert_eq!((all.len(), &all[0]), (MOST, &Fix::Cleaned("19".into())));
+        for i in 0..120 { add(&mut all, i, Fix::Cleaned(i.to_string())); }
+        assert_eq!((all.len(), all[0].at), (MOST, 119));
     }
 
     #[test]
@@ -166,7 +196,7 @@ mod tests {
         let was = step_back(c.id()).unwrap();
         assert_eq!(class(&was), Some(BELOW_NORMAL_PRIORITY_CLASS));
         assert_eq!(class(&Was { born: was.born + 1, ..was.clone() }), None, "another process with its number");
-        assert!(undo(&Fix::Calmed { name: "ping".into(), was: vec![was.clone()] }));
+        assert!(put_back(&Fix::Calmed { name: "ping".into(), was: vec![was.clone()] }));
         assert_eq!(class(&was), Some(was.class));
         let _ = (c.kill(), c.wait());
     }

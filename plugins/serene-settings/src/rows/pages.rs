@@ -158,6 +158,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
     pages.push(Page { title: health::title().into(), rows: rows(HEALTH_PAGE, &health::rows) });
     pages.push(Page { title: phone::title().into(), rows: rows(PHONE_PAGE, &phone::rows) });
     pages.push(Page { title: care::title().into(), rows: rows(CARE_PAGE, &care::rows) });
+    pages.push(Page { title: fixes::title().into(), rows: rows(FIXES_PAGE, &fixes::rows) });
     pages
 }
 

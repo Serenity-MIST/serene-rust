@@ -34,7 +34,7 @@ pub(crate) struct App {
 thread_local! { pub(crate) static APP: RefCell<App> = RefCell::new(App::default()) }
 
 /// Words that select each page, in the order of `pages()`.
-pub(crate) const PAGE_KEYS: [&[&str]; 21] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane"], &["apps"], &["defaultapps", "default"], &["update"], &["personal", "color", "theme"], &["wallpaper", "lockscreen"], &["serenebar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["serene", "updater"], &["about"], &["home"], &["files", "folders"], &["health"], &["phone", "android", "link"], &["care", "slow", "cleanup"]];
+pub(crate) const PAGE_KEYS: [&[&str]; 22] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane"], &["apps"], &["defaultapps", "default"], &["update"], &["personal", "color", "theme"], &["wallpaper", "lockscreen"], &["serenebar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["serene", "updater"], &["about"], &["home"], &["files", "folders"], &["health"], &["phone", "android", "link"], &["care", "slow", "cleanup"], &["fixes", "history", "undo"]];
 
 pub(crate) const NET_PAGE: usize = 3;
 pub(crate) const BT_PAGE: usize = 4;
@@ -54,6 +54,7 @@ pub(crate) const FILES_PAGE: usize = 17; // stands after the menu's, see `sideba
 pub(crate) const HEALTH_PAGE: usize = 18; // stands after the updates of Serene
 pub(crate) const PHONE_PAGE: usize = 19; // stands after the files'
 pub(crate) const CARE_PAGE: usize = 20; // stands first, after Home
+pub(crate) const FIXES_PAGE: usize = 21; // the history of that one, below it
 
 thread_local! { pub(crate) static EXPANDED: RefCell<Option<String>> = const { RefCell::new(None) } } // the adapter whose details show
 thread_local! { pub(crate) static RADIO: std::cell::Cell<Option<(bool, bool)>> = const { std::cell::Cell::new(None) } }
@@ -71,7 +72,7 @@ impl AppOrder {
 pub(crate) static APP_ORDER: std::sync::Mutex<AppOrder> = std::sync::Mutex::new(AppOrder::Name);
 
 /// Icon and tile colour of each page, in the order of `pages()` (the coloured squares of macOS' System Settings).
-pub(crate) const ICONS: [(&str, u32); 21] = [
+pub(crate) const ICONS: [(&str, u32); 22] = [
     ("\u{E7F4}", rgb(10, 132, 255)),
     ("\u{E767}", rgb(255, 55, 95)),
     ("\u{E7E8}", rgb(48, 209, 88)),
@@ -93,6 +94,7 @@ pub(crate) const ICONS: [(&str, u32); 21] = [
     ("\u{E95E}", rgb(255, 69, 58)),
     ("\u{E8EA}", rgb(48, 209, 88)),
     ("\u{EB52}", rgb(255, 69, 58)),
+    ("\u{E81C}", rgb(50, 173, 230)),
 ];
 
 pub(crate) const ROW_H: i32 = 52;
