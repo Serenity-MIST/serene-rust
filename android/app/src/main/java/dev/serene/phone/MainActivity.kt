@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -64,6 +65,9 @@ class MainActivity : ComponentActivity() {
     /** Asked again each time the screen comes back: the owner may have been to Android's settings. */
     private var allowed by mutableStateOf(0)
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed++; LinkService.start(this) }
+    private val askBluetooth = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed++; if (it) chooseWifi() else say(this, "Without Bluetooth the phone does not know that it is beside your PC") }
+    /** What the helper said of this phone's networks, while one is chosen. */
+    private var networks by mutableStateOf<JSONObject?>(null)
     private val pick = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) Send.files(this, it) }
 
     override fun onCreate(b: Bundle?) {
@@ -131,6 +135,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         var at by rememberSaveable { mutableStateOf(0) }
+        var muting by rememberSaveable { mutableStateOf(false) }
+        if (muting) return Box(Modifier.fillMaxSize().safeDrawingPadding()) { MutedScreen { muting = false } }
         Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                 listOf(Icons.home to "Home", Icons.folder to "Files", Icons.mouse to "Remote").forEachIndexed { i, (icon, name) ->
@@ -139,12 +145,12 @@ class MainActivity : ComponentActivity() {
             }
         }) { p ->
             BackHandler(at != 0) { at = 0 }
-            Box(Modifier.padding(p).fillMaxSize()) { when (at) { 0 -> Home { at = it }; 1 -> Files { at = 0 }; else -> Remote() } }
+            Box(Modifier.padding(p).fillMaxSize()) { when (at) { 0 -> Home({ muting = true }) { at = it }; 1 -> Files { at = 0 }; else -> Remote() } }
         }
     }
 
     @Composable
-    private fun Home(go: (Int) -> Unit) {
+    private fun Home(mute: () -> Unit, go: (Int) -> Unit) {
         val pc = Now.paired ?: return
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
             Spacer(Modifier.height(4.dp))
@@ -167,7 +173,7 @@ class MainActivity : ComponentActivity() {
                 }
                 for (x in Now.copies.take(8)) CopyLine(x)
             }
-            Options()
+            Options(mute)
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -192,13 +198,40 @@ class MainActivity : ComponentActivity() {
             @SuppressLint("BatteryLife")
             Button({ startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }, Modifier.align(Alignment.End)) { Text("Allow") }
         }
-        if (BuildConfig.NOTICES && !(Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "").contains(packageName)) Card(Modifier.fillMaxWidth()) {
+        if (BuildConfig.NOTICES && !hearsNotices()) Card(Modifier.fillMaxWidth()) {
             Line(Icons.computer, "Show messages and calls on the PC", "You can answer them there.", true)
             Button({
                 val i = if (Build.VERSION.SDK_INT >= 30) Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(packageName, "dev.serene.phone.Notices").flattenToString()) else Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 startActivity(i)
             }, Modifier.align(Alignment.End)) { Text("Allow") }
         }
+    }
+
+    private fun hearsNotices() = BuildConfig.NOTICES && (Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "").contains(packageName)
+
+    /** Asks the helper for the networks this phone knows. The helper is the clipboard's, too: without it it is set up first. */
+    private fun chooseWifi() {
+        if (!Helper.running) return if (Debugging.mayTurnOn(this)) say(this, "Your PC has to be there. Try again when it says Connected") else setUpHelper()
+        if (!HomeWifi.mayAskBluetooth(this)) return askBluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        thread {
+            val a = Helper.ask("wifi")
+            runOnUiThread { if ((a?.optJSONArray("all")?.length() ?: 0) > 0) networks = a else {
+                App.log("networks: $a")
+                say(this, if (a == null) "Restart your phone once, then try again" else "Android did not say which networks this phone knows") // null: a helper from before this version
+            } }
+        }
+    }
+
+    @Composable
+    private fun ChooseWifi(a: JSONObject, now: String) {
+        val here = a.optString("here")
+        val all = a.getJSONArray("all").let { l -> List(l.length()) { l.getString(it) } }.sortedBy { it != here }
+        fun take(s: String) { App.prefs(this).edit().putString(HomeWifi.KEY, s).apply(); networks = null; allowed++; LinkService.start(this) }
+        androidx.compose.material3.AlertDialog({ networks = null }, { TextButton({ networks = null }) { Text("Cancel") } }, title = { Text("Wi-Fi beside your PC") }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (s in listOf("") + all) Line(Icons.wifi, s.ifEmpty { "None" }, if (s.isNotEmpty() && s == here) "Connected now" else "", s == now, { take(s) }) { if (s == now) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
+            }
+        })
     }
 
     /** The computer opens its window with the steps; here Android's own page for it. */
@@ -227,7 +260,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Options() {
+    private fun Options(mute: () -> Unit) {
         allowed
         val p = App.prefs(this)
         var photos by rememberSaveable { mutableStateOf(p.getBoolean("photos", false)) }
@@ -239,6 +272,16 @@ class MainActivity : ComponentActivity() {
             // optional, once: Android lets no app read the clipboard by itself, but a helper started over wireless debugging may
             Line(Icons.paste, "Copied text goes to the PC by itself", if (Helper.running) "Copy anything here, paste it there." else if (Debugging.mayTurnOn(this@MainActivity)) "It starts when your PC is there." else "Optional: tap to set it up once, together with your PC. Until then, use Send clipboard.",
                 click = if (Helper.running) null else { { setUpHelper() } }) { if (Helper.running) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
+            if (hearsNotices()) {
+                val n = Muted.all(this@MainActivity).size
+                Line(Icons.computer, "Notifications on the PC", if (n == 0) "From every app. Tap to choose." else if (n == 1) "From every app but one. Tap to choose." else "From every app but $n. Tap to choose.", click = mute)
+            }
+            val beside = p.getString(HomeWifi.KEY, "").orEmpty()
+            Line(Icons.wifi, "Wi-Fi beside your PC", if (beside.isEmpty()) "Choose one, and this phone goes back to it by itself while its Bluetooth is connected to your PC."
+                else if (!HomeWifi.mayAskBluetooth(this@MainActivity)) "$beside. Tap: it needs to know about Bluetooth." else if (!Helper.running) "$beside. It starts when your PC is there."
+                else if (HomeWifi.besideComputer(this@MainActivity)) "$beside. Bluetooth is connected to your PC now." else "$beside, while Bluetooth is connected to your PC.",
+                click = { chooseWifi() }) { if (beside.isNotEmpty() && Helper.running) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
+            networks?.let { ChooseWifi(it, beside) }
             Line(Icons.moon, "Quiet on one is quiet on both", if (quiet) "Do Not Disturb goes both ways." else "Tap to let Serene turn Do Not Disturb on and off.", click = { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }) { if (quiet) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
             Line(Icons.computer, "Disconnect this PC", "Serene ${BuildConfig.VERSION_NAME}", click = {
                 val app = applicationContext

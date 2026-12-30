@@ -32,6 +32,7 @@ class Notices : NotificationListenerService() {
 
     override fun onNotificationPosted(s: StatusBarNotification) {
         val n = s.notification
+        if (s.packageName in Muted.all(this)) return
         val e = n.extras
         val title = (e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: e.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString()
         val text = (e.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: e.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString()
@@ -47,6 +48,7 @@ class Notices : NotificationListenerService() {
         if (currentRanking.getRanking(s.key, r) && r.importance < android.app.NotificationManager.IMPORTANCE_DEFAULT) return // the silent ones stay here
         if (last.put(s.key, "$title\n$text") == "$title\n$text") return // told already: apps say it again for a new icon
         if (last.size > 200) last.clear()
+        Muted.saw(this, s.packageName)
         val answer = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
         if (answer != null) synchronized(Replies.all) { Replies.all[s.key] = answer }
         val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(s.packageName, 0)).toString() } catch (_: Exception) { "" }

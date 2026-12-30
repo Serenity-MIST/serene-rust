@@ -52,6 +52,8 @@ class LinkService : Service() {
     @Volatile private var wifi = false
     @Volatile private var events: Connection? = null
     private var server: Server? = null
+    private val lookAtWifi = LinkedBlockingQueue<Unit>()
+    private val bluetooth = HomeWifi.Listener { lookAtWifi.offer(Unit) }
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -70,6 +72,8 @@ class LinkService : Service() {
         contentResolver.registerContentObserver(MediaStore.Files.getContentUri("external"), true, anyFile)
         thread(name = "link") { stay() }
         startServer()
+        registerReceiver(bluetooth, HomeWifi.Listener.filter)
+        thread(name = "home wifi") { HomeWifi.hold(this, { running }, lookAtWifi) }
         thread(name = "helper") { Helper.follow(this, { running }) { copied(it) } }
     }
 
@@ -80,7 +84,7 @@ class LinkService : Service() {
         when (i?.action) {
             STOP_RING -> ring(false)
             OPEN -> i.getStringExtra("address")?.let { startActivity(view(it)) }
-            else -> { startServer(); if (i?.action == AGAIN) hangUp(); wake.offer(Unit) }
+            else -> { startServer(); lookAtWifi.offer(Unit); if (i?.action == AGAIN) hangUp(); wake.offer(Unit) }
         }
         return START_STICKY
     }
@@ -89,6 +93,8 @@ class LinkService : Service() {
         running = false
         hangUp()
         wake.offer(Unit)
+        lookAtWifi.offer(Unit)
+        unregisterReceiver(bluetooth)
         server?.stop()
         ring(false)
         unregisterReceiver(battery)
@@ -133,7 +139,7 @@ class LinkService : Service() {
     } catch (e: Exception) { App.log("awake: $e") }
 
     private val network = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(n: Network) { wifi = true; stayAwake(20_000); wake.offer(Unit) }
+        override fun onAvailable(n: Network) { wifi = true; stayAwake(20_000); wake.offer(Unit); lookAtWifi.offer(Unit) }
         override fun onLost(n: Network) { if (!App.prefs(this@LinkService).getBoolean("any-network", false)) wifi = false; hangUp() }
     }
 

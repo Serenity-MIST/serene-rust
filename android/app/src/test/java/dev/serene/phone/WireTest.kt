@@ -56,6 +56,31 @@ class WireTest {
         d.deleteRecursively()
     }
 
+    @Test fun `what Android says of its networks is understood`() {
+        assertEquals("The Extender 5G", HomeWifi.here("Wifi is enabled\nWifi scanning is always available\n==== Primary ClientModeManager instance ====\nWifi is connected to \"The Extender 5G\"\nWifiInfo: SSID: x"))
+        assertNull(HomeWifi.here("Wifi is enabled\nWifi is not connected"))
+        assertEquals(listOf(0 to "home", 12 to "The Extender 5G"), HomeWifi.saved("Network Id      SSID                         Security type\n0            home                             wpa2-psk/wpa3-sae^\n12           The Extender 5G                  wpa2-psk\n"))
+        val heard = "    BSSID              Frequency      RSSI           Age(sec)     SSID                                 Flags\n" +
+            "  aa:bb:cc:dd:ee:01       5180    -61(0:-63/1:-65)    3.120    The Extender 5G                   [WPA2-PSK-CCMP][ESS]\n  aa:bb:cc:dd:ee:02       2412    -48    3.120    The Extender 5G                   [WPA2-PSK-CCMP][ESS]\n"
+        assertEquals(-48, HomeWifi.strength(heard, "The Extender 5G"))
+        assertNull(HomeWifi.strength(heard, "home"))
+    }
+
+    @Test fun `only the last connection writes to a file`() {
+        val d = File(System.getProperty("java.io.tmpdir"), "serene-writers-${System.nanoTime()}").apply { mkdirs() }
+        val f = File(d, "a.txt")
+        // the first is in the middle of its piece when another begins the file anew
+        val slow = object : java.io.InputStream() {
+            var n = 0
+            override fun read(): Int { if (n++ == 1) assertNull(takePiece(f, 0, 2, 4, false, ByteArrayInputStream("ab".toByteArray()))); return 'x'.code }
+            override fun read(b: ByteArray, at: Int, len: Int): Int { b[at] = read().toByte(); return 1 }
+        }
+        assertTrue(fails { takePiece(f, 0, 4, 4, false, slow) })
+        assertEquals(f, takePiece(f, 2, 2, 4, false, ByteArrayInputStream("cd".toByteArray())))
+        assertEquals("abcd", f.readText())
+        d.deleteRecursively()
+    }
+
     @Test fun aNewerVersionIsKnown() {
         assertTrue(Update.newer("v0.1.10", "0.1.9") && Update.newer("v0.2.0", "0.1.10") && Update.newer("v0.1.4.1", "0.1.4"))
         assertTrue(!Update.newer("v0.1.4", "0.1.4") && !Update.newer("v0.1.3", "0.1.4") && !Update.newer("nonsense", "0.1.4"))

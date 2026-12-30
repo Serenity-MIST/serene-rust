@@ -7,6 +7,19 @@ sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; export PATH="$sdk/platform-tools:$sdk/em
 expect() { if [[ $2 == 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; bad=1; fi; }
 shot() { adb exec-out screencap -p > "$shots/$1.png"; }
 until_() { local n=$1; shift; for ((i = 0; i < n; i++)); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+# taps what shows this text; fails when nothing does
+tap() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$w/ui.xml"
+    local p; p=$(python3 -I - "$w/ui.xml" "$1" << 'PY'
+import re, sys, xml.etree.ElementTree as t
+for n in t.parse(sys.argv[1]).iter('node'):
+    if n.get('text') == sys.argv[2]:
+        a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); break
+else: sys.exit(1)
+PY
+    ) || return 1
+    adb shell input tap $p; sleep 3
+}
 said() { grep -qF "$1" "$w/link.log"; }
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -68,7 +81,15 @@ tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell inpu
 own tell '{"t":"clip","text":"from the computer"}' > /dev/null; sleep 3; ! said 'clip from the computer'; expect 'what came from the computer is not sent back' $?
 adb shell input keyevent 4
 
-# Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
+# the Wi-Fi for when the phone is beside the computer: the helper knows the networks and changes to one
+net=$(adb shell cmd wifi status | sed -n 's/^Wifi is connected to "\(.*\)".*/\1/p' | tr -d '\r' | head -1); echo "the emulator's Wi-Fi: '$net'"; adb shell cmd wifi list-networks; adb shell cmd wifi list-scan-results | head -5
+adb shell pm grant $pkg android.permission.BLUETOOTH_CONNECT; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+tab 1; adb shell input swipe $((x / 2)) $((y * 3 / 4)) $((x / 2)) $((y / 5)) 300; sleep 2; shot 9-options
+tap 'Wi-Fi beside your PC'; sleep 2; shot 10-networks; tap "$net"; expect 'the app lists the networks the phone knows' $?; shot 11-chosen
+adb shell "CLASSPATH=\$(pm path $pkg | sed 's/^package://') app_process / $pkg.Shell wifi '$net'" | tee "$w/wifi.txt"; grep -q '"done":"changed"' "$w/wifi.txt"; expect 'the helper changes the Wi-Fi' $?
+until_ 40 sh -c "adb shell cmd wifi status | grep -q 'connected to \"$net\"'"; expect 'and the phone is in it' $?; until_ 60 there; expect 'and connects to the computer again' $?
+
+# Android's own debugging over the Wi-Fi, for the helper: the app finds its port
 adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
 
 # the app that also shows messages and calls
@@ -78,6 +99,9 @@ if [[ -f $full ]]; then
     adb shell cmd notification allow_listener $pkg/dev.serene.phone.Notices; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
     adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Dinner_at_eight tag1 text"; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
     shot 7-full
+    # the owner says that this app stays on the phone
+    tab 1; adb shell input swipe $((x / 2)) $((y * 3 / 4)) $((x / 2)) $((y / 5)) 300; sleep 2; tap 'Notifications on the PC'; sleep 3; shot 12-apps; tap 'Shell'; adb shell input tap $((x * 88 / 100)) $(python3 -I -c "import re,sys; s=open(sys.argv[1]).read(); a=re.search(r'text=\"Shell\".*?bounds=\"\[\d+,(\d+)\]\[\d+,(\d+)\]', s); print((int(a[1])+int(a[2]))//2)" "$w/ui.xml"); sleep 1; shot 13-muted
+    adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Quiet_please tag2 text"; sleep 6; ! said 'Quiet_please'; expect 'an app that stays on the phone is not told' $?
 fi
 adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?
 exit $bad
