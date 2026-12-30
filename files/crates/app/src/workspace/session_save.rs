@@ -50,7 +50,7 @@ impl Workspace {
         } else {
             self.tabs
                 .get(ix)
-                .filter(|tab| !tab.is_split() && tab.view().read(cx).shows_shelf())
+                .filter(|tab| !tab.is_split() && tab.view().read(cx).shows_shelf_itself())
                 .map(|_| SessionPage::Shelf)
         }
     }

@@ -5,11 +5,13 @@
 //!
 //! - `serve`: what the phone asks this computer for (files, clipboard, media keys, mouse).
 //! - `tunnel`: `http://127.0.0.1:47813`, where Serene Files finds the phone's files (WebDAV); a broken link is taken up again inside.
+//! - `index`: the list of the phone's files that is kept here.
 //! - `phone`: the paired phone: where it is now, what it said about itself, what waits to be told to it.
 #![cfg_attr(not(windows), allow(dead_code))]
 pub mod files;
 pub mod find;
 pub mod http;
+pub mod index;
 pub mod pair;
 pub mod phone;
 pub mod serve;
@@ -38,6 +40,8 @@ pub trait Computer: Send + Sync + 'static {
     fn set_clipboard(&self, text: &str);
     /// The phone said something about itself, or it came or went.
     fn phone_changed(&self, phone: &phone::About);
+    /// The list of the phone's files that is kept here is a new one, of this many.
+    fn files_changed(&self, _count: usize) {}
     /// A notification, call or message of the phone.
     fn notice(&self, notice: &serde_json::Value);
     /// A file arrived here.

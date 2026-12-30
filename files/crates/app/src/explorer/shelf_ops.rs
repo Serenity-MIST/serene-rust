@@ -47,6 +47,10 @@ impl Explorer {
     /// Lists what is on the shelf, less what the box's text leaves out. Each item is looked at
     /// where it is, in the background, and one that isn't there is left out.
     pub(super) fn list_shelf(&mut self, why: Fresh, cx: &mut Context<Self>) {
+        if self.shows_gallery() {
+            self.list_gallery(why, cx);
+            return;
+        }
         // Every item is looked at afresh, so nothing is kept of what was deleted or renamed.
         self.search.gone.clear();
         self.search.renamed.clear();

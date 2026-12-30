@@ -62,6 +62,7 @@ mod fold;
 mod folder_view;
 mod frame;
 mod fresh;
+pub(crate) mod gallery;
 mod get_access;
 pub(crate) mod groups;
 mod header;
@@ -726,6 +727,8 @@ pub(crate) enum ViewMode {
 /// Events handled by the tab strip (`Workspace`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ExplorerEvent {
+    /// The Gallery (`gallery.rs`) in a tab of its own.
+    OpenGallery,
     OpenInNewTab {
         path: PathBuf,
         activate: bool,

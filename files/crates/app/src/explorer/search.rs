@@ -61,6 +61,8 @@ pub(crate) struct Search {
     /// The results are what is on the shelf (`shelf_ops.rs`), listed again whenever it changes
     /// for as long as this is held. `mode` is on meanwhile, with nothing typed too.
     pub(super) shelf: Option<gpui::Subscription>,
+    /// The results are the Gallery's (`gallery.rs`): a list as the shelf's is, so `shelf` is there too.
+    pub(super) gallery: Option<super::gallery::Gallery>,
     /// The keyboard cursor in the results.
     pub(crate) cursor: Option<usize>,
     /// The results list's scroll position.
@@ -85,6 +87,7 @@ impl Search {
             stale: false,
             tagged: None,
             shelf: None,
+            gallery: None,
             cursor: None,
             scroll: UniformListScrollHandle::new(),
         }
@@ -104,6 +107,7 @@ impl Search {
         self.stale = false;
         self.tagged = None;
         self.shelf = None;
+        self.gallery = None;
         self.cursor = None;
         self.global = false;
     }

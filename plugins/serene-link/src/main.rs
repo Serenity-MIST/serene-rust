@@ -24,6 +24,7 @@ fn main() {
         fn input(&self, line: &str) { self.log(&format!("input {line}")); }
         fn set_clipboard(&self, text: &str) { self.log(&format!("clip {text}")); }
         fn phone_changed(&self, p: &About) { self.log(&format!("phone {p:?}")); }
+        fn files_changed(&self, count: usize) { self.log(&format!("files {}", count > 0)); }
         fn notice(&self, n: &serde_json::Value) { self.log(&format!("notice {n}")); }
         fn arrived(&self, f: &Path, photo: bool) { self.log(&format!("arrived {} photo {photo}", f.display())); }
         fn search(&self, words: &str) -> Vec<PathBuf> { self.log(&format!("search {words}")); vec![self.0.join("Documents").join("notes.txt")] }

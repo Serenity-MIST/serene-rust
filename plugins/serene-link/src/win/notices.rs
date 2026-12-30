@@ -26,6 +26,15 @@ pub fn show_state(p: &About) {
     unsafe { PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(wide("SerenePhoneChanged").as_ptr()), 0, 0) };
 }
 
+/// How many files the kept list has; whoever shows them reads it again.
+pub fn show_files(count: usize) {
+    // the same number for another list is no change in the registry, which is what Serene Files watches
+    let turn = reg::get_dword(KEY, "Turn").unwrap_or(0).wrapping_add(1);
+    reg::set_dword(KEY, "Files", count as u32);
+    reg::set_dword(KEY, "Turn", turn);
+    unsafe { PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(wide("SerenePhoneChanged").as_ptr()), 0, 0) };
+}
+
 fn copy(to: &mut [u16], s: &str) {
     let w: Vec<u16> = s.encode_utf16().take(to.len() - 1).collect();
     to[..w.len()].copy_from_slice(&w);

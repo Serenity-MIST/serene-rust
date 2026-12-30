@@ -1038,7 +1038,7 @@ impl Explorer {
             // A file can be a favorite too (#348), a row of the sidebar's list that opens it.
             entries.push(item(file_pin_label(pinned), None, C::TogglePin));
         }
-        let on_shelf = self.shows_shelf();
+        let on_shelf = self.shows_shelf_itself();
         entries.push(if on_shelf {
             item(lab("shelf", t!("shelf.remove")), KEYED, C::TakeOffShelf)
         } else {

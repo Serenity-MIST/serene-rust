@@ -2,20 +2,20 @@
 //! secret from the screen.
 use serde_json::{Value, json};
 use std::{io::{self, Read, Seek, SeekFrom, Write}, net::{IpAddr, TcpListener}, path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicUsize, Ordering::SeqCst}}, time::Duration};
-use crate::{Computer, PORT, files, http::{Head, Reader, range, reply}, pair::Pairing, phone::Phone, store::{Paired, Store}, tls::{self, Server}};
+use crate::{Computer, PORT, files, index::Index, http::{Head, Reader, range, reply}, pair::Pairing, phone::Phone, store::{Paired, Store}, tls::{self, Server}};
 
 /// More than a phone ever opens; a flood of others must not take all threads.
 const MOST: usize = 48;
 /// A sign of life on the open connection: without one for twice as long, the other side is gone.
 const PULSE: Duration = Duration::from_secs(50);
 
-pub struct Link { pub store: Arc<Store>, pub phone: Phone, pub pairing: Pairing, pub computer: Box<dyn Computer>, open: AtomicUsize }
+pub struct Link { pub store: Arc<Store>, pub phone: Phone, pub index: Index, pub pairing: Pairing, pub computer: Box<dyn Computer>, open: AtomicUsize }
 
 struct Open(Arc<Link>);
 impl Drop for Open { fn drop(&mut self) { self.0.open.fetch_sub(1, SeqCst); } }
 
 impl Link {
-    pub fn new(store: Arc<Store>, computer: Box<dyn Computer>) -> Arc<Self> { Arc::new(Self { store, phone: Phone::default(), pairing: Pairing::default(), computer, open: AtomicUsize::new(0) }) }
+    pub fn new(store: Arc<Store>, computer: Box<dyn Computer>) -> Arc<Self> { Arc::new(Self { store, phone: Phone::default(), index: Index::default(), pairing: Pairing::default(), computer, open: AtomicUsize::new(0) }) }
 
     pub fn listen(self: &Arc<Self>) -> io::Result<()> {
         let (listen, config) = (TcpListener::bind(("0.0.0.0", PORT))?, tls::server(&self.store).map_err(io::Error::other)?);
@@ -158,7 +158,7 @@ impl Link {
         }
     }
 
-    fn answer(&self, h: &Head, v: &Value) -> Option<Value> {
+    fn answer(self: &Arc<Self>, h: &Head, v: &Value) -> Option<Value> {
         let text = |n: &str| v[n].as_str();
         Some(match (h.method(), h.path()) {
             ("GET", "/state") => self.computer.state(),
@@ -174,7 +174,7 @@ impl Link {
                 let m = std::fs::metadata(&p).ok();
                 json!({ "n": p.file_name().unwrap_or_default().to_string_lossy(), "p": p.to_string_lossy(), "d": m.as_ref().is_some_and(|m| m.is_dir()), "s": m.map_or(0, |m| m.len()) })
             }).collect(),
-            ("POST", "/about") => { self.phone.said(v); self.computer.phone_changed(&self.phone.about()); json!({}) }
+            ("POST", "/about") => { self.phone.said(v); self.computer.phone_changed(&self.phone.about()); if let Some(s) = text("files") { self.index.changed(self, s); } json!({}) }
             ("POST", "/clip") => { self.computer.set_clipboard(text("text")?); json!({}) }
             ("POST", "/open") => { self.computer.open(text("address")?); json!({}) }
             ("POST", "/notice") => { self.computer.notice(v); json!({}) }

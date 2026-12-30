@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::shell::{Place, PlaceKind};
 
 /// Where Serene Link shows its storage (`common/src/phone.rs` in the shell).
-const FILES: &str = "http://serene@127.0.0.1:47813/";
+pub(crate) const FILES: &str = "http://serene@127.0.0.1:47813/";
 
 /// The phone's name; the last one stays for tabs on a phone that went.
 static NAME: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
@@ -37,6 +37,24 @@ pub(crate) fn name(path: &Path) -> Option<String> {
             .clone()
             .unwrap_or_else(|| t!("suite.phone").into_owned())
     })
+}
+
+/// The Gallery's place above the drives.
+pub(crate) fn gallery() -> Place {
+    Place {
+        label: t!("suite.gallery").into_owned(),
+        path: PathBuf::from(crate::explorer::gallery::PLACE),
+        kind: PlaceKind::Gallery,
+    }
+}
+
+/// The small picture the phone makes of a file of its own; `None` for a path that isn't on it. Background thread.
+pub(crate) fn small_picture(path: &Path) -> Option<std::io::Result<Option<Vec<u8>>>> {
+    let _on_it = arke_core::site::canonical(path.to_path_buf()).to_str()?.strip_prefix(FILES.trim_end_matches('/'))?.to_owned();
+    #[cfg(windows)]
+    return Some(arke_platform::windows::suite_phone::small_picture(&_on_it));
+    #[cfg(not(windows))]
+    None
 }
 
 fn connected() -> Option<String> {
@@ -77,11 +95,21 @@ pub(crate) fn follow(cx: &gpui::App) {
     cx.spawn(async move |cx| {
         let _watch = watch;
         let mut was = connected();
+        let read = || cx.background_executor().spawn(async { crate::phone_files::read_again() });
+        read().await;
+        cx.update(crate::workspace::phone_pictures_changed_everywhere);
+        let mut list = arke_platform::windows::suite_phone::index_turn();
         while rx.recv_async().await.is_ok() {
             let now = connected();
             if now != was {
                 was = now;
                 cx.update(crate::workspace::reload_places_everywhere);
+            }
+            let turn = arke_platform::windows::suite_phone::index_turn();
+            if turn != list {
+                list = turn;
+                read().await;
+                cx.update(crate::workspace::phone_pictures_changed_everywhere);
             }
         }
     })

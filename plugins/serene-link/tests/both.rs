@@ -14,6 +14,7 @@ impl Computer for Notes {
     fn input(&self, line: &str) { self.add(format!("input {line}")); }
     fn set_clipboard(&self, text: &str) { self.add(format!("clip {text}")); }
     fn phone_changed(&self, p: &About) { self.add(format!("online {}", p.online)); }
+    fn files_changed(&self, count: usize) { self.add(format!("files {count}")); }
     fn notice(&self, n: &Value) { self.add(format!("notice {n}")); }
     fn arrived(&self, f: &Path, photo: bool) { self.add(format!("arrived {} {photo}", f.file_name().unwrap().to_string_lossy())); }
     fn search(&self, _: &str) -> Vec<PathBuf> { vec![] }
@@ -42,6 +43,10 @@ fn phone(store: Arc<Store>, pc: String, data: Arc<Vec<u8>>, took: Arc<Mutex<Vec<
             while let Ok(Some(h)) = r.head() {
                 assert!(h.get("Authorization").is_none(), "the password of the PC stays there");
                 match h.method() {
+                    "GET" if h.path() == "/_serene/index" => match h.query("was").as_deref() {
+                        Some("7") => reply(&mut r.from, 204, "", b"").ok()?,
+                        _ => reply(&mut r.from, 200, "text/plain", b"7\ni\t5\t10\t9\t/DCIM/a.jpg\n").ok()?,
+                    },
                     "GET" => {
                         let (from, n) = h.get("Range").and_then(|g| serene_link::http::range(g, data.len() as u64)).unwrap_or((0, data.len() as u64));
                         let mut a = Head { first: if from == 0 { "HTTP/1.1 200 OK".into() } else { "HTTP/1.1 206 Partial Content".into() }, fields: vec![] };
@@ -138,11 +143,19 @@ fn a_phone_and_a_computer() {
     assert_eq!(ask("PUT /DCIM/c.jpg", &data).0, 201);
     assert!(*took.lock().unwrap() == **data, "whole, though the answer to a piece was lost");
 
+    // the list of its files is asked for when it says that they changed, and goes with the phone
+    let mut c = connect();
+    for _ in 0..2 { assert_eq!(call(&mut c, "POST /about", br#"{"battery":50,"files":"7"}"#).0, 200); }
+    let kept = root.join("pc").join(serene_link::index::FILE);
+    for _ in 0..100 { if kept.is_file() { break; } std::thread::sleep(Duration::from_millis(50)); }
+    assert_eq!(fs::read_to_string(&kept).unwrap(), "7\ni\t5\t10\t9\t/DCIM/a.jpg\n");
+
     // over
     link.unpair();
+    assert!(!kept.exists());
     assert_eq!(e.line().unwrap().unwrap(), r#"{"t":"unpaired"}"#);
     assert_eq!(call(&mut connect(), "GET /state", b"").0, 403);
     let n = notes.lock().unwrap().clone();
-    assert!(["online false", "clip hello", "online true"].iter().all(|w| n.iter().any(|l| l == w)) && n.iter().any(|l| l == "arrived .._x.txt false"), "{n:?}");
+    assert!(["files 1", "online false", "clip hello", "online true"].iter().all(|w| n.iter().any(|l| l == w)) && n.iter().any(|l| l == "arrived .._x.txt false"), "{n:?}");
     fs::remove_dir_all(&root).unwrap();
 }

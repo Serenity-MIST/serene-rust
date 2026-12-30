@@ -85,6 +85,7 @@ impl Computer for Windows {
     fn input(&self, line: &str) { if let Some(m) = input::read(line) { input::play(m); } }
     fn set_clipboard(&self, text: &str) { clip::write(text); }
     fn phone_changed(&self, p: &About) { notices::show_state(p); code::paired(); screen::keep_helper(p.online); }
+    fn files_changed(&self, count: usize) { notices::show_files(count); }
     fn notice(&self, n: &Value) { notices::show(n); }
 
     fn arrived(&self, file: &Path, photo: bool) {

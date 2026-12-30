@@ -52,6 +52,10 @@ impl Store {
         Ok(Self { dir: dir.into(), paired: Mutex::new(paired), print: print_of(&cert), cert, key, password })
     }
 
+    /// A text kept beside the rest, which goes with the phone.
+    pub fn read(&self, name: &str) -> Option<String> { fs::read_to_string(self.dir.join(name)).ok() }
+    pub fn write(&self, name: &str, data: &[u8]) -> io::Result<()> { write(&self.dir.join(name), data) }
+
     pub fn paired(&self) -> Option<Paired> { self.paired.lock().unwrap().clone() }
 
     /// Remembers the phone, or forgets it.
@@ -59,6 +63,7 @@ impl Store {
         let mut now = self.paired.lock().unwrap();
         if *now == phone { return Ok(()); }
         let file = self.dir.join("phone.json");
+        if phone.as_ref().map(|p| &p.print) != now.as_ref().map(|p| &p.print) { let _ = fs::remove_file(self.dir.join(crate::index::FILE)); }
         match &phone {
             Some(p) => write(&file, json!({ "name": p.name, "print": p.print, "address": p.address }).to_string().as_bytes())?,
             None => if let Err(e) = fs::remove_file(file) && e.kind() != io::ErrorKind::NotFound { return Err(e) },

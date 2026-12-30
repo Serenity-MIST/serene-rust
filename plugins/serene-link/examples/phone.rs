@@ -18,6 +18,22 @@ impl Test {
         format!("<d:response><d:href>{}</d:href><d:propstat><d:prop>{kind}<d:getlastmodified>Wed, 30 Dec 2026 01:02:03 GMT</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>", encode(&href))
     }
 
+    /// The list of its files as the app writes it: pictures taken an hour apart, the first in the folder a second ago.
+    fn index(&self) -> String {
+        fn walk(d: &Path, all: &mut Vec<PathBuf>) { for e in fs::read_dir(d).into_iter().flatten().flatten() { if e.path().is_dir() { walk(&e.path(), all); } else { all.push(e.path()); } } }
+        let mut all = vec![];
+        walk(&self.root, &mut all);
+        all.sort();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let lines = all.iter().enumerate().map(|(i, p)| {
+            let path = p.strip_prefix(&self.root).unwrap().to_string_lossy().replace('\\', "/");
+            let kind = match p.extension().and_then(|e| e.to_str()) { Some("jpg" | "png") => 'i', Some("mp4") => 'v', _ => '-' };
+            let at = now - 3600 * i as u64 - 1;
+            format!("{kind}\t{}\t{at}\t{}\t/{path}\n", p.metadata().map_or(0, |m| m.len()), if kind == '-' { 0 } else { at })
+        });
+        format!("1\n{}", lines.collect::<String>())
+    }
+
     fn talk(&self, tls: tls::Server) -> io::Result<()> {
         let mut r = Reader::new(tls);
         while let Some(h) = r.head()? {
@@ -26,6 +42,12 @@ impl Test {
             self.note(&format!("asked {}", h.first));
             match h.method() {
                 "GET" if h.path() == "/_serene/search" => reply(&mut r.from, 200, "application/json", br#"[{"n":"rome holiday.jpg","p":"/DCIM/rome holiday.jpg","d":false}]"#)?,
+                "GET" if h.path() == "/_serene/index" && h.query("was").as_deref() == Some("1") => reply(&mut r.from, 204, "", b"")?,
+                "GET" if h.path() == "/_serene/index" => reply(&mut r.from, 200, "text/plain", self.index().as_bytes())?,
+                "GET" if h.path() == "/_serene/thumb" => {
+                    let small = fs::read(self.root.join(h.query("p").unwrap_or_default().trim_matches('/')));
+                    match small { Ok(b) => reply(&mut r.from, 200, "image/jpeg", &b)?, Err(_) => reply(&mut r.from, 404, "", b"")? }
+                }
                 "GET" if h.path().starts_with("/_serene/") => reply(&mut r.from, 200, "application/json", br#"{"connect":0,"pair":0}"#)?,
                 "PROPFIND" if f.is_dir() => {
                     let mut all = self.entry(&f);
@@ -77,7 +99,7 @@ impl Test {
         r.from.flush()?;
         r.from.sock.set_read_timeout(Some(Duration::from_secs(130)))?;
         self.note(&format!("connected {}", r.head()?.map_or(0, |h| h.status())));
-        self.ask("POST /about", r#"{"battery":73,"charging":true}"#)?;
+        self.ask("POST /about", r#"{"battery":73,"charging":true,"files":"1"}"#)?;
         while let Some(l) = r.line()? { self.note(&format!("told {l}")); }
         Ok(())
     }

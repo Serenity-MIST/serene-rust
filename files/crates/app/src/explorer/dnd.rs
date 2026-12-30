@@ -381,7 +381,7 @@ impl ListDragStart {
             paths: Arc::new(paths),
             kinds: folders_or_programs(&items),
             items,
-            shelf: list.read(cx).shows_shelf(),
+            shelf: list.read(cx).shows_shelf_itself(),
         };
         cx.set_global(start);
     }

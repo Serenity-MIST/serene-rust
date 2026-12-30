@@ -34,6 +34,7 @@ pub(super) mod cells;
 mod context_bar;
 pub(super) mod decor;
 mod flow;
+mod gallery;
 pub(super) mod list;
 mod name_text;
 mod photo_scrubber;
@@ -373,12 +374,14 @@ impl Render for Explorer {
                                     // PC" has no results (off, no text, still building).
                                     .when(
                                         self.failed.is_none()
+                                            && !self.shows_gallery()
                                             && (self.search.mode
                                                 || self.view_mode == ViewMode::Details)
                                             && !(self.search.global
                                                 && self.search.results.is_none()),
                                         |d| d.child(self.render_header(cx)),
                                     )
+                                    .children(self.phone_albums(window, cx))
                                     .child(self.render_list_appearing(window, cx))
                                     // The status row under the list (`status_chip.rs`, #528):
                                     // the preview pane beside it runs to the paper's bottom,

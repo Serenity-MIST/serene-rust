@@ -3,7 +3,7 @@
 //! patience. When the Wi-Fi drops in the middle of a file, the copy waits here for the phone and goes on where it was.
 //!
 //! `/_serene/...` is not the phone but Serene Link itself: "ring", "send this file", for the taskbar and the file menu; only "search",
-//! "log" and "debugging" are the phone's.
+//! "thumb", "log" and "debugging" are the phone's.
 use serde_json::{Value, json};
 use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, path::Path, sync::Arc, time::{Duration, Instant}};
 use crate::{LOCAL_PORT, http::{Head, Reader, encode, reply}, serve::Link, tls::{self, Client}};
@@ -88,7 +88,7 @@ fn talk(link: Arc<Link>, tcp: TcpStream) -> io::Result<()> {
             near.from.write_all(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Serene\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
             return Ok(());
         }
-        if let Some(what) = h.path().strip_prefix("/_serene/").filter(|w| !matches!(*w, "search" | "debugging" | "log")).map(str::to_string) {
+        if let Some(what) = h.path().strip_prefix("/_serene/").filter(|w| !matches!(*w, "search" | "debugging" | "log" | "thumb")).map(str::to_string) {
             let body = near.all(h.length().unwrap_or(0), 4 << 20)?;
             let v: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
             let (status, a) = own(&link, &what, &v);
@@ -237,6 +237,14 @@ pub fn phone(link: &Arc<Link>, path: &str) -> Option<Value> {
     let a = far.ask(&Head { first: format!("GET {path} HTTP/1.1"), fields: vec![("Content-Length".into(), "0".into())] }, b"", Instant::now() + Duration::from_secs(4)).ok()?;
     let b = far.rest(&a).ok()?;
     (a.status() == 200).then(|| serde_json::from_slice(&b).ok())?
+}
+
+/// A text of the phone; None: it says there is nothing new.
+pub fn phone_text(link: &Arc<Link>, path: &str) -> io::Result<Option<String>> {
+    let mut far = Far { link: link.clone(), to: None };
+    let a = far.ask(&Head { first: format!("GET {path} HTTP/1.1"), fields: vec![("Content-Length".into(), "0".into())] }, b"", Instant::now() + Duration::from_secs(4))?;
+    let b = far.rest(&a)?;
+    match a.status() { 200 => String::from_utf8(b).map(Some).map_err(io::Error::other), 204 => Ok(None), s => Err(io::Error::other(format!("the phone said {s}"))) }
 }
 
 /// Asks the Serene Link that runs, from a program of ours.

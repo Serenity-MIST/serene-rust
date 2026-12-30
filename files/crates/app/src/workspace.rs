@@ -94,6 +94,8 @@ pub(crate) use report_page::{ReportDraft, ReportNote};
 #[cfg(test)]
 pub(crate) use settings_panel::SettingsPanel;
 pub(crate) use settings_panel::{OpenSettings, flyout_switch};
+#[cfg(windows)]
+pub(crate) use shelf_tab::phone_pictures_changed_everywhere;
 pub(crate) use sidebar::{
     DraggedPin, leave_drive_everywhere, place_icon, reload_places_everywhere,
     reload_remote_everywhere, root_icon,

@@ -1244,7 +1244,7 @@ impl Explorer {
     /// folder's own name wherever it was moved), or the shelf's.
     pub(super) fn folder_label(&self) -> Option<String> {
         if self.shows_shelf() {
-            return Some(t!("shelf.title").into_owned());
+            return Some(self.list_title());
         }
         self.display_path().map(|path| self.path_label(path))
     }

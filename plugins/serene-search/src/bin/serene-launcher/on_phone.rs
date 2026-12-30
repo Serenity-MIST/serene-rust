@@ -1,16 +1,16 @@
-//! Files of the owner's phone under those of this computer, while it is connected (`common/src/phone.rs`).
+//! Files of the owner's phone under those of this computer (`common/src/phone.rs`).
 use crate::*;
 use serene_common::{phone, t};
 
 /// The action of such a row: `/` or `-` for a folder or a file, then its path on the phone.
 pub(crate) const ACT: &str = "phone:";
 
-/// `wanted`: the box still has these words. Each letter would send the phone through its folders otherwise.
-pub(crate) fn rows(q: &str, wanted: impl Fn() -> bool) -> Vec<String> {
-    if phone::get().is_none_or(|p| !p.online) { return vec![]; }
-    std::thread::sleep(std::time::Duration::from_millis(350));
-    if !wanted() { return vec![]; }
+/// From the list kept on this computer, so while the phone is away, too.
+pub(crate) fn rows(q: &str) -> Vec<String> {
+    let Some(p) = phone::get() else { return vec![] };
     let on = t!("На телефоне", "On the phone", de: "Auf dem Handy", es: "En el teléfono", fr: "Sur le téléphone", pt: "No celular", uk: "На телефоні", pl: "Na telefonie");
+    let away = t!("На телефоне, он сейчас не рядом", "On the phone, which is away", de: "Auf dem Handy, das nicht da ist", es: "En el teléfono, que no está cerca", fr: "Sur le téléphone, qui est absent", pt: "No celular, que está ausente", uk: "На телефоні, він зараз не поруч", pl: "Na telefonie, którego teraz nie ma");
+    let on = if p.online { on } else { away };
     phone::search(q).into_iter().take(20).map(|f| row(on, &f)).collect()
 }
 

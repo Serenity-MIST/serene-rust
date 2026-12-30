@@ -86,11 +86,56 @@ pub fn show(path: &str, folder: bool) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Found { pub name: String, pub path: String, pub folder: bool }
 
-/// The phone's files with these words in their names, the newest first. It walks its folders, which takes up to three seconds.
+/// The kept list of the phone's files (`plugins/serene-link/src/index.rs`), read again when it is another one.
+fn list() -> std::sync::Arc<Vec<Listed>> {
+    use std::{sync::{Arc, Mutex}, time::SystemTime};
+    static KEPT: Mutex<Option<(SystemTime, Arc<Vec<Listed>>)>> = Mutex::new(None);
+    let file = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"Serene\link\phone-files.txt");
+    let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(at) = std::fs::metadata(&file).and_then(|m| m.modified()).ok() else { *kept = None; return Arc::default() };
+    if let Some((was, l)) = &*kept && *was == at { return l.clone(); }
+    let l = Arc::new(read_list(&std::fs::read_to_string(&file).unwrap_or_default()));
+    *kept = Some((at, l.clone()));
+    l
+}
+
+/// A file or a folder in it: the time it was changed, its path, and the same in small letters.
+struct Listed { at: u64, path: String, low: String, folder: bool }
+
+fn read_list(text: &str) -> Vec<Listed> {
+    let (mut all, mut folders) = (vec![], std::collections::HashMap::<&str, u64>::new());
+    for l in text.lines().skip(1) {
+        let mut p = l.splitn(5, '\t').skip(2);
+        let (Some(at), Some(_), Some(path)) = (p.next().and_then(|t| t.parse().ok()), p.next(), p.next().filter(|p| p.starts_with('/'))) else { continue };
+        all.push(Listed { at, path: path.into(), low: path.to_lowercase(), folder: false });
+        let mut up = path;
+        while let Some((d, _)) = up.rsplit_once('/').filter(|d| !d.0.is_empty()) {
+            let e = folders.entry(d).or_insert(0);
+            if *e >= at && *e != 0 { break; } // so are those above it
+            *e = at;
+            up = d;
+        }
+    }
+    all.extend(folders.into_iter().map(|(d, at)| Listed { at, path: d.into(), low: d.to_lowercase(), folder: true }));
+    all
+}
+
+/// How many files of the phone are known here; 0 without a phone.
+pub fn count() -> u32 { reg::get_dword(KEY, "Files").unwrap_or(0) }
+
+/// The phone's files and folders with these words in their names, the newest first; from the list kept here, so while it is away, too.
 pub fn search(words: &str) -> Vec<Found> {
-    if words.trim().chars().count() < 3 || get().is_none_or(|p| !p.online) { return vec![]; }
-    let q: String = words.trim().bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    asked(&format!("search?q={q}")).map(|t| read(&t)).unwrap_or_default()
+    if words.trim().chars().count() < 2 || get().is_none() { return vec![]; }
+    find(&list(), words)
+}
+
+fn find(list: &[Listed], words: &str) -> Vec<Found> {
+    let words = words.to_lowercase();
+    let words: Vec<&str> = words.split_whitespace().collect();
+    let name = |p: &str| p.rsplit_once('/').map_or(0, |d| d.0.len() + 1);
+    let mut hits: Vec<&Listed> = list.iter().filter(|f| { let n = &f.low[name(&f.low)..]; words.iter().all(|w| n.contains(w)) }).collect();
+    hits.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.path.cmp(&b.path)));
+    hits.into_iter().take(30).map(|f| Found { name: f.path[name(&f.path)..].into(), path: f.path.clone(), folder: f.folder }).collect()
 }
 
 /// What the app wrote down, while the phone is connected.
@@ -117,19 +162,16 @@ fn base64(b: &[u8]) -> String {
     }).collect()
 }
 
-fn read(json: &str) -> Vec<Found> {
-    let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
-    v.as_array().into_iter().flatten().filter_map(|f| {
-        let path = f["p"].as_str().filter(|p| p.starts_with('/') && !p.contains('\\'))?;
-        Some(Found { name: f["n"].as_str()?.into(), path: path.into(), folder: f["d"].as_bool().unwrap_or(false) })
-    }).collect()
-}
-
 #[cfg(test)]
 #[test]
-fn what_the_phone_found_is_read() {
-    assert_eq!(read(r#"[{"n":"IMG 1.jpg","p":"/DCIM/IMG 1.jpg","d":false},{"n":"bad"},{"n":"x","p":"C:\\x","d":true}]"#), [Found { name: "IMG 1.jpg".into(), path: "/DCIM/IMG 1.jpg".into(), folder: false }]);
-    assert!(read("").is_empty() && read("{}").is_empty());
+fn the_kept_list_is_searched() {
+    let l = read_list("9.1\ni\t5\t100\t90\t/DCIM/Camera/Rome 1.jpg\n-\t5\t300\t0\t/Download/rome plan.pdf\nbroken\nv\t1\t200\t1\t/DCIM/Camera/sea.mp4\n");
+    let names = |w| find(&l, w).into_iter().map(|f| (f.name, f.folder)).collect::<Vec<_>>();
+    assert_eq!(names("ROME"), [("rome plan.pdf".to_string(), false), ("Rome 1.jpg".into(), false)]);
+    assert_eq!(names("jpg rome"), [("Rome 1.jpg".to_string(), false)]);
+    assert_eq!(names("came"), [("Camera".to_string(), true)]);
+    assert_eq!(l.iter().find(|f| f.path == "/DCIM").map(|f| f.at), Some(200), "as new as the newest in it");
+    assert!(read_list("").is_empty());
     assert_eq!(base64(b"serene:abc"), "c2VyZW5lOmFiYw==");
 }
 

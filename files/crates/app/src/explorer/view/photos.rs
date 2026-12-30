@@ -54,7 +54,7 @@ fn band_h() -> Pixels {
 }
 
 /// The icon of a tile that isn't a picture, from the column's width.
-fn tile_icon(col_w: f32) -> Pixels {
+pub(super) fn tile_icon(col_w: f32) -> Pixels {
     px((col_w * 0.36).clamp(f32::from(theme::s_32()), f32::from(theme::icon_hero())))
 }
 
@@ -365,7 +365,7 @@ impl Explorer {
     }
 
     /// One tile, not placed yet.
-    fn photo_tile(
+    pub(super) fn photo_tile(
         &self,
         ix: usize,
         entry: &Entry,
@@ -737,16 +737,16 @@ impl Explorer {
     clippy::struct_excessive_bools,
     reason = "independent facts about one tile, not a state machine"
 )]
-struct TileState {
-    selected: bool,
-    cursor: bool,
-    focused: bool,
-    exact: bool,
+pub(super) struct TileState {
+    pub(super) selected: bool,
+    pub(super) cursor: bool,
+    pub(super) focused: bool,
+    pub(super) exact: bool,
     /// The tile's width and height.
-    size: (f32, f32),
+    pub(super) size: (f32, f32),
     /// The folder is a network location whose pictures are not read (the setting is off): a
     /// picture shows its type's icon and name, not a blank tile that never fills.
-    unread: bool,
+    pub(super) unread: bool,
 }
 
 /// `image` over a whole tile of `size`. In pixels, both ways: GPUI gives an image without a width

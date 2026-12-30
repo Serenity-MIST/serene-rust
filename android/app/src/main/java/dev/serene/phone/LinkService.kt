@@ -65,6 +65,7 @@ class LinkService : Service() {
         registerReceiver(battery, filter)
         contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, pictures)
         contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, pictures)
+        contentResolver.registerContentObserver(MediaStore.Files.getContentUri("external"), true, anyFile)
         thread(name = "link") { stay() }
         startServer()
         thread(name = "helper") { Helper.follow(this, { running }) { copied(it) } }
@@ -90,6 +91,7 @@ class LinkService : Service() {
         ring(false)
         unregisterReceiver(battery)
         contentResolver.unregisterContentObserver(pictures)
+        contentResolver.unregisterContentObserver(anyFile)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
         work.shutdown(); photos.shutdown()
         super.onDestroy()
@@ -119,6 +121,7 @@ class LinkService : Service() {
                     if (pc.ask("GET /events").status == 403) { forgotten(); return }
                     wait = 2
                     online(true)
+                    said = "" // a computer that started anew knows nothing
                     work.execute { about() }
                     photos.execute { newPictures() }
                     while (running) { val l = Head.next(pc.input) ?: break; if (l.length > 2) main.post { heard(JSONObject(l)) } }
@@ -193,7 +196,7 @@ class LinkService : Service() {
 
     // ---- what this phone says about itself
 
-    private var said = ""
+    @Volatile private var said = ""
     private val battery = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action == NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED && Now.online && getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
@@ -208,6 +211,7 @@ class LinkService : Service() {
         val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
         val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / b.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
         val v = JSONObject().put("battery", level).put("charging", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0).put("quiet", isQuiet())
+        if (App.mayReadFiles(this)) try { v.put("files", Index.stamp(this)) } catch (e: Exception) { App.log("index: $e") }
         if (v.toString() == said && events != null) return // the battery says something every few seconds, mostly its temperature
         try { Computer.call(this, "POST /about", v); said = v.toString() } catch (e: IOException) { said = ""; App.log("about: $e") }
     }
@@ -217,6 +221,12 @@ class LinkService : Service() {
     private val pictures = object : ContentObserver(main) {
         private val look = Runnable { photos.execute { newPictures() } }
         override fun onChange(self: Boolean) { main.removeCallbacks(look); main.postDelayed(look, 1500) } // it says so many times for each
+    }
+
+    /** Some file came or went: the computer hears that its list is old. */
+    private val anyFile = object : ContentObserver(main) {
+        private val tell = Runnable { if (Now.online) work.execute { about() } }
+        override fun onChange(self: Boolean) { main.removeCallbacks(tell); main.postDelayed(tell, 4000) }
     }
 
     private fun newPictures() {

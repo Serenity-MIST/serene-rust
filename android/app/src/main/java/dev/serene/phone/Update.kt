@@ -36,7 +36,7 @@ object Update {
 
     /** `v0.1.10` is newer than `0.1.9`. */
     fun newer(there: String, here: String): Boolean {
-        fun parts(s: String) = s.removePrefix("v").split('.').map { it.toIntOrNull() ?: return null }
+        fun parts(s: String): List<Int>? = s.removePrefix("v").split('.').map { it.toIntOrNull() ?: return null }
         val (a, b) = (parts(there) ?: return false) to (parts(here) ?: return false)
         for (i in 0 until maxOf(a.size, b.size)) { val d = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }; if (d != 0) return d > 0 }
         return false

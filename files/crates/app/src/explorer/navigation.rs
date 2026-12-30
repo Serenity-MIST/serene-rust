@@ -123,7 +123,7 @@ impl Explorer {
     /// own name wherever it was moved to (#1820). The shelf's list is named after the shelf.
     pub(crate) fn folder_title(&self) -> SharedString {
         if self.shows_shelf() {
-            return t!("shelf.title").into_owned().into();
+            return self.list_title().into();
         }
         match self.display_path() {
             Some(p) => self
@@ -181,6 +181,10 @@ impl Explorer {
         // it (a row, the path bar, a favorite).
         if kind != NavKind::Refresh && arke_core::path::is_saved_search(&path) {
             self.open_file_elsewhere(path, cx);
+            return;
+        }
+        if super::gallery::is_gallery(&path) {
+            cx.emit(ExplorerEvent::OpenGallery);
             return;
         }
         // A pinned tab keeps its folder (QTTabBar's locked tabs): somewhere else opens beside it.
@@ -338,6 +342,7 @@ impl Explorer {
             // Filter and search belong to the old folder, and so does a folder comparison. The
             // shelf's list gives way too, to a move the tab can't refuse.
             self.search.shelf = None;
+            self.search.gallery = None;
             if !keeps_search {
                 self.reset_filter(cx);
             }
@@ -990,6 +995,7 @@ impl Explorer {
         self.refresh_asked_sizes(cx);
         crate::media::MediaStore::reread_icons(cx);
         if self.shows_shelf() {
+            self.look_again();
             self.list_shelf(Fresh::Changed, cx);
             self.recheck_shelf(cx);
             return;
