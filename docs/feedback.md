@@ -143,6 +143,9 @@ Ideas of 2026-12-30, with what the owner said. No version set yet but for the fi
 
 - [ ] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
       (the Task Manager's Speed page and heat map, the disk cleaner).
+- [ ] **For 0.1.6: the see-through taskbar is readable over any window** (the owner, 2026-12-30). With a white window behind the bar the
+      clock, the tray and the apps' names can hardly be read: `atmosphere::ground()` looks only at the wallpaper. It stays see-through,
+      also on the side and on other monitors, and follows windows as they move.
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
 - [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).
@@ -153,7 +156,7 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 PC care; 0.1.7 Serene Music in
+devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 PC care and a readable see-through bar; 0.1.7 Serene Music in
 the hive (moved by the owner, 2026-12-30); 0.2.0 a browser of our own.
 
 - [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
