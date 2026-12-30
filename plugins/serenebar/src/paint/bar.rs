@@ -182,7 +182,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         SelectObject(dc, f_bold);
         text(dc, &tm, RECT { left: cb.left, top: cb.top, right: cb.right, bottom: if dt.is_empty() { cb.bottom } else { mid + sc(1) } }, pal().text, DT_CENTER);
         SelectObject(dc, f_small);
-        text(dc, &dt, RECT { left: cb.left, top: mid - sc(1), right: cb.right, bottom: cb.bottom }, mix(pal().dim, pal().text, 0.35), DT_CENTER);
+        text(dc, &dt, RECT { left: cb.left, top: mid - sc(1), right: cb.right, bottom: cb.bottom }, cover::second_line(), DT_CENTER);
     }
     // The show-desktop strip at the bar's right end — layout() reserves sc(showdesk_w()) right of the
     // clock, and hit() sends a click there to SHOWDESK (#87's sliver, now wide enough to aim at)

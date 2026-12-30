@@ -5,7 +5,9 @@ use super::*;
 
 pub(crate) mod atmosphere;
 mod bar;
+pub(crate) mod cover;
 mod frosted;
+mod halo;
 mod icons;
 mod logo;
 mod scope;

@@ -2,6 +2,8 @@ use super::*;
 use super::rules::{back_to_own_window, cloaked_on_other_desktop, left_for_real};
 use windows_sys::Win32::Graphics::Dwm::DWMWA_CLOAKED;
 
+pub(crate) unsafe fn cloaked(w: HWND) -> bool { dwm_cloaked(w) != 0 }
+
 unsafe fn dwm_cloaked(w: HWND) -> u32 {
     let mut cloaked = 0u32;
     if DwmGetWindowAttribute(w, DWMWA_CLOAKED as u32, &mut cloaked as *mut _ as *mut _, 4) == 0 { cloaked } else { 0 }
