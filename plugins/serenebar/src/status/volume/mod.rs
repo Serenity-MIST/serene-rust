@@ -111,7 +111,7 @@ pub(crate) unsafe fn handle_volume_read(hwnd: HWND) {
     let Some(device_changed) = take_volume() else {
         return;
     };
-    repaint_if_changed(hwnd, false);
+    repaint_if_changed(hwnd);
     if matches!(fly::open_kind(), Some(fly::Kind::Volume | fly::Kind::Quick | fly::Kind::Mixer)) {
         if device_changed && fly::is_open(fly::Kind::Mixer) {
             fly::refresh_mixer();

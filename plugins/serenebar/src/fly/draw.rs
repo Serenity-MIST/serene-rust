@@ -52,7 +52,6 @@ pub(super) unsafe fn fill_alpha(dc: HDC, rc: RECT, argb: u32, rad: i32) {
 
 /// Fills and/or outlines a rounded rect with semi-transparent ARGB colours through GDI+.
 pub(super) unsafe fn fill_outline_alpha(dc: HDC, rc: RECT, fill_argb: u32, stroke_argb: u32, stroke_w: f32, rad: i32) {
-    let rad = rad;
     let (w, h) = ((rc.right - rc.left) as f32, (rc.bottom - rc.top) as f32);
     if w <= 0.0 || h <= 0.0 {
         return;

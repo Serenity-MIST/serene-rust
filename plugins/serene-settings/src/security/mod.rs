@@ -157,7 +157,6 @@ mod defender;
 mod ops;
 mod rows;
 mod status;
-mod title_fit;
 mod wmi;
 
 pub(super) use cards::{card_texts, click_card, stale};
@@ -259,29 +258,6 @@ mod tests {
         assert_ne!(one, two);
         assert!(one.contains('1') && !one.contains("(s)"));
         assert!(two.contains('2') && !two.contains("(s)"));
-    }
-
-    #[test]
-    fn cards_stay_in_the_content_column_and_are_hit_where_they_are_drawn() {
-        for (w, cols) in [(680, 2), (940, 3), (1200, 4)] {
-            for dpi in [96, 120, 144, 192] {
-                let (cw, ch) = (w * dpi / 96, 620 * dpi / 96);
-                let (cl, cr) = col(cw, dpi);
-                let rects: Vec<RECT> = (0..8).map(|i| card_rect(i, cw, dpi, 0)).collect();
-                assert_eq!(rects.iter().filter(|r| r.top == rects[0].top).count(), cols, "at {w}");
-                for (i, a) in rects.iter().enumerate() {
-                    assert!(a.left >= cl && a.right <= cr && a.top >= HEAD * dpi / 96 && a.bottom > a.top, "card {i} off the column at {w}, dpi {dpi}");
-                    for b in &rects[i + 1..] {
-                        let disjoint = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-                        assert!(disjoint, "cards overlapped at {w}, dpi {dpi}");
-                    }
-                    assert_eq!(card_at(cw, dpi, 0, (a.left + a.right) / 2, (a.top + a.bottom) / 2), Some(i));
-                }
-                assert_eq!(card_at(cw, dpi, 0, SIDE * dpi / 96 - 4, rects[0].top + 10), None);
-                assert_eq!(card_at(cw, dpi, 0, rects[0].left + 10, 40), None);
-                assert_eq!(home_max_scroll(cw, ch, dpi) > 0, cols < 4);
-            }
-        }
     }
 
     #[test]

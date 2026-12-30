@@ -65,23 +65,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn periodic_wifi_scan_only_when_visible_on_net_page_every_eighth_tick() {
-        assert!(should_periodic_wifi_scan(false, false, NET_PAGE, 8));
-        assert!(should_periodic_wifi_scan(false, false, NET_PAGE, 16));
-        assert!(should_periodic_wifi_scan(false, false, NET_PAGE, 0));
-
-        // Minimized window must not scan.
-        assert!(!should_periodic_wifi_scan(true, false, NET_PAGE, 8));
-        // Home/overview screen must not scan even when last visited page was Network.
-        assert!(!should_periodic_wifi_scan(false, true, NET_PAGE, 8));
-        assert!(!should_periodic_wifi_scan(true, true, NET_PAGE, 8));
+    fn periodic_wifi_scan_only_on_net_page_every_eighth_tick() {
+        assert!(should_periodic_wifi_scan(NET_PAGE, 8));
+        assert!(should_periodic_wifi_scan(NET_PAGE, 16));
+        assert!(should_periodic_wifi_scan(NET_PAGE, 0));
         // Other pages must not scan.
-        assert!(!should_periodic_wifi_scan(false, false, 0, 8));
-        assert!(!should_periodic_wifi_scan(false, false, BT_PAGE, 8));
-        assert!(!should_periodic_wifi_scan(false, false, APPS_PAGE, 8));
+        for page in [0, BT_PAGE, APPS_PAGE] {
+            assert!(!should_periodic_wifi_scan(page, 8));
+        }
         // Non-multiple-of-8 ticks must not scan.
         for tick in [1, 2, 3, 4, 7, 9, 15, 17] {
-            assert!(!should_periodic_wifi_scan(false, false, NET_PAGE, tick));
+            assert!(!should_periodic_wifi_scan(NET_PAGE, tick));
         }
     }
 }

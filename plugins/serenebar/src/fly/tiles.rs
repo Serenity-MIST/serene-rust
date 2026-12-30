@@ -117,7 +117,7 @@ pub(super) fn more_rect(id: u8) -> Option<(RECT, Act)> {
     let a = more(id)?;
     let p = visible_tiles().iter().position(|&x| x == id)?;
     let (l, t) = slot(p);
-    return Some((tile_more_rect(l, t), a));
+    Some((tile_more_rect(l, t), a))
 }
 
 /// The VPN tile's cross, while Mullvad is left running with the VPN off.

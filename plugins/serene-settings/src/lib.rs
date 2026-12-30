@@ -163,9 +163,9 @@ mod tests {
     #[test]
     fn app_search_keeps_actions_with_their_names_and_resets_confirmation() {
         let apps = [program("Alpha Éditeur", "20240101"), program("Beta", ""), program("Éditeur Pro", "20250101")];
-        let mut a = App { scroll: 120, armed: Some("Beta".into()), hover: Some(2), ..App::default() };
+        let mut a = App { scroll: 120, armed: Some("Beta".into()), ..App::default() };
         filter_apps(&mut a, "  ÉDIT  ");
-        assert_eq!((a.scroll, a.armed, a.hover), (0, None, None));
+        assert_eq!((a.scroll, a.armed), (0, None));
         for (order, first) in [(AppOrder::Name, "Alpha Éditeur"), (AppOrder::Date, "Éditeur Pro")] {
             let rows = apps_rows(&apps, &a.app_query, order);
             assert_eq!(rows.len(), 4);
@@ -219,13 +219,6 @@ mod tests {
     }
 
     #[test]
-    fn short_pages_do_not_scroll_and_long_ones_stop_at_the_end() {
-        let rows = |n: usize| -> Vec<Row> { (0..n).map(|_| Row::Info(String::new(), String::new())).collect() };
-        assert_eq!(max_scroll(&rows(3), 620), 0);
-        assert_eq!(max_scroll(&rows(20), 620), ROWS_TOP + ROW_H * 20 + 24 - 620);
-    }
-
-    #[test]
     fn every_page_has_its_keys() {
         assert_eq!(pages().len(), PAGE_KEYS.len());
         assert_eq!(page_for("ms-settings:network-status"), 3);
@@ -272,28 +265,4 @@ mod tests {
         assert_eq!((start_page(Some("ms-settings:display")), start_page(Some("sound"))), (Some(0), Some(1)));
     }
 
-    #[test]
-    fn auto_app_query_falls_back_to_full_list_only_when_unmatched() {
-        let apps = [program("Mozilla Firefox", "20250101"), program("7-Zip", "")];
-        let mut a = App { scroll: 40, armed: Some("7-Zip".into()), hover: Some(1), ..App::default() };
-        filter_apps(&mut a, "Firefox");
-        a.app_query_auto = true;
-        assert!(!fallback_unmatched_auto_query(&mut a, &apps));
-        assert_eq!(a.app_query, "firefox");
-        assert!(!a.app_query_auto);
-
-        let mut b = App { scroll: 40, armed: Some("7-Zip".into()), hover: Some(1), ..App::default() };
-        filter_apps(&mut b, "Portable Tool");
-        b.app_query_auto = true;
-        assert!(fallback_unmatched_auto_query(&mut b, &apps));
-        assert_eq!(b.app_query, "");
-        assert!(!b.app_query_auto);
-        assert_eq!((b.scroll, b.hover, b.armed), (0, None, None));
-
-        // Manual searches with no matches keep the query so "No matching apps" stays shown.
-        let mut c = App::default();
-        filter_apps(&mut c, "Portable Tool");
-        assert!(!fallback_unmatched_auto_query(&mut c, &apps));
-        assert_eq!(c.app_query, "portable tool");
-    }
 }

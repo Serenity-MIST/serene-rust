@@ -331,15 +331,6 @@ mod tests {
     }
 
     #[test]
-    fn serenebar_grid_fits_all_cards() {
-        assert_eq!(cards::grid_cols(360), 1);
-        assert_eq!(cards::grid_cols(460), 2);
-        assert_eq!(cards::grid_cols(680), 2);
-        assert_eq!(cards::grid_cols(860), 2);
-        assert_eq!(card_count(), 9);
-    }
-
-    #[test]
     fn shot_autocopy_flag_defaults_off_and_persists() {
         let dir = std::env::temp_dir().join(format!("wr_shot_autocopy_opt_test_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

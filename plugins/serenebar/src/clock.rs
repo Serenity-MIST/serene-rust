@@ -41,7 +41,7 @@ pub(super) fn toggle_seconds() {
     if serene_common::reg::set_dword(ADVANCED, SECONDS, u32::from(show)) {
         SHOW_SECONDS.set(show);
         clear_clock_prefs();
-        unsafe { repaint_if_changed(BAR.load(Relaxed) as HWND, true) };
+        unsafe { repaint_if_changed(BAR.load(Relaxed) as HWND) };
     }
 }
 

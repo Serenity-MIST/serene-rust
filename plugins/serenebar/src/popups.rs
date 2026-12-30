@@ -212,8 +212,7 @@ unsafe fn show_notice_bar(tw: HWND, cx: i32) -> bool {
     if !shot::notice_on() {
         return false;
     }
-    if TIP_OSD.replace(None).is_some() {
-    }
+    TIP_OSD.set(None);
     set_tip_transparent(tw, false);
     let (dc, f) = (GetDC(tw), tip_font());
     let of = SelectObject(dc, f);

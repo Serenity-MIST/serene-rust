@@ -217,16 +217,13 @@ mod tests {
         assert!(headers.windows(2).all(|w| w[1] > w[0] + 1), "every section must have at least one row");
         let pos = |pred: fn(&Row) -> bool| rows.iter().position(pred).expect("missing expected row");
         let order = [
-            pos(|r| matches!(r, Row::Cycle(_, _, Op::Gallery))),
             pos(|r| matches!(r, Row::Swatches(0) | Row::Info(..))),
-            pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Aurora)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Terminal)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(7))))),
             pos(|r| matches!(r, Row::Cycle(_, _, Op::Look(10)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(8))))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(9))))),
             pos(|r| matches!(r, Row::Switch(_, _, Op::BarFlag(_)))),
-            pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::MiniButton)))),
             pos(|r| matches!(r, Row::Switch(_, _, Op::StartList))),
             pos(|r| matches!(r, Row::Switch(_, _, Op::StartGroups))),
             pos(|r| matches!(r, Row::Item(_, _, Cmd::ThemesPage))),

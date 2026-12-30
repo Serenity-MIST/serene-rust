@@ -28,9 +28,7 @@ pub(crate) fn should_repaint(sig: u64, last: u64) -> bool {
 }
 
 /// Repaints (GDI+, the costly part) only when something shown changed.
-pub(super) unsafe fn repaint_if_changed(hwnd: HWND, tick: bool) {
-    if tick {
-    }
+pub(super) unsafe fn repaint_if_changed(hwnd: HWND) {
     let (last, _) = SIG.get();
     let s = view_sig();
     if should_repaint(s, last) {

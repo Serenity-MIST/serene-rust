@@ -3,7 +3,6 @@
 use crate::*;
 use windows_sys::Win32::{
     Foundation::*,
-    
     NetworkManagement::WiFi::wlan_notification_acm_connection_complete,
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
@@ -125,7 +124,6 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 // the countdown of an unconfirmed display change: at 0 it goes back by itself
                 if APP.with_borrow_mut(|a| (a.pending > 0).then(|| a.pending -= 1).is_some_and(|_| a.pending == 0)) {
                     finish_confirm(hwnd, false);
-                } else {
                 }
                 0
             }

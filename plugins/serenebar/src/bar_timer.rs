@@ -155,7 +155,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             hide_taskbar_if_shown();
             refresh_windows();
             keep_in_place(hwnd); // content-fit sizing follows opened, closed, or retitled app buttons immediately
-            repaint_if_changed(hwnd, false);
+            repaint_if_changed(hwnd);
         }
         _ => {
             second::follow_hidden(); // a display taken off or put back on the list in serene-settings
@@ -189,7 +189,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             }
             fs_update(hwnd); // style switches (auto-hide, dock) take effect without a window event
             keep_in_place(hwnd);
-            repaint_if_changed(hwnd, true);
+            repaint_if_changed(hwnd);
         }
     }
 }

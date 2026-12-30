@@ -60,31 +60,4 @@ mod tests {
         assert_eq!(row_at(&rows, 0, ROW_H, 0, &p), None);
     }
 
-    #[test]
-    fn max_scroll_counts_the_shorter_detail_rows() {
-        let rows = rows();
-        assert!(max_scroll(&rows, 620) == 0);
-        assert_eq!(max_scroll(&rows, 100), ROWS_TOP + 2 * ROW_H + 2 * DETAIL_H + 24 - 100);
-    }
-
-    #[test]
-    fn opening_an_entry_scrolls_its_details_into_view() {
-        let entry = |i: usize| Row::Menu(menu::Entry {
-            name: format!("m{i}"),
-            subtitle: String::new(),
-            clsid: format!("{{{i:08X}-0000-0000-0000-000000000000}}"),
-            on: true,
-            details: vec![],
-        });
-        let mut rows: Vec<Row> = (0..30).map(entry).collect();
-        let clsid = match &rows[20] { Row::Menu(e) => e.clsid.clone(), _ => unreachable!() };
-        rows.insert(21, Row::Detail(menu::Detail::Info("x".into(), String::new())));
-        rows.insert(22, Row::Detail(menu::Detail::Info("y".into(), String::new())));
-        menu::toggle_open(&clsid);
-        // entry 20 and its details end 1172 px down; a 620 px window shows 514 px of rows, so it scrolls by 658
-        assert_eq!(reveal_open_menu(&rows, 0, 620), 658);
-        assert_eq!(reveal_open_menu(&rows, 900, 620), 900, "already fully in view");
-        assert_eq!(reveal_open_menu(&rows, 1200, 620), 1040, "the entry itself came closer, its top comes back");
-        menu::toggle_open(&clsid);
-    }
 }

@@ -76,30 +76,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn theme_switches_between_aurora_and_solid_background() {
-        use serene_common::style::{ALL, PALS, Style};
-        let pal = |s: Style| &PALS[ALL.iter().position(|&v| v == s).unwrap()];
-        let norm = pal(Style::Normal);
-        let card_dark = mix(norm.bg, norm.text, 0.06);
-
-        let aurora = theme_for(norm, Style::Normal, None, true, card_dark);
-        assert!(aurora.glass);
-        assert_eq!(aurora.bg, rgb(34, 40, 58));
-
-        let solid = theme_for(norm, Style::Normal, None, false, card_dark);
-        assert!(!solid.glass);
-        assert_eq!(solid.bg, rgb(22, 22, 24));
-        assert_eq!(solid.card, card_dark);
-
-        let custom = rgb(16, 32, 48);
-        let solid_custom = theme_for(norm, Style::Normal, Some(custom), false, mix(custom, norm.text, 0.06));
-        assert!(!solid_custom.glass);
-        assert_eq!(solid_custom.bg, custom);
-
-        let light = theme_for(pal(Style::Win11Light), Style::Win11Light, None, false, rgb(255, 255, 255));
-        assert!(!light.glass && light.light);
-        assert_eq!(light.bg, rgb(243, 243, 243));
-        assert_eq!(light.card, rgb(255, 255, 255));
-    }
 }

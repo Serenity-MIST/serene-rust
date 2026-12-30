@@ -180,7 +180,7 @@ pub(crate) unsafe extern "system" fn tray_proc(hwnd: HWND, msg: u32, wp: WPARAM,
                 if IsWindowVisible(TRAYFLY.get()) != 0 {
                     fly_refresh(); // startup apps can add another row while the overflow is open
                 } else if !bar.is_null() {
-                    super::repaint_if_changed(bar, false);
+                    super::repaint_if_changed(bar);
                 }
             }
             return ok as LRESULT;

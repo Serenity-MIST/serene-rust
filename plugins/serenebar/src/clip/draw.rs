@@ -18,7 +18,6 @@ unsafe fn rrect_path(r: RectF, rad: f32) -> *mut GpPath {
 pub(super) unsafe fn draw_rrect_f(dc: HDC, r: RectF, fill_col: u32, border_col: Option<u32>, rad: f32) {
     let (w, h) = (r.w(), r.h());
     if w <= 0.0 || h <= 0.0 { return; }
-    let rad = rad;
     let mut g: *mut GpGraphics = null_mut();
     if rad <= 0.0 || GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() {
         let br = CreateSolidBrush(fill_col);

@@ -81,7 +81,7 @@ pub(crate) unsafe fn on_power_broadcast(hwnd: HWND, wp: WPARAM) -> bool {
     let act = power_broadcast_action(wp);
     if act == PowerAction::None { return false; }
     refresh_battery(true);
-    repaint_if_changed(hwnd, false);
+    repaint_if_changed(hwnd);
     if matches!(fly::open_kind(), Some(fly::Kind::Quick)) { fly::invalidate(); }
     if act == PowerAction::Resume { reset_drift_gate(); fs_update(hwnd); }
     true
