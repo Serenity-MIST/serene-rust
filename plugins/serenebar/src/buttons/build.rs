@@ -124,8 +124,7 @@ pub(super) fn build_buttons(wins: Vec<HWND>) -> Vec<Btn> {
                 match same {
                     Some(i) => btns[i].wins.push(w),
                     None => {
-                        let title = unsafe { String::new() };
-                        btns.push(Btn { pin: None, wins: vec![w], icon: meta.1, mon: 0, title });
+                        btns.push(Btn { pin: None, wins: vec![w], icon: meta.1, mon: 0, title: String::new() });
                         keys.push(key.unwrap_or_default());
                     }
                 }

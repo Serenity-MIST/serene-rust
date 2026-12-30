@@ -60,11 +60,9 @@ pub(crate) fn base_power_order() -> &'static [u8] {
 /// The settings gear, left of the power buttons: a button of that row that opens Settings and asks nothing.
 pub(super) const SETTINGS: u8 = 7;
 
-/// Start's visible power buttons, filtered live by `Opt::HideStartPower`. The two-column Windows 7 Start has them in its
-/// shut-down menu, where Settings would be out of place.
+/// Start's visible power buttons, filtered live by `Opt::HideStartPower`.
 pub(super) fn power_order() -> Vec<u8> {
-    let mut order = crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower));
-    order
+    crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower))
 }
 
 /// A power button's icon and what it is called.

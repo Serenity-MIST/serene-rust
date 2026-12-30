@@ -114,8 +114,8 @@ pub(super) fn sl_top() -> i32 {
     16 + TILE_DY * tile_rows_for(visible_tiles().len()) + 4
 }
 
-/// Width and height of the tile in grid place `p`, unscaled.
-pub(super) fn slot_size(p: usize) -> (i32, i32) {
+/// Width and height of a tile, unscaled.
+pub(super) fn slot_size() -> (i32, i32) {
     (TILE_W, TILE_H)
 }
 
@@ -132,7 +132,7 @@ pub(super) fn place_of(id: u8) -> usize {
 /// The tile as it lies in the grid, scaled; `None` when hidden on this PC.
 pub(super) fn tile_rect(id: u8) -> Option<RECT> {
     let p = visible_tiles().iter().position(|&x| x == id)?;
-    let ((l, t), (w, h)) = (slot(p), slot_size(p));
+    let ((l, t), (w, h)) = (slot(p), slot_size());
     Some(r(l, t, l + w, t + h))
 }
 

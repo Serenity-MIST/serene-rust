@@ -68,10 +68,6 @@ impl<'a> G<'a> {
             if border.is_some() {
                 DeleteObject(pen as HGDIOBJ);
             }
-            if let Some(c) = fill {
-                let rc = windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b };
-                
-            }
         }
     }
 

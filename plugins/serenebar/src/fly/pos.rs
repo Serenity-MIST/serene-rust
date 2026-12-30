@@ -193,14 +193,13 @@ pub(super) unsafe fn place_at_bar(k: Kind, bar_hwnd: HWND, bar: RECT, top: bool)
     let (x, y) = crate::second::panel_pos(k == Kind::Start, mon, br, w, h, start_left, start_y, sc(8), edge);
     FIN.set((x, y));
     FIN_TOP.set(top);
-    settle(k, x, y, w, h);
+    settle(x, y, w, h);
 }
 
 /// The open panel's window at its place (x, y) on another monitor, in that monitor's size.
-pub(super) unsafe fn settle(k: Kind, x: i32, y: i32, w: i32, h: i32) {
+pub(super) unsafe fn settle(x: i32, y: i32, w: i32, h: i32) {
     let hw = FH.get();
-    let glass = false; // no slide-in, and the glass has its own corners
-    let rise = (((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32); // where the slide-in is now
+    let rise = ((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32; // where the slide-in is now
     SetWindowPos(hw, null_mut(), x, y + rise, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
     {
         let rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D));
@@ -226,7 +225,7 @@ unsafe fn place_menu(cx: i32, bar: RECT, top: bool) {
     let (x, y) = crate::second::menu_pos(cx, mon, [bar.left, bar.top, bar.right, bar.bottom], w, h, sc(8), crate::second::current_edge());
     FIN.set((x, y));
     FIN_TOP.set(top);
-    settle(Kind::Menu, x, y, w, h);
+    settle(x, y, w, h);
 }
 
 /// Preserve the monitor and the edge the flyout was attached to, including during its slide-in.
@@ -237,8 +236,6 @@ pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
     let (x, y) = FIN.get();
     let y = if FIN_TOP.get() { y } else { y + r.bottom - h };
     FIN.set((x, y));
-    // the glass does not rise as it fades in, and cuts its own corners (liquid.rs)
-    let glass = false;
     let offset = if !serene_common::motion::enabled() { 0 } else { ((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32 };
     SetWindowPos(hw, null_mut(), x, y + offset, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
     SetWindowRgn(hw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D)), 1);
@@ -260,8 +257,8 @@ pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 }
 
 
-/// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end.
-pub(super) fn opens_at_left(k: Kind) -> bool {
+/// `flyout_x`'s `start_left`: Start's button is at the bar's left end.
+pub(super) fn opens_at_left() -> bool {
     i18n::style::start_left() || i18n::style::align_left()
 }
 

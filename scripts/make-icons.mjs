@@ -19,7 +19,6 @@ const APPS = [
   app("serenetasks", "plugins/serene-tasks/"), app("serene-search", "plugins/serene-search/"),
   app("serenekeys", "SereneKeys/", 0), app("debloat", "plugins/debloat/", 0),
   app("serene-clean", "plugins/serene-clean/", 0), app("serene-session", "plugins/serene-session/", 0),
-  ["oxid-settings", "plugins/oxid-settings/oxid.ico", "plugins/oxid-settings/app.rc", 0],
 ];
 
 // The looks, in the order of common/src/icons.rs: the styles' palettes (common/src/style.rs). `own`: the style is
@@ -97,8 +96,6 @@ jobs.forEach((j, i) => {
   const path = join(root, j.file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, Buffer.concat([head, ...pngs]));
-  // Oxid's window and header logo is a picture of its own
-  if (j.id === "oxid-settings") writeFileSync(join(dirname(path), "oxid.png"), pngs.at(-1));
 });
 
 const MARK = "// window icons by style and variant (scripts/make-icons.mjs): id * 100 + variant * 10 + look";

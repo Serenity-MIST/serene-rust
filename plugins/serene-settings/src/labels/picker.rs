@@ -106,7 +106,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
                     // the titles and rows of this window are read again right away; the other programs follow the broadcast
                     let p = pages(); // outside the borrow, as in refresh_page
                     APP.with_borrow_mut(|a| a.pages = p);
-                    unsafe { refresh_page(hwnd) };
+                    unsafe { refresh_page() };
                     note(if written {
                         t!(
                             "Язык изменён во всех программах Serene.",
@@ -141,7 +141,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
         (Op::Night, _) => ext::set_night(ext::NIGHT_STEPS.get(i).copied().unwrap_or(0)),
         (Op::Plan, _) => {
             power::set_plan(i);
-            unsafe { refresh_page(hwnd) }; // the plan decides whether a power mode can be chosen
+            unsafe { refresh_page() }; // the plan decides whether a power mode can be chosen
         }
         (Op::PowerMode, _) if !power_mode::choose(i) => note(t!("Не удалось изменить режим питания.", "Could not change the power mode.", ar: "تعذّر تغيير وضع الطاقة.", ja: "電源モードを変更できませんでした。", pt: "Não foi possível alterar o modo de energia.", zh: "无法更改电源模式。", cs: "Režim napájení se nepodařilo změnit.", es: "No se pudo cambiar el modo de energía.", de: "Der Energiemodus konnte nicht geändert werden.", fr: "Impossible de changer le mode d’alimentation.", tr: "Güç modu değiştirilemedi.", tw: "無法變更電源模式。", ko: "전원 모드를 변경할 수 없습니다.", uk: "Не вдалося змінити режим живлення.", pl: "Nie udało się zmienić trybu zasilania.").into()),
         (Op::Lid { battery, actions }, _) if !actions.apply(battery, i) => note(t!("Не удалось изменить действие при закрытии крышки.", "Could not apply the lid close action.", ar: "تعذّر تطبيق إجراء إغلاق الغطاء.", ja: "カバーを閉じたときの動作を適用できませんでした。", pt: "Não foi possível aplicar a ação ao fechar a tampa.", cs: "Akci při zavření víka se nepodařilo použít.", es: "No se pudo aplicar la acción al cerrar la tapa.", de: "Die Aktion beim Zuklappen konnte nicht angewendet werden.", tr: "Kapak kapatma eylemi uygulanamadı.", tw: "無法套用闔上蓋子時的動作。", ko: "덮개를 닫을 때의 동작을 적용할 수 없습니다.", zh: "无法应用合上盖子时的操作。", fr: "Impossible d’appliquer l’action à la fermeture du capot.", uk: "Не вдалося змінити дію під час закриття кришки.", pl: "Nie udało się zastosować działania po zamknięciu pokrywy.").into()),
@@ -150,7 +150,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
         (Op::Sleep, _) => power::set_timeout(power::Timeout::Sleep, i),
         (Op::DnsAdapter, _) => {
             net::dns::select_adapter(i);
-            unsafe { refresh_page(hwnd) };
+            unsafe { refresh_page() };
         }
         (Op::DnsPreset, _) => unsafe { net::dns::choose_preset(hwnd, i) },
         (Op::IpMode, _) => unsafe { net::ip::choose_mode(hwnd, i) },

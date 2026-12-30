@@ -100,11 +100,11 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             if id == 1 {
                 serenebar_opts::cards::open_bar_menu();
                 APP.with_borrow_mut(|a| { (a.scroll, a.armed) = (0, None); });
-                refresh_page(hwnd);
+                refresh_page();
                 return;
             }
             if let Some(m) = serenebar_opts::editors::run_action(hwnd, id) { say(m); }
-            if matches!(id, 0 | 5 | 6 | 10..=25 | 30..=45) { refresh_page(hwnd); }
+            if matches!(id, 0 | 5 | 6 | 10..=25 | 30..=45) { refresh_page(); }
         }
         Cmd::UiFont => {
             let cur = serene_common::style::ui_face();
@@ -148,7 +148,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                                 Ok(()) => {
                                     let p = pages(); // the list has a new row
                                     APP.with_borrow_mut(|a| a.pages = p);
-                                    refresh_page(hwnd);
+                                    refresh_page();
                                 }
                                 Err(e) => say(e),
                             }
@@ -158,7 +158,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::MoreWalls => {
                         live::toggle_all();
                         APP.with_borrow_mut(|a| a.pages = pages());
-                        refresh_page(hwnd);
+                        refresh_page();
                     }
                     Cmd::LiveOff => {
                         if let Err(e) = live::play(None) {
@@ -189,7 +189,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::BtPair(id) => bt::pair(id, ping),
-                    Cmd::BtScan(_) => bt::unfold(ping),
+                    Cmd::BtScan => bt::unfold(ping),
                     Cmd::BtFiles(arg) => {
                         if std::process::Command::new("fsquirt.exe").arg(arg).spawn().is_err() {
                             say(t!("Мастер передачи файлов Bluetooth (fsquirt.exe) не найден", "The Bluetooth file transfer wizard (fsquirt.exe) was not found", ar: "لم يتم العثور على معالج نقل ملفات Bluetooth (fsquirt.exe)", ja: "Bluetooth ファイル転送ウィザード (fsquirt.exe) が見つかりません", pt: "O assistente de transferência de arquivos Bluetooth (fsquirt.exe) não foi encontrado", zh: "找不到蓝牙文件传输向导（fsquirt.exe）", es: "No se encontró el asistente de transferencia de archivos Bluetooth (fsquirt.exe)", de: "Der Bluetooth-Dateiübertragungs-Assistent (fsquirt.exe) wurde nicht gefunden", fr: "L’assistant de transfert de fichiers Bluetooth (fsquirt.exe) est introuvable", tr: "Bluetooth dosya aktarım sihirbazı (fsquirt.exe) bulunamadı", tw: "找不到藍牙檔案傳輸精靈（fsquirt.exe）", uk: "Майстер передавання файлів Bluetooth (fsquirt.exe) не знайдено", pl: "Nie znaleziono kreatora transferu plików Bluetooth (fsquirt.exe)").into());
@@ -254,7 +254,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                 }
             }
         }
-        refresh_page(hwnd);
+        refresh_page();
     }
 }
 

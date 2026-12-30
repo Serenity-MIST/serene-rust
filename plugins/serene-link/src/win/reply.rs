@@ -1,6 +1,6 @@
 //! A small window to answer a message of the phone: who wrote what, one line to type in, Enter sends.
 use super::{notices, wide};
-use serene_common::{style::{pal, style, ui_face}, t};
+use serene_common::{style::{pal, light, ui_face}, t};
 use std::{cell::{Cell, RefCell}, mem::zeroed, ptr::{null, null_mut}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*}, System::LibraryLoader::GetModuleHandleW, UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN}, WindowsAndMessaging::*}};
 

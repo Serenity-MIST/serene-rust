@@ -47,7 +47,7 @@ pub(crate) fn refresh() {
 /// The buttons: on window events (win_event) and every few seconds as a safety net.
 pub(crate) fn refresh_windows() {
     refresh_buttons();
-    BTNS.with_borrow(|b| b.iter().flat_map(|b| &b.wins).for_each(|&w| unsafe { hide_stub(w); fit_normal(w); fit_restored(w); art::fit_app(w) }));
+    BTNS.with_borrow(|b| b.iter().flat_map(|b| &b.wins).for_each(|&w| unsafe { hide_stub(w); fit_normal(w); fit_restored(w) }));
 }
 
 /// Whether this 1 s status tick should poll the volume worker (always at startup, every 3 s while visible/active).
@@ -112,7 +112,6 @@ pub(crate) fn refresh_status() {
     }
     devbat::start();
     unsafe {
-        second::notches();
         refresh_battery(should_poll_power_overlay(n, true, false));
         let fly_open = fly::any_open();
         if should_poll_volume(n, opt(Opt::NoSound) != 0, fly_open, island::alerting()) {

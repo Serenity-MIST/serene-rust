@@ -181,7 +181,7 @@ pub(crate) fn start_admin_key(msg: &MSG) -> bool {
     if msg.lParam & (1 << 30) != 0 { return true; }
     // plain Enter starts the keyboard selection, which counts the pins first, whatever is hovered
     let pins = visible_pin_count(QUERY.with_borrow(|q| q.is_empty()));
-    let covered = (OPEN_PIN_GROUP.get().is_some() || asks_power());
+    let covered = OPEN_PIN_GROUP.get().is_some() || asks_power();
     let target = Act::App(SEL.get());
     let index = match target {
         Act::App(i) => match start_row(i, pins, covered) {

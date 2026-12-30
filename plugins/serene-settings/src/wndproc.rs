@@ -1,10 +1,9 @@
 //! Main Win32 window procedure (`proc`) handling paint, timers, input, gestures, and async notifications.
 
 use crate::*;
-use std::ptr::null;
 use windows_sys::Win32::{
     Foundation::*,
-    Graphics::Gdi::*,
+    
     NetworkManagement::WiFi::wlan_notification_acm_connection_complete,
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
@@ -31,12 +30,12 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             return 0;
         }
         if msg == serene_common::phone::msg() {
-            if APP.with_borrow(|a| a.page == PHONE_PAGE) { refresh_page(hwnd); }
+            if APP.with_borrow(|a| a.page == PHONE_PAGE) { refresh_page(); }
             return 0;
         }
         if msg == serene_common::shortcuts::msg() {
             serene_common::shortcuts::reload();
-            if APP.with_borrow(|a| a.page == SHORTCUTS_PAGE) { refresh_page(hwnd); }
+            if APP.with_borrow(|a| a.page == SHORTCUTS_PAGE) { refresh_page(); }
             return 0;
         }
         match msg {
@@ -69,7 +68,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     }
                 }
                 if APP.with_borrow(|a| a.page == NET_PAGE) {
-                    refresh_page(hwnd);
+                    refresh_page();
                 }
                 0
             }
@@ -78,11 +77,11 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 APP.with_borrow_mut(|a| a.msg = Some(m));
                 SetTimer(hwnd, MSG_TIMER, MSG_MS, None);
                 wall::lock::sync_row();
-                refresh_page(hwnd);
+                refresh_page();
                 0
             }
             netdata::WM_NET => {
-                net_arrived(hwnd);
+                net_arrived();
                 0
             }
             // one page a tick: input and painting go on in between
@@ -103,7 +102,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     SetTimer(hwnd, MSG_TIMER, MSG_MS, None);
                 }
                 wall::lock::sync_row();
-                refresh_page(hwnd);
+                refresh_page();
                 0
             }
             WM_TIMER if wp == MSG_TIMER => {
@@ -131,7 +130,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 0
             }
             WM_MOUSEMOVE => on_mousemove(hwnd, lp),
-            WM_LBUTTONUP => on_lbuttonup(hwnd),
+            WM_LBUTTONUP => on_lbuttonup(),
             WM_LBUTTONDOWN => on_lbuttondown(hwnd, lp),
             WM_RBUTTONUP => {
                 wifi_menu(hwnd, (lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);

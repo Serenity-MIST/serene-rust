@@ -54,7 +54,7 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             Some(Act::Swatch) => look::pick_color(hwnd),
             Some(Act::BarPos(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); serenebar_opts::position_ui::pick_position(x, l, r, dpi); }
             Some(Act::PowerPill(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); serenebar_opts::position_ui::click_power_order(x, l, r, dpi); }
-            Some(Act::BarMenuChip(ci, first, x)) => { let dpi = APP.with_borrow(|a| a.dpi); if serenebar_opts::barmenu_ui::click_row(x, col(rc.right, dpi).1, dpi, ci, first) { refresh_page(hwnd); } }
+            Some(Act::BarMenuChip(ci, first, x)) => { let dpi = APP.with_borrow(|a| a.dpi); if serenebar_opts::barmenu_ui::click_row(x, col(rc.right, dpi).1, dpi, ci, first) { refresh_page(); } }
             Some(Act::Arr(x, y)) => {
                 let started = APP.with_borrow_mut(|a| {
                     let bx = arr_box(a, rc.right)?;
@@ -79,16 +79,16 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             }
             Some(Act::Menu(clsid, on)) => {
                 menu::set(&clsid, on);
-                refresh_page(hwnd);
+                refresh_page();
             }
             Some(Act::MenuToggle(clsid)) => {
                 menu::toggle_open(&clsid);
-                refresh_page(hwnd);
+                refresh_page();
             }
             Some(Act::Wifi(n)) => wifi_click(hwnd, n),
             Some(Act::Adapter(name)) => {
                 EXPANDED.with_borrow_mut(|e| *e = if e.as_deref() == Some(name.as_str()) { None } else { Some(name) });
-                refresh_page(hwnd);
+                refresh_page();
             }
             None => {}
         }

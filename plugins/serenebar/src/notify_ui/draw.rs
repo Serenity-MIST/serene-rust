@@ -143,7 +143,7 @@ pub(crate) unsafe fn with_stack_rgba<R>(theme: &CardTheme, scale: f32, items: &[
             let (mask_px, inner_px) = (mask_dib.slice(), inner_dib.slice());
             let cr = content_rect_for_frame(sf, item.anchor, item.target);
             let (cox, coy, ca) = (cr[0] - bounds[0] - mx0, cr[1] - bounds[1] - my0, (item.frame.content_alpha.clamp(0.0, 1.0) * op * 255.0).round() as u32);
-            let (a_surf, focus_c, inv_sf_w, inv_sf_h) = ((tc.card_a * op).round().clamp(0.0, 255.0) as u32, rgb_of(theme.accent), 1.0 / sf.w.max(1.0), 1.0 / sf.h.max(1.0));
+            let (a_surf, focus_c, inv_sf_h) = ((tc.card_a * op).round().clamp(0.0, 255.0) as u32, rgb_of(theme.accent), 1.0 / sf.h.max(1.0));
             let (x0, y0, x1, y1) = (mx0.max(0), my0.max(0), (mx0 + mw).min(bw), (my0 + mh).min(bh));
             for y in y0..y1 {
                 let sy = y - my0;

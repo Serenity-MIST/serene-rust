@@ -19,16 +19,16 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             let glass = false;
             for j in 0..3u8 {
                 let x = mc.right - sc(16 + 40 * (3 - j as i32));
-                let inset = sc(10); // round buttons on the glass
+                let inset = sc(10); // round buttons on the card
                 v.push((RECT { left: x, top: mc.top + inset, right: x + sc(36), bottom: mc.bottom - inset }, Act::Media(j)));
             }
             let mut y = sl_top();
             if BRIGHT.get() >= 0 {
-                v.push((quick_slider_rect(w, y, false, Act::BrightSlide), Act::BrightSlide));
+                v.push((quick_slider_rect(w, y, Act::BrightSlide), Act::BrightSlide));
                 y += 44;
             }
             v.push((r(24, y, 60, y + 40), Act::Mute));
-            v.push((quick_slider_rect(w, y, false, Act::VolSlide), Act::VolSlide));
+            v.push((quick_slider_rect(w, y, Act::VolSlide), Act::VolSlide));
             v.push((r(w - 60, y, w - 24, y + 40), Act::Mixer));
             v.push((r(24, y + 44, w - 24, y + 44 + OUTPUT_H), Act::Outputs));
             v.push((r(w - 54, h - 50, w - 14, h - 10), Act::Settings("ms-settings:")));

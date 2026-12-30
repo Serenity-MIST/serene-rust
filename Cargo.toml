@@ -126,12 +126,11 @@ members = [
     "plugins/rusty-lyrics",
     "plugins/debloat",
     "plugins/serene-settings",
-    "plugins/oxid-settings",
     "tools/serene-sign",
 ]
 # Stay separate projects with their own target\ and Cargo.lock, because they need panic = "unwind" (the profile below is
 # shared by every member): serene-search's service threads must not take the process down.
-exclude = ["plugins/serene-search", "vendor/rust-glass", "files"]
+exclude = ["plugins/serene-search", "files"]
 
 [profile.release]
 opt-level = "s"
@@ -188,7 +187,4 @@ workspace = true
 opt-level = 3 # its own ZIP engine: packing 6 % and unpacking 11 % faster, the exe grows by 0.9 MB
 
 [profile.release.package.serenebar]
-opt-level = 3 # the macOS style writes its glass and its fills into pixels itself: speed over size
-
-[profile.release.package.rust-glass]
-opt-level = 3 # Liquid Glass: per-frame work for the macOS style
+opt-level = 3 # it paints into pixels itself: speed over size

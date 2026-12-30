@@ -199,12 +199,11 @@ pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
 
 /// The licences and credits of what is installed, next to the installed copy of the installer.
 fn write_licenses() -> Result<(), String> {
-    const PARTS: [(&str, &str); 8] = [
+    const PARTS: [(&str, &str); 7] = [
         ("Serene Shell", include_str!("../../NOTICE.md")),
         ("GNU Affero General Public License", include_str!("../../LICENSE")),
         ("Arke", include_str!("../../files/NOTICE")),
         ("WinRust (MIT)", include_str!("../../credits/winrust/LICENSE-MIT")),
-        ("rust-glass (MIT)", include_str!("../../vendor/rust-glass/LICENSE-MIT")),
         ("Unicode data", include_str!("../../plugins/serenebar/LICENSE-UNICODE")),
         ("Icons", include_str!("../../plugins/serenebar/src/status/system-icons-NOTICES.txt")),
         ("Third-party notices of Serene Files (its About page has every crate's licence)", include_str!("../../files/THIRD_PARTY_NOTICES.md")),

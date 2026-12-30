@@ -14,7 +14,7 @@ fn say(hwnd: HWND, m: String) {
     APP.with_borrow_mut(|a| a.msg = Some(m));
     unsafe {
         SetTimer(hwnd, MSG_TIMER, MSG_MS, None);
-        refresh_page(hwnd);
+        refresh_page();
     }
 }
 
@@ -34,7 +34,7 @@ pub(super) unsafe fn click(hwnd: HWND, act: Action) {
     WAITING.set(if WAITING.get() == Some(act) { None } else { Some(act) });
     unsafe {
         SetFocus(hwnd);
-        refresh_page(hwnd);
+        refresh_page();
     }
 }
 
@@ -96,7 +96,7 @@ unsafe fn pressed(hwnd: HWND, act: Action, vk: u32) {
         Pressed::NeedsModifier => return say(hwnd, t!("Глобальной клавише нужен модификатор (Win / Ctrl / Alt / Shift)", "A global shortcut needs Win, Ctrl, Alt or Shift", ar: "يحتاج الاختصار العام إلى Win أو Ctrl أو Alt أو Shift", ja: "グローバルショートカットには Win / Ctrl / Alt / Shift が必要です", pt: "Um atalho global precisa de Win, Ctrl, Alt ou Shift", zh: "全局快捷键需要包含 Win / Ctrl / Alt / Shift 修饰键", es: "Un atajo global necesita Win, Ctrl, Alt o Shift", tw: "全域快速鍵必須包含修飾鍵（Win / Ctrl / Alt / Shift）", uk: "Глобальній клавіші потрібен модифікатор (Win / Ctrl / Alt / Shift)", fr: "Un raccourci global doit contenir Win, Ctrl, Alt ou Shift", de: "Ein globales Tastenkürzel braucht Win, Strg, Alt oder Umschalt", tr: "Genel bir kısayolda Win, Ctrl, Alt veya Shift olmalı", pl: "Globalny skrót wymaga klawisza Win, Ctrl, Alt lub Shift").into()),
         Pressed::GiveUp => {
             WAITING.set(None);
-            return unsafe { refresh_page(hwnd) };
+            return unsafe { refresh_page() };
         }
         Pressed::Set(s) => s,
     };

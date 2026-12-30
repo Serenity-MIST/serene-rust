@@ -1,7 +1,6 @@
 //! The periodic refresh, and the end of a drag.
 
 use crate::*;
-use std::ptr::null;
 
 /// Whether the 4 s refresh timer should trigger a periodic Wi-Fi scan.
 /// Only on the Network page, about every 32 s.
@@ -29,7 +28,7 @@ pub(crate) unsafe fn on_refresh_timer(hwnd: HWND) -> LRESULT {
             bright::refresh(ping); // the keys and the bar change it too; a monitor on a cable is not polled
         }
         if page != APPS_PAGE {
-            refresh_page(hwnd); // the pages whose values change by themselves
+            refresh_page(); // the pages whose values change by themselves
         }
         SetTimer(hwnd, 2, 4000, None);
         0
@@ -37,7 +36,7 @@ pub(crate) unsafe fn on_refresh_timer(hwnd: HWND) -> LRESULT {
 }
 
 /// Lets go of a slider or a display of the arrangement picture.
-pub(crate) unsafe fn on_lbuttonup(hwnd: HWND) -> LRESULT {
+pub(crate) unsafe fn on_lbuttonup() -> LRESULT {
     unsafe {
         let dropped = APP.with_borrow_mut(|a| {
             a.arr.take().map(|d| (d, a.layout.clone()))
@@ -55,7 +54,7 @@ pub(crate) unsafe fn on_lbuttonup(hwnd: HWND) -> LRESULT {
             } else {
                 if APP.with_borrow(|a| a.pending == 0) { display::select_monitor(d.idx); bright::refresh(ping); } // a click picks the display the rows below act on
             }
-            refresh_page(hwnd);
+            refresh_page();
         }
         0
     }

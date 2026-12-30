@@ -4,7 +4,7 @@
     "serenedisk": "#22B8CF", "serenephotos": "#8B5CF6", "calc": "#3B82F6", "notepad": "#10B981",
     "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6",
     "player": "#EC4899", "notify": "#F97316", "serenekeys": "#3B82F6", "chrome-rs": "#EF4444",
-    "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "serene-clean": "#06B6D4",
+    "debloat": "#22C55E", "purge": "#E11D48", "serene-clean": "#06B6D4",
     "serene-session": "#8B5CF6", "serenetasks": "#10B981", "serene-search": "#3B82F6"
   };
   function hexToRgb(h) {
@@ -247,12 +247,6 @@
         <path d="M32 7l21 8v15c0 13-9 22-21 27C20 52 11 43 11 30V15l21-8Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <path d="M32 13l15 5.8v11.2c0 9.4-6.3 16-15 19.8-8.7-3.8-15-10.4-15-19.8V18.8L32 13Z" fill="url(#a2_${u})"/>
         <path d="M24.5 32.5l5 5 10.5-11" fill="none" stroke="{{onAcc}}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-      case "oxid-settings": return `
-        <rect x="8" y="10" width="48" height="44" rx="9" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
-        <path d="M16 23h32M16 32h32M16 41h32" stroke="{{rim}}" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="25" cy="23" r="4.8" fill="url(#a2_${u})"/>
-        <circle cx="40" cy="32" r="4.8" fill="url(#a2_${u})"/>
-        <circle cx="28" cy="41" r="4.8" fill="url(#a2_${u})"/>`;
       case "purge": return `
         <rect x="15" y="17" width="34" height="39" rx="6.5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <rect x="11" y="12" width="42" height="7" rx="3.5" fill="url(#a2_${u})"/>
@@ -354,12 +348,6 @@
         <polygon points="32,7 53,15 53,33 32,57 11,33 11,15" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <polygon points="32,13 47,19 47,32 32,50 17,32 17,19" fill="url(#c1_${u})"/>
         <path d="M24 31l5 5 11-11" fill="none" stroke="{{onAcc}}" stroke-width="3.2" stroke-linecap="square"/>`);
-      case "oxid-settings": return wrapC(u, `
-        <polygon points="12,10 52,10 56,14 56,50 52,54 12,54 8,50 8,14" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
-        <path d="M16 23h32M16 32h32M16 41h32" stroke="{{rim}}" stroke-width="3"/>
-        <rect x="21" y="18.5" width="9" height="9" fill="url(#c1_${u})"/>
-        <rect x="36" y="27.5" width="9" height="9" fill="url(#c1_${u})"/>
-        <rect x="24" y="36.5" width="9" height="9" fill="url(#c1_${u})"/>`);
       case "purge": return wrapC(u, `
         <polygon points="15,18 49,18 47,55 17,55" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <polygon points="11,12 53,12 55,15 55,19 9,19 9,15" fill="url(#c1_${u})"/>
@@ -444,12 +432,6 @@
         <path d="M32 8l20 7.5V30c0 12.5-8.5 21-20 26-11.5-5-20-13.5-20-26V15.5L32 8Z" fill="{{paper}}" fill-opacity="0.6" stroke="{{ink}}" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M32 14l14 5.2V30c0 8.8-5.8 14.8-14 18.4-8.2-3.6-14-9.6-14-18.4V19.2L32 14Z" fill="url(#e1_${u})"/>
         <path d="M25 32l4.8 4.8 9.8-10.2" fill="none" stroke="{{onAcc}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
-      case "oxid-settings": return wrapE(u, `
-        <rect x="8" y="10" width="48" height="44" rx="7.5" fill="{{paper}}" fill-opacity="0.6" stroke="{{ink}}" stroke-width="2.4"/>
-        <path d="M16 23h32M16 32h32M16 41h32" stroke="{{ink}}" stroke-width="2.3" stroke-linecap="round"/>
-        <circle cx="25" cy="23" r="4.5" fill="url(#e1_${u})" stroke="{{ink}}" stroke-width="2"/>
-        <circle cx="40" cy="32" r="4.5" fill="url(#e1_${u})" stroke="{{ink}}" stroke-width="2"/>
-        <circle cx="28" cy="41" r="4.5" fill="url(#e1_${u})" stroke="{{ink}}" stroke-width="2"/>`);
       case "purge": return wrapE(u, `
         <rect x="16" y="18" width="32" height="37" rx="5.5" fill="{{paper}}" fill-opacity="0.6" stroke="{{ink}}" stroke-width="2.4"/>
         <rect x="11" y="12" width="42" height="6.5" rx="3" fill="url(#e1_${u})" stroke="{{ink}}" stroke-width="2.2"/>

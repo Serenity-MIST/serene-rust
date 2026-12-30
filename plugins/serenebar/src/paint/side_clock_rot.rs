@@ -6,7 +6,7 @@ use super::side_clock::{cached_font, font_key, vert_clock_height, FontKey, MIN_L
 thread_local! {
     static ROT_FONTS: RefCell<Vec<((FontKey, i32, i32), HFONT)>> = const { RefCell::new(Vec::new()) };
     static MEASURE_DC: RefCell<HDC> = const { RefCell::new(null_mut()) };
-    static ROT_H: RefCell<Option<((String, u32, u32, &'static str, &'static str), i32)>> = const { RefCell::new(None) };
+    static ROT_H: RefCell<Option<((String, u32, u32, &'static str), i32)>> = const { RefCell::new(None) };
 }
 
 /// Largest font in `[min_px, base_px]` whose measured width fits `avail_h` and height fits `avail_w`: the one-line

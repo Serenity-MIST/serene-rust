@@ -205,9 +205,9 @@ pub(super) fn clock_w() -> i32 {
     clock_width()
 }
 
-fn clock_width() -> i32 {
+pub(super) fn clock_width() -> i32 {
     unsafe {
-        let [f_txt, f_small, _, f_bold] = bar_fonts();
+        let [_, f_small, _, f_bold] = bar_fonts();
         let dc = CreateCompatibleDC(null_mut());
         let (tm, dt) = clock_texts();
         let w = clock_cell_w(text_size(dc, f_bold, &tm).0, text_size(dc, f_small, &dt).0);

@@ -70,8 +70,8 @@ pub enum Control {
     /// None: no such device.
     Slider(Option<f32>),
     State(String, Mood),
-    /// `lines` rows that are one drawing: see [`drawn`].
-    Picture { lines: usize },
+    /// Rows that are one drawing: see [`drawn`].
+    Drawn,
 }
 
 /// What stands before the label.
@@ -232,13 +232,13 @@ fn open_at(page: usize, part: usize) {
     open(page);
     if page != SERENEBAR_PAGE || part == 0 { return; }
     serenebar_opts::cards::open_part(part);
-    unsafe { refresh_page(host()) };
+    unsafe { refresh_page() };
     tell(Change::Page);
 }
 
 /// One level up, inside Security and Taskbar. False: there is none.
 pub fn back() -> bool {
-    let done = unsafe { close_subview(host()) };
+    let done = unsafe { close_subview() };
     if done { tell(Change::Page); }
     done
 }
@@ -268,7 +268,7 @@ pub fn press_card(i: usize) {
     };
     if opened {
         APP.with_borrow_mut(|a| (a.scroll, a.armed) = (0, None));
-        unsafe { refresh_page(host()) };
+        unsafe { refresh_page() };
     }
     tell(Change::Page);
 }
@@ -279,7 +279,7 @@ pub fn rest(on: bool) {
     unsafe {
         if on { KillTimer(host(), 2); return; }
         SetTimer(host(), 2, 4000, None);
-        refresh_page(host());
+        refresh_page();
     }
     tell(Change::Page);
 }
@@ -309,7 +309,7 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
         Row::Detail(menu::Detail::Info(l, v)) => plain(l, Control::Text(v.clone())),
         Row::Detail(menu::Detail::File { label, path }) => plain(label, Control::Button(path.clone())),
         Row::Hint(inner, _) => text_of(inner),
-        Row::Arrange(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Picture { lines: 1 }),
+        Row::Arrange(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Drawn),
     }
 }
 
@@ -337,7 +337,7 @@ pub fn lines() -> Vec<Line> {
         let line = |label, hint, control, lead| Line { row: i, label, hint, control, lead, bin: false, folds: None, detail: false, found: found == Some(i) };
         let n = picture_rows(&rows, i);
         if n > 0 {
-            out.push(line(String::new(), String::new(), Control::Picture { lines: n }, Lead::None));
+            out.push(line(String::new(), String::new(), Control::Drawn, Lead::None));
             i += n;
             continue;
         }
@@ -411,7 +411,7 @@ pub fn choices(row: usize) -> Option<(Vec<String>, Option<usize>)> { labels::cho
 
 pub fn choose(row: usize, i: usize) {
     if let Some(op) = op_of(row) { unsafe { labels::choose(host(), op, i) } }
-    unsafe { refresh_page(host()) };
+    unsafe { refresh_page() };
     tell(Change::Page);
 }
 
@@ -426,7 +426,7 @@ pub fn filter() -> Option<String> { APP.with_borrow(|a| (a.page == APPS_PAGE).th
 
 pub fn set_filter(text: &str) {
     APP.with_borrow_mut(|a| filter_apps(a, text));
-    unsafe { refresh_page(host()) };
+    unsafe { refresh_page() };
     tell(Change::Page);
 }
 

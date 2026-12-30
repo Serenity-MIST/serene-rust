@@ -21,3 +21,9 @@ pub(crate) unsafe fn relook(moved: bool) {
 pub(crate) unsafe fn apply_opacity(hwnd: HWND) {
     layer(hwnd, crate::paint::bar_alpha() < 255);
 }
+
+/// Has every bar drawn again, from any thread: the picture under them changed, and with it the ink that reads on it.
+pub(crate) unsafe fn redraw_bars() {
+    let bar = BAR.load(Relaxed) as HWND;
+    if !bar.is_null() { PostMessageW(bar, GROUND_CHANGED, 0, 0); }
+}

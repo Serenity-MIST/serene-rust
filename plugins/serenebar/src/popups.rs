@@ -36,7 +36,7 @@ pub(crate) use bright_osd::{brightness_osd_read, note_brightness_level, poll_bri
 pub(crate) use desk_osd::{show_desktop_osd, start_desktop_watch, stop_desktop_watch};
 pub(crate) use fly_wnd::{fly_proc, tray_flyout_on_bar, tray_flyout_on_primary, tray_foreground_changed};
 pub(crate) use notice::{pointer_on_tip, repaint_tip};
-pub(crate) use overflow::{fly_over, fly_px, fly_refresh, fly_toggle};
+pub(crate) use overflow::{fly_px, fly_refresh, fly_toggle};
 #[cfg(test)] pub(crate) use overflow::{dedup_tray_entries, fly_dimensions};
 pub(crate) use tip_wnd::tip_proc;
 pub(crate) use vol_osd::{TIP_EX_STYLE, request_vol_osd, show_brightness_osd, show_vol_osd};
@@ -49,7 +49,6 @@ pub(super) unsafe fn tip_text(h: i32) -> String {
         SEARCH => t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", de: "Suchen", fr: "Rechercher", tr: "Ara", ko: "검색", tw: "搜尋", zh: "搜索", es: "Buscar", uk: "Пошук", pl: "Szukaj").into(),
         TRASH => t!("Корзина", "Recycle Bin", ar: "سلة المحذوفات", ja: "ごみ箱", pt: "Lixeira", zh: "回收站", es: "Papelera", de: "Papierkorb", fr: "Corbeille", tr: "Geri Dönüşüm Kutusu", tw: "資源回收筒", ko: "휴지통", uk: "Кошик", pl: "Kosz").into(),
         TASKVIEW => t!("Представление задач", "Task View", ar: "عرض المهام", ja: "タスク ビュー", pt: "Visão de Tarefas", es: "Vista de tareas", de: "Aufgabenansicht", fr: "Affichage des tâches", tr: "Görev Görünümü", tw: "工作檢視", ko: "작업 보기", zh: "任务视图", uk: "Подання завдань", pl: "Widok zadań").into(),
-        BELL => t!("Уведомления", "Notifications", ar: "الإشعارات", ja: "通知", pt: "Notificações", zh: "通知", es: "Notificaciones", tw: "通知", uk: "Сповіщення", fr: "Notifications", de: "Benachrichtigungen", tr: "Bildirimler", pl: "Powiadomienia").into(),
         POW_R | POW_S | POW_H => crate::power_name(h).into(),
         KEYB => t!("Сенсорная клавиатура", "Touch keyboard", ar: "لوحة مفاتيح اللمس", ja: "タッチ キーボード", pt: "Teclado virtual", zh: "触摸键盘", es: "Teclado táctil", de: "Touchtastatur", fr: "Clavier tactile", tr: "Dokunmatik klavye", tw: "觸控式鍵盤", ko: "터치 키보드", uk: "Сенсорна клавіатура", pl: "Klawiatura dotykowa").into(),
         0 => t!("Пуск", "Start", ar: "ابدأ", ja: "スタート", pt: "Iniciar", de: "Start", fr: "Démarrer", tr: "Başlat", ko: "시작", tw: "開始", zh: "开始", es: "Iniciar", uk: "Пуск", pl: "Start").into(),
@@ -239,8 +238,7 @@ unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
         return;
     }
     // The dock is down (over an app that fills the screen, or a film): a readout over where its symbol would be hangs
-    // in mid-air. It keeps to what is on screen then: the notch, or the screen's edge.
-    let bar = BAR.load(Relaxed) as HWND;
+    // in mid-air. It keeps to the screen's edge then.
     if let Some(y) = tip_resting_y(true, None, mt + mh, h, sc(6)) {
         SetWindowPos(tw, HWND_TOPMOST, ml + (mw - w) / 2, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         return;

@@ -50,7 +50,7 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
     let mut r: RECT = zeroed();
     GetClientRect(hwnd, &mut r);
     if let Some(kind) = TIP_OSD.get() {
-        paint_vol_osd(hwnd, wdc, r, kind);
+        paint_vol_osd(wdc, r, kind);
         EndPaint(hwnd, &ps);
         return 0;
     }

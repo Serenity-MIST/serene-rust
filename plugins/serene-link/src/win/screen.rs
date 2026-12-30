@@ -2,7 +2,7 @@
 //! releases, fetched once and only as the file we know), through Android's own "Wireless debugging", which the owner switches on.
 use super::{code::{dpi, fill, text}, link, on_window, wide};
 use sha2::{Digest, Sha256};
-use serene_common::{style::{pal, style, ui_face}, t, tf};
+use serene_common::{style::{pal, light, ui_face}, t, tf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::{cell::Cell, mem::zeroed, os::windows::process::CommandExt, path::{Path, PathBuf}, process::Command, ptr::{null, null_mut}, sync::Mutex, time::{Duration, Instant}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*}, System::LibraryLoader::GetModuleHandleW, UI::{Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN}, WindowsAndMessaging::*}};

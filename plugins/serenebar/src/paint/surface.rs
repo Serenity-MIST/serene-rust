@@ -66,16 +66,15 @@ pub(crate) fn bar_fonts_key(scale: f32, ui: &str, icon: &str, icon_size: u8) -> 
     key_of((scale.to_bits(), ui, icon, icon_size))
 }
 
-/// The bar's four fonts, made again only when the scale, icon size or style's faces change.
+/// The bar's four fonts, made again only when the scale, icon size or faces change.
 pub(crate) unsafe fn bar_fonts() -> [HFONT; 4] {
     let icon_size = i18n::style::icon_size();
     let pct = match opt(Opt::FontPct) { 0 => 100, p => p as i32 }; // text only (#240)
-    // the Oxid dock sizes its text and its symbols from its own height; the other styles: fixed text, symbols by the setting
-    let (kt, kg) = (1.0, icon_size as f32 / 100.0);
-    let key = bar_fonts_key(SCALE.get(), ui_face(), serene_common::style::icon_face(), icon_size) ^ pct as u64 ^ key_of((kt.to_bits(), kg.to_bits()));
+    let kg = icon_size as f32 / 100.0; // the symbols follow the setting, the text does not
+    let key = bar_fonts_key(SCALE.get(), ui_face(), serene_common::style::icon_face(), icon_size) ^ pct as u64 ^ key_of(kg.to_bits());
     let mut sets = FONTS.get();
     if let Some(i) = sets.iter().position(|s| s.1 == key) {
-        sets[..=i].rotate_right(1); // another bar's set (its monitor's DPI, its own dock height): kept, not remade per paint
+        sets[..=i].rotate_right(1); // another bar's set (its monitor's DPI): kept, not remade per paint
         FONTS.set(sets);
         return sets[0].0;
     }
@@ -85,7 +84,7 @@ pub(crate) unsafe fn bar_fonts() -> [HFONT; 4] {
     });
     let (face, gface) = (wide(ui_face()), wide(serene_common::style::icon_face()));
     let font = |f: &[u16], px: f32, wt: i32| CreateFontW(-((px * SCALE.get()).round() as i32).max(1), 0, 0, 0, wt, 0, 0, 0, 1, 0, 0, 5, 0, f.as_ptr());
-    let (txt, small) = ((13 * pct / 100) as f32 * kt, (12 * pct / 100) as f32 * kt);
+    let (txt, small) = ((13 * pct / 100) as f32, (12 * pct / 100) as f32);
     let fonts = [font(&face, txt, 400), font(&face, small, 400), font(&gface, (16.0 * kg).round(), 400), font(&face, txt, 600)];
     sets[0] = (fonts, key);
     FONTS.set(sets);

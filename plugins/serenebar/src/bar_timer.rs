@@ -28,7 +28,6 @@ pub(crate) fn should_defer_for_slide(sliding: bool, overdue: bool) -> bool {
 pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
     match wp {
         _ if wp == DIM_TIMER => dim::tick(hwnd),
-        _ if wp == 41 => art::width_step(hwnd),
         _ if wp == 43 => {
             KillTimer(hwnd, 43);
             InvalidateRect(hwnd, null(), 0);

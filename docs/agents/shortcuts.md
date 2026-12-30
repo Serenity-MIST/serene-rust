@@ -17,7 +17,7 @@ Keep these outside `shortcuts.txt` (see the doc comment at the top of `common/sr
 - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
   `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`).
 - Excluded tools: `serenetools`, `serene-settings`, `serene-shortcuts`, `serene-search` user mod hotkeys/hotstrings,
-  and non-interactive utilities (`SereneKeys`, `debloat`, `purge`, `serene-clean`, `serene-wallpaper`, `oxid-settings`).
+  and non-interactive utilities (`SereneKeys`, `debloat`, `purge`, `serene-clean`, `serene-wallpaper`).
 
 ## 1. Register the action in `common/src/shortcuts.rs`
 

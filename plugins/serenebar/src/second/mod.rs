@@ -163,7 +163,7 @@ pub(super) unsafe fn crisp_icon(b: &Btn, fallback: HICON) -> HICON {
     if (scale - BASE.get()).abs() < 0.01 {
         return fallback;
     }
-    let key = if px == 0 { (scale * 100.0).round() as i32 } else { px };
+    let key = (scale * 100.0).round() as i32;
     let ic = match b.pin {
         Some(p) => {
             let pin = PINS.with_borrow(|pins| pins.get(p).map(|p| (p.lnk.clone(), p.target.clone(), p.file_manager)));

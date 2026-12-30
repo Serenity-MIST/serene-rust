@@ -153,7 +153,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
         Act::PinGroupTitle => {
             start_group_rename(FH.get(), rect, x);
         }
-        Act::PinItem(idx) => {
+        Act::PinItem(_) => {
             // Start activates pins on mouse-up via activate_pin_item in finish_pin_drag.
         }
         Act::PinGroupMember(_) => {}

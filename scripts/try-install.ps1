@@ -268,10 +268,13 @@ $end = (Get-Date).AddSeconds(14); while ((Get-Date) -lt $end -and -not ($then = 
 Expect 'and the new one when the program changes it' $then; Shot '16-own-icon-changed'
 Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 
-# the Windows 11 look: no power buttons by the clock there either
-$styleFile = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $styleFile -ErrorAction SilentlyContinue
-Set-Content $styleFile 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
-if ($was) { Set-Content $styleFile $was -NoNewline } else { Remove-Item $styleFile -ErrorAction SilentlyContinue }
+# the one look, light and dark with Windows
+$mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; $was = (Get-ItemProperty $mode -ErrorAction SilentlyContinue).AppsUseLightTheme
+foreach ($light in 1, 0) {
+    Set-ItemProperty $mode AppsUseLightTheme $light -Type DWord; [K]::StyleChanged(); Start-Sleep 4
+    [K]::Tap(0x5B); Start-Sleep 3; Shot "15-start-$(('dark', 'light')[$light])"; [K]::Tap(0x1B); Start-Sleep 1
+}
+if ($null -ne $was) { Set-ItemProperty $mode AppsUseLightTheme $was -Type DWord } else { Remove-ItemProperty $mode AppsUseLightTheme -ErrorAction SilentlyContinue }
 [K]::StyleChanged(); Start-Sleep 4
 
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there

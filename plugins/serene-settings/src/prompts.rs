@@ -119,7 +119,7 @@ pub(super) unsafe fn submit_prompt(hwnd: HWND) {
                 if if pac { ext::valid_pac(&v) } else { ext::valid_proxy(&v) } {
                     ext::set_proxy(pac, &v);
                     close_prompt(hwnd);
-                    refresh_page(hwnd);
+                    refresh_page();
                 } else {
                     APP.with_borrow_mut(|a| (a.prompt, a.msg) = (Some(Prompt::Proxy(pac)), Some(t!("Неверный адрес", "Not a valid address", ar: "عنوان غير صالح", ja: "無効なアドレスです", pt: "Endereço inválido", zh: "地址无效", es: "No es una dirección válida", de: "Keine gültige Adresse", fr: "Adresse non valide", tr: "Geçerli bir adres değil", tw: "位址無效", uk: "Неправильна адреса", pl: "Nieprawidłowy adres").into())));
                 }
@@ -158,7 +158,7 @@ pub(super) unsafe fn submit_prompt(hwnd: HWND) {
                     SendMessageW(ed as HWND, EM_SETSEL, 0, -1);
                 }
             }
-            Some(Prompt::NightSchedule) => match ext::submit_schedule(&s) { Ok(()) => { close_prompt(hwnd); refresh_page(hwnd); } Err(m) => APP.with_borrow_mut(|a| (a.prompt, a.msg) = (Some(Prompt::NightSchedule), Some(m))) },
+            Some(Prompt::NightSchedule) => match ext::submit_schedule(&s) { Ok(()) => { close_prompt(hwnd); refresh_page(); } Err(m) => APP.with_borrow_mut(|a| (a.prompt, a.msg) = (Some(Prompt::NightSchedule), Some(m))) },
             Some(Prompt::Dns(prefill)) => match net::dns::submit_custom(&s) {
                 Ok(msg) => {
                     close_prompt(hwnd);

@@ -85,16 +85,11 @@ pub(crate) unsafe fn show_launcher(h: HWND, mode: usize) {
 pub(super) unsafe fn start_menu(cx: i32) {
     let (mut items, mut targets, mut letters) = (Vec::new(), Vec::new(), Vec::new());
     let hibernate = serene_common::power::can_hibernate();
-    let update = false; // a Windows update waits for the restart (the macOS style)
     for ((i, (ru, en, ja, pt, zh, to)), k) in WINX_TOOLS.iter().chain(WINX_POWER.iter()).enumerate().zip(WINX_KEYS) {
         if *to == "!hibernate" && !hibernate {
             continue; // switched off in Windows: the item would do nothing (#458)
         }
-        let it = match *to {
-            
-            
-            _ => fly::MItem::new(serene_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh))),
-        };
+        let it = fly::MItem::new(serene_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh)));
         items.push(if i == WINX_TOOLS.len() { it.sep() } else { it });
         targets.push(*to);
         letters.push(k);

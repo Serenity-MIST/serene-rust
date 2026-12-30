@@ -1,13 +1,13 @@
-# A PNG of the ordinary windows in the light and dark styles, for QA to look through (docs/agents/qa.md).
-# Uses SERENE_STYLE, so neither Windows nor the saved Serene style changes.
-#   shot-all.ps1 [-Styles win11-light,win11-dark,oxid]
-param([string[]]$Styles = @('win11-light', 'win11-dark'))
+# A PNG of the ordinary windows light and dark, for QA to look through (docs/agents/qa.md).
+# Uses SERENE_STYLE, so Windows itself is not changed.
+#   shot-all.ps1 [-Styles light,dark]
+param([string[]]$Styles = @('light', 'dark'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path (Split-Path $PSScriptRoot) 'target\shots'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-# Black where the content should be means the window was not captured: no style paints pure black there.
+# Black where the content should be means the window was not captured: neither is pure black there.
 function Test-Black($png) {
     $bmp = New-Object System.Drawing.Bitmap $png
     try {

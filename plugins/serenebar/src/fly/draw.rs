@@ -104,21 +104,20 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     if cr.right <= 0 || cr.bottom <= 0 { EndPaint(hw, &ps); return; }
     BUSY.set(false);
     // Keep the many antialiased GDI+ writes in a CPU-accessible DIB.
-    let glass = false;
     let needs_dib = matches!(k, Kind::Start | Kind::Menu | Kind::Quick | Kind::Volume | Kind::Mixer);
     let mut canvas = CANVAS.take();
     if !canvas.resize(wdc, cr.right, cr.bottom, needs_dib) { EndPaint(hw, &ps); return; }
-    let (dc, bits) = (canvas.dc, canvas.bits);
+    let dc = canvas.dc;
     let clean = SaveDC(dc); // a painter may leave a clip or colours behind
     if k == Kind::Start {
-        // only what is out of date is drawn: under a moving pointer, a few rows (glass is presented as a whole)
+        // only what is out of date is drawn: under a moving pointer, a few rows
         IntersectClipRect(dc, ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right, ps.rcPaint.bottom);
     }
     PatBlt(dc, 0, 0, cr.right, cr.bottom, BLACKNESS); // the smooth corners blend with what is under them
     if let Some(look) = menus::desktop::current(k) {
         look.paint(&mut canvas, cr);
     } else {
-        paint_panel(hw, k, &mut canvas, cr, false);
+        paint_panel(hw, k, &mut canvas, cr);
     }
     panel_keys::ring(dc, k);
     BitBlt(wdc, 0, 0, cr.right, cr.bottom, dc, 0, 0, SRCCOPY);
@@ -132,8 +131,8 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     EndPaint(hw, &ps);
 }
 
-unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, cr: RECT, glass: bool) {
-    let (dc, bits) = (canvas.dc, canvas.bits);
+unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, cr: RECT) {
+    let dc = canvas.dc;
     {
         let d = rr(serene_common::style::MENU_CORNER_D);
         fill(dc, cr, if light() { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, d);
@@ -155,7 +154,7 @@ unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, c
     match k {
         
         Kind::Quick => paint_quick(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_gs, f_tiny),
-        Kind::Volume => paint_volume(dc, w, h, f_txt, f_small, f_glyph, f_semi, f_gs),
+        Kind::Volume => paint_volume(dc, w, h, f_txt, f_glyph, f_semi, f_gs),
         Kind::Cal => {
             serene_common::dwrite::begin_text_frame(dc, cr.right, cr.bottom);
             paint_cal(dc, w, f_txt, f_small, f_glyph, f_title, f_big, f_semi, f_gs, f_label, f_tiny);
@@ -166,14 +165,11 @@ unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, c
         Kind::Bt => paint_bt(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
         Kind::Mixer => paint_mixer(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
         Kind::Menu => paint_menu(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
-        
-        
         Kind::Start => paint_start(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_title, f_label),
     }
     if k == Kind::Start { start_bar::paint(dc); }
 
     if k != Kind::Cal { serene_common::dwrite::finish_text_frame(); }
-    drop(_pc);
     SelectObject(dc, of);
 }
 
@@ -252,7 +248,7 @@ unsafe fn tile_faces() -> (i32, [bool; TILES as usize], [(&'static str, String, 
 }
 
 pub(super) unsafe fn track(dc: HDC, rc: RECT, frac: f32) {
-    let (g, m, th) = (crate::slider::track_draw(slider_span(Kind::Quick, false, rc), frac), (rc.top + rc.bottom) / 2, sc(3));
+    let (g, m, th) = (crate::slider::track_draw(slider_span(rc), frac), (rc.top + rc.bottom) / 2, sc(3));
     fill(dc, RECT { left: g.left, top: m - th, right: g.right, bottom: m + th }, mix(card(), pal().text, 0.12), 2 * th);
     fill(dc, RECT { left: g.left, top: m - th, right: g.thumb_x.max(g.left + 2 * th), bottom: m + th }, pal().accent, 2 * th);
     let kr = sc(10);
@@ -260,18 +256,9 @@ pub(super) unsafe fn track(dc: HDC, rc: RECT, frac: f32) {
     fill(dc, RECT { left: g.thumb_x - kr, top: m - kr, right: g.thumb_x + kr, bottom: m + kr }, if light() { rgb(255, 255, 255) } else { mix(pal().text, card(), 0.04) }, 2 * kr);
 }
 
-/// Corner radius of a panel of glass: menus are tighter, like a Mac's.
-fn glass_radius(k: Kind) -> i32 {
-    match k {
-        Kind::Menu => sc(12),
-        Kind::Quick => sc(28), // rounder: what is in it is capsules and circles
-        _ => sc(20),
-    }
-}
-
 #[test]
-fn small_text_on_the_lit_row_is_readable_in_every_style() {
-    use serene_common::style::{MAC_LIGHT, PALS};
+fn small_text_on_the_lit_row_is_readable_in_light_and_dark() {
+    use serene_common::style::{DARK, LIGHT};
     let luminance = |c: u32| {
         let part = |shift: u32| {
             let v = ((c >> shift) & 255) as f32 / 255.0;
@@ -279,7 +266,7 @@ fn small_text_on_the_lit_row_is_readable_in_every_style() {
         };
         0.2126 * part(0) + 0.7152 * part(8) + 0.0722 * part(16)
     };
-    for p in PALS.iter().chain([&MAC_LIGHT]) {
+    for p in [&DARK, &LIGHT] {
         let card = if luminance(p.bg) > 0.4 { rgb(255, 255, 255) } else { mix(p.bg, p.text, 0.06) };
         let hovered = mix(mix(card, p.accent, 0.2), p.text, 0.05); // as `paint_menu` draws the current row under the pointer
         let (a, b) = (luminance(lit_dim(p.dim, p.text)), luminance(hovered));

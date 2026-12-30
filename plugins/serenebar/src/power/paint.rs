@@ -92,17 +92,6 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
         (TASKVIEW, l.lead_pos(TASKVIEW), l.bw, "\u{E7C4}"),
         (TRASH, l.lead_pos(TRASH), l.bw, "\u{E74D}"),
     ];
-    if let Some(at) = l.lead_pos(TOOLS) {
-        // Windows 7 tools dropdown: one chevron next to Start, turned over while its strip is open.
-        let rc = cell(at, l.bw);
-        let open = fly::is_open(fly::Kind::Tools);
-        glow(dc, TOOLS, hot == TOOLS || open, rc, mix(pal().bg, pal().hover, 0.5), pal().hover, sc(8));
-        let turn = hv(900_001, open);
-        let deg = if at_top() { 180.0 } else { 0.0 } + 180.0 * turn;
-        let ink = mix(mix(pal().dim, pal().text, 0.6), pal().accent, turn);
-        chevron(dc, (rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2, icon_sc(5), deg, ink);
-        SelectObject(dc, f_glyph);
-    }
     for (k, at, len, glyph) in all {
         let Some(at) = at else { continue };
         let slots = lead_keys().iter().filter(|&&x| x == k).count() as i32;

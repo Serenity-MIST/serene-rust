@@ -37,7 +37,6 @@ pub(crate) const POW_H: i32 = -19; // Hibernate button, next to them where the P
 pub(crate) const CPU_METER: i32 = -18;
 pub(crate) const KEYB: i32 = -17; // touch keyboard button, in the same pill (#195)
 pub(crate) const DEV_I: i32 = -31; // the connected devices' batteries, at the end of the system pill
-pub(crate) const BELL: i32 = -30; // the macOS style's notification bell, left of the clock (clear of Serene's own ids, which grow downwards)
 pub(crate) const CLOCK_PAD: i32 = 6; // air on each side of the clock block
 pub(crate) const CLOCK_MIN: i32 = 72; // a short date ("1/1/2026") must not make the block hug its edges
 pub(crate) const SYS_GRP: i32 = -11; // hover key of the one pill around wifi + volume + battery (they open the same panel)
@@ -62,6 +61,7 @@ pub(crate) const FOCUS_WIN: u32 = WM_APP + 44; // posted by fly::focus_when_show
 pub(crate) const TOAST: u32 = WM_APP + 20; // posted by notif::poll: new notifications wait in notif::FRESH
 pub(crate) const VOLUME_READ: u32 = WM_APP + 29; // posted by poll_volume's thread: a new volume or output device
 pub(crate) const BRIGHTNESS_READ: u32 = WM_APP + 30; // posted by poll_brightness_osd's thread: panel brightness and AC state
+pub(crate) const GROUND_CHANGED: u32 = WM_APP + 94; // posted by wall_accent: another picture lies under the bars
 pub(crate) const DESKTOP_CHANGED: u32 = WM_APP + 31; // posted by desk_osd watcher when the active virtual desktop changes
 pub(crate) const BRIGHTNESS_SET: u32 = WM_APP + 32; // posted by bar_wheel's worker: wheel brightness level (0..=100)
 pub(crate) const NEXT_LANG: u32 = WM_APP + 16; // posted by the keyboard hook: Win+Space (wp 1 = Shift held: previous layout)

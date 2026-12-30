@@ -48,7 +48,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     let hot = if dragging.is_some() { -1 } else { HOT.get() };
     let active_bg = mix(pal().active, pal().accent, 0.12); // the focused app's button: a hint of the accent, not plain grey
     let rad = bar_btn_rad();
-    let win98 = false;
     let mark_gap = bar_mark_gap();
 
     paint_lead(dc, &l, hot, f_glyph, cell);
@@ -84,7 +83,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
                 let base = if labeled { mix(pal().bg, pal().text, 0.05) } else { pal().bg };
                 fill(dc, r, mix(mix(mix(base, pal().hover, th), active_bg, ta), pal().accent, 0.5 * tp), rad);
             } else if labeled {
-                // 98 buttons are always raised; 7 puts a glass tile under every running app
                 let base = mix(pal().bg, pal().text, 0.05);
                 fill(dc, r, base, rad);
             }

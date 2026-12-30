@@ -173,10 +173,10 @@ pub fn load_apps() {
                 exes.insert(target.clone(), (*args, name.clone()));
             }
         }
-        let ids = folder.iter().map(|(name, id, _, _)| (id.to_lowercase(), name.clone())).collect();
+        let ids = folder.iter().map(|(name, id, _)| (id.to_lowercase(), name.clone())).collect();
         *APP_NAMES.lock().unwrap() = Some((exes.into_iter().map(|(k, v)| (k, v.1)).collect(), ids));
     }
-    let folder_ids: HashSet<String> = folder.iter().map(|(_, id, _, _)| id.to_lowercase()).collect();
+    let folder_ids: HashSet<String> = folder.iter().map(|(_, id, _)| id.to_lowercase()).collect();
     // Store apps (Settings, Calculator, Terminal, Photos...) have no .lnk: the shell's Apps folder lists them
     let have: HashSet<String> = v.iter().map(|a| a.lower.clone()).collect();
     for (name, id, target) in folder {

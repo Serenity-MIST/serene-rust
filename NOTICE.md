@@ -13,7 +13,7 @@ their authors.
   installer. Its licences are in [credits/winrust](credits/winrust).
 
 Third-party material inside them keeps its own licence: [files/THIRD_PARTY_NOTICES.md](files/THIRD_PARTY_NOTICES.md),
-[files/THIRD_PARTY_LICENSES.md](files/THIRD_PARTY_LICENSES.md), [vendor/rust-glass](vendor/rust-glass),
+[files/THIRD_PARTY_LICENSES.md](files/THIRD_PARTY_LICENSES.md),
 [plugins/serenebar/LICENSE-UNICODE](plugins/serenebar/LICENSE-UNICODE) and
 [plugins/serenebar/src/status/system-icons-NOTICES.txt](plugins/serenebar/src/status/system-icons-NOTICES.txt).
 

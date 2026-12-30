@@ -1,7 +1,6 @@
 //! Shared UI row, command, action, prompt, and geometry types for serene-settings.
 
 use crate::{audio, bright, ext, live, menu, net, power, wifi, wu};
-use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
     /// On when the DWORD equals `on_when`; a missing value counts as `default`.
@@ -165,7 +164,7 @@ pub(crate) enum Cmd {
     BtPair(String),
     BtDevice(String), // a paired device: click connects or disconnects, right click offers both and to remove it
     BtRemove(String), // its trash button: removes after a second click
-    BtScan(bool), // whether the list of nearby devices is unfolded
+    BtScan, // folds or unfolds the list of nearby devices
     Portal,
     AppsSort,
     BtFiles(&'static str), // fsquirt.exe -send / -receive

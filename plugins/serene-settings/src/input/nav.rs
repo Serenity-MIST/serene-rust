@@ -4,11 +4,11 @@ use super::*;
 
 /// Reads the rows of the page on screen again (not while a display is dragged). The rows are read
 /// outside the borrow of the state: the Win32/COM calls that read them can run the window procedure (STA message pumping).
-pub(crate) unsafe fn refresh_page(hwnd: HWND) {
+pub(crate) unsafe fn refresh_page() {
     if APP.with_borrow(|a| a.page == NET_PAGE) {
         netdata::read(); // `net_arrived` shows what it found
     }
-    unsafe { show_page(hwnd) }
+    show_page()
 }
 
 /// Builds the rows of a page that does not have them yet (the start skips what is not on screen).
@@ -24,33 +24,25 @@ pub(crate) fn fill(i: usize) {
 }
 
 /// The network was read in its thread.
-pub(crate) unsafe fn net_arrived(hwnd: HWND) {
+pub(crate) unsafe fn net_arrived() {
     if APP.with_borrow(|a| a.page == NET_PAGE) {
         let offline = netdata::get().is_some_and(|d| wifi_offline(&d.adapters, &d.networks));
         serene_common::portal::update(offline);
-        unsafe { show_page(hwnd) }
+        show_page()
     } else {
         let rows = network_rows();
         APP.with_borrow_mut(|a| if let Some(p) = a.pages.get_mut(NET_PAGE) { p.rows = rows });
     }
 }
 
-unsafe fn show_page(hwnd: HWND) {
-    unsafe {
-        let (page, busy, mut apps) = APP.with_borrow_mut(|a| (a.page, a.arr.is_some(), a.apps.take()));
-        let (rows, layout) = if busy { (None, None) } else { (dynamic(page, &mut apps), (page == 0).then(display::layout)) };
-        APP.with_borrow_mut(|a| {
-            a.apps = apps;
-            if let Some(l) = layout {
-                a.layout = l;
-            }
-            if let Some(rows) = rows {
-                if let Some(p) = a.pages.get_mut(page) {
-                    p.rows = rows;
-                }
-            }
-        });
-    }
+fn show_page() {
+    let (page, busy, mut apps) = APP.with_borrow_mut(|a| (a.page, a.arr.is_some(), a.apps.take()));
+    let (rows, layout) = if busy { (None, None) } else { (dynamic(page, &mut apps), (page == 0).then(display::layout)) };
+    APP.with_borrow_mut(|a| {
+        a.apps = apps;
+        if let Some(l) = layout { a.layout = l; }
+        if let (Some(rows), Some(p)) = (rows, a.pages.get_mut(page)) { p.rows = rows; }
+    });
 }
 
 /// Opens page `i` (the pages that change by themselves are read fresh).
@@ -94,12 +86,12 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             }
             _ => {}
         }
-        refresh_page(hwnd);
+        refresh_page();
     }
 }
 
 /// Closes a Security or Serenebar sub-page back to its card grid.
-pub(crate) unsafe fn close_subview(hwnd: HWND) -> bool {
+pub(crate) unsafe fn close_subview() -> bool {
     let closed = APP.with_borrow(|a| {
         if a.page == SECURITY_PAGE && !security::is_home() {
             security::close_view();
@@ -114,7 +106,7 @@ pub(crate) unsafe fn close_subview(hwnd: HWND) -> bool {
     if closed {
         APP.with_borrow_mut(|a| { (a.scroll, a.armed) = (0, None); });
         unsafe {
-            refresh_page(hwnd);
+            refresh_page();
             }
     }
     closed

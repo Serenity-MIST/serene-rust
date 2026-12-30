@@ -72,7 +72,7 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             }
             DRAG.set(if a == Act::VolSlide { 1 } else { 2 });
             SetCapture(FH.get());
-            slide(FLY.get().unwrap_or(Kind::Quick), a, x, rect);
+            slide(a, x, rect);
         }
         Act::WifiMore => detail_header::open_wifi_from_quick(second_bar()),
         Act::BtMore => detail_header::open_bt_from_quick(second_bar()),

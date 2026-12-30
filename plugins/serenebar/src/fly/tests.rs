@@ -304,14 +304,14 @@ mod fly_tests {
             assert!(!hw.is_null() && IsWindow(hw) != 0);
             FH.set(hw);
             FLY.set(Some(Kind::Start));
-            close_with(true, true);
+            close_with(true);
             assert_eq!(IsWindow(hw), 0, "the Start window must be destroyed immediately on close()");
             assert!(GHOST.get().0.is_null(), "close() must not leave a DwmFlush-dependent GHOST window");
             // Even if a stale GHOST exists when FH is already null, close() clears it.
             let stale = make();
             assert!(!stale.is_null() && IsWindow(stale) != 0);
             GHOST.set((stale, 1, (0, 0)));
-            close_with(true, true);
+            close_with(true);
             assert_eq!(IsWindow(stale), 0, "stale GHOST must be destroyed on close()");
             assert!(GHOST.get().0.is_null());
             close_now();

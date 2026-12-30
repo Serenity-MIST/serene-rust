@@ -227,7 +227,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     DeleteObject(f_label);
 }
 
-pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind) {
+pub(super) unsafe fn paint_vol_osd(wdc: HDC, r: RECT, kind: OsdKind) {
     if r.right <= 0 || r.bottom <= 0 {
         return;
     }

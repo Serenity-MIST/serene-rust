@@ -38,7 +38,7 @@ pub(crate) fn needs_update(name: &str, t: &Path, sha: &str) -> Result<bool, Stri
         Ok(b) => Ok(sha256_hex(&b) != sha),
         // a companion that a newer release added to an installed plugin (lives in the same folder as its host exe)
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(match name {
-            "oxid-settings.exe" | "rusty-lyrics.exe" | "serene-link.exe" => t.parent().is_some_and(|d| d.join("serenebar.exe").is_file()),
+            "rusty-lyrics.exe" | "serene-link.exe" => t.parent().is_some_and(|d| d.join("serenebar.exe").is_file()),
             "serene-wallpaper.exe" => t.parent().is_some_and(|d| d.join("serene-settings.exe").is_file()),
             _ => false,
         }),

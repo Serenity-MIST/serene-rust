@@ -109,7 +109,7 @@ It saves only its own settings and a small `errors.log` with error types and no 
 
 ## Known limits
 
-- The bar must be horizontal and visible: the widget does not appear on vertical or auto-hidden bars, or over full-screen programs. On some Serene styles, such as Oxid, it shows only the cover.
+- The bar must be horizontal and visible: the widget does not appear on vertical or auto-hidden bars, or over full-screen programs.
 - Tested on one computer: Windows 11, 1920×1080 at 100% scale, Spotify in Portuguese. Other scales, monitor layouts and languages are supported but were only simulated.
 - The full music video depends on the layout of the Spotify window, so a Spotify update can break it. The preview still works.
 - Some players, such as Apple Music and TIDAL, may not support volume by scrolling or opening from the widget.

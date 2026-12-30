@@ -12,7 +12,7 @@ pub fn init(hi: HINSTANCE) {
 }
 
 /// Starts the fade-out of the open flyout (it stays as a ghost window until the fade ends).
-pub fn close() { close_with(false, serene_common::motion::enabled()); }
+pub fn close() { close_with(serene_common::motion::enabled()); }
 
 fn detach_active() -> HWND {
     unsafe { unfocused_unwatch() };
@@ -33,7 +33,7 @@ fn detach_active() -> HWND {
     h
 }
 
-pub(super) fn close_with(glass: bool, motion_enabled: bool) {
+pub(super) fn close_with(motion_enabled: bool) {
     let h = detach_active();
     if FLY.get().is_none() { unsafe { crate::notify_ui::flush_pending(); } }
     let fade = motion_enabled;
@@ -82,7 +82,7 @@ pub(super) fn detach_for_replace() -> HWND {
 
 /// Closes without the fade (another flyout replaces it, an app is launched from Start, or a fullscreen app needs the screen).
 pub fn close_now() {
-    close_with(true, false);
+    close_with(false);
 }
 
 const GHOST_MAX_AGE_MS: u64 = 500;
@@ -112,7 +112,7 @@ pub(super) fn opening_opacity(now: u64) -> f32 {
 pub(super) unsafe fn anim_step(hw: HWND) {
     let now = now_ms();
     let (g, gt0, gpos) = GHOST.get();
-    let glass = (hw == FH.get() && FLY.get().is_some_and(fly_glass)) || (GetWindowLongPtrW(hw, GWL_EXSTYLE) & WS_EX_LAYERED as isize) == 0;
+    let plain = (GetWindowLongPtrW(hw, GWL_EXSTYLE) & WS_EX_LAYERED as isize) == 0;
     if !serene_common::motion::enabled() {
         // Windows' animation effects off: no fade or rise, a flyout is at its place opaque at once
         if hw == g {

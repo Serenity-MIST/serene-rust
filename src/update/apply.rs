@@ -9,6 +9,8 @@ pub(super) fn sweep() {
     }
     // Settings deliberately retires the standalone updater by renaming it to .old.
     swap::sweep_target(&i18n::install::updater_exe(), !i18n::install::settings_installed());
+    // a program of the versions before 0.1.5
+    let _ = fs::remove_file(crate::install::bar_dir().join("oxid-settings.exe"));
     back::forget_old();
     let _ = fs::remove_dir_all(home().join("update")); // legacy fixed staging dir
     // staging dirs of updates that were cut short; ours is made later and the lock keeps others out (not `update-self-*`)

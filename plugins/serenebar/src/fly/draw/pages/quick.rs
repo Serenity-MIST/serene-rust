@@ -59,15 +59,12 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
                 SelectObject(dc, f_gs);
                 crate::status::themes::control(dc, "\u{E711}", qr, if over == Some(qa) { pal().text } else { mix(pal().text, base, 0.45) }, DT_CENTER);
             }
-            // Keep longer translated names readable with the monospaced face.
-            let compact = theme.is_some() && label.chars().count() > 11;
-            SelectObject(dc, if compact { f_tiny } else { f_semi });
-            let left = if compact { 6 } else { 12 };
-            text(dc, label.as_str(), r(tl + left, tt + 47, tl + 100, tt + 63), pal().text, DT_LEFT);
+            SelectObject(dc, f_semi);
+            text(dc, label.as_str(), r(tl + 12, tt + 47, tl + 100, tt + 63), pal().text, DT_LEFT);
             if !sub.is_empty() {
                 SelectObject(dc, f_tiny);
-                let state = if on && theme.is_some() { lit_dim(pal().dim, pal().text) } else { pal().dim };
-                text(dc, sub, r(tl + left, tt + 62, tl + 100, tt + 76), state, DT_LEFT);
+                let state = if on { lit_dim(pal().dim, pal().text) } else { pal().dim };
+                text(dc, sub, r(tl + 12, tt + 62, tl + 100, tt + 76), state, DT_LEFT);
             }
         }
         // sliders sit together on one card
@@ -92,7 +89,7 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
         let vpct = crate::slider::shown_volume((vol, muted));
         track(dc, vrc, vpct as f32 / 100.0);
         SelectObject(dc, f_semi);
-        text(dc, &format!("{vpct}%"), RECT { left: vrc.right - sc(SL_PCT_W), right: vrc.right - sc(4), ..vrc }, if muted { theme.map_or(pal().dim, |t| t.bad) } else { pal().dim }, DT_RIGHT);
+        text(dc, &format!("{vpct}%"), RECT { left: vrc.right - sc(SL_PCT_W), right: vrc.right - sc(4), ..vrc }, if muted { BAD } else { pal().dim }, DT_RIGHT);
         if let Some(&(mr, _)) = rs.iter().find(|(_, a)| *a == Act::Mixer) {
             g(Act::Mixer, RECT { top: mr.top + sc(2), bottom: mr.bottom - sc(2), ..mr }, card, mix(card, pal().text, 0.08), sc(36));
             SelectObject(dc, f_glyph);
@@ -152,7 +149,7 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
             let pill = r(16, h - 48, 102, h - 12);
             panel(dc, pill, card, edge(card), sc(36));
             SelectObject(dc, f_glyph);
-            crate::status::themes::control(dc, if ac { "\u{E83E}" } else { "\u{E83F}" }, r(26, h - 48, 50, h - 12), crate::paint::atmosphere::signal(battery_color(pct, ac, SAVER.load(Relaxed), pal().text)), DT_CENTER);
+            crate::status::themes::control(dc, if ac { "\u{E83E}" } else { "\u{E83F}" }, r(26, h - 48, 50, h - 12), battery_color(pct, ac, SAVER.load(Relaxed), pal().text), DT_CENTER);
             SelectObject(dc, f_semi);
             text(dc, &format!("{pct}%"), r(54, h - 48, 98, h - 12), pal().text, DT_LEFT);
         }

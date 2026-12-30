@@ -126,19 +126,5 @@ mod tests {
             let drawn = track_draw(bright_span, v as f32 / 100.0);
             assert_eq!(brightness_at(v, drawn.thumb_x, bright_span), (v, None), "brightness {v}% at x={}", drawn.thumb_x);
         }
-
-        // Capsule with both even (30 px) and odd (27 px, half-pixel center) knob diameters
-        for (l, t, r, b) in [(52, 5, 394, 35), (60, 63, 294, 89), (60, 63, 294, 90)] {
-            let span = Span::capsule(l, t, r, b);
-            for v in 0..=100 {
-                let g = capsule_draw(l, t, r, b, v as f32 / 100.0);
-                let cx = g.center_x();
-                assert_eq!(volume_at(v, cx.round() as i32, span), (v, None), "capsule vol {v}%");
-                assert_eq!(volume_at(v, cx.floor() as i32, span), (v, None), "capsule floor vol {v}%");
-                if v >= 1 {
-                    assert_eq!(brightness_at(v, cx.round() as i32, span), (v, None), "capsule bright {v}%");
-                }
-            }
-        }
     }
 }

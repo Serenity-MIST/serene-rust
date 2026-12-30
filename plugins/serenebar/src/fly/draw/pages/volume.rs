@@ -32,7 +32,7 @@ pub(in crate::fly) fn volume_key_delta(vk: u16) -> Option<i32> {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_gs: HFONT) {
+pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: HFONT, f_glyph: HFONT, f_semi: HFONT, f_gs: HFONT) {
     let rs = volume_rects(w, h);
     let out_rc = rs[0].0;
     let mute_rc = rs[1].0;

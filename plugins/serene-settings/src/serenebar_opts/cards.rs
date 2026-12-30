@@ -47,28 +47,12 @@ thread_local! {
     static INDEX: RefCell<Vec<(String, Vec<Row>)>> = const { RefCell::new(Vec::new()) };
 }
 
-const CARD_TOP: i32 = HEAD + 12;
-const CARD_H: i32 = 92;
-const CARD_GAP: i32 = 12;
-
 pub(crate) fn current_view() -> SerenebarView { VIEW.get() }
 pub(crate) fn is_home() -> bool { VIEW.get() == SerenebarView::Home }
 pub(crate) fn open_bar_menu() { VIEW.set(SerenebarView::BarMenu); }
 pub(crate) fn go_cards() { VIEW.set(SerenebarView::Home); }
 /// One level up: the bar menu's editor is opened from "Theme & editors".
 pub(crate) fn close_view() { VIEW.set(if VIEW.get() == SerenebarView::BarMenu { SerenebarView::More } else { SerenebarView::Home }); }
-
-fn island_pill() -> (bool, &'static str) {
-    if read_opt("serenebar-island.txt") != 0 {
-        if read_opt("serenebar-island-notch.txt") != 0 {
-            (true, t!("Вырез", "Notch", ar: "النتوء", zh: "刘海", tw: "瀏海", es: "Muesca", ja: "ノッチ", pt: "Entalhe", uk: "Виріз", fr: "Encoche", de: "Notch", tr: "Çentik", pl: "Wcięcie"))
-        } else {
-            (true, t!("Остров", "Floating", ar: "عائم", zh: "悬浮", tw: "懸浮", es: "Flotante", ja: "フロート", pt: "Flutuante", uk: "Острів", fr: "Flottante", de: "Schwebend", tr: "Yüzen", pl: "Pływający"))
-        }
-    } else {
-        (false, t!("Выкл.", "Off", ar: "إيقاف", zh: "已关闭", tw: "已關閉", es: "Desactivada", ja: "オフ", pt: "Desativada", uk: "Вимк.", fr: "Désactivé", de: "Aus", tr: "Kapalı", pl: "Wył."))
-    }
-}
 
 fn card_meta(v: SerenebarView) -> (&'static str, u32, String, String) {
     match v {

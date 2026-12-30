@@ -8,6 +8,7 @@ use super::layout::*;
 use super::layout::clock_w;
 use super::layout::hit;
 
+pub(super) const FRAME_TIMER: usize = 4; // the next picture of a fade
 const PREVIEW_TIMER: usize = 0x2550; // the pointer has rested on a button
 
 fn preview_target(hwnd: HWND, (on, hit): (HWND, i32)) -> Option<i32> {

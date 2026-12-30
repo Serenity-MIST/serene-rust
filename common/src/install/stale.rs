@@ -15,7 +15,7 @@ pub enum CompState {
 pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
     let pf = PathBuf::from(crate::launch::program_files_dir());
     match id {
-        "serenebar" => vec![pf.join(r"serenebar\serenebar.exe"), pf.join(r"serenebar\serenekeys.exe"), pf.join(r"serenebar\oxid-settings.exe"), pf.join(r"serenebar\rusty-lyrics.exe")],
+        "serenebar" => vec![pf.join(r"serenebar\serenebar.exe"), pf.join(r"serenebar\serenekeys.exe"), pf.join(r"serenebar\rusty-lyrics.exe")],
         "serene-desktop" => vec![pf.join(r"serene-desktop\serene-session.exe"), pf.join(r"serene-desktop\serene-desktop.exe")],
         "serene-files" => vec![pf.join(r"serene-files\serene-files.exe"), pf.join(r"serene-files\serene-files-indexd.exe")],
         "serene-search" => vec![pf.join(r"serene-index\serene-launcher.exe"), pf.join(r"serene-index\serene-index.exe")],
@@ -184,7 +184,7 @@ pub fn restart_stale_component(
                     night_light = crate::reg::get_dword(r"HKCU\Software\Serene\NightLight", "Kelvin").is_some_and(|k| k > 0).then(|| path.clone());
                     (None, !windows.is_empty())
                 }
-                "oxid-settings.exe" | "serenephotos.exe" | "debloat.exe" | "purge.exe" => (None, false),
+                "serenephotos.exe" | "debloat.exe" | "purge.exe" => (None, false),
                 _ => (None, true),
             };
             if should_relaunch {

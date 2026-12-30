@@ -160,10 +160,10 @@ mod status;
 mod title_fit;
 mod wmi;
 
-pub(super) use cards::{all_good, card_texts, click_card, stale};
+pub(super) use cards::{card_texts, click_card, stale};
 pub(super) use defender::{add_exclusion, defender, open_uri, remove_exclusion, restore, toggle, toggle_defender};
 pub(super) use ops::run_cli;
-pub(super) use rows::{on_label, rows};
+pub(super) use rows::{rows};
 pub(super) use status::{edge_smartscreen_on, pua_on};
 
 #[cfg(test)]

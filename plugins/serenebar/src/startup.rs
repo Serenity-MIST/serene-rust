@@ -71,7 +71,6 @@ pub(super) fn run() {
         // `serenebar --clip [video]`: the clipper of Win+Shift+S without a bar, until it and a recording it started are done
         if serene_common::launch::args().any(|a| a == "--clip") {
             SetProcessDPIAware();
-            serene_common::style::load_private_fonts();
             let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
             inp.GdiplusVersion = 1;
             GdiplusStartup(&mut tok, &inp, null_mut());
@@ -96,7 +95,6 @@ pub(super) fn run() {
             SCALE.set(s);
             SCALE_BITS.store(s.to_bits(), Relaxed);
             let catalog = (p == "start").then(|| thread::Builder::new().spawn(fly::load_apps));
-            serene_common::style::load_private_fonts();
             let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
             inp.GdiplusVersion = 1;
             GdiplusStartup(&mut tok, &inp, null_mut());
@@ -174,7 +172,6 @@ pub(super) fn run() {
         let (mut gtok, mut gin): (usize, GdiplusStartupInput) = (0, zeroed());
         gin.GdiplusVersion = 1;
         GdiplusStartup(&mut gtok, &gin, null_mut()); // anti-aliased shapes; fill() falls back to GDI if this failed
-        serene_common::style::load_private_fonts(); // Inter for the macOS style, when it ships next to the exe
         SH_MSG.set(RegisterWindowMessageW(wide("SHELLHOOK").as_ptr()));
         barmon::apply(); // the monitor chosen for the main bar (default: the primary one)
         let s = main_bar_scale();

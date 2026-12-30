@@ -105,7 +105,7 @@ pub(super) unsafe fn rasterize_liquid_card(out: &mut [u32], bw: i32, bh: i32, bo
     let (x0, y0, x1, y1) = ((mx0 - bounds[0]).max(0), (my0 - bounds[1]).max(0), (mx1 - bounds[0]).min(bw), (my1 - bounds[1]).min(bh));
     let cr = content_rect_for_frame(sf, item.anchor, item.target);
     let (cox, coy, ca) = (cr[0], cr[1], (item.frame.content_alpha.clamp(0.0, 1.0) * 255.0).round() as i32);
-    let (focus_c, inv_sf_w, inv_sf_h, inv_rim_den) = (rgb_of(theme.accent), 1.0 / sf.w.max(1.0), 1.0 / sf.h.max(1.0), 1.0 / (rim_w * 0.5 + 0.5));
+    let (focus_c, inv_sf_h, inv_rim_den) = (rgb_of(theme.accent), 1.0 / sf.h.max(1.0), 1.0 / (rim_w * 0.5 + 0.5));
     let (sc, rim_half, sh_s255, cut_sh) = (geom.scale, rim_w * 0.5, tc.sh_strength * 255.0, tc.card_a < 235.0);
     let (s_const, fast_in) = (0.12 * tc.sh_reach, (rim_w + 0.5).max(2.5 * sc).max(0.12 * tc.sh_reach));
     let fg_a_const = (tc.card_a * op).round().clamp(0.0, 255.0) as u32;

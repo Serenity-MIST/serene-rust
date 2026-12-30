@@ -157,6 +157,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         ALT_UP if wp == 2 => alt_close(SW.with_borrow(|(_, i)| *i)), ALT_UP => alt_done(wp == 1),
         VOLUME_READ => handle_volume_read(hwnd),
         BRIGHTNESS_READ => popups::brightness_osd_read(hwnd, wp, lp),
+        GROUND_CHANGED => { InvalidateRect(hwnd, null(), 0); second::invalidate(); }
         DESKTOP_CHANGED => { fs_update(hwnd); popups::show_desktop_osd(hwnd); }
         BRIGHTNESS_SET => bar_wheel::on_brightness_set(hwnd, wp as i32),
         TOAST => {

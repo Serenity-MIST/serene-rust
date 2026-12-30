@@ -7,7 +7,7 @@ use super::layout::*;
 use super::panel::mk_font;
 
 unsafe fn draw_card_border(dc: HDC, r: RECT, fill_c: u32, border_c: u32, border_px: i32, rad: i32) {
-    if light() {
+    if serene_common::style::light() {
         crate::fill(dc, RECT { top: r.top + crate::sc(1), bottom: r.bottom + crate::sc(2), ..r }, crate::mix(crate::pal().bg, crate::pal().dim, 0.16), rad);
     }
     crate::fill(dc, r, border_c, rad);
@@ -56,7 +56,7 @@ pub(super) unsafe fn paint(hw: HWND) {
     serene_common::dwrite::begin_text_frame(dc, w, h);
 
     let p = crate::pal();
-    let light = light();
+    let light = serene_common::style::light();
     let bg = p.bg;
     let card_bg = serene_common::style::card();
     let card_hover = if light { crate::mix(card_bg, p.accent, 0.06) } else { crate::mix(card_bg, p.text, 0.05) };

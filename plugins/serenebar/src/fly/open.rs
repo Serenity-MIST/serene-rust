@@ -131,16 +131,12 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         let (sys_bx, sys_bw) = crate::bar_x_w();
         // screen y of the Start button on a side bar, at the bar's own scale
         let sys_start_y = if vert() && k == Kind::Start { crate::barmon::top() + crate::bar_layout(crate::BAR.load(Relaxed) as HWND).btn_pos(0) } else { 0 };
-        let quiet = false;
         let class = wide("serenebar_fly");
-        // the macOS style: glass, so not layered (DWM blurs only behind plain windows), and no fade: it is there at once
-        let glass = false;
         // with Windows' animation effects off the flyout is there opaque at its place at once
         let animate = serene_common::motion::enabled();
         // Compute geometry and create the flyout in PER_MONITOR_AWARE_V2 at the main bar monitor's live DPI:
         // serenebar is system-DPI-aware, so after a live display-scale change barmon::rect() is virtualized while
         // the flyout window itself runs in physical pixels at the new DPI.
-        let w7 = false;
         let hw = at_main_bar(|mon, sys_mon| {
             let [ml, mt, mr, mb] = mon;
             let (sw, sh) = (mr - ml, mb - mt);
@@ -157,7 +153,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 let br = map_coord(sys_bx + sys_bw, sys_mon[0], sys_mon[2], ml, mr);
                 let bw = (br - bx).max(1);
                 let menu_x = map_coord(MENU_X.get(), sys_mon[0], sys_mon[2], ml, mr) - w / 2;
-                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, sc(8))
+                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(), menu_x - ml, sc(8))
             };
             // min/max, not clamp: a page taller than the screen (the bar page at 150 %) made clamp panic and the menu never
             // showed on a side bar (#271)
@@ -175,10 +171,6 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             };
             let hw = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, class.as_ptr(), null(), WS_POPUP, x, if animate { fy + sc(14) } else { fy }, w, h, null_mut(), null_mut(), GetModuleHandleW(null()), null());
             if hw.is_null() { return null_mut(); }
-            if quiet {
-                // nothing of it is on screen: the pointer and its wheel go to what is under it
-                SetWindowLongPtrW(hw, GWL_EXSTYLE, GetWindowLongPtrW(hw, GWL_EXSTYLE) | (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE) as isize);
-            }
             SetLayeredWindowAttributes(hw, 0, if animate { 0 } else { crate::paint::atmosphere::fade(1.0) }, LWA_ALPHA); // starts invisible, anim_step fades it in
             if k == Kind::Start {
                 // accept file drops (an app dragged onto the panel is added to Start); the bar may be elevated, so lift UIPI for them
@@ -229,12 +221,12 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             RedrawWindow(hw, null(), null_mut(), RDW_INVALIDATE | RDW_UPDATENOW);
             if FH.get() != hw || IsWindow(hw) == 0 { return; }
         }
-        if activate && !quiet {
+        if activate {
             force_fg(hw);
         }
         drop(_old);
         if FH.get() != hw || IsWindow(hw) == 0 { return; }
-        if activate && !quiet && GetForegroundWindow() != hw {
+        if activate && GetForegroundWindow() != hw {
             unfocused_watch();
         }
         if matches!(k, Kind::Quick | Kind::Wifi | Kind::Bt | Kind::Mixer | Kind::Cal) {
@@ -260,7 +252,7 @@ pub(crate) fn move_over_second_pill(bar: HWND, x: i32, top: bool) {
             // the bar is as wide as its monitor
             let (x, y) = (x.min(b.right - w - sc(8)).max(b.left + sc(8)), FIN.get().1);
             FIN.set((x, y));
-            settle(Kind::Start, x, y, w, h);
+            settle(x, y, w, h);
         });
     }
 }

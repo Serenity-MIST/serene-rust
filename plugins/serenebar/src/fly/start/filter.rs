@@ -135,7 +135,7 @@ fn filtered_all() -> Vec<usize> {
         }
         SEARCH_PIN_CHECKED.set((!q.is_empty()).then(|| (key.1, key.2, std::time::Instant::now())));
     }
-    let mut apps = lock_apps();
+    let apps = lock_apps();
     let res: Vec<usize> = if q.is_empty() {
         let keys: Vec<(Option<&str>, Option<&str>)> = apps.iter().map(|a| (a.group.as_deref(), a.path_str.strip_prefix(GROUP))).collect();
         // the programs only a search found are no part of the list

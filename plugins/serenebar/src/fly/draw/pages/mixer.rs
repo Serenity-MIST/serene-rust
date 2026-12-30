@@ -19,7 +19,6 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
     f_semi: HFONT,
     f_gs: HFONT,
 ) {
-    let glass = false;
     let card = card();
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);

@@ -39,6 +39,6 @@ The song comes from Windows' media controls, no Spotify account is involved. Bes
 ## Good to know
 
 - The bar does not keep room free for the text. With very many open apps their icons can run under it, and under View Bar Spotify beside it. The text gets the mouse there, so they cannot be clicked, and the wheel does not change the volume.
-- It shows only on a bar that goes from end to end: not on a vertical bar, and not on a dock (Oxid, Dock, or a bar that fits its content). On the other monitors it needs "A bar on every monitor".
+- It shows only on a bar that goes from end to end: not on a vertical bar, and not on a dock (a floating bar, or one that fits its content). On the other monitors it needs "A bar on every monitor".
 - The menu needs the text to be there. `Rusty lyrics: settings` opens the window at any time.
 - Windows' "Animation effects" setting turns the movement off here, too.

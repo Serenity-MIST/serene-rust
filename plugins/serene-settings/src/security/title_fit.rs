@@ -1,55 +1,6 @@
 //! Fitting a card title into its two-line slot: step the title size down a ladder while the wrapped title needs more
 //! than `MAX_LINES` lines, then cut trailing words behind an ellipsis so a third line never reaches the subtitle below.
 
-use std::borrow::Cow;
-
-/// Card title sizes in logical px, largest first. The first is the normal title size; a localized title that wraps to
-/// more than `MAX_LINES` lines steps down the ladder until it fits.
-pub(super) const TITLE_SIZES: [f32; 6] = [13.5, 12.5, 11.5, 10.5, 10.0, 9.0];
-
-/// Lines a card title may use: the slot above the subtitle holds two.
-pub(super) const MAX_LINES: i32 = 2;
-
-/// Ends a title that had to be cut to fit its slot.
-pub(super) const ELLIPSIS: &str = "\u{2026}";
-
-/// Picks the title size step and the text to draw for `title`. `lines(text, step)` is the number of lines `text` wraps
-/// to in `TITLE_SIZES[step]`: the first step whose full title needs at most `MAX_LINES` lines wins; when none does,
-/// the title loses trailing words (then characters of the first word) behind an ellipsis until it fits.
-pub(super) fn fit_title<'a>(title: &'a str, mut lines: impl FnMut(&str, usize) -> i32) -> (usize, Cow<'a, str>) {
-    for step in 0..TITLE_SIZES.len() {
-        if lines(title, step) <= MAX_LINES {
-            return (step, Cow::Borrowed(title));
-        }
-    }
-    let last = TITLE_SIZES.len() - 1;
-    let fits = |text: &str| lines(text, last) <= MAX_LINES;
-    (last, Cow::Owned(cut_title(title, fits)))
-}
-
-/// The longest start of `title` whose `start…` fits: whole words first, then characters of a word wider than a line.
-fn cut_title(title: &str, mut fits: impl FnMut(&str) -> bool) -> String {
-    let words: Vec<&str> = title.split_whitespace().collect();
-    for n in (1..words.len()).rev() {
-        let cut = format!("{}{ELLIPSIS}", words[..n].join(" "));
-        if fits(&cut) {
-            return cut;
-        }
-    }
-    let Some(&first) = words.first() else { return String::new() };
-    let mut keep = first;
-    loop {
-        let end = keep.char_indices().next_back().map_or(0, |(i, _)| i);
-        keep = &keep[..end];
-        if keep.is_empty() {
-            return ELLIPSIS.to_string();
-        }
-        let cut = format!("{keep}{ELLIPSIS}");
-        if fits(&cut) {
-            return cut;
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

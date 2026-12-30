@@ -66,7 +66,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
         }
         DEV_I if !left => fly::toggle_click(fly::Kind::Bt),
         VOL_I | BAT_I | DEV_I => if let Some(k) = tray_click_kind(h, opt(Opt::ClassicFlyouts) != 0) { fly::toggle_click(k); },
-        CLOCK | BELL if left => fly::toggle_click(fly::Kind::Cal), // the notifications are under the calendar
+        CLOCK if left => fly::toggle_click(fly::Kind::Cal), // the notifications are under the calendar
         CLOCK => clock_menu(tip_cx(&bar_layout(BAR.load(Relaxed) as HWND), CLOCK)), // right click: date and time and notifications (#126)
         SHOWDESK if left => serene_common::desktop::toggle(),
         POW_R | POW_S | POW_H if left => power_click(h),

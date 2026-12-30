@@ -10,7 +10,6 @@ pub(crate) const NT: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
 pub(crate) const CONFIRM_SECS: u32 = 15;
 
-
 #[derive(Default)]
 pub(crate) struct App {
     pub(crate) pages: Vec<Page>,
@@ -97,8 +96,6 @@ pub(crate) const ICONS: [(&str, u32); 20] = [
 pub(crate) const ROW_H: i32 = 52;
 pub(crate) const DETAIL_H: i32 = 34; // an expanded detail line of the Right-click menu page
 pub(crate) const SIDE_BTN: i32 = 34; // the button at the right end of a row: a folder or a trash can
-pub(crate) const DETAIL_INDENT: i32 = 26; // its extra left indent
-pub(crate) const HEAD_GAP: i32 = 14; // the space between two cards, inside the height of a header row
 pub(crate) const HEAD: i32 = 100; // the strip above the page: title and caption buttons
 pub(crate) const ROWS_TOP: i32 = 106;
 pub(crate) const COL_MAX: i32 = 860;
@@ -115,4 +112,3 @@ pub(crate) const WM_EDIT_KEY: u32 = 0x8000 + 2; // WM_APP + 2: Enter or Esc in t
 pub(crate) const WM_ASK_DIALOG: u32 = 0x8000 + 11; // WM_APP + 11: show a modal DialogSpec on the UI thread
 pub(crate) const EM_LIMITTEXT: u32 = 0xC5;
 pub(crate) const EM_SETSEL: u32 = 0xB1;
-pub(crate) const EM_SETMARGINS: u32 = 0xD3;

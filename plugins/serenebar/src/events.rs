@@ -137,7 +137,6 @@ pub(super) unsafe extern "system" fn win_event(_: windows_sys::Win32::UI::Access
                 fly::on_external_foreground();
             }
             island::wake(); // back on top of the newly active app at once
-            second::notches();
             clear_bar_reveal();
             fs_update(bar); // EVENT_SYSTEM_FOREGROUND: the active button and fullscreen may change
             if opt(Opt::NoLang) == 0 {

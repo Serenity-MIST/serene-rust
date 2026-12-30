@@ -145,12 +145,12 @@ pub(super) unsafe fn open(hwnd: HWND, page: usize, section: String, name: String
         goto(hwnd, page); // reads the page's rows: the found one may be at another place now
         if page == SECURITY_PAGE {
             security::open_view(&name);
-            refresh_page(hwnd);
+            refresh_page();
             return;
         }
         if page == SERENEBAR_PAGE {
             serenebar_opts::open_view(if section.is_empty() { &name } else { &section });
-            refresh_page(hwnd);
+            refresh_page();
             if section.is_empty() { return; }
         }
         APP.with_borrow_mut(|a| {

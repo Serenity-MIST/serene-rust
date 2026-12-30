@@ -1,4 +1,4 @@
-//! The bar's general background (every style without a look of its own): the frosted look, a glow fading in under
+//! The bar's general background : the frosted look, a glow fading in under
 //! the edge with a hairline and a light catch facing the windows, or, with the Flat bar option, a plain fill.
 
 use super::*;
@@ -15,11 +15,9 @@ pub(super) fn glow_row(y: i32, ramp: i32, lit: u32, bg: u32, flat: bool) -> u32 
 pub(super) unsafe fn frosted_layer(dc: HDC, cr: RECT, flat: bool) {
     let h = cr.bottom;
     let lit = mix(pal().bg, pal().text, 0.045);
-    let themed = false;
-    // The themed backdrop fills every pixel, including at zero grain.
-    if !themed && vert() {
+    if vert() {
         fill(dc, cr, pal().bg, 0);
-    } else if !themed {
+    } else {
         for y in 0..h {
             fill(dc, RECT { left: 0, top: y, right: cr.right, bottom: y + 1 }, glow_row(y, sc(18), lit, pal().bg, flat), 0);
         }
@@ -36,7 +34,7 @@ pub(super) unsafe fn frosted_layer(dc: HDC, cr: RECT, flat: bool) {
     if !vert() {
         fill(dc, RECT { left: 0, top: edge, right: cr.right, bottom: edge + 1 }, pal().line, 0);
     }
-    if !at_top() && !vert() && !themed {
+    if !at_top() && !vert() {
         fill(dc, RECT { left: 0, top: 1, right: cr.right, bottom: 2 }, mix(pal().bg, pal().text, 0.08), 0);
     }
 }

@@ -20,7 +20,7 @@ fn bar(content_h: Option<i32>) -> Option<(Bar, i32)> {
     if OPEN_PIN_GROUP.get().is_some() && QUERY.with_borrow(|q| q.is_empty()) {
         return None;
     }
-    let (w, h) = size(Kind::Start);
+    let (w, _) = size(Kind::Start);
     let (top, view, max, page, right) = {
         let view = start_vp_bottom() - list_y();
         (list_y(), view, max_scroll_y(content_h.unwrap_or_else(|| start_layout(w).content_h)), view, w)
