@@ -33,6 +33,17 @@ object Update {
     var share by mutableStateOf(-1f); private set
     var trouble by mutableStateOf(""); private set
     private var address = ""
+    var looking by mutableStateOf(false); private set
+    /** How the last look the owner asked for ended. */
+    var said by mutableStateOf(""); private set
+
+    /** What the newest version brought, and which one that is. */
+    fun news(c: Context): Pair<String, String>? = App.prefs(c).run { getString("news-of", null)?.let { it to plain(getString("news", "").orEmpty()) } }?.takeIf { it.second.isNotEmpty() }
+
+    /** The marks of Markdown gone: "## New" is "New", "- **a** [b](c)" is "•  a b". */
+    fun plain(s: String) = s.lines().joinToString("\n") { l ->
+        l.trimEnd().replace(Regex("^#+\\s*"), "").replace(Regex("^(\\s*)[-*]\\s+"), "$1•  ").replace(Regex("\\[([^]]*)]\\([^)]*\\)"), "$1").replace("**", "").replace("`", "")
+    }.trim()
 
     /** `v0.1.10` is newer than `0.1.9`. */
     fun newer(there: String, here: String): Boolean {
@@ -42,18 +53,22 @@ object Update {
         return false
     }
 
-    fun look(c: Context) {
+    fun look(c: Context, asked: Boolean = false) {
         val p = App.prefs(c)
-        if (version != null || System.currentTimeMillis() - p.getLong("looked", 0) in 0 until EACH) return
+        if (looking || version != null || !asked && System.currentTimeMillis() - p.getLong("looked", 0) in 0 until EACH) return
+        looking = true; said = ""
         thread(name = "update") {
+            var end = ""
             try {
                 val r = JSONObject((URL(LATEST).openConnection() as HttpURLConnection).run { connectTimeout = 8000; readTimeout = 8000; inputStream.use { it.readBytes().decodeToString() } })
-                p.edit().putLong("looked", System.currentTimeMillis()).apply()
                 val (v, files) = r.getString("tag_name") to r.getJSONArray("assets")
+                p.edit().putLong("looked", System.currentTimeMillis()).putString("news-of", v.removePrefix("v")).putString("news", r.optString("body").take(20_000)).apply()
+                end = "You have the newest version"
                 val mine = if (BuildConfig.NOTICES) "Serene-full.apk" else "Serene.apk"
                 val at = (0 until files.length()).map { files.getJSONObject(it) }.firstOrNull { it.getString("name") == mine }?.getString("browser_download_url") ?: return@thread
                 if (newer(v, BuildConfig.VERSION_NAME)) main.post { address = at; version = v.removePrefix("v") }
-            } catch (e: Exception) { App.log("update: $e") }
+            } catch (e: Exception) { App.log("update: $e"); end = "GitHub could not be reached. Is there an internet connection?" }
+            finally { main.post { looking = false; if (asked) said = end } }
         }
     }
 

@@ -6,20 +6,28 @@ import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -80,34 +91,55 @@ fun Files(leave: () -> Unit) {
     }
     BackHandler { if (words != null) words = null else if (way.isNotEmpty()) way.removeAt(way.lastIndex) else leave() }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            if (here != null || words != null) IconButton({ if (words != null) words = null else way.removeAt(way.lastIndex) }) { Icon(Icons.back, "Back") }
-            val w = words
-            if (w != null) OutlinedTextField(w, { words = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Search the PC") })
-            else {
-                Title(here?.name ?: Now.paired?.name ?: "PC", Modifier.weight(1f).padding(start = 8.dp))
-                IconButton({ words = "" }) { Icon(Icons.search, "Search") }
-                if (here != null) IconButton({ upload.launch(arrayOf("*/*")) }) { Icon(Icons.upload, "Put files here") }
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        val w = words
+        Row(Modifier.fillMaxWidth().padding(start = if (here != null) 8.dp else 24.dp, end = 12.dp, top = 8.dp).heightIn(min = 56.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            if (here != null) IconButton({ if (words != null) words = null else way.removeAt(way.lastIndex) }) { Icon(Icons.back, "Back", tint = MaterialTheme.colorScheme.onBackground) }
+            Column(Modifier.weight(1f)) {
+                Title(here?.name ?: "Files")
+                Dim(if (here == null) "On ${Now.paired?.name ?: "your PC"}" else here.path, lines = 1)
             }
+            if (here != null) IconButton({ upload.launch(arrayOf("*/*")) }, Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary)) { Icon(Icons.upload, "Put files here", Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimary) }
+        }
+        Pill(w ?: "", { words = it.ifEmpty { null } }, "Search the PC", Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Icons.search) {
+            if (w != null) IconButton({ words = null }) { Icon(Icons.close, "Clear", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         val list = all
         when {
-            wrong.isNotEmpty() -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Middle(wrong); TextButton({ again++ }) { Text("Try again") } }
-            list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
-            list.isEmpty() -> Middle(if (words != null) (if ((words ?: "").length < 2) "Type a part of the name" else "Nothing found") else "This folder is empty")
-            else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+            wrong.isNotEmpty() -> Middle(Icons.computer, wrong) { TextButton({ again++ }) { Text("Try again") } }
+            list == null -> Box(Modifier.fillMaxWidth().padding(56.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
+            list.isEmpty() -> Middle(if (w != null) Icons.search else Icons.folder, if (w != null) (if (w.trim().length < 2) "Type a part of the name" else "Nothing found") else "This folder is empty")
+            else -> LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp).clip(round).background(MaterialTheme.colorScheme.surfaceContainer), contentPadding = PaddingValues(vertical = 4.dp)) {
                 items(list, { it.path }) { i ->
                     val day = if (i.at > 0) DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(i.at * 1000)) else ""
-                    val about = if (words != null) i.path.dropLast(i.name.length).trimEnd('\\', '/') else if (i.folder) day else listOf(size(i.size), day).filter { it.isNotEmpty() }.joinToString("  ·  ")
-                    Line(if (i.folder) Icons.folder else if (i.name.substringAfterLast('.').lowercase() in pictures) Icons.image else Icons.file, i.name, about, i.folder,
-                        { if (i.folder) { words = null; way.add(i) } else fetch(c, i, true) }) {
-                        if (!i.folder) IconButton({ fetch(c, i, false); say(c, "Copying ${i.name}") }) { Icon(Icons.download, "Copy to this phone", Modifier.size(20.dp)) }
+                    val about = if (w != null) i.path.dropLast(i.name.length).trimEnd('\\', '/') else if (i.folder) day else listOf(size(i.size), day).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                    val (icon, hue) = sort(i)
+                    Line(icon, i.name, about, hue, { if (i.folder) { words = null; way.add(i) } else fetch(c, i, true) }) {
+                        if (i.folder) Opens() else IconButton({ fetch(c, i, false); say(c, "Copying ${i.name}") }) { Icon(Icons.download, "Copy to this phone", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
         }
+        Spacer(Modifier.height(4.dp))
     }
 }
 
-private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "bmp", "avif")
+/** The picture and the colour of a file or folder, by what it holds. */
+private fun sort(i: Computer.Item): Pair<ImageVector, Color> {
+    if (i.folder) return if (i.path.endsWith(":\\")) Icons.drive to Hue.grey else when (i.path.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/')) {
+        "Pictures" -> Icons.image to Hue.purple; "Music" -> Icons.music to Hue.pink; "Videos" -> Icons.film to Hue.red
+        "Downloads" -> Icons.download to Hue.green; "Desktop" -> Icons.computer to Hue.teal; "Documents" -> Icons.file to Hue.blue
+        else -> Icons.folder to Hue.yellow
+    }
+    return when (i.name.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg", "png", "gif", "webp", "heic", "bmp", "avif", "svg" -> Icons.image to Hue.purple
+        "mp4", "mkv", "mov", "avi", "webm", "wmv" -> Icons.film to Hue.red
+        "mp3", "flac", "wav", "m4a", "ogg", "opus" -> Icons.music to Hue.pink
+        "zip", "rar", "7z", "tar", "gz", "iso" -> Icons.drive to Hue.orange
+        "pdf" -> Icons.file to Hue.red
+        "doc", "docx", "txt", "md", "rtf", "odt" -> Icons.file to Hue.blue
+        "xls", "xlsx", "csv", "ods" -> Icons.file to Hue.green
+        "ppt", "pptx", "odp" -> Icons.file to Hue.orange
+        else -> Icons.file to Hue.grey
+    }
+}
