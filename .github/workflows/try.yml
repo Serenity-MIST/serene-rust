@@ -1,35 +1,34 @@
-# Tries a script with the installer of an earlier run, without building: for finding out what an install or uninstall does to
-# Windows, or for a changed scripts/try-install.ps1. scripts/try-run.txt has two words: the id of the run and the script.
-# Push to the branch `try`; the pictures go to the branch `ci-try`.
 name: try
 on:
   push:
     branches: [try]
 permissions:
   contents: write
-  actions: read
 jobs:
-  try:
-    runs-on: windows-latest
-    timeout-minutes: 12
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - id: run
-        shell: bash
-        run: |
-          read -r id script < <(tr -d '\r' < scripts/try-run.txt)
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-          echo "script=$script" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: Serene
-          path: out
-          run-id: ${{ steps.run.outputs.id }}
-          github-token: ${{ github.token }}
-      - run: powershell -ExecutionPolicy Bypass -File scripts\${{ steps.run.outputs.script }}.ps1 out\Serene.exe shots
-      - if: ${{ !cancelled() }}
+          shared-key: link
+          cache-on-failure: true
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.kts', 'android/gradle/wrapper/*') }}
+      - run: cargo build -p serene-link > link-build.txt 2>&1 & (cd android && ./gradlew --no-daemon -q testStandardDebugUnitTest assembleStandardRelease assembleFullRelease) ; r=$?; wait; tail -3 link-build.txt; exit $r
+        shell: bash {0}
+      - run: mkdir phone; cp android/app/build/outputs/apk/standard/release/*.apk phone/Serene.apk; cp android/app/build/outputs/apk/full/release/*.apk phone/Serene-full.apk; scripts/try-phone.sh phone/Serene.apk target/debug/serene-link shots
+      - if: ${{ always() }}
         run: |
-          Set-Location shots
+          [ -d shots ] || exit 0
+          cd shots
           git init -q -b ci-try
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
