@@ -119,7 +119,7 @@ pub(crate) fn item_of(hidden: &str) -> Option<&str> {
 /// they fit, in groups as there. It draws none of the others just as built; what a layout lacks is
 /// added by it. Only lines every menu with the rows around them has are in it: the one below the
 /// cloud's rows comes with them (`part_cloud_items`).
-pub(crate) const DEFAULT: [&str; 58] = [
+pub(crate) const DEFAULT: [&str; 59] = [
     "icon:cut",
     "icon:copy",
     "icon:rename",
@@ -169,6 +169,7 @@ pub(crate) const DEFAULT: [&str; 58] = [
     "open_with",
     "tags",
     "shelf",
+    "send_to_phone",
     "cloud",
     "copy_path",
     "relative_path",
@@ -1470,7 +1471,7 @@ mod tests {
              - new_folder new paste paste_shortcut undo search_folder - view \
              - extract - set_background - import_settings - archive move_new_folder - panes \
              - new_window open_split paste_into target open_with pin move_place move_group \
-             rename_place hide_place disconnect eject format cleanup search_network forget secure terminal tags shelf cloud \
+             rename_place hide_place disconnect eject format cleanup search_network forget secure terminal tags shelf send_to_phone cloud \
              copy_path relative_path reveal properties - pin:A more_options - remove_recent"
         );
         let built: Vec<&str> = BACKGROUND.iter().map(|(label, _)| *label).collect();

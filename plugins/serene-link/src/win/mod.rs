@@ -124,7 +124,7 @@ fn code_closed() {
 
 unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if m == serene_common::quiet::msg() && m != 0 {
-        if let Some(l) = link() { l.phone.tell("quiet", json!({ "on": serene_common::quiet::on() })); }
+        if serene_common::phone::wants("Quiet") && let Some(l) = link() { l.phone.tell("quiet", json!({ "on": serene_common::quiet::on() })); }
         return 0;
     }
     if m == serene_common::style::msg() && m != 0 {

@@ -41,6 +41,25 @@ fn connected() -> Option<String> {
     None
 }
 
+/// Copies these to the phone's Download folder. Serene Link does it, and says when it is done.
+pub(crate) fn send(targets: &[(PathBuf, bool)]) {
+    #[cfg(windows)]
+    {
+        let Some(link) = std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"serenebar\serene-link.exe")) else {
+            return;
+        };
+        let started = std::process::Command::new(link)
+            .arg("--send")
+            .args(targets.iter().map(|t| &t.0))
+            .spawn();
+        if let Err(err) = started {
+            log::warn!("serene-link --send: {err}");
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = targets;
+}
+
 /// Lists the places again when the phone comes or goes.
 #[cfg(windows)]
 pub(crate) fn follow(cx: &gpui::App) {

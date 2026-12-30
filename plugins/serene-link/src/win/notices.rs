@@ -2,7 +2,7 @@
 //! phone's name, battery and whether it is there, for the taskbar and Serene Files (`HKCU\Software\Serene\Link`).
 use super::{HOST, LINK, on_window, reply, sound, wide};
 use serde_json::{Value, json};
-use serene_common::{reg, t, tf};
+use serene_common::{phone::wants, reg, t, tf};
 use serene_link::phone::About;
 use std::{mem::zeroed, path::{Path, PathBuf}, sync::{Mutex, atomic::Ordering::SeqCst}};
 use windows_sys::Win32::{Foundation::HWND, UI::{Shell::*, WindowsAndMessaging::*}};
@@ -77,7 +77,9 @@ pub fn arrived(file: &Path) {
 /// `kind`: `message` (with `key` when it can be answered), `call` (`state`: ringing, talking, over), `sent`, `link`.
 pub fn show(v: &Value) {
     let s = |n: &str| v[n].as_str().unwrap_or_default().to_string();
-    match v["kind"].as_str().unwrap_or_default() {
+    let kind = v["kind"].as_str().unwrap_or_default();
+    if kind == "message" && !wants("Notices") { return; }
+    match kind {
         "message" => {
             let title = [s("title"), s("app")].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
             let click = if s("key").is_empty() { Click::Nothing } else { Click::Reply { key: s("key"), who: s("title"), text: s("text") } };
@@ -85,8 +87,8 @@ pub fn show(v: &Value) {
         }
         "call" => {
             let on = v["state"].as_str().is_some_and(|s| s != "over");
-            sound::call(on);
-            if v["state"] == "ringing" {
+            if wants("Calls") || !on { sound::call(on); }
+            if v["state"] == "ringing" && wants("Notices") {
                 let who = if s("who").is_empty() { t!("Неизвестный номер", "Unknown number").to_string() } else { s("who") };
                 say(t!("Звонок на телефоне", "The phone rings").into(), who, Click::Nothing);
             }

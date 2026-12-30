@@ -24,7 +24,7 @@ pub fn changed() {
     let n = unsafe { GetClipboardSequenceNumber() };
     if n == OWN.load(SeqCst) || unsafe { IsClipboardFormatAvailable(CF_UNICODETEXT) } == 0 { return; }
     if ["ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore", "CanIncludeInClipboardHistory"].iter().any(|f| has(f)) { return; }
-    if link().is_none_or(|l| !l.phone.about().online) { return; }
+    if link().is_none_or(|l| !l.phone.about().online) || !serene_common::phone::wants("Clipboard") { return; }
     std::thread::spawn(|| if let Some(t) = read().filter(|t| !t.trim().is_empty()) && let Some(l) = link() { l.phone.tell("clip", json!({ "text": t })); });
 }
 

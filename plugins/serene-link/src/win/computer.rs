@@ -71,6 +71,7 @@ impl Computer for Windows {
             "lock" => { unsafe { windows_sys::Win32::System::Shutdown::LockWorkStation() }; }
             // after the answer is on its way
             "sleep" => { std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_millis(700)); serene_common::power::sleep_now(); }); }
+            "quiet" if !serene_common::phone::wants("Quiet") => {}
             "quiet" => { let on = value.as_bool().unwrap_or(false); if serene_common::quiet::on() != on { serene_common::quiet::set(on); } }
             _ => return false,
         }

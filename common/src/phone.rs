@@ -16,6 +16,13 @@ pub fn get() -> Option<Phone> {
     Some(Phone { name, online: is("Online"), battery: reg::get_dword(KEY, "Battery").filter(|b| *b <= 100), charging: is("Charging") })
 }
 
+/// What the owner may switch off (Settings › Phone): copied text, the phone's notifications, music quieter during a call, quiet on both.
+pub const WANTS: [&str; 4] = ["Clipboard", "Notices", "Calls", "Quiet"];
+// not under `KEY`: that one goes with the phone
+const OPTIONS: &str = r"HKCU\Software\Serene\LinkOptions";
+pub fn wants(what: &str) -> bool { reg::get_dword(OPTIONS, what) != Some(0) }
+pub fn set_wants(what: &str, on: bool) { reg::set_dword(OPTIONS, what, on as u32); }
+
 /// The broadcast message after a change.
 pub fn msg() -> u32 {
     static M: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
@@ -37,8 +44,63 @@ pub fn keep() {
     }
 }
 
-/// Opens the phone's storage in Serene Files.
-pub fn open_files() -> bool {
+fn files(args: &[&str]) -> bool {
     let files = PathBuf::from(crate::launch::program_files_dir()).join(r"serene-files\serene-files.exe");
-    files.is_file() && crate::launch::executable_args(&files, &[FILES])
+    files.is_file() && crate::launch::executable_args(&files, args)
+}
+
+/// Opens the phone's storage in Serene Files.
+pub fn open_files() -> bool { files(&[FILES]) }
+
+/// Shows a file or opens a folder of the phone; `path` as [`Found`] has it.
+pub fn show(path: &str, folder: bool) -> bool {
+    let at = format!("{}{}", FILES.trim_end_matches('/'), path);
+    if folder { files(&[&at]) } else { files(&["--select", &at]) }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Found { pub name: String, pub path: String, pub folder: bool }
+
+/// The phone's files with these words in their names, the newest first. It walks its folders, which takes up to three seconds.
+pub fn search(words: &str) -> Vec<Found> {
+    if words.trim().chars().count() < 3 || get().is_none_or(|p| !p.online) { return vec![]; }
+    asked(words.trim()).map(|t| read(&t)).unwrap_or_default()
+}
+
+fn asked(words: &str) -> Option<String> {
+    use std::{io::{Read, Write}, time::Duration};
+    let password = std::fs::read_to_string(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Serene\link\local.txt")).ok()?;
+    let mut tcp = std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], 47813).into(), Duration::from_millis(500)).ok()?;
+    tcp.set_read_timeout(Some(Duration::from_secs(8))).ok()?;
+    let q: String = words.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    write!(tcp, "GET /_serene/search?q={q} HTTP/1.1\r\nAuthorization: Basic {}\r\nConnection: close\r\n\r\n", base64(format!("serene:{}", password.trim()).as_bytes())).ok()?;
+    let mut all = vec![];
+    tcp.take(4 << 20).read_to_end(&mut all).ok()?;
+    let all = String::from_utf8_lossy(&all).into_owned();
+    let (head, body) = all.split_once("\r\n\r\n")?;
+    head.split(' ').nth(1).is_some_and(|s| s == "200").then(|| body.to_string())
+}
+
+fn base64(b: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    b.chunks(3).map(|c| {
+        let n = u32::from(c[0]) << 16 | u32::from(*c.get(1).unwrap_or(&0)) << 8 | u32::from(*c.get(2).unwrap_or(&0));
+        (0..4).map(|i| if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' }).collect::<String>()
+    }).collect()
+}
+
+fn read(json: &str) -> Vec<Found> {
+    let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+    v.as_array().into_iter().flatten().filter_map(|f| {
+        let path = f["p"].as_str().filter(|p| p.starts_with('/') && !p.contains('\\'))?;
+        Some(Found { name: f["n"].as_str()?.into(), path: path.into(), folder: f["d"].as_bool().unwrap_or(false) })
+    }).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn what_the_phone_found_is_read() {
+    assert_eq!(read(r#"[{"n":"IMG 1.jpg","p":"/DCIM/IMG 1.jpg","d":false},{"n":"bad"},{"n":"x","p":"C:\\x","d":true}]"#), [Found { name: "IMG 1.jpg".into(), path: "/DCIM/IMG 1.jpg".into(), folder: false }]);
+    assert!(read("").is_empty() && read("{}").is_empty());
+    assert_eq!(base64(b"serene:abc"), "c2VyZW5lOmFiYw==");
 }

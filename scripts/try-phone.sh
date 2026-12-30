@@ -37,6 +37,7 @@ dav -T "$w/big.bin" $at/Download/film.bin -o /dev/null; dav $at/Download/film.bi
 [[ $(curl -s -o /dev/null -w '%{http_code}' $at/) == 401 ]]; expect 'nobody without the password' $?
 ! timeout 5 openssl s_client -connect 127.0.0.1:47812 < /dev/null 2> /dev/null | grep -q 'HTTP'; expect 'nobody without the certificate' $?
 
+dav -T "$w/pc/Documents/notes.txt" "$at/Download/Trip%20to%20Rome.txt" -o /dev/null; dav "$at/_serene/search?q=rome%20trip" | tee -a "$w/link.log" | grep -q '"/Download/Trip to Rome.txt"\|Download\\/Trip to Rome'; expect "the search finds the phone's files" $?
 until_ 60 sh -c "tail -3 '$w/link.log' | grep -q 'online: true' || adb shell dumpsys notification | grep -q 'Connected to'"
 own() { dav -X POST -d "$2" $at/_serene/$1 -o /dev/null -w '%{http_code}'; }
 own tell '{"t":"clip","text":"https://example.com/page"}' > /dev/null; until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Carry on here"'; expect 'a copied address is offered on the phone' $?
