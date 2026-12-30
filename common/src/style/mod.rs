@@ -40,7 +40,7 @@ pub use wallpaper::{accent_follows_wallpaper, pick_accent, set_wallpaper_accent,
 use bar::{clear_tray_all, invalidate_all as invalidate_bar};
 use cache::{Cached, CachedU8, Flag};
 use fonts::invalidate_fonts;
-pub(crate) use storage::{read_file, write_atomic, write_file};
+pub(crate) use storage::{write_atomic, write_file};
 use storage::write_file_in;
 
 /// Re-read every cached value on the next call (invoked when another program broadcasts a look change).
@@ -126,7 +126,7 @@ mod tests {
         for &name in SHARED_FILES {
             assert!(seen.insert(name), "duplicate shared file {name}");
         }
-        for required in ["icons.txt", "tray-all.txt", "alttab-monitor.txt", "colors.txt", "ui-font.txt"] {
+        for required in ["tray-all.txt", "alttab-monitor.txt", "colors.txt", "ui-font.txt"] {
             assert!(seen.contains(required), "missing shared file {required}");
         }
         assert!(ICON_SIZES.iter().all(|&v| valid_icon_size(v) == Some(v)));

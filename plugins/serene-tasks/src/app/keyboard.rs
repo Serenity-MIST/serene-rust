@@ -186,7 +186,7 @@ impl App {
     }
 
     pub fn on_timer(&self) {
-        // the window icon follows the style and the variant (a no-op while they are unchanged)
+        // the window icon follows the style (a no-op while they are unchanged)
         if let Some(h) = self.win.handle.hwnd() {
             serene_common::icons::apply(h as _, 1);
         }

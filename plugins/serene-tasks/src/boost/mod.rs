@@ -121,10 +121,9 @@ fn serenebar_installed() -> bool {
     program_files().join(r"serenebar\serenebar.exe").is_file()
 }
 
-/// debloat.exe: установленный плагин или копия рядом с диспетчером (её кладёт установщик).
+/// debloat.exe beside the Task Manager, where the installer puts it.
 fn debloat_exe() -> Option<PathBuf> {
-    let near = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("debloat.exe")));
-    [Some(program_files().join(r"debloat\debloat.exe")), near].into_iter().flatten().find(|p| p.is_file())
+    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("debloat.exe"))).filter(|p| p.is_file())
 }
 
 fn debloat_applied(group: &str) -> bool {

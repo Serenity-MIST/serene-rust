@@ -19,7 +19,6 @@ pub enum Item {
     DiskCleaner,
     Hardware,
     Opacity,
-    Purge,
     CloseBar,
 }
 
@@ -33,9 +32,9 @@ pub enum Entry {
 use Item::*;
 
 /// The catalog in its default order: Windows 10 items first, then Serene items.
-pub const CATALOG: [Item; 15] = [
+pub const CATALOG: [Item; 14] = [
     Cascade, Stacked, SideBySide, ShowDesktop, TaskMgr, Lock, BarSettings, QuickSettings,
-    WinSettings, Personalization, DiskCleaner, Hardware, Opacity, Purge, CloseBar,
+    WinSettings, Personalization, DiskCleaner, Hardware, Opacity, CloseBar,
 ];
 
 /// Not on the menu until the user adds them in "Bar menu" (the window arrangers take their "Undo" row with them).
@@ -57,7 +56,6 @@ pub fn key(i: Item) -> &'static str {
         DiskCleaner => "disk",
         Hardware => "hardware",
         Opacity => "opacity",
-        Purge => "purge",
         CloseBar => "close",
     }
 }
@@ -82,7 +80,6 @@ pub fn label(i: Item, op: u8) -> String {
         DiskCleaner => t!("Чистильщик диска", "Disk Cleaner", ar: "منظف القرص", ja: "ディスク クリーナー", pt: "Limpador de Disco", zh: "磁盘清理", es: "Limpiador de disco", de: "Datenträgerbereinigung", fr: "Nettoyage de disque", tr: "Disk Temizleyici", tw: "磁碟清理工具", uk: "Очищувач диска", pl: "Oczyszczanie dysku").to_string(),
         Hardware => t!("Безопасное извлечение устройств", "Safely remove hardware", ar: "إزالة الأجهزة بأمان", ja: "ハードウェアの安全な取り外し", pt: "Remover hardware com segurança", zh: "安全删除硬件", es: "Quitar hardware de forma segura", de: "Hardware sicher entfernen", fr: "Retirer le périphérique en toute sécurité", tr: "Donanımı güvenle kaldır", tw: "安全地移除硬體", uk: "Безпечне виймання пристроїв", pl: "Bezpieczne usuwanie sprzętu").to_string(),
         Opacity => tf!("Прозрачность панели: {} % (сменить)", "Bar opacity: {} % (next)", ar: "شفافية الشريط: {} % (التالي)", ja: "バーの不透明度: {} % (次へ)", pt: "Opacidade da barra: {} % (próxima)", zh: "任务栏不透明度：{} %（切换）", es: "Opacidad de la barra: {} % (siguiente)", tw: "工作列不透明度：{} %（切換）", uk: "Прозорість панелі: {} % (змінити)", fr: "Opacité de la barre : {} % (suivante)", de: "Deckkraft der Leiste: {} % (nächste)", tr: "Çubuk opaklığı: %{} (sonraki)", pl: "Krycie paska: {} % (następne)", op),
-        Purge => t!("Удалить мусор Windows (необратимо)", "Remove Windows junk (irreversible)", ar: "إزالة زوائد Windows (لا يمكن التراجع)", ja: "Windows の不要なものを削除 (元に戻せません)", pt: "Remover lixo do Windows (irreversível)", zh: "删除 Windows 垃圾文件（不可恢复）", es: "Quitar la basura de Windows (irreversible)", de: "Windows-Ballast entfernen (nicht umkehrbar)", fr: "Supprimer les éléments superflus de Windows (irréversible)", tr: "Windows kalıntılarını sil (geri alınamaz)", tw: "移除 Windows 內建應用程式（無法復原）", uk: "Видалити непотріб Windows (незворотно)", pl: "Usuń zbędne dodatki Windows (nieodwracalne)").to_string(),
         CloseBar => t!("Закрыть панель", "Close the bar", ar: "إغلاق الشريط", ja: "バーを閉じる", pt: "Fechar a barra", zh: "关闭任务栏", es: "Cerrar la barra", de: "Leiste schließen", fr: "Fermer la barre", tr: "Çubuğu kapat", tw: "關閉工作列", uk: "Закрити панель", pl: "Zamknij pasek").to_string(),
     }
 }
@@ -92,7 +89,7 @@ pub fn default_order() -> Vec<Entry> {
     let mut v = Vec::new();
     for i in CATALOG {
         if OFF.contains(&i) { continue; }
-        if matches!(i, BarSettings | Purge) { v.push(Entry::Divider); }
+        if i == BarSettings { v.push(Entry::Divider); }
         v.push(Entry::Item(i));
     }
     v

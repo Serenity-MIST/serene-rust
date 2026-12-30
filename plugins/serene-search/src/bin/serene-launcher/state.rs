@@ -181,7 +181,7 @@ pub(crate) fn labels(path: &str) -> (String, String) {
     let (dir, file) = path.rsplit_once('\\').unwrap_or(("", path));
     if is_app(path) {
         let stem = file.trim_end_matches(".lnk").trim_end_matches(".LNK");
-        (serene_common::tables::start_name(stem).to_owned(), application())
+        (stem.to_owned(), application())
     } else {
         (file.to_string(), dir.to_string())
     }

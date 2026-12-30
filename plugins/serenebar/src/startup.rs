@@ -233,7 +233,7 @@ pub(super) fn run() {
         SetTimer(hwnd, LANG_TIMER, lang::LANG_IDLE_MS, None); // lang_ready / sync_poll_rate speed up only for Chinese IME or active elevated drag
         BAR.store(hwnd as isize, Relaxed);
         touchpad::start(hwnd); // the three-finger swipes Explorer cannot do (or does with its own switcher) without its taskbar
-        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, serene-shortcuts does not
+        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, the settings do not
         shared::let_users_write();
         hist::init(hwnd); popups::start_desktop_watch();
         island::update(); dim::sync(hwnd); // Dynamic Island (when on) and idle dimming

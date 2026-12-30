@@ -9,11 +9,9 @@ pub enum Tool {
     Serenebar,
     Explorer,
     TaskMgr,
-    PhotoView,
-    SereneDisk,
 }
 
-pub const TOOLS: [Tool; 6] = [Tool::Search, Tool::Serenebar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::SereneDisk];
+pub const TOOLS: [Tool; 4] = [Tool::Search, Tool::Serenebar, Tool::Explorer, Tool::TaskMgr];
 
 pub(crate) fn program_file(rel: &str) -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join(rel)
@@ -34,8 +32,6 @@ impl Tool {
             Tool::Serenebar => "serenebar",
             Tool::Explorer => "serene-desktop",
             Tool::TaskMgr => "serene-tasks",
-            Tool::PhotoView => "serenephotos",
-            Tool::SereneDisk => "serenedisk",
         }
     }
     pub fn from_id(s: &str) -> Option<Tool> {
@@ -45,10 +41,8 @@ impl Tool {
         match self {
             Tool::Search => t!("Поиск (serene-search)", "Search (serene-search)", ar: "البحث (serene-search)", ja: "検索 (serene-search)", pt: "Pesquisa (serene-search)", zh: "文件搜索 (serene-search)", es: "Búsqueda (serene-search)", tw: "檔案搜尋 (serene-search)", uk: "Пошук (serene-search)", fr: "Recherche (serene-search)", de: "Suche (serene-search)", tr: "Arama (serene-search)", pl: "Wyszukiwanie (serene-search)"),
             Tool::Serenebar => t!("Панель и рабочий стол (serenebar)", "Bar and desktop (serenebar)", ar: "الشريط وسطح المكتب (serenebar)", ja: "バーとデスクトップ (serenebar)", pt: "Barra e área de trabalho (serenebar)", zh: "任务栏与桌面 (serenebar)", es: "Barra y escritorio (serenebar)", tw: "工作列與桌面 (serenebar)", uk: "Панель і робочий стіл (serenebar)", fr: "Barre et bureau (serenebar)", de: "Leiste und Desktop (serenebar)", tr: "Çubuk ve masaüstü (serenebar)", pl: "Pasek i pulpit (serenebar)"),
-            Tool::Explorer => t!("Файловый менеджер (serene-desktop)", "File manager (serene-desktop)", ar: "مدير الملفات (serene-desktop)", ja: "ファイルマネージャー (serene-desktop)", pt: "Gerenciador de arquivos (serene-desktop)", zh: "文件管理器 (serene-desktop)", es: "Administrador de archivos (serene-desktop)", tw: "檔案管理員 (serene-desktop)", uk: "Файловий менеджер (serene-desktop)", fr: "Gestionnaire de fichiers (serene-desktop)", de: "Dateimanager (serene-desktop)", tr: "Dosya yöneticisi (serene-desktop)", pl: "Menedżer plików (serene-desktop)"),
+            Tool::Explorer => t!("Рабочий стол (serene-desktop)", "Desktop (serene-desktop)", ar: "سطح المكتب (serene-desktop)", ja: "デスクトップ (serene-desktop)", pt: "Área de trabalho (serene-desktop)", zh: "桌面 (serene-desktop)", cs: "Plocha (serene-desktop)", es: "Escritorio (serene-desktop)", de: "Desktop (serene-desktop)", fr: "Bureau (serene-desktop)", tr: "Masaüstü (serene-desktop)", tw: "桌面 (serene-desktop)", ko: "바탕 화면 (serene-desktop)", uk: "Робочий стіл (serene-desktop)", pl: "Pulpit (serene-desktop)"),
             Tool::TaskMgr => t!("Диспетчер задач (serenetasks)", "Task manager (serenetasks)", ar: "إدارة المهام (serenetasks)", ja: "タスクマネージャー (serenetasks)", pt: "Gerenciador de tarefas (serenetasks)", zh: "任务管理器 (serenetasks)", es: "Administrador de tareas (serenetasks)", tw: "工作管理員 (serenetasks)", uk: "Диспетчер завдань (serenetasks)", fr: "Gestionnaire des tâches (serenetasks)", de: "Task-Manager (serenetasks)", tr: "Görev yöneticisi (serenetasks)", pl: "Menedżer zadań (serenetasks)"),
-            Tool::PhotoView => t!("Просмотр фото (serenephotos)", "Photo viewer (serenephotos)", ar: "عارض الصور (serenephotos)", ja: "フォトビューアー (serenephotos)", pt: "Visualizador de fotos (serenephotos)", zh: "图片查看器 (serenephotos)", es: "Visor de fotos (serenephotos)", tw: "相片檢視器 (serenephotos)", uk: "Перегляд фото (serenephotos)", fr: "Visionneuse de photos (serenephotos)", de: "Fotoanzeige (serenephotos)", tr: "Fotoğraf görüntüleyici (serenephotos)", pl: "Przeglądarka zdjęć (serenephotos)"),
-            Tool::SereneDisk => t!("Анализ диска (serenedisk)", "Disk analysis (serenedisk)", ar: "تحليل القرص (serenedisk)", ja: "ディスク分析 (serenedisk)", pt: "Análise de disco (serenedisk)", zh: "磁盘分析 (serenedisk)", es: "Análisis de disco (serenedisk)", tw: "磁碟分析 (serenedisk)", uk: "Аналіз диска (serenedisk)", fr: "Analyse du disque (serenedisk)", de: "Datenträgeranalyse (serenedisk)", tr: "Disk analizi (serenedisk)", pl: "Analiza dysku (serenedisk)"),
         }
     }
     pub fn glyph(self) -> &'static str {
@@ -57,8 +51,6 @@ impl Tool {
             Tool::Serenebar => "\u{E700}",
             Tool::Explorer => "\u{E8B7}",
             Tool::TaskMgr => "\u{E9D9}",
-            Tool::PhotoView => "\u{E91B}",
-            Tool::SereneDisk => "\u{EDA2}",
         }
     }
     /// COLORREF, the same as the installer's tiles.
@@ -69,22 +61,14 @@ impl Tool {
             Tool::Serenebar => c(94, 92, 230),
             Tool::Explorer => c(255, 159, 10),
             Tool::TaskMgr => c(48, 209, 88),
-            Tool::PhotoView => c(255, 55, 95),
-            Tool::SereneDisk => c(191, 90, 242),
         }
     }
     pub fn is_installed(self) -> bool {
         match self {
             Tool::Search => pf(r"serene-index\serene-index.exe") || pf(r"serene-index\serene-launcher.exe"),
             Tool::Serenebar => pf(r"serenebar\serenebar.exe") || user_bin("serenebar.exe") || !crate::proc::pids("serenebar.exe").is_empty(),
-            Tool::Explorer => pf(r"serene-desktop\serene-desktop.exe") || pf(r"serene-files\serene-files.exe") || user_bin("serene-desktop.exe"),
+            Tool::Explorer => pf(r"serene-desktop\serene-desktop.exe") || user_bin("serene-desktop.exe"),
             Tool::TaskMgr => pf(r"serenetasks\serene-tasks.exe"),
-            Tool::PhotoView => pf(r"serenephotos\serenephotos.exe"),
-            Tool::SereneDisk => {
-                pf(r"serene-diskmap\serenedisk.exe")
-                    || std::fs::read(program_file(r"serenedisk\serenedisk.exe"))
-                        .is_ok_and(|b| b.windows(12).any(|w| w == b"Serene Disk"))
-            }
         }
     }
 }
@@ -160,15 +144,7 @@ actions! {
     TilerPromote, "tiler.promote", Serenebar, true, (W | A, 0x0D), ("Тайлер: сделать главным", "Tiler: make it the main window", "タイラー：メインにする", "Mosaico: tornar principal", "自动平铺：设为主窗口", "自動並排：設為主視窗", "Тайлер: зробити головним", "Mosaico: hacer principal", "Mosaïque : définir comme principale", "Kacheln: zum Hauptfenster machen", "Döşeme: ana pencere yap", "التبليط: جعلها النافذة الرئيسية", "Kafelki: ustaw jako okno główne");
     TilerWider, "tiler.wider", Serenebar, true, (W | A, 0xDD), ("Тайлер: главное окно шире", "Tiler: larger main window", "タイラー：メインを広げる", "Mosaico: aumentar a principal", "自动平铺：扩大主窗口", "自動並排：放大主視窗", "Тайлер: ширше головне вікно", "Mosaico: agrandar la principal", "Mosaïque : agrandir la principale", "Kacheln: Hauptfenster größer", "Döşeme: ana pencereyi büyüt", "التبليط: تكبير النافذة الرئيسية", "Kafelki: większe okno główne");
     TilerNarrower, "tiler.narrower", Serenebar, true, (W | A, 0xDB), ("Тайлер: главное окно уже", "Tiler: smaller main window", "タイラー：メインを狭める", "Mosaico: reduzir a principal", "自动平铺：缩小主窗口", "自動並排：縮小主視窗", "Тайлер: вужче головне вікно", "Mosaico: reducir la principal", "Mosaïque : réduire la principale", "Kacheln: Hauptfenster kleiner", "Döşeme: ana pencereyi küçült", "التبليط: تصغير النافذة الرئيسية", "Kafelki: mniejsze okno główne");
-    ExplorerNewTab, "explorer.new_tab", Explorer, false, (C, 0x54), ("Новая вкладка", "New tab", "新しいタブ", "Nova aba", "新建标签页", "新增分頁", "Нова вкладка", "Nueva pestaña", "Nouvel onglet", "Neuer Tab", "Yeni sekme", "علامة تبويب جديدة", "Nowa karta");
-    ExplorerCloseTab, "explorer.close_tab", Explorer, false, (C, 0x57), ("Закрыть вкладку", "Close tab", "タブを閉じる", "Fechar aba", "关闭标签页", "關閉分頁", "Закрити вкладку", "Cerrar pestaña", "Fermer l’onglet", "Tab schließen", "Sekmeyi kapat", "إغلاق علامة التبويب", "Zamknij kartę");
-    ExplorerReopenTab, "explorer.reopen_tab", Explorer, false, (C | S, 0x54), ("Открыть закрытую вкладку", "Reopen closed tab", "閉じたタブを開く", "Reabrir aba fechada", "重新打开关闭的标签页", "重新開啟關閉的分頁", "Відкрити закриту вкладку", "Reabrir pestaña cerrada", "Rouvrir l’onglet fermé", "Geschlossenen Tab wieder öffnen", "Kapatılan sekmeyi yeniden aç", "إعادة فتح علامة التبويب المغلقة", "Otwórz ponownie zamkniętą kartę");
-    ExplorerNextTab, "explorer.next_tab", Explorer, false, (C, 0x09), ("Следующая вкладка", "Next tab", "次のタブ", "Próxima aba", "下一个标签页", "下一個分頁", "Наступна вкладка", "Pestaña siguiente", "Onglet suivant", "Nächster Tab", "Sonraki sekme", "علامة التبويب التالية", "Następna karta");
     ExplorerNewFolder, "explorer.new_folder", Explorer, false, (C | S, 0x4E), ("Новая папка", "New folder", "新しいフォルダー", "Nova pasta", "新建文件夹", "新增資料夾", "Нова тека", "Nueva carpeta", "Nouveau dossier", "Neuer Ordner", "Yeni klasör", "مجلد جديد", "Nowy folder");
-    ExplorerSearch, "explorer.search", Explorer, false, (C, 0x46), ("Поиск в папке", "Search", "検索", "Pesquisar", "搜索", "搜尋", "Пошук у теці", "Buscar", "Rechercher", "Suchen", "Ara", "البحث", "Szukaj");
-    ExplorerAddress, "explorer.address", Explorer, false, (C, 0x4C), ("Адресная строка", "Address bar", "アドレスバー", "Barra de endereços", "地址栏", "位址列", "Адресний рядок", "Barra de direcciones", "Barre d’adresse", "Adressleiste", "Adres çubuğu", "شريط العناوين", "Pasek adresu");
-    ExplorerToggleHidden, "explorer.toggle_hidden", Explorer, false, (C, 0x48), ("Скрытые файлы", "Hidden files", "隠しファイル", "Arquivos ocultos", "显示/隐藏隐藏文件", "顯示/隱藏隱藏檔案", "Приховані файли", "Archivos ocultos", "Fichiers masqués", "Ausgeblendete Dateien", "Gizli dosyalar", "الملفات المخفية", "Ukryte pliki");
-    ExplorerToggleView, "explorer.toggle_view", Explorer, false, (C, 0x4D), ("Список / эскизы", "List / thumbnails", "一覧 / サムネイル", "Lista / miniaturas", "列表/缩略图视图", "清單 / 縮圖", "Список / ескізи", "Lista / miniaturas", "Liste / miniatures", "Liste / Miniaturansichten", "Liste / küçük resimler", "قائمة / صور مصغرة", "Lista / miniatury");
     ExplorerRename, "explorer.rename", Explorer, false, (0, 0x71), ("Переименовать", "Rename", "名前の変更", "Renomear", "重命名", "重新命名", "Перейменувати", "Renombrar", "Renommer", "Umbenennen", "Yeniden adlandır", "إعادة تسمية", "Zmień nazwę");
     ExplorerDelete, "explorer.delete", Explorer, false, (0, 0x2E), ("Удалить", "Delete", "削除", "Excluir", "删除", "刪除", "Видалити", "Eliminar", "Supprimer", "Löschen", "Sil", "حذف", "Usuń");
     ExplorerUndo, "explorer.undo", Explorer, false, (C, 0x5A), ("Отменить действие", "Undo", "元に戻す", "Desfazer", "撤销", "復原", "Скасувати дію", "Deshacer", "Annuler", "Rückgängig", "Geri al", "تراجع", "Cofnij");
@@ -176,29 +152,11 @@ actions! {
     ExplorerCopyPath, "explorer.copy_path", Explorer, false, (C | S, 0x43), ("Копировать путь", "Copy path", "パスをコピー", "Copiar caminho", "复制路径", "複製路徑", "Копіювати шлях", "Copiar ruta", "Copier le chemin", "Pfad kopieren", "Yolu kopyala", "نسخ المسار", "Kopiuj ścieżkę");
     ExplorerPasteShortcut, "explorer.paste_shortcut", Explorer, false, (C | S, 0x56), ("Вставить ярлык", "Paste shortcut", "ショートカットの貼り付け", "Colar atalho", "粘贴快捷方式", "貼上捷徑", "Вставити ярлик", "Pegar acceso directo", "Coller le raccourci", "Verknüpfung einfügen", "Kısayol yapıştır", "لصق الاختصار", "Wklej skrót");
     ExplorerRefresh, "explorer.refresh", Explorer, false, (0, 0x74), ("Обновить", "Refresh", "更新", "Atualizar", "刷新", "重新整理", "Оновити", "Actualizar", "Actualiser", "Aktualisieren", "Yenile", "التحديث", "Odśwież");
-    ExplorerQuickLook, "explorer.quick_look", Explorer, false, (0, 0x20), ("Быстрый просмотр", "Quick look", "クイックルック", "Visualização rápida", "快速预览", "快速預覽", "Швидкий перегляд", "Vista rápida", "Aperçu rapide", "Schnellansicht", "Hızlı bakış", "معاينة سريعة", "Szybki podgląd");
-    ExplorerParent, "explorer.parent", Explorer, false, (0, 0x08), ("На уровень вверх", "Up one folder", "上のフォルダーへ", "Subir uma pasta", "返回上级文件夹", "移至上一層資料夾", "На рівень угору", "Subir una carpeta", "Dossier parent", "Übergeordneter Ordner", "Üst klasör", "الصعود مجلدًا واحدًا", "Folder wyżej");
-    ExplorerBack, "explorer.back", Explorer, false, (A, 0x25), ("Назад", "Back", "戻る", "Voltar", "后退", "上一頁", "Назад", "Atrás", "Précédent", "Zurück", "Geri", "رجوع", "Wstecz");
-    ExplorerForward, "explorer.forward", Explorer, false, (A, 0x27), ("Вперёд", "Forward", "進む", "Avançar", "前进", "下一頁", "Уперед", "Adelante", "Suivant", "Vorwärts", "İleri", "إلى الأمام", "Dalej");
     ExplorerProperties, "explorer.properties", Explorer, false, (A, 0x0D), ("Свойства", "Properties", "プロパティ", "Propriedades", "属性", "內容", "Властивості", "Propiedades", "Propriétés", "Eigenschaften", "Özellikler", "خصائص", "Właściwości");
-    ExplorerFullscreen, "explorer.fullscreen", Explorer, false, (0, 0x7A), ("Во весь экран", "Fullscreen", "全画面表示", "Tela cheia", "全屏", "全螢幕", "На весь екран", "Pantalla completa", "Plein écran", "Vollbild", "Tam ekran", "ملء الشاشة", "Pełny ekran");
     TaskmgrToggle, "taskmgr.toggle", TaskMgr, true, (C | A, 0x54), ("Показать диспетчер задач", "Show the task manager", "タスクマネージャーを表示", "Mostrar gerenciador de tarefas", "唤起任务管理器", "顯示工作管理員", "Показати диспетчер завдань", "Mostrar el administrador de tareas", "Afficher le gestionnaire des tâches", "Task-Manager anzeigen", "Görev yöneticisini göster", "إظهار إدارة المهام", "Pokaż menedżera zadań");
     TaskmgrSearch, "taskmgr.search", TaskMgr, false, (C, 0x46), ("Поиск процесса", "Search", "プロセス検索", "Pesquisar processo", "搜索进程", "搜尋處理程序", "Пошук процесу", "Buscar proceso", "Rechercher", "Suchen", "Ara", "البحث", "Szukaj");
     TaskmgrEndTask, "taskmgr.end_task", TaskMgr, false, (0, 0x2E), ("Снять задачу", "End task", "タスクの終了", "Finalizar tarefa", "结束任务", "結束工作", "Зняти завдання", "Finalizar tarea", "Fin de tâche", "Task beenden", "Görevi sonlandır", "إنهاء المهمة", "Zakończ zadanie");
     TaskmgrRefresh, "taskmgr.refresh", TaskMgr, false, (0, 0x74), ("Обновить", "Refresh", "更新", "Atualizar", "刷新", "重新整理", "Оновити", "Actualizar", "Actualiser", "Aktualisieren", "Yenile", "التحديث", "Odśwież");
-    PhotoNext, "serenephotos.next", PhotoView, false, (0, 0x27), ("Следующее фото", "Next picture", "次の画像", "Próxima foto", "下一张", "下一張相片", "Наступне фото", "Imagen siguiente", "Image suivante", "Nächstes Bild", "Sonraki resim", "الصورة التالية", "Następne zdjęcie");
-    PhotoPrev, "serenephotos.prev", PhotoView, false, (0, 0x25), ("Предыдущее фото", "Previous picture", "前の画像", "Foto anterior", "上一张", "上一張相片", "Попереднє фото", "Imagen anterior", "Image précédente", "Vorheriges Bild", "Önceki resim", "الصورة السابقة", "Poprzednie zdjęcie");
-    PhotoFirst, "serenephotos.first", PhotoView, false, (0, 0x24), ("Первое фото", "First picture", "最初の画像", "Primeira foto", "第一张", "第一張相片", "Перше фото", "Primera imagen", "Première image", "Erstes Bild", "İlk resim", "الصورة الأولى", "Pierwsze zdjęcie");
-    PhotoLast, "serenephotos.last", PhotoView, false, (0, 0x23), ("Последнее фото", "Last picture", "最後の画像", "Última foto", "最后一张", "最後一張相片", "Останнє фото", "Última imagen", "Dernière image", "Letztes Bild", "Son resim", "الصورة الأخيرة", "Ostatnie zdjęcie");
-    PhotoActualSize, "serenephotos.actual_size", PhotoView, false, (0, 0x31), ("Реальный размер", "Actual size", "実際のサイズ", "Tamanho real", "实际大小", "實際大小", "Реальний розмір", "Tamaño real", "Taille réelle", "Tatsächliche Größe", "Gerçek boyut", "الحجم الفعلي", "Rzeczywisty rozmiar");
-    PhotoFit, "serenephotos.fit", PhotoView, false, (0, 0x46), ("По размеру окна", "Fit to window", "ウィンドウに合わせる", "Ajustar à janela", "适应窗口", "符合視窗大小", "За розміром вікна", "Ajustar a la ventana", "Ajuster à la fenêtre", "An Fenster anpassen", "Pencereye sığdır", "ملاءمة النافذة", "Dopasuj do okna");
-    PhotoRotateCw, "serenephotos.rotate_cw", PhotoView, false, (0, 0x52), ("Повернуть по часовой", "Rotate clockwise", "右に回転", "Girar no sentido horário", "顺时针旋转", "順時針旋轉", "Повернути за годинниковою", "Girar a la derecha", "Pivoter vers la droite", "Nach rechts drehen", "Sağa döndür", "التدوير باتجاه عقارب الساعة", "Obróć w prawo");
-    PhotoRotateCcw, "serenephotos.rotate_ccw", PhotoView, false, (S, 0x52), ("Повернуть против часовой", "Rotate counter-clockwise", "左に回転", "Girar no sentido anti-horário", "逆时针旋转", "逆時針旋轉", "Повернути проти годинникової", "Girar a la izquierda", "Pivoter vers la gauche", "Nach links drehen", "Sola döndür", "التدوير عكس اتجاه عقارب الساعة", "Obróć w lewo");
-    PhotoPrint, "serenephotos.print", PhotoView, false, (C, 0x50), ("Печать", "Print", "印刷", "Imprimir", "打印", "列印", "Друк", "Imprimir", "Imprimer", "Drucken", "Yazdır", "طباعة", "Drukuj");
-    PhotoDelete, "serenephotos.delete", PhotoView, false, (0, 0x2E), ("Удалить фото", "Delete the picture", "画像を削除", "Excluir foto", "删除图片", "刪除相片", "Видалити фото", "Eliminar la imagen", "Supprimer l’image", "Bild löschen", "Resmi sil", "حذف الصورة", "Usuń zdjęcie");
-    DiskUp, "serenedisk.up", SereneDisk, false, (0, 0x08), ("На уровень вверх", "Up one level", "上の階層へ", "Subir um nível", "返回上级", "移至上一層", "На рівень угору", "Subir un nivel", "Niveau supérieur", "Eine Ebene höher", "Bir düzey yukarı", "الصعود مستوى واحدًا", "Poziom wyżej");
-    DiskRefresh, "serenedisk.refresh", SereneDisk, false, (0, 0x74), ("Сканировать заново", "Rescan", "再スキャン", "Examinar novamente", "重新扫描", "重新掃描", "Сканувати заново", "Volver a analizar", "Analyser à nouveau", "Erneut scannen", "Yeniden tara", "إعادة الفحص", "Skanuj ponownie");
-    DiskNextDrive, "serenedisk.next_drive", SereneDisk, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente", "Lecteur suivant", "Nächstes Laufwerk", "Sonraki sürücü", "محرك الأقراص التالي", "Następny dysk");
 }
 
 pub type Table = [Shortcut; ALL.len()];
@@ -223,24 +181,6 @@ pub fn parse_table(text: &str) -> Table {
         }
     }
     t
-}
-
-/// Commented reference of every shortcut, used when opening `shortcuts.txt` directly in an editor.
-pub fn template_text(t: &Table) -> String {
-    let mut out = String::from(
-        "# Serene keyboard shortcuts\n\
-         # Remove the leading '#' on a line to set a shortcut, or set it to 'none' to disable.\n\
-         # Example: search.open = Ctrl+Space\n",
-    );
-    for tool in TOOLS {
-        out.push_str(&format!("\n# [{}]\n", tool.id()));
-        for &act in &ALL {
-            if act.tool() == tool {
-                out.push_str(&format!("# {} = {}\n", act.id(), t[act as usize].format()));
-            }
-        }
-    }
-    out
 }
 
 /// Only what differs from the defaults.

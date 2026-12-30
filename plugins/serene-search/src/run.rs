@@ -166,7 +166,7 @@ pub const KNOWN: &[(&str, &str, &str, &str, &str, &str, &str)] = &[
 ];
 const POPULAR: usize = 8;
 
-/// A bare "notepad" resolves to the Store app's execution alias, which skips the IFEO redirect (serenetools);
+/// A bare "notepad" resolves to the Store app's execution alias, which skips a program set in Notepad's place;
 /// the System32 path does not.
 pub fn past_alias(file: &str) -> String {
     if file.eq_ignore_ascii_case("notepad") || file.eq_ignore_ascii_case("notepad.exe") {

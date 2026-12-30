@@ -140,7 +140,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                     let mods = current_mods();
                     if get(Action::ExplorerRefresh).matches(mods, vk) {
                         reload(h);
-                    } else if get(Action::ExplorerSearch).matches(mods, vk) {
+                    } else if (mods, vk) == (serene_common::shortcuts::MOD_CONTROL, 0x46) {
                         SetFocus(EDIT.get());
                     } else {
                         match vk {

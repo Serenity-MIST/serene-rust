@@ -54,11 +54,8 @@ mod tests {
     fn default_order_has_section_breaks() {
         let s = shown(&default_order(), |_| true);
         assert_eq!(items(&default_order()), CATALOG.iter().copied().filter(|i| !OFF.contains(i)).collect::<Vec<_>>());
-        // Default breaks before bar settings and before the destructive tools.
-        assert_eq!(s.iter().filter(|(_, sep)| *sep).count(), 2);
-        for i in [BarSettings, Purge] {
-            assert!(s.iter().find(|(x, _)| *x == i).unwrap().1, "{i:?} keeps its break");
-        }
+        assert_eq!(s.iter().filter(|(_, sep)| *sep).count(), 1);
+        assert!(s.iter().find(|(x, _)| *x == BarSettings).unwrap().1, "the bar's settings keep their break");
         assert!(!s[0].1); // no divider over the first row
         assert_eq!(parse(""), default_order()); // no file: the breaks are there
     }
@@ -66,7 +63,7 @@ mod tests {
     #[test]
     fn file_order_wins_and_minus_hides() {
         let v = of("bars\ncascade\n-close\nstacked\n");
-        assert_eq!(items(&v), vec![BarSettings, Cascade, Stacked, TaskMgr, QuickSettings, WinSettings, Personalization, DiskCleaner, Hardware, Purge]);
+        assert_eq!(items(&v), vec![BarSettings, Cascade, Stacked, TaskMgr, QuickSettings, WinSettings, Personalization, DiskCleaner, Hardware]);
     }
 
     #[test]
@@ -98,15 +95,15 @@ mod tests {
 
     #[test]
     fn round_trip_keeps_the_dividers_and_the_hidden() {
-        let v = of("-purge\nlock\n---\nbars\n");
+        let v = of("-hardware\nlock\n---\nbars\n");
         let text = serialize(&v);
         assert_eq!(parse(&text), v);
         assert!(text.starts_with("lock\n---\nbars\n"));
-        assert!(text.contains("-purge\n"));
+        assert!(text.contains("-hardware\n"));
         assert_eq!(text.lines().last(), Some("-close"));
         // an item the file never mentions stands last, shown (a version that adds one puts it on the menu)
         let mut v = of("lock\n");
-        assert_eq!(v.pop(), Some(Entry::Item(Purge)));
+        assert_eq!(v.pop(), Some(Entry::Item(Hardware)));
         assert_eq!(v[0], Entry::Item(Lock));
     }
 
@@ -117,7 +114,7 @@ mod tests {
         assert_eq!(s[0], (Lock, false));
         assert_eq!(s[1], (BarSettings, true));
         // a divider above an item that is not on this bar goes with it, the next one keeps its own
-        let s = shown(&of("lock\n---\npurge\n---\nbars\n"), |i| i != Purge);
+        let s = shown(&of("lock\n---\nhardware\n---\nbars\n"), |i| i != Hardware);
         assert_eq!(s[0], (Lock, false));
         assert_eq!(s[1], (BarSettings, true));
         assert_eq!(s[2], (TaskMgr, false));
@@ -127,7 +124,7 @@ mod tests {
     fn whole_menu() -> Vec<Entry> {
         let mut v = Vec::new();
         for i in CATALOG {
-            if matches!(i, Lock | BarSettings | Purge | CloseBar) { v.push(Entry::Divider); }
+            if matches!(i, Lock | BarSettings | CloseBar) { v.push(Entry::Divider); }
             v.push(Entry::Item(i));
         }
         v

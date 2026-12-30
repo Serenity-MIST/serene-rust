@@ -73,8 +73,8 @@ pub fn exe_path(pid: u32) -> Option<String> {
     }
 }
 
-/// Ends every process started from the exe at `path`. By path, not by name: `taskkill /im serenedisk.exe` also ends the real
-/// SereneDisk (its 32-bit exe is SereneDisk.exe), and names are no proof of anything. Returns how many were ended.
+/// Ends every process started from the exe at `path`. By path, not by name: another program can
+/// have a file of the same name. Returns how many were ended.
 pub fn kill_exe(path: &std::path::Path) -> usize {
     let want = path.to_string_lossy().to_lowercase();
     let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else { return 0 };

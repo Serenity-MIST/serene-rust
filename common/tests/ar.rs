@@ -39,11 +39,7 @@ fn isolated_switch() {
         assert_eq!(Action::SearchOpen.label(), label);
         assert_eq!(Action::SearchOpen.id(), "search.open");
         if want == Lang::Ar {
-            assert_eq!(tables::extra("Text file", "Text file"), "ملف نصي");
-            assert_eq!(tables::extra("Media file", "Media file"), "ملف وسائط");
-            assert_eq!(tables::extra("Serene Notepad", "Serene Notepad"), "مفكرة Serene");
             assert_eq!(tables::extra("File search", "File search"), "بحث الملفات");
-            assert_eq!(tables::start_name("Serene Notepad"), "مفكرة Serene");
         }
     }
 }

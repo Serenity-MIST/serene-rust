@@ -12,7 +12,6 @@ pub mod adaptive_brightness;
 #[cfg(feature = "audio")]
 pub mod audio;
 pub mod apps;
-pub mod assoc;
 pub mod backbuf;
 pub mod bar_defaults;
 pub mod bar_displays;
@@ -54,9 +53,8 @@ pub mod health;
 pub mod motion;
 pub mod msg;
 pub mod place;
-pub mod window_memory;
-pub mod parts;
-pub mod phone; // Windows' own parts and their switches
+pub mod parts; // Windows' own parts and their switches
+pub mod phone;
 pub mod policy;
 pub mod portal;
 pub mod power;
@@ -360,24 +358,17 @@ mod tests {
             r"serene-desktop\serene-desktop.exe",
             r"serene-settings\serene-settings.exe",
             r"serene-settings\serene-wallpaper.exe",
-            r"serene-shortcuts\serene-shortcuts.exe",
             r"Serene\Serene.exe",
             r"Serene\version.txt",
             r"serene-index\serene-index.exe",
             r"serenebar\serenebar.exe",
             r"serene-files\serene-files.exe",
             r"serenetasks\serene-tasks.exe",
-            r"serenephotos\serenephotos.exe",
-            r"serene-diskmap\serenedisk.exe",
-            r"serenetools\serenetools.exe",
-            r"debloat\debloat.exe",
-            r"purge\purge.exe",
             r"PowerShell\7\pwsh.exe",
             r"bogus-only\probe.exe",
         ] {
             make(&bogus_pf.join(rel), "decoy");
         }
-        make(&bogus_pf.join(r"serenedisk\serenedisk.exe"), "Serene Disk decoy");
         for rel in [
             r"Serene\lang.txt",
             r"Serene\profile.txt",
@@ -460,12 +451,8 @@ mod tests {
         );
         assert_eq!(super::startup::Scope::HklmStartupFolder.folder_path(), Some(real_pd_path.join(r"Microsoft\Windows\Start Menu\Programs\Startup")));
         assert_eq!(super::shortcuts::file(), Some(real_pd_path.join(r"Serene\shortcuts.txt")));
-        assert_eq!(super::shortcuts::program_file(r"serenedisk\serenedisk.exe"), real_pf_path.join(r"serenedisk\serenedisk.exe"));
         assert!(!super::shortcuts::pf(r"bogus-only\probe.exe"), "bogus ProgramFiles probe must not be found");
         assert_eq!(super::shortcuts::pf(r"serene-desktop\serene-desktop.exe"), real_pf_path.join(r"serene-desktop\serene-desktop.exe").is_file());
-        let installed = real_pf_path.join(r"serene-shortcuts\serene-shortcuts.exe");
-        let beside = std::env::current_exe().ok().map(|e| e.with_file_name("serene-shortcuts.exe"));
-        assert_eq!(super::shortcuts::tool_exe(), [Some(installed), beside].into_iter().flatten().find(|p| p.is_file()));
         assert_eq!(super::eco::profile_file(), Some(real_pd_path.join(r"Serene\profile.txt")));
         assert_eq!(super::shell_block::noop_debugger(), format!(r"{real_win}\System32\systray.exe"));
         let own = real_pf_path.join("serene-settings").join("serene-settings.exe");

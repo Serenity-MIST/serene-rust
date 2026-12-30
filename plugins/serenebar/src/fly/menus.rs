@@ -190,7 +190,6 @@ pub(crate) fn bar_menu_label(i: crate::barmenu::Item, op: u8) -> String {
 pub(crate) fn available(i: crate::barmenu::Item) -> bool {
     use crate::barmenu::Item as B;
     match i {
-        B::Purge => crate::purge_installed(),
         B::Opacity => true,
         B::QuickSettings => crate::opt(Opt::NoNet) != 0 && crate::opt(Opt::NoSound) != 0,
         _ => true,
@@ -236,7 +235,7 @@ pub fn context_menu(x: i32) {
         }
         if crate::opt(Opt::NoMenuHints) == 0 {
             if matches!(i, B::WinSettings) {
-                // the shortcut that opens Windows' settings is configurable (serene-shortcuts): show the user's binding,
+                // the shortcut that opens Windows' settings is configurable: show the user's binding,
                 // "Win+I" only while it is untouched — the fixed menu on main did the same. Bar menu's own switch
                 // (Keyboard shortcuts in the menu) can keep the whole lot off the menu
                 let k = i18n::shortcuts::get(i18n::shortcuts::Action::ShellOpenSettings);
@@ -279,7 +278,6 @@ pub fn context_menu(x: i32) {
                 i18n::style::set_bar_opacity(steps[next]);
                 crate::settings::relook(false);
             }
-            Some(B::Purge) => crate::open_purge(),
             Some(B::CloseBar) => crate::close_bar(), // quits the bar, brings the Windows taskbar back
         }
     });

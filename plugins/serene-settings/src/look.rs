@@ -14,11 +14,8 @@ fn terminal_switch() -> Option<bool> {
     Some(serene_common::terminal::enabled())
 }
 
-/// Where the accent comes from, the terminal and the icons of the programs (`Op::Look(7)`, `Op::Look(10)`).
+/// Where the accent comes from, and the terminal.
 pub(super) fn personal_rows() -> Vec<Row> {
-    fn row(label: &str, value: fn() -> String, id: u8) -> Row {
-        Row::Cycle(label.into(), value, Op::Look(id))
-    }
     vec![
         Row::Hint(
             Box::new(Row::Switch(
@@ -36,9 +33,6 @@ pub(super) fn personal_rows() -> Vec<Row> {
             )),
             t!("Windows Terminal: цвета темы для cmd и PowerShell, логотип при открытии cmd. Перезапустите Терминал", "Windows Terminal: theme colors for cmd and PowerShell, the logo when cmd opens. Restart Terminal", ar: "‏Windows Terminal: ألوان السمة لـ cmd وPowerShell، والشعار عند فتح cmd. أعد تشغيل الطرفية", ja: "Windows Terminal: cmd と PowerShell にテーマの色を適用し、cmd を開くとロゴを表示します。ターミナルを再起動してください", pt: "Windows Terminal: cores do tema no cmd e no PowerShell, o logotipo ao abrir o cmd. Reinicie o Terminal", zh: "Windows 终端：为 cmd 和 PowerShell 使用主题颜色，打开 cmd 时显示徽标。请重启终端", cs: "Windows Terminal: barvy motivu pro cmd a PowerShell, logo při otevření cmd. Restartujte Terminál", es: "Windows Terminal: colores del tema para cmd y PowerShell, el logotipo al abrir cmd. Reinicia Terminal", de: "Windows Terminal: Designfarben für cmd und PowerShell, das Logo beim Öffnen von cmd. Terminal neu starten", fr: "Windows Terminal : couleurs du thème pour cmd et PowerShell, le logo à l’ouverture de cmd. Redémarrez le Terminal", tr: "Windows Terminal: cmd ve PowerShell için tema renkleri, cmd açılınca logo. Terminali yeniden başlatın", tw: "Windows 終端機：為 cmd 和 PowerShell 套用佈景主題色彩，開啟 cmd 時顯示標誌。請重新啟動終端機", ko: "Windows 터미널: cmd와 PowerShell에 테마 색을 적용하고 cmd를 열면 로고를 표시합니다. 터미널을 다시 시작하세요", uk: "Windows Terminal: кольори теми для cmd і PowerShell, логотип під час відкриття cmd. Перезапустіть Термінал", pl: "Windows Terminal: kolory motywu dla cmd i PowerShell, logo przy otwieraniu cmd. Uruchom Terminal ponownie").into(),
         ),
-        rows::hinted(row(t!("Значки программ", "App icons", ar: "أيقونات التطبيقات", ja: "アプリのアイコン", pt: "Ícones dos aplicativos", zh: "应用图标", es: "Iconos de las apps", de: "App-Symbole", fr: "Icônes des applications", tr: "Uygulama simgeleri", tw: "應用程式圖示", ko: "앱 아이콘", uk: "Значки програм", pl: "Ikony aplikacji"), value::<7>, 7),
-            t!("Стиль значков Serene на панели задач и в окнах программ", "Icon style used across Serene tools and the taskbar", ar: "نمط الأيقونات المستخدم في أدوات Serene وشريط المهام", ja: "Serene ツールとタスクバーで使用するアイコンのスタイル", pt: "Estilo dos ícones usados nas ferramentas Serene e na barra de tarefas", zh: "Serene 工具和任务栏使用的图标样式", es: "Estilo de iconos usado en las herramientas de Serene y la barra de tareas", de: "Symbolstil für Serene-Tools und die Taskleiste", fr: "Style d’icônes utilisé dans les outils Serene et la barre des tâches", tr: "Serene araçlarında ve görev çubuğunda kullanılan simge stili", tw: "Serene 工具與工作列所使用的圖示樣式", ko: "Serene 도구 및 작업 표시줄에 사용되는 아이콘 스타일", uk: "Стиль значків Serene на панелі завдань і в інструментах", pl: "Styl ikon używany w narzędziach Serene i na pasku zadań")),
-        row(t!("Значок Serene Files", "Serene Files icon", ar: "أيقونة Serene Files", ja: "Serene Files のアイコン", pt: "Ícone do Serene Files", zh: "Serene Files 图标", es: "Icono de Serene Files", de: "Rust-Explorer-Symbol", fr: "Icône de Serene Files", tr: "Serene Files simgesi", tw: "Serene Files 圖示", ko: "Serene Files 아이콘", uk: "Значок Serene Files", pl: "Ikona Serene Filesa"), value::<10>, 10),
     ]
 }
 
@@ -97,16 +91,6 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
         3 => (pct(&ICON_SIZES), ICON_SIZES.iter().position(|&v| v == st::icon_size())),
         4 => (pct(&OPACITIES), OPACITIES.iter().position(|&v| v == st::bar_opacity())),
         5 => (vec![t!("По центру", "Centered", ar: "في الوسط", ja: "中央", pt: "No centro", zh: "居中", es: "Al centro", de: "Zentriert", fr: "Au centre", tr: "Ortada", tw: "置中", ko: "가운데", uk: "По центру", pl: "Wyśrodkowane").into(), t!("Слева", "Left", ar: "اليسار", ja: "左", pt: "Esquerda", zh: "左侧", es: "Izquierda", de: "Links", fr: "Gauche", tr: "Sol", tw: "左側", ko: "왼쪽", uk: "Ліворуч", pl: "Lewo").into()], Some(st::align_left() as usize)),
-        7 => (vec![
-            t!("A: стекло", "A: glass", ar: "A: زجاجي", ja: "A: ガラス", pt: "A: vidro", zh: "A：玻璃", es: "A: cristal", de: "A: Glas", fr: "A : verre", tr: "A: cam", tw: "A：玻璃", ko: "A: 유리", uk: "A: скло", pl: "A: szkło").into(),
-            t!("B: плитки", "B: tiles", ar: "B: مربعات", ja: "B: タイル", pt: "B: blocos", zh: "B：磁贴", es: "B: mosaicos", de: "B: Kacheln", fr: "B : tuiles", tr: "B: karolar", tw: "B：磚", ko: "B: 타일", uk: "B: плитки", pl: "B: kafelki").into(),
-            t!("C: грани", "C: bevel", ar: "C: مشطوف", ja: "C: 面取り", pt: "C: chanfro", zh: "C：斜角", es: "C: bisel", de: "C: Fase", fr: "C : biseau", tr: "C: pah", tw: "C：斜角", ko: "C: 베벨", uk: "C: грані", pl: "C: fazowanie").into(),
-        ], Some(serene_common::icons::variant() as usize)),
-        10 => (vec![
-            t!("Serene", "Serene", ar: "Serene", ja: "Serene", pt: "Serene", zh: "Serene", es: "Serene", de: "Serene", fr: "Serene", tr: "Serene", tw: "Serene", ko: "Serene", uk: "Serene", pl: "Serene").into(),
-            t!("Синяя папка", "Blue folder", ar: "مجلد أزرق", ja: "青いフォルダー", pt: "Pasta azul", zh: "蓝色文件夹", es: "Carpeta azul", de: "Blauer Ordner", fr: "Dossier bleu", tr: "Mavi klasör", tw: "藍色資料夾", ko: "파란 폴더", uk: "Синя тека", pl: "Niebieski folder").into(),
-            t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into(),
-        ], Some(serene_common::icons::explorer_look() as usize)),
         _ => (vec![t!("Вместе с программами", "With the apps", ar: "مع التطبيقات", ja: "アプリと一緒", pt: "Com os aplicativos", zh: "与应用在一起", es: "Con las apps", de: "Bei den Apps", fr: "Avec les applications", tr: "Uygulamalarla", tw: "與應用程式一起", ko: "앱과 함께", uk: "Разом із програмами", pl: "Razem z aplikacjami").into(), t!("В самом углу", "In the corner", ar: "في الزاوية", ja: "隅に配置", pt: "No canto", zh: "放在角落", es: "En la esquina", de: "In der Ecke", fr: "Dans le coin", tr: "Köşede", tw: "放在角落", ko: "모서리", uk: "У самому кутку", pl: "W narożniku").into()], Some(st::start_left() as usize)),
     }
 }
@@ -120,8 +104,6 @@ pub(super) fn choose(id: u8, i: usize) {
         4 => OPACITIES.get(i).copied().map_or(Ok(()), st::try_set_bar_opacity),
         5 => st::try_set_align_left(i == 1),
         6 => st::try_set_start_left(i == 1),
-        7 => serene_common::icons::try_set_variant(i as u8),
-        10 => serene_common::icons::try_set_explorer_look(i as u8),
         _ => return,
     };
     if res.is_err() {

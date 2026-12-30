@@ -25,10 +25,6 @@ BEGIN
   END
 END
 
-// window icons by style and variant (scripts/make-icons.mjs): id * 100 + variant * 10 + look
-100 ICON "../../assets/icons/serenetasks/a0.ico"
-101 ICON "../../assets/icons/serenetasks/a1.ico"
-110 ICON "../../assets/icons/serenetasks/b0.ico"
-111 ICON "../../assets/icons/serenetasks/b1.ico"
-120 ICON "../../assets/icons/serenetasks/c0.ico"
-121 ICON "../../assets/icons/serenetasks/c1.ico"
+// window icons, dark and light (scripts/make-icons.mjs): id * 100 + look
+100 ICON "../../assets/icons/serenetasks/dark.ico"
+101 ICON "../../assets/icons/serenetasks/light.ico"

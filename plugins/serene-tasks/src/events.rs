@@ -18,7 +18,7 @@ fn xy(l: isize) -> (i32, i32) {
 
 
 pub(crate) fn run_loop(app: Rc<App>, show: bool) {
-    // global hotkey (default Ctrl+Alt+T), changeable in serene-shortcuts
+    // global hotkey (default Ctrl+Alt+T), changeable in Settings
     let hwnd = app.win.handle.hwnd().unwrap();
     sync_hotkey(hwnd);
     serene_common::shortcuts::allow_broadcast(hwnd as _); // this window may be elevated

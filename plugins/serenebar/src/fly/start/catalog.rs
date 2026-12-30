@@ -3,13 +3,6 @@
 use super::*;
 use super::loader::Apartment;
 
-pub(super) fn replaced_by_serenetools(path: &str) -> bool {
-    let p = path.to_lowercase();
-    ["microsoft.windowscalculator_", "microsoft.windowsnotepad_", "microsoft.zunemusic_", r"\devmgmt.msc", r"\diskmgmt.msc", r"\notepad.lnk", r"\calculator.lnk", r"\registry editor.lnk", r"\event viewer.lnk", r"\windows media player legacy.lnk"]
-        .iter()
-        .any(|x| p.contains(x))
-}
-
 /// The Start menu folder a shortcut sits in (the first one below "Programs").
 pub(in crate::fly) fn group_of(path: &str) -> Option<&str> {
     path.split_once(r"\Start Menu\Programs\")?.1.split_once('\\').map(|p| p.0)

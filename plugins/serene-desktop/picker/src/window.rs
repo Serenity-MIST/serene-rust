@@ -182,22 +182,16 @@ pub(crate) unsafe fn refresh(h: HWND,v:&View,filters:&[(&str,&str)]) {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum PickerKey { Up, Refresh, Address, Search }
 
-pub(crate) fn picker_shortcut(table: &serene_common::shortcuts::Table, vk: u32, mods: u32, on_list: bool) -> Option<PickerKey> {
-    use serene_common::shortcuts::{Action, MOD_ALT, MOD_CONTROL, MOD_WIN};
-    let allow_in_edit = mods & (MOD_CONTROL | MOD_ALT | MOD_WIN) != 0 || matches!(vk, 0x70..=0x87);
-    if on_list && table[Action::ExplorerParent as usize].matches(mods, vk) {
-        return Some(PickerKey::Up);
+/// The keys of Windows' own file dialog. Backspace goes up only while the list has the keyboard: in a box it deletes text.
+pub(crate) fn picker_shortcut(vk: u32, mods: u32, on_list: bool) -> Option<PickerKey> {
+    use serene_common::shortcuts::MOD_CONTROL;
+    match (mods, vk) {
+        (0, 0x08) if on_list => Some(PickerKey::Up),
+        (0, 0x74) => Some(PickerKey::Refresh),
+        (MOD_CONTROL, 0x4C) => Some(PickerKey::Address),
+        (MOD_CONTROL, 0x46) => Some(PickerKey::Search),
+        _ => None,
     }
-    if (on_list || allow_in_edit) && table[Action::ExplorerRefresh as usize].matches(mods, vk) {
-        return Some(PickerKey::Refresh);
-    }
-    if (on_list || allow_in_edit) && table[Action::ExplorerAddress as usize].matches(mods, vk) {
-        return Some(PickerKey::Address);
-    }
-    if (on_list || allow_in_edit) && table[Action::ExplorerSearch as usize].matches(mods, vk) {
-        return Some(PickerKey::Search);
-    }
-    None
 }
 
 #[cfg(test)]

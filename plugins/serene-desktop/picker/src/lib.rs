@@ -136,7 +136,7 @@ unsafe fn run(h: HWND,v: &View,folder: PathBuf, filters:&[(&str,&str)], host:HWN
                 VK_RETURN if on_list=>Some((LIST,LBN_DBLCLK)),
                 VK_RETURN if matches!(GetDlgCtrlID(m.hwnd),BACK|UP|NATIVE|IDCANCEL|1010..=1014)=>Some((GetDlgCtrlID(m.hwnd),0)),
                 VK_RETURN=>Some((IDOK,0)),
-                _=>match picker_shortcut(&serene_common::shortcuts::snapshot(), vk, mods, on_list) {
+                _=>match picker_shortcut(vk, mods, on_list) {
                     Some(PickerKey::Up)=>Some((UP,0)),
                     Some(PickerKey::Refresh)=>Some((LOCATION,0)),
                     k @ Some(PickerKey::Address | PickerKey::Search)=>{
@@ -266,18 +266,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn picker_shortcuts_follow_registry_and_protect_text_edits() {
-        use serene_common::shortcuts::{defaults, Action, Shortcut, MOD_CONTROL, MOD_SHIFT};
-        let t = defaults();
-        assert_eq!(picker_shortcut(&t, 0x08, 0, true), Some(PickerKey::Up));
-        assert_eq!(picker_shortcut(&t, 0x08, 0, false), None);
-        assert_eq!(picker_shortcut(&t, 0x74, 0, false), Some(PickerKey::Refresh));
-        assert_eq!(picker_shortcut(&t, 0x4C, MOD_CONTROL, false), Some(PickerKey::Address));
-        assert_eq!(picker_shortcut(&t, 0x46, MOD_CONTROL, false), Some(PickerKey::Search));
-
-        let mut custom = t;
-        custom[Action::ExplorerSearch as usize] = Shortcut::new(MOD_CONTROL | MOD_SHIFT, 0x46);
-        assert_eq!(picker_shortcut(&custom, 0x46, MOD_CONTROL, false), None);
-        assert_eq!(picker_shortcut(&custom, 0x46, MOD_CONTROL | MOD_SHIFT, false), Some(PickerKey::Search));
+    fn picker_shortcuts_protect_text_edits() {
+        use serene_common::shortcuts::{MOD_CONTROL, MOD_SHIFT};
+        assert_eq!(picker_shortcut(0x08, 0, true), Some(PickerKey::Up));
+        assert_eq!(picker_shortcut(0x08, 0, false), None);
+        assert_eq!(picker_shortcut(0x74, 0, false), Some(PickerKey::Refresh));
+        assert_eq!(picker_shortcut(0x4C, MOD_CONTROL, false), Some(PickerKey::Address));
+        assert_eq!(picker_shortcut(0x46, MOD_CONTROL, false), Some(PickerKey::Search));
+        assert_eq!(picker_shortcut(0x46, MOD_CONTROL | MOD_SHIFT, false), None);
     }
 }

@@ -1,4 +1,4 @@
-// NTFS MFT reader shared by serene-clean (console) and serenedisk (GUI), with a directory-walk fallback for ReFS and other file systems.
+// NTFS MFT reader shared by serene-clean and the search index, with a directory-walk fallback for ReFS and other file systems.
 use std::{collections::{HashMap, HashSet}, ptr};
 use crate::mft_walk::scan_tree;
 use crate::{mft_read::{Table, file_name, text}, mft_runs, tf};

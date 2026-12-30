@@ -200,34 +200,6 @@ pub fn ask_with_theme(owner: HWND, spec: &DialogSpec, theme: Option<DialogTheme>
     }
 }
 
-/// Renders `spec` offscreen using the exact dialog painter (returns width, height, BGRA pixels).
-pub fn paint_preview(spec: &DialogSpec, dpi: i32, focused_id: i32, hovered_id: i32) -> (i32, i32, Vec<u8>) {
-    paint_preview_with_theme(spec, dpi, focused_id, hovered_id, None)
-}
-
-/// Renders `spec` offscreen with an optional `DialogTheme` override (returns width, height, BGRA pixels).
-pub fn paint_preview_with_theme(spec: &DialogSpec, dpi: i32, focused_id: i32, hovered_id: i32, theme: Option<DialogTheme>) -> (i32, i32, Vec<u8>) {
-    unsafe {
-        let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
-        inp.GdiplusVersion = 1;
-        let gdip = GdiplusStartup(&mut tok, &inp, null_mut()) == 0;
-        let dc = CreateCompatibleDC(null_mut());
-        let lo = compute_layout(spec, dpi, 1200, |s, mw, sz, wt, m| measure_txt(dc, s, mw, dpi, sz, wt, m));
-        let (w, h) = (lo.width, lo.height);
-        let bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB, ..zeroed() }, ..zeroed() };
-        let mut bits = null_mut();
-        let bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
-        let old = SelectObject(dc, bmp);
-        let colors = theme.map_or_else(current_colors, colors_from_theme);
-        paint_dialog_surface(dc, spec, &lo, colors, dpi, true, focused_id, hovered_id);
-        let len = (w as usize) * (h as usize) * 4;
-        let out = if !bits.is_null() { std::slice::from_raw_parts(bits as *const u8, len).to_vec() } else { vec![0; len] };
-        SelectObject(dc, old); DeleteObject(bmp); DeleteDC(dc);
-        if gdip { GdiplusShutdown(tok); }
-        (w, h, out)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::modal_owner_for;

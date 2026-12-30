@@ -1,7 +1,7 @@
 //! Background Start menu shortcut and UWP app discovery.
 
 use super::*;
-use super::catalog::{Shown, program, replaced_by_serenetools, shown_like_windows, url_starts_app, windows_tools};
+use super::catalog::{Shown, program, shown_like_windows, url_starts_app, windows_tools};
 use super::layout::has_exe_suffix;
 use super::catalog::catalog;
 use serene_common::apps::{is_gone, program_path};
@@ -114,7 +114,7 @@ pub fn load_apps() {
             // .url: a game of Steam or Epic has no other shortcut
             if is("lnk") || is("appref-ms") || (is("url") && std::fs::read(&p).is_ok_and(|b| url_starts_app(&String::from_utf8_lossy(&b)))) {
                 let name = p.file_stem().unwrap_or_default().to_string_lossy().to_string();
-                let entry = AppEntry::new(serene_common::tables::start_name(&name).to_owned(), wide(&p.to_string_lossy()), false);
+                let entry = AppEntry::new(name, wide(&p.to_string_lossy()), false);
                 if !serene_common::apps::is_uninstall_entry(&entry.lower) {
                     out.push(entry);
                 }
@@ -208,10 +208,6 @@ pub fn load_apps() {
         (t!("Свойства системы", "System Properties", ar: "خصائص النظام", ja: "システムのプロパティ", pt: "Propriedades do Sistema", zh: "系统属性", es: "Propiedades del sistema", de: "Systemeigenschaften", fr: "Propriétés système", tr: "Sistem Özellikleri", tw: "系統內容", uk: "Властивості системи", pl: "Właściwości systemu"), "sysdm.cpl"),
     ] {
         v.push(AppEntry::new(name.to_string(), wide(&format!(r"{sys}\System32\{file}")), false));
-    }
-    // with serenetools installed, list its programs instead of the ones it replaces
-    if std::env::var_os("ProgramFiles").is_some_and(|p| PathBuf::from(p).join(r"serenetools\serenetools.exe").is_file()) {
-        v.retain(|a| !replaced_by_serenetools(&a.path_str));
     }
     // what Windows' own Start lists: no manuals, web links, installers or uninstallers; its own tools in one Windows Tools folder
     if like {

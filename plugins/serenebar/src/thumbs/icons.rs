@@ -86,7 +86,7 @@ pub(super) unsafe fn shared_card_icon(key: ExeIcon, load: impl FnOnce() -> HICON
 }
 
 pub(super) unsafe fn load_card_icon(host: HWND, w: HWND) -> CardIcon {
-    // A window that names its own icon (the tools of serenetools share one exe) keeps it, as the bar button does.
+    // A window that names its own icon keeps it, as the bar button does.
     // The key is no file path, so the icon worker is never asked for it.
     let res = win_relaunch_icon(w);
     if !res.is_empty() {

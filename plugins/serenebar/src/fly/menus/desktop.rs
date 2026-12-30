@@ -30,7 +30,6 @@ fn glyph(item: Option<Item>) -> &'static str {
         Some(DiskCleaner) => "\u{EDA2}",
         Some(Hardware) => "\u{E88E}",
         Some(Opacity) => "\u{E790}",
-        Some(Purge) => "\u{E74D}",
         Some(CloseBar) => "\u{E711}",
     }
 }

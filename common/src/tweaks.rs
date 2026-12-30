@@ -1,7 +1,7 @@
 //! Registry groups that debloat applies and the task manager's Speed page shows.
 use crate::{reg, t};
 
-/// Telemetry scheduled tasks (Tiny11 deletes the same ones). purge deletes them for good; debloat disables every task whose path starts
+/// Telemetry scheduled tasks (Tiny11 deletes the same ones). debloat disables every task whose path starts
 /// with one of these ("... Appraiser Exp" on newer builds).
 pub const TELEMETRY_TASKS: &[&str] = &[
     r"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser",

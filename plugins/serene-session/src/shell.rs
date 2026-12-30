@@ -175,7 +175,7 @@ pub(crate) fn hotkey_applied(applied: u32, want: u32, ok: bool) -> u32 {
 }
 
 /// Show desktop (default Win+D) and the file manager (Win+E) for sessions where Explorer is not the shell; the keys are the
-/// configurable ones (serene-shortcuts) and follow a change at once. Never returns.
+/// configurable ones and follow a change at once. Never returns.
 pub(crate) fn hotkey_loop() {
     use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
     use serene_common::shortcuts::{self as sc, Action};

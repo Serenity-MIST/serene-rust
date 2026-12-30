@@ -344,7 +344,7 @@ fn plugin_staleness_compares_installed_files_with_the_installer_payload() {
     // an older installed copy is stale
     fs::write(&installed, b"old").unwrap();
     assert!(engine::plugin_stale(&[("serenebar.exe", installed.clone())], &mut expected, &mut on_disk));
-    // missing primary binary for an installed plugin (e.g. legacy serenedisk or IFEO-only serenetasks) is stale so Update repairs/migrates it
+    // missing primary binary for an installed plugin (e.g. an IFEO-only serenetasks) is stale so Update repairs/migrates it
     let other = root.join("elsewhere");
     fs::create_dir_all(&other).unwrap();
     assert!(engine::plugin_stale(&[("serenebar.exe", other.join("serenebar.exe"))], &mut expected, &mut on_disk));

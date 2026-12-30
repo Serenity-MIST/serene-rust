@@ -63,7 +63,7 @@ const TRUSTED_MS_SIGNERS: [&str; 5] = [
 ];
 
 /// Относительные пути собственных программ Serene внутри защищённой папки `%ProgramFiles%`.
-const SERENE_EXES: [&str; 22] = [
+const SERENE_EXES: [&str; 15] = [
     r"serene\serene.exe",
     r"serene\serene updater.exe",
     r"serenebar\serenebar.exe",
@@ -79,13 +79,6 @@ const SERENE_EXES: [&str; 22] = [
     r"serenetasks\debloat.exe",
     r"serene-settings\serene-settings.exe",
     r"serene-settings\serene-wallpaper.exe",
-    r"serene-shortcuts\serene-shortcuts.exe",
-    r"serenephotos\serenephotos.exe",
-    r"serene-diskmap\serenedisk.exe",
-    r"serenedisk\serenedisk.exe",
-    r"serenetools\serenetools.exe",
-    r"debloat\debloat.exe",
-    r"purge\purge.exe",
 ];
 
 pub struct Facts<'a> {
@@ -442,7 +435,6 @@ mod tests {
             ("serene-session.exe", r"C:\Program Files\serene-desktop\serene-session.exe"),
             ("serene-tasks.exe", r"C:\Program Files\serenetasks\serene-tasks.exe"),
             ("serene-settings.exe", r"C:\Program Files\serene-settings\serene-settings.exe"),
-            ("serenetools.exe", r"C:\Program Files\serenetools\serenetools.exe"),
             ("serene-index.exe", r"C:\Program Files\serene-index\serene-index.exe"),
         ] {
             let r = assess(&facts(name, exe, Some("explorer.exe"), true, Sig::Unsigned));

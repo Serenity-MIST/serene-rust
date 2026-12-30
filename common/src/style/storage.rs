@@ -8,8 +8,8 @@ use std::{
 /// Every shared file under %ProgramData%\Serene that non-elevated settings apps may update.
 pub const SHARED_FILES: &[&str] = &[
     "colors.txt", "side.txt", "autohide.txt", "bar-size.txt", "icon-size.txt",
-    "bar-opacity.txt", "align-left.txt", "start-left.txt", "floating.txt", 
-    "lang.txt", "icons.txt",
+    "bar-opacity.txt", "align-left.txt", "start-left.txt", "floating.txt",
+    "lang.txt",
     "tray-all.txt", "alttab-monitor.txt", "ui-font.txt", "accent.txt",
     "accent-wallpaper.txt", "wallpaper-accent.txt",
 ];
@@ -26,10 +26,6 @@ pub fn data_file(name: &str) -> Option<PathBuf> {
 
 pub(super) fn read_file_in(dir: Option<&Path>, name: &str) -> Option<String> {
     std::fs::read_to_string(dir?.join(name)).ok()
-}
-
-pub(crate) fn read_file(name: &str) -> Option<String> {
-    read_file_in(data_dir().as_deref(), name)
 }
 
 /// The file's text, "" when there is no file. Any other error is returned: a caller that writes the file back must not

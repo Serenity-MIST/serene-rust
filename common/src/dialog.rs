@@ -2,7 +2,7 @@
 mod place;
 mod paint;
 mod ui;
-pub use ui::{ask, ask_with_theme, paint_preview, paint_preview_with_theme};
+pub use ui::{ask, ask_with_theme};
 
 /// Optional appearance override so `serene-settings` dialogs inherit its colours without changing standalone callers.
 #[derive(Clone, Copy, Debug)]
