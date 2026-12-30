@@ -40,6 +40,13 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       Needs one key for every build: the secrets `SERENE_KEYSTORE` and `SERENE_KEYSTORE_PASSWORD`, which only the owner can save on GitHub
       (`phone` in `build.yml` takes them already). Saved by the owner on 2026-12-30; the key itself is only on their PC. The first build with it
       needs one last uninstall. `main` is protected since then: changes come through a pull request only.
+- [ ] **0k. For 0.1.5: notifications stay in the list under the calendar, and can be answered there** (the owner, 2026-12-30, with a picture: several
+      came, only one of Claude's was in the list). Seen in the code, not yet on their PC: the list is only what Windows itself still keeps
+      (`notif.rs`). What a program says through its tray icon, the phone's messages and calls with it (`tray/msg.rs`), pops up and is kept nowhere;
+      one that its program takes back is gone too.
+      - [ ] A list of our own: everything that popped up stays until it is cleared, the phone's too
+      - [ ] The phone's messages are answered in the list
+      - [ ] Those of programs on the PC: a click opens the program. To look into: whether their own reply field can be used from outside
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
