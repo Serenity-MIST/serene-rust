@@ -151,6 +151,11 @@ Ideas of 2026-12-30, with what the owner said. No version set yet but for the fi
 - [ ] **For 0.1.6: a file for the phone goes through one program** (the owner, 2026-12-30, saw two busy in the Task Manager). A paste goes from
       Serene Files over 127.0.0.1 to serene-link and from there to the phone, so the Task Manager counts it up to three times. Also
       for 0l: `tunnel.rs` `put` takes 4 MB, sends them, waits for the answer, and only then takes the next; to be measured on the real phone.
+      Measured by the owner on 0.1.5 (2026-12-30): a zip of about 700 MB in 59.8 s, so about 12 MB/s on average, 18 at the peak, going up and down.
+      To look at too: `WIFI_MODE_FULL_HIGH_PERF` does no more on new Android what it did (their phone has Android 16).
+- [ ] **For 0.1.6: a copy to a phone that is away waits, and says so** (from the owner's logs, 2026-12-30). The phone's connection broke and was back
+      52 s later; a paste in between failed after 17 s with "name taken" (`remote_shell.rs`: `found_at` did not get an answer, which counts
+      as "something is there"), though the name was free.
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
 - [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).
