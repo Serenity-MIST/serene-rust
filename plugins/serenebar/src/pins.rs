@@ -127,11 +127,26 @@ fn list_unpinned(file: &std::path::Path, key: &(String, String)) {
     let _ = serene_common::files::save(file, t);
 }
 
+/// Our own shortcuts to the file manager.
+unsafe fn manager_files(manager: &std::path::Path) -> Vec<PathBuf> {
+    std::fs::read_dir(pin_dir()).into_iter().flatten().flatten().map(|e| e.path()).filter(|f| {
+        let lnk = wide(&f.to_string_lossy());
+        f.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")) && file_manager::is_alias(Some(&lnk), &lnk_target(&lnk), &lnk_args(&lnk), &lnk_aumid(&lnk), manager)
+    }).collect()
+}
+
 pub(super) unsafe fn unpin(i: usize) {
     let Some(p) = PINS.with_borrow_mut(|p| (i < p.len()).then(|| p.remove(i))) else { return };
     if p.file_manager {
         // Leave the original shortcuts usable in Windows and if replacement is disabled.
-        if set_manager_unpinned(true) { DestroyIcon(p.icon); }
+        if set_manager_unpinned(true) {
+            DestroyIcon(p.icon);
+            story("the file manager is taken away by the menu");
+            // the ones we made ourselves go: at the next start one of them says that it was pinned again
+            if let Some(rx) = file_manager::replacement() {
+                for f in manager_files(&rx).into_iter().filter(|f| f.parent().is_some_and(real_dir)) { let _ = std::fs::remove_file(f); }
+            }
+        }
         else { PINS.with_borrow_mut(|pins| pins.insert(i, p)); }
         return;
     }

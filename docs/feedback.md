@@ -6,10 +6,13 @@ In the owner's order. Collected first, fixed together after.
 
 Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
 
-- [ ] **0. After a restart the apps on the taskbar still have the problem in 0.1.2** (the owner, on their PC; taken to be the pins that go).
-      Not seen here: a pin file outlives two sign-ins as Windows does them. New in 0.1.3, as the owner asked ("logs of everything"): `Serene\story.log` has every start of a part,
-      the end of a session with the pin files that are there, every pin made, taken away or read, and every app the taskbar opens. "Save logs"
-      adds how things stand at that moment (`now.txt`).
+- [ ] **0. After a restart the pin of Serene Files is gone from the taskbar** (the owner, on their PC). Cause found in their logs of 2026-12-30:
+      they unpinned it once, which wrote `serene:file-manager|` into `unpinned.txt`; pinning it again from its own window did not take that
+      away, so every start hid it ("shown 1 of 3" in `story.log`, four shortcuts in `pinned`). Other pins stayed. The fix is on
+      `fix/phone-update`, for 0.1.5; it also brings the pin back by itself. To tick when it is there on their PC.
+- [ ] **0g. For 0.1.5: "Save logs" takes everything** (the owner, 2026-12-30). It takes the logs of all parts on the PC already. Missing: the phone
+      app's (asked over the link while it is connected), and more than their start from Settings, the Task Manager and Serene Link.
+- [ ] **0h. The desktop stood still for more than 1.5 s** shortly after a start, six times in three days in the same logs (`fence-trace.log`).
 
 - [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
       at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all

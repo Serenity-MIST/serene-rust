@@ -67,6 +67,11 @@ unsafe fn write_link(r: &Relaunch, file: &std::path::Path) -> windows::core::Res
 
 /// Pins the app a window named, under its own name, icon and app id. Already pinned = nothing.
 pub(crate) unsafe fn pin_relaunch(r: &Relaunch) {
+    // Serene Files names itself like that too, but there is one file manager, which `pin_exe` knows: a pin made here
+    // was there until the next start only, when the note that it had been unpinned once hid it again
+    if let Some(rx) = file_manager::replacement().filter(|rx| file_manager::is_alias(None, &r.exe, &r.args, &r.id, rx)) {
+        return pin_exe(&rx.to_string_lossy(), "");
+    }
     if PINS.with_borrow(|p| p.iter().any(|p| p.aumid.eq_ignore_ascii_case(&r.id))) {
         return;
     }

@@ -174,7 +174,13 @@ pub(crate) unsafe fn load_pins() {
     // an order the user set (Move left / right) wins; pins not in it keep the order above, after the listed ones
     let order: Vec<String> = std::fs::read_to_string(pin_order_file()).unwrap_or_default().lines().map(|l| l.to_lowercase()).collect();
     let files = arrange_pins(files, |f| pin_key(&wide(&f.to_string_lossy())), &fav, &order);
-    let suppressed = std::fs::read_to_string(unpinned_file()).unwrap_or_default().lines().any(|s| s == file_manager::UNPINNED);
+    let mut suppressed = std::fs::read_to_string(unpinned_file()).unwrap_or_default().lines().any(|s| s == file_manager::UNPINNED);
+    // unpinned once and pinned again: up to 0.1.4 the note about the first stayed, and the pin was gone after every start
+    if suppressed && replacement.as_deref().is_some_and(|rx| !manager_files(rx).is_empty()) {
+        story("the file manager was pinned again: shown");
+        set_manager_unpinned(false);
+        suppressed = false;
+    }
     let shown = files.len();
     PINS.set(load_pin_files(files, replacement.as_deref(), suppressed));
     story(&format!("read: {told}; Windows' list: {}; shown {} of {shown}", fav.len(), PINS.with_borrow(Vec::len)));

@@ -199,6 +199,12 @@ if (Test-Path phone-test\phone.exe) { Link-End }
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 if ($Half -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
 # ---- part 2: living with it, and uninstalling
+# Serene Files, unpinned once and pinned again, is there after the taskbar starts anew
+$band = "$env:APPDATA\serenebar-taskband"; New-Item -ItemType Directory -Force "$band\pinned" | Out-Null
+$l = (New-Object -ComObject WScript.Shell).CreateShortcut("$band\pinned\Serene Files (2).lnk"); $l.TargetPath = $filesExe; $l.Save()
+[IO.File]::WriteAllText("$band\unpinned.txt", "serene:file-manager|`n")
+Stop-Process -Name serenebar -Force; Start-Sleep 14; Shot '40-pinned-again'
+Expect 'a file manager that was pinned again stays pinned' ((Get-Content "$band\pins.log" -Raw) -like '*serene-files.exe*' -and (Get-Content "$band\unpinned.txt" -Raw) -notlike '*file-manager*')
 Drag
 
 # "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
