@@ -99,7 +99,7 @@ Added by the owner on 2026-12-29:
 
 - [ ] A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
 - [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
-- [ ] For 0.1.5: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
+- [ ] For 0.1.6: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
 
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
@@ -107,7 +107,8 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
+devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e above); 0.1.6 Serene Music in the hive
+(moved one version later by the owner, 2026-12-30); 0.2.0 a browser of our own.
 
 - [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
       Not in one go: it grows over many versions, and each step is of use by itself.
@@ -140,7 +141,7 @@ devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
       - [x] quiet on one is quiet on both, in a game too
       - [x] the Serene app on the phone takes the accent of the wallpaper
       - [x] "find my phone" in the panel
-      - [ ] with 0.1.5: music that moves between PC and phone at the same second
+      - [ ] with 0.1.6: music that moves between PC and phone at the same second
       The TV: much later, 0.2.0 or 0.3.0.
 
 ## For 0.1.1
