@@ -14,7 +14,7 @@ use super::kit::{change, press};
 use super::*;
 use crate::build_info::Channel;
 use crate::onboarding::Source;
-use crate::settings::{DarkShade, FileIcons, Settings, SettingsStore, TabLayout, ThemeMode};
+use crate::settings::{FileIcons, Settings, SettingsStore, TabLayout};
 
 fn start(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     start_with(cx, Arc::new(FakeShell::default()))
@@ -408,17 +408,6 @@ fn the_look_applies_as_it_is_picked(cx: &mut TestAppContext) {
     first_run(cx);
     click(cx, "welcome-source-1");
     click(cx, "welcome-next");
-    for (tile, mode, shade) in [
-        ("welcome-theme-4", ThemeMode::Dark, DarkShade::Pure),
-        ("welcome-theme-3", ThemeMode::Dark, DarkShade::Gray),
-        ("welcome-theme-2", ThemeMode::Dark, DarkShade::Black),
-        ("welcome-theme-1", ThemeMode::Light, DarkShade::Black),
-        ("welcome-theme-0", ThemeMode::System, DarkShade::Black),
-    ] {
-        click(cx, tile);
-        let s = settings(cx);
-        assert_eq!((s.theme, s.dark_shade), (mode, shade), "{tile}");
-    }
     click(cx, "welcome-icons-1");
     assert_eq!(settings(cx).file_icons, FileIcons::System);
     assert_eq!(settings(cx).tab_layout, TabLayout::Vertical);

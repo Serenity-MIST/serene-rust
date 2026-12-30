@@ -55,19 +55,6 @@ pub(crate) fn answer(decision: &'static str, now: u64) {
     }
 }
 
-/// Has an unelevated copy write the hooks, and waits a moment so the switch shows what came of it.
-pub(crate) fn switch(on: bool) {
-    let Ok(exe) = std::env::current_exe() else { return };
-    if serene_common::launch::executable_args(&exe, &["--claude-hooks", if on { "on" } else { "off" }]) {
-        for _ in 0..40 {
-            if hooks::installed() == on {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(50));
-        }
-    }
-}
-
 /// The command lines of the hooks; true when `argv` was one of them and there is no bar to start.
 pub(crate) fn command_line(argv: &[String]) -> bool {
     // `serenebar --hook`: Claude Code's hook, run for every event: first, and nothing else

@@ -36,6 +36,9 @@ class Tree(private val roots: Map<String, File>) {
         return f.takeIf { roots.values.any { r -> real == r.canonicalPath || real.startsWith(r.canonicalPath + File.separator) } }
     }
 
+    /** How a file is called for the computer; null: it is in none of the folders. */
+    fun path(real: String): String? = roots.entries.filter { real.startsWith(it.value.path + "/") }.maxByOrNull { it.value.path.length }?.let { (if (it.key.isEmpty()) "" else "/${it.key}") + real.substring(it.value.path.length) }
+
     fun isRoot(f: File) = roots.values.any { it == f }
 
     fun list(path: String): List<Pair<String, File>> {
@@ -54,7 +57,7 @@ class Tree(private val roots: Map<String, File>) {
 }
 
 /** This phone's files for the paired computer: WebDAV (Serene Files on the computer speaks it) over a connection only that computer gets. */
-class Server(private val c: Context, private val tree: Tree, private val print: () -> String?, port: Int = PORT) {
+class Server(private val c: Context, private val tree: Tree, private val print: () -> String?, private val asked: (Boolean) -> Unit = {}, port: Int = PORT) {
     private val socket = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
     private val pool = Executors.newCachedThreadPool()
     private val open = AtomicInteger()
@@ -82,6 +85,7 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
             while (true) {
                 val h = Head.read(input) ?: return
                 if (print() != who) return
+                asked(h["X-Serene-Knock"] != null)
                 answer(h, input, output)
                 output.flush()
             }
@@ -103,7 +107,12 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         if (h.method == "PUT") return put(h, input, output)
         skip(h, input)
         if (h.path == "/_serene/search") return reply(output, 200, search(h.query("q") ?: "").toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/log") return reply(output, 200, App.readLogs(c).toByteArray(), "text/plain; charset=utf-8")
+        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/debugging" && h.query("on") != null) Debugging.turnOn(c)
         if (h.path == "/_serene/debugging") return reply(output, 200, Debugging.look(c).toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/index") return Index.text(c, tree, h.query("was")).let { if (it == null) reply(output, 204) else reply(output, 200, it, "text/plain; charset=utf-8") }
+        if (h.path == "/_serene/thumb") return (h.query("p")?.let { tree.file(it) }?.let { Index.small(it) }).let { if (it == null) reply(output, 404) else reply(output, 200, it, "image/jpeg") }
         val f = tree.file(h.path) ?: return reply(output, 403)
         when (h.method) {
             "OPTIONS" -> reply(output, 200)

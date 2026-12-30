@@ -23,7 +23,7 @@ pub(crate) fn paste_plan(paths: &[PathBuf], dir: &Path, clash: bool) -> Vec<(Pat
 pub(crate) fn classify_shell_outcome(outcome: &sh::Outcome, cut: bool, count: usize, plan: Vec<(PathBuf, PathBuf)>, tracker: &super::copies::Tracker) -> (bool, Option<UndoAction>, bool) {
     match outcome {
         sh::Outcome::Done => {
-            if plan.len() == count && plan.iter().all(|(src, dst)| !pins::same_path(src, dst) && fs::symlink_metadata(dst).is_ok()) {
+            if plan.len() == count && plan.iter().all(|(src, dst)| !same_path(src, dst) && fs::symlink_metadata(dst).is_ok()) {
                 let action = if cut { UndoAction::Move(plan) } else { UndoAction::Copy(tracker.finish(plan)) };
                 (true, Some(action), false)
             } else {
@@ -101,7 +101,7 @@ pub(crate) fn delete_permanently(h: HWND, paths: &[PathBuf]) {
         } else {
             jobs::delete_permanent(h as isize, paths.to_vec())
         };
-        if started { after_job(h); } else { super::run::warn_busy(h); }
+        if started { reload(); } else { super::run::warn_busy(h); }
     }
 }
 

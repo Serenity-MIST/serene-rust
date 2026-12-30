@@ -26,7 +26,7 @@ mod scan;
 pub use device::{connect, pair, unpair};
 pub use list::{Dev, Doing, Search, unpaired};
 use list::{low_energy, merge};
-pub use scan::{fold, stop, unfold};
+pub use scan::{fold, unfold};
 
 #[derive(Default, Clone)]
 pub struct State {
@@ -60,10 +60,6 @@ pub fn state() -> State {
 
 pub fn connected(id: &str) -> bool {
     with(|s| s.paired.iter().any(|d| d.id == id && d.connected)) == Some(true)
-}
-
-pub fn connected_count() -> usize {
-    with(|s| s.paired.iter().filter(|d| d.connected).count()).unwrap_or_default()
 }
 
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> Option<T> {

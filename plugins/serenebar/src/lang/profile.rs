@@ -107,7 +107,7 @@ pub(crate) fn current_name() -> String {
 /// which clashes with line-art status glyphs).
 pub(crate) unsafe fn paint_language(dc: HDC, rc: RECT, color: u32) {
     LANG_LABEL.with_borrow(|label| {
-        let label = if mac() { shelf::short_lang(label) } else { label.clone() };
+        let label = label.clone();
         crate::tray_grid::ink_text(dc, &label, rc, color, DT_CENTER);
     });
 }

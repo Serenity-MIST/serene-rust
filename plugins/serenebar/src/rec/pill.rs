@@ -91,7 +91,7 @@ pub(super) unsafe fn windows(r: Rt) -> (HWND, HWND) {
     let (x, y) = plan::pill_at(r, (work.left, work.top, work.right, work.bottom), w, h, px(12));
     let pill = CreateWindowExW(ex, pill_cls.as_ptr(), null(), WS_POPUP, x, y, w, h, null_mut(), null_mut(), hi, null());
     if !pill.is_null() {
-        let round: i32 = if style().square() { 1 } else { 2 };
+        let round: i32 = 2;
         DwmSetWindowAttribute(pill, 33, &round as *const _ as *const _, 4); // DWMWA_WINDOW_CORNER_PREFERENCE (Windows 11)
         SetWindowDisplayAffinity(pill, WDA_EXCLUDEFROMCAPTURE);
         ShowWindow(pill, SW_SHOWNOACTIVATE);
@@ -132,12 +132,12 @@ unsafe fn draw_pill(dc: HDC, c: RECT, pill: Pill, time: i64, paused: bool, savin
         DrawTextW(dc, wide(s).as_ptr(), -1, &mut tr, one | DT_CENTER);
     } else {
         let d = px(10) as f32;
-        mac::fill_round(dc, px(14) as f32, (c.bottom as f32 - d) / 2.0, d, d, d / 2.0, if paused { p.dim } else { BAD }, 1.0);
+        art::fill_round(dc, px(14) as f32, (c.bottom as f32 - d) / 2.0, d, d, d / 2.0, if paused { p.dim } else { BAD }, 1.0);
         let mut tr = RECT { left: px(14 + 10 + 8), top: 0, right: pill.pause.left - px(4), bottom: c.bottom };
         DrawTextW(dc, wide(&plan::time_text((time / 10_000_000) as u64)).as_ptr(), -1, &mut tr, one);
-        let rad = if style().square() { 0 } else { px(6) };
+        let rad = px(6);
         for (part, b) in [(Part::Pause, pill.pause), (Part::Stop, pill.stop)] {
-            mac::fill_round(dc, b.left as f32, b.top as f32, (b.right - b.left) as f32, (b.bottom - b.top) as f32, rad as f32, if pill.hot == part { p.active } else { p.hover }, 1.0);
+            art::fill_round(dc, b.left as f32, b.top as f32, (b.right - b.left) as f32, (b.bottom - b.top) as f32, rad as f32, if pill.hot == part { p.active } else { p.hover }, 1.0);
         }
         let icons = CreateFontW(-px(12), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(serene_common::style::icon_face()).as_ptr());
         SelectObject(dc, icons);

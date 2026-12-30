@@ -2,7 +2,7 @@
 use crate::*;
 use super::{dialog::{EN_CHANGE, WM_DLG_KEY, WM_DLG_LEAVE, button, cancel_label, dlg_edit_proc}, registry::expand_env};
 use std::cell::RefCell;
-use windows_sys::Win32::{Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{EnableWindow, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_TAB}, Shell::SetWindowSubclass}};
+use windows_sys::Win32::{Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_RETURN, VK_SHIFT, VK_TAB}, Shell::SetWindowSubclass}};
 
 const ID_EDIT: usize = 101; // the first field: `edits` holds the target, its arguments and the name
 const CANCEL: usize = 1;
@@ -132,7 +132,7 @@ unsafe fn submit() {
     let Some((target, more)) = parse_target(&target) else {
         return fail(win, t!("Введите полный путь к файлу или папке", "Enter the full path of a file or folder", ar: "أدخل المسار الكامل لملف أو مجلد", ja: "ファイルまたはフォルダーの完全なパスを入力してください", pt: "Insira o caminho completo de um arquivo ou pasta", zh: "请输入文件或文件夹的完整路径", es: "Escribe la ruta completa de un archivo o una carpeta", de: "Geben Sie den vollständigen Pfad einer Datei oder eines Ordners ein", fr: "Entrez le chemin complet d’un fichier ou d’un dossier", tr: "Bir dosyanın veya klasörün tam yolunu girin", tw: "請輸入檔案或資料夾的完整路徑", ko: "파일 또는 폴더의 전체 경로를 입력하세요", uk: "Введіть повний шлях до файлу або папки", pl: "Podaj pełną ścieżkę pliku lub folderu").into());
     };
-    let Some(name) = clean_name(&name).map(str::to_string) else { return warn(win, bad_name_text()) };
+    let Some(name) = clean_name(&name).map(str::to_string) else { return warn(win, ui::bad_name_text()) };
     let args = format!("{more} {}", args.trim()).trim().to_string();
     DLG.with_borrow_mut(|d| if let Some(d) = d { d.busy = true; });
     let to = win as isize;
@@ -217,18 +217,17 @@ unsafe extern "system" fn proc(win: HWND, msg: u32, wp: usize, lp: isize) -> LRE
 
 fn title() -> &'static str { t!("Новый ярлык", "New shortcut", ar: "اختصار جديد", ja: "新しいショートカット", pt: "Novo atalho", zh: "新建快捷方式", es: "Nuevo acceso directo", de: "Neue Verknüpfung", fr: "Nouveau raccourci", tr: "Yeni kısayol", tw: "新增捷徑", ko: "새 바로 가기", uk: "Новий ярлик", pl: "Nowy skrót") }
 
-/// Asks for a new shortcut in `dir` and makes it. Modal: `h` is disabled meanwhile. Returns the file made, None when cancelled.
-pub(super) unsafe fn ask(h: HWND, dir: &Path) -> Option<PathBuf> {
+/// Asks for a new shortcut in `dir` and makes it. The desktop is not disabled meanwhile. Returns the file made, None when cancelled.
+pub(super) unsafe fn ask(dir: &Path) -> Option<PathBuf> {
     if let Some(open) = DLG.with_borrow(|d| d.as_ref().map(|d| d.win)) { SetForegroundWindow(open); return None; } // the desktop stays usable behind it
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxNewShortcut"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner = if desk() { ptr::null_mut() } else { GetAncestor(h, GA_ROOT) };
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(480), bottom: ui::sc(294) };
     AdjustWindowRectEx(&mut r, style, 0, ex);
     let (ww, wh) = (r.right - r.left, r.bottom - r.top);
-    let (x, y) = appchooser::centred(owner, ww, wh);
-    let win = CreateWindowExW(ex, class.as_ptr(), w(title()).as_ptr(), style, x, y, ww, wh, owner, ptr::null_mut(), inst, ptr::null());
+    let (x, y) = appchooser::centred(ww, wh);
+    let win = CreateWindowExW(ex, class.as_ptr(), w(title()).as_ptr(), style, x, y, ww, wh, ptr::null_mut(), ptr::null_mut(), inst, ptr::null());
     if win.is_null() { return None; }
     let edits = [ID_EDIT, ID_EDIT + 1, ID_EDIT + 2].map(|id| {
         let e = CreateWindowExW(0, w("EDIT").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32, 0, 0, 0, 0, win, id as _, inst, ptr::null());
@@ -238,7 +237,6 @@ pub(super) unsafe fn ask(h: HWND, dir: &Path) -> Option<PathBuf> {
     ui::fit_pills(win, edits, lay_of(win).pills);
     DLG.set(Some(Dlg { win, edits, dir: dir.to_path_buf(), error: String::new(), busy: false, done: false, made: None, hot: 0, tracking: false, brush: CreateSolidBrush(ui::pill()) }));
     ui::dark_title(win);
-    if !owner.is_null() { EnableWindow(owner, 0); }
     ShowWindow(win, SW_SHOW);
     SetForegroundWindow(win);
     SetFocus(edits[0]);
@@ -248,9 +246,7 @@ pub(super) unsafe fn ask(h: HWND, dir: &Path) -> Option<PathBuf> {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    if !owner.is_null() { EnableWindow(owner, 1); }
     DestroyWindow(win);
-    if !owner.is_null() { SetForegroundWindow(owner); }
     let d = DLG.take()?;
     DeleteObject(d.brush as _);
     d.made

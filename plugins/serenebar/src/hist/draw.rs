@@ -7,7 +7,7 @@ use super::layout::*;
 use super::panel::mk_font;
 
 unsafe fn draw_card_border(dc: HDC, r: RECT, fill_c: u32, border_c: u32, border_px: i32, rad: i32) {
-    if crate::style().light() && !crate::style().square() {
+    if serene_common::style::light() {
         crate::fill(dc, RECT { top: r.top + crate::sc(1), bottom: r.bottom + crate::sc(2), ..r }, crate::mix(crate::pal().bg, crate::pal().dim, 0.16), rad);
     }
     crate::fill(dc, r, border_c, rad);
@@ -31,7 +31,7 @@ unsafe fn draw_dib_preview(dc: HDC, thumb: &[u8], w: i32, h: i32, dst: RECT) {
     let img_rc = RECT { left, top, right: left + dw, bottom: top + dh };
 
     let saved = SaveDC(dc);
-    if !crate::style().square() {
+    {
         let rgn = CreateRoundRectRgn(img_rc.left, img_rc.top, img_rc.right + 1, img_rc.bottom + 1, crate::sc(8), crate::sc(8));
         if !rgn.is_null() {
             ExtSelectClipRgn(dc, rgn, RGN_AND);
@@ -56,7 +56,7 @@ pub(super) unsafe fn paint(hw: HWND) {
     serene_common::dwrite::begin_text_frame(dc, w, h);
 
     let p = crate::pal();
-    let light = crate::style().light();
+    let light = serene_common::style::light();
     let bg = p.bg;
     let card_bg = serene_common::style::card();
     let card_hover = if light { crate::mix(card_bg, p.accent, 0.06) } else { crate::mix(card_bg, p.text, 0.05) };
@@ -66,7 +66,6 @@ pub(super) unsafe fn paint(hw: HWND) {
     crate::fill(dc, cr, outer_edge, 0);
     let inner_cr = RECT { left: 1, top: 1, right: (w - 1).max(1), bottom: (h - 1).max(1) };
     crate::fill(dc, inner_cr, bg, 0);
-    serene_common::style::backdrop(dc, inner_cr, crate::sc(100) as f32 / 100.0);
 
     let ui = serene_common::style::ui_face();
     let ico = serene_common::style::icon_face();

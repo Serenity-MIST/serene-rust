@@ -71,7 +71,6 @@ pub(super) fn run() {
         // `serenebar --clip [video]`: the clipper of Win+Shift+S without a bar, until it and a recording it started are done
         if serene_common::launch::args().any(|a| a == "--clip") {
             SetProcessDPIAware();
-            serene_common::style::load_private_fonts();
             let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
             inp.GdiplusVersion = 1;
             GdiplusStartup(&mut tok, &inp, null_mut());
@@ -96,7 +95,6 @@ pub(super) fn run() {
             SCALE.set(s);
             SCALE_BITS.store(s.to_bits(), Relaxed);
             let catalog = (p == "start").then(|| thread::Builder::new().spawn(fly::load_apps));
-            serene_common::style::load_private_fonts();
             let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
             inp.GdiplusVersion = 1;
             GdiplusStartup(&mut tok, &inp, null_mut());
@@ -119,12 +117,7 @@ pub(super) fn run() {
                 },
                 Relaxed,
             );
-            if let Some(file) = std::env::var_os("OXID_PREVIEW_SHOT") {
-                let _ = liquid::PICTURE.set(file.into());
-            }
-            if p == "settings" {
-                settings::bar_settings();
-            } else if p == "bar-menu" {
+            if p == "bar-menu" {
                 fly::context_menu(barmon::width() / 2);
             } else if p == "menu" {
                 // an app button's menu with three windows, laid out like app_menu's; nothing in it acts
@@ -144,7 +137,7 @@ pub(super) fn run() {
                 fly::toggle_month(barmon::left() + barmon::width() / 2, barmon::top() + sc(40));
             } else if p == "start" {
                 fly::preview_start(catalog.and_then(|r| r.ok()));
-                if let Ok(q) = std::env::var("OXID_PREVIEW_TYPE") {
+                if let Ok(q) = std::env::var("SERENE_PREVIEW_TYPE") {
                     fly::preview_type(&q); // as if this had been typed into the search
                 }
             } else {
@@ -179,7 +172,6 @@ pub(super) fn run() {
         let (mut gtok, mut gin): (usize, GdiplusStartupInput) = (0, zeroed());
         gin.GdiplusVersion = 1;
         GdiplusStartup(&mut gtok, &gin, null_mut()); // anti-aliased shapes; fill() falls back to GDI if this failed
-        serene_common::style::load_private_fonts(); // Inter for the macOS style, when it ships next to the exe
         SH_MSG.set(RegisterWindowMessageW(wide("SHELLHOOK").as_ptr()));
         barmon::apply(); // the monitor chosen for the main bar (default: the primary one)
         let s = main_bar_scale();
@@ -201,7 +193,7 @@ pub(super) fn run() {
         create_host();
         // The bar may run elevated while apps and explorer do not; UIPI would drop their messages to us (appbar callbacks).
         ChangeWindowMessageFilterEx(hwnd, SH_MSG.get(), MSGFLT_ALLOW, null_mut());
-        for m in [CALLBACK, i18n::style::msg(), i18n::style::bar_settings_msg()] { ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, null_mut()); }
+        for m in [CALLBACK, i18n::style::msg()] { ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, null_mut()); }
         register_bar_msgs(hwnd); // explorer restarted (it runs unelevated) and Serene Settings Bar settings IPC
         drop_target::install(hwnd); // OLE drops: a file on an app's button opens with it; WM_DROPFILES stays as well
         ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, null_mut());
@@ -241,12 +233,11 @@ pub(super) fn run() {
         SetTimer(hwnd, LANG_TIMER, lang::LANG_IDLE_MS, None); // lang_ready / sync_poll_rate speed up only for Chinese IME or active elevated drag
         BAR.store(hwnd as isize, Relaxed);
         touchpad::start(hwnd); // the three-finger swipes Explorer cannot do (or does with its own switcher) without its taskbar
-        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, serene-shortcuts does not
+        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, the settings do not
         shared::let_users_write();
         hist::init(hwnd); popups::start_desktop_watch();
         island::update(); dim::sync(hwnd); // Dynamic Island (when on) and idle dimming
         bar_anim(hwnd); // the bar slides in (it starts hidden above the screen)
-        mac::welcome(); // a first install of Oxid: its welcome page, once
         SetTimer(hwnd, 3, 250, None); // fullscreen watch
         fullscreen::tell_rest();
         windows_sys::Win32::UI::Accessibility::SetWinEventHook(0x000A, 0x000B, null_mut(), Some(snap_proc), 0, 0, 0); // EVENT_SYSTEM_MOVESIZESTART..END

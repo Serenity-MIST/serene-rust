@@ -289,10 +289,6 @@ impl Lights {
 
     pub(super) fn draw(&self, dark: bool) -> AnyElement {
         let under = div().absolute().inset_0();
-        if theme::pure_black() {
-            // Black throughout is what was asked for: the page's own.
-            return under.into_any_element();
-        }
         if self.from == self.shown || !crate::motion::enabled() {
             return under.child(self.layer(self.shown, dark)).into_any_element();
         }

@@ -34,13 +34,6 @@ pub unsafe fn listen(h: HWND) {
     refresh();
 }
 
-/// The window closes and the program ends. Files it has put on the clipboard stay there, as in Explorer: until now the
-/// clipboard only had a pointer to them in this program.
-pub unsafe fn leave(h: HWND) {
-    windows_sys::Win32::System::DataExchange::RemoveClipboardFormatListener(h);
-    let _ = sh::when_free(|| windows::Win32::System::Ole::OleFlushClipboard()); // does nothing if they are someone else's
-}
-
 /// Takes the files on the clipboard and repaints the list when the cue changed.
 pub unsafe fn refresh() {
     let now = if windows_sys::Win32::System::DataExchange::IsClipboardFormatAvailable(15 /* CF_HDROP */) != 0 { sh::clip_get() } else { None };
@@ -49,7 +42,7 @@ pub unsafe fn refresh() {
     if !changed { return; }
     let list = ST.with_borrow(|st| st.list);
     if list.is_null() { return; }
-    if desk() { desk_alpha::request_render(list); } else { InvalidateRect(list, ptr::null(), 0); }
+    desk_alpha::request_render(list);
 }
 
 #[cfg(test)]

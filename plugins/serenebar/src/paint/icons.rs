@@ -5,18 +5,8 @@ use super::*;
 /// Fills `r` (right / bottom exclusive) in colour `c`; `rad` > 0 rounds the corners (rad = corner diameter), anti-aliased
 /// through GDI+. Plain GDI for square boxes and when GDI+ is not available.
 pub(crate) unsafe fn fill(dc: HDC, r: RECT, c: u32, rad: i32) {
-    fill_flat(dc, r, c, rad);
-    serene_common::style::finish(dc, r, c, rad);
-}
-
-unsafe fn fill_flat(dc: HDC, r: RECT, c: u32, rad: i32) {
-    let rad = if style().square() { 0 } else { rad };
     let (w, h) = ((r.right - r.left) as f32, (r.bottom - r.top) as f32);
     if w <= 0.0 || h <= 0.0 {
-        return;
-    }
-    // on a frame of glass: straight into its pixels (`rad` is the corner's diameter)
-    if liquid::fill(dc, r.left as f32, r.top as f32, w, h, rad.max(0) as f32 / 2.0, c, 1.0) {
         return;
     }
     let mut g: *mut GpGraphics = null_mut();
@@ -98,7 +88,6 @@ pub(crate) unsafe fn bolt(dc: HDC, r: RECT) {
 }
 
 pub(crate) unsafe fn text(dc: HDC, s: &str, r: RECT, c: u32, flags: u32) {
-    let c = atmosphere::signal(c);
     serene_common::dwrite::draw_text(dc, s, r, c, flags | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 }
 
@@ -206,7 +195,7 @@ pub(crate) unsafe fn task_icon(dc: HDC, icon: HICON, x: i32, y: i32, size: i32, 
     } else if attention {
         attention_dot(dc, x, y, size);
     }
-    progress::paint(dc, x, y, size, wins, false); // over the overlay icon, whose lower corner it shares
+    progress::paint(dc, x, y, size, wins); // over the overlay icon, whose lower corner it shares
 }
 
 pub(crate) unsafe fn tray_attention(dc: HDC, ix: usize, x: i32, y: i32, size: i32) {

@@ -50,11 +50,12 @@ class Notices : NotificationListenerService() {
         val answer = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
         if (answer != null) synchronized(Replies.all) { Replies.all[s.key] = answer }
         val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(s.packageName, 0)).toString() } catch (_: Exception) { "" }
-        tell(JSONObject().put("kind", "message").put("app", app).put("title", title).put("text", text.take(400)).put("key", if (answer != null) s.key else ""))
+        tell(JSONObject().put("kind", "message").put("app", app).put("title", title).put("text", text.take(400)).put("key", if (answer != null) s.key else "").put("id", s.key))
     }
 
     override fun onNotificationRemoved(s: StatusBarNotification) {
-        last.remove(s.key)
+        // read or cleared here: it goes from the computer's list, too. Cleared there, it stays here
+        if (last.remove(s.key) != null) tell(JSONObject().put("kind", "gone").put("id", s.key))
         if (s.key == calling) { calling = null; tell(JSONObject().put("kind", "call").put("state", "over")) }
     }
 }

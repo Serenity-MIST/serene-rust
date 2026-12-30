@@ -374,7 +374,9 @@ fn parse_set(object: &Map<String, Value>) -> Result<Request, ApiError> {
         return Err(bad("\"setting\" is not a string"));
     };
     let value = object.get("value").cloned().unwrap_or_default();
-    if !crate::settings::may_set(setting, &value) {
+    let paste = setting == crate::suite_handover::PASTE
+        && value.as_str().is_some_and(|into| Path::new(into).is_absolute());
+    if !paste && !crate::settings::may_set(setting, &value) {
         return Err(ApiError::new(
             ErrorCode::NotAllowed,
             format!("\"{setting}\" can't be set to {value}"),

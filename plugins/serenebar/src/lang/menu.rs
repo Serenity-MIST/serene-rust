@@ -192,7 +192,7 @@ pub(crate) unsafe fn next_lang(bar: HWND, back: bool) {
     let i = l.iter().position(|&k| k == cur);
     let n = l.len();
     let (next, tip) = l[match (i, back) { (Some(i), false) => (i + 1) % n, (Some(i), true) => (i + n - 1) % n, (None, _) => 0 }];
-    if BAR_P.get() <= 0.0 && crate::shelf::top().is_none() { // the dock's notch names the language itself
+    if BAR_P.get() <= 0.0 {
         let several = l.iter().filter(|o| o.0 as u16 == next as u16).count() > 1;
         let method = || tip.map_or_else(|| layout_names(next).0, |t| t.name());
         crate::island::language(switch_label(several, language_name(next as u16), method));

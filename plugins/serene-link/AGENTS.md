@@ -15,6 +15,8 @@ The owner's phone as a part of the shell, in the home network only: no account, 
 - Everything but `src/win` runs on any system. `cargo test -p serene-link` has a made-up phone (`tests/both.rs`); on Linux the program
   itself is a test computer for the emulator (`scripts/try-phone.sh`), and `examples/phone.rs` is a test phone for Windows
   (`scripts/try-link.ps1`). A change of the protocol goes into both sides and both tests.
+- A phone that sleeps notices a broken connection late. So its files are asked for where it was last, connected or not, and while it is
+  away `tunnel.rs` knocks on its port (`X-Serene-Knock`): that wakes it up and it connects anew. While it answers it holds a wake lock.
 - The phone's screen (`win/screen.rs`): scrcpy from its authors' release, by its SHA-256 only. For a new version change the three constants.
 - The app has two forms: `standard`, and `full` with a notification listener (messages, calls), which Google Play would not take.
   It needs the Android SDK, so it is built on GitHub (`phone` in `build.yml`). Without the secret `SERENE_KEYSTORE` every build has a

@@ -13,23 +13,22 @@
 //!   `Win+1..9` bar apps, `CapsLock`/volume OSD, `Alt+PrtSc`/`Win+PrtSc` companions when `BarScreenshot` is default `PrtSc`,
 //!   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 //! - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
-//!   `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`) that yield when overridden or disabled.
-//! - Excluded tools: `serenetools`, `serene-settings`, `serene-shortcuts`, `serene-search` user mod hotkeys/hotstrings,
-//!   and non-interactive utilities (`SereneKeys`, `debloat`, `purge`, `serene-clean`, `serene-wallpaper`, `oxid-settings`).
+//!   `Alt+Up`) that yield when overridden or disabled.
+//! - Excluded tools: `serene-settings`, `serene-search` user mod hotkeys/hotstrings,
+//!   and non-interactive utilities (`SereneKeys`, `debloat`, `serene-clean`, `serene-wallpaper`).
 use crate::t;
 
 mod catalog;
 mod store;
 
 #[cfg(test)]
-pub(crate) use catalog::{pf, program_file};
+pub(crate) use catalog::pf;
 pub use catalog::{
     ALL, Action, TOOLS, Table, Tool, conflict_for, defaults, format_table, parse_table,
-    template_text,
 };
 pub use store::{
-    allow_broadcast, cached, cached_table, current_mods, file, get, msg, open_file_in_notepad,
-    open_tool, reload, reset_all, reset_tool, set, snapshot, tool_exe,
+    allow_broadcast, cached, cached_table, current_mods, file, get, msg,
+    reload, reset_all, reset_tool, set, snapshot,
 };
 
 /// RegisterHotKey modifier bits.
@@ -178,7 +177,7 @@ impl Shortcut {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::store::{migrate_legacy_launcher_hotkey, needs_seed, write_atomic};
+    use super::store::{migrate_legacy_launcher_hotkey, write_atomic};
     const A: u32 = MOD_ALT;
     const C: u32 = MOD_CONTROL;
     const S: u32 = MOD_SHIFT;
@@ -237,11 +236,11 @@ mod tests {
         assert_eq!(format_table(&defaults()), "");
         let mut t = defaults();
         t[Action::BarTile as usize] = sc(C | S, 0x54);
-        t[Action::DiskUp as usize] = NONE;
+        t[Action::TaskmgrRefresh as usize] = NONE;
         let text = format_table(&t);
-        assert_eq!(text, "serenebar.tile = Ctrl+Shift+T\nserenedisk.up = none\n");
+        assert_eq!(text, "serenebar.tile = Ctrl+Shift+T\ntaskmgr.refresh = none\n");
         assert_eq!(parse_table(&text), t);
-        assert_eq!(parse_table("# c\nbogus = x\nserenebar.tile = Q\nserenedisk.up = F9\n")[Action::DiskUp as usize], sc(0, 0x78));
+        assert_eq!(parse_table("# c\nbogus = x\nserenebar.tile = Q\ntaskmgr.refresh = F9\n")[Action::TaskmgrRefresh as usize], sc(0, 0x78));
         assert_eq!(parse_table("serenebar.tile = Q")[Action::BarTile as usize], Action::BarTile.default(), "bare letter refused for a global one");
     }
 
@@ -257,7 +256,7 @@ mod tests {
             assert_eq!(conflict_for(a, a.default(), &t, false), None, "{}", a.id());
         }
         // F5 is refresh in three programs, which never run in one window
-        assert_eq!(conflict_for(Action::DiskRefresh, sc(0, 0x74), &t, false), None);
+        assert_eq!(conflict_for(Action::TaskmgrRefresh, sc(0, 0x74), &t, false), None);
         // Assigning BarTile's global Win+Alt+T to TaskmgrToggle is detected as a conflict
         assert_eq!(conflict_for(Action::TaskmgrToggle, sc(W | A, 0x54), &t, false), Some(Action::BarTile));
         assert_eq!(conflict_for(Action::ExplorerRename, sc(0, 0x74), &t, false), Some(Action::ExplorerRefresh));
@@ -332,30 +331,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         assert_eq!(left, other);
         assert!(legacy_left, "tried again later");
-    }
-
-    #[test]
-    fn only_a_missing_or_blank_file_gets_the_template_not_an_unreadable_one() {
-        let f = std::env::temp_dir().join(format!("winserene-shortcuts-seed-{}.txt", std::process::id()));
-        let _ = std::fs::remove_file(&f);
-        let missing = needs_seed(&f);
-        std::fs::write(&f, " \r\n").unwrap();
-        let blank = needs_seed(&f);
-        std::fs::write(&f, b"\xff\xfe#\0").unwrap(); // UTF-16
-        let unreadable = needs_seed(&f);
-        let _ = std::fs::remove_file(&f);
-        assert_eq!((missing, blank, unreadable), (true, true, false));
-    }
-
-    #[test]
-    fn template_lists_all_actions_and_parses_to_defaults() {
-        let txt = template_text(&defaults());
-        for a in ALL {
-            assert!(txt.contains(a.id()), "missing {}", a.id());
-        }
-        assert_eq!(parse_table(&txt), defaults());
-        let edited = format!("{txt}\nsearch.open = Ctrl+Space\n");
-        assert_eq!(parse_table(&edited)[Action::SearchOpen as usize], sc(C, 0x20));
     }
 
     static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

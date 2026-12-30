@@ -382,6 +382,9 @@ impl Explorer {
 
     /// List row of hit `ix` (for scrolling to it).
     pub(crate) fn search_row_of(&self, ix: usize) -> usize {
+        if let Some(gallery) = &self.search.gallery {
+            return ix / gallery.cols.max(1);
+        }
         row_of_hit(ix, self.similar_row().map(|(at, _)| at))
     }
 

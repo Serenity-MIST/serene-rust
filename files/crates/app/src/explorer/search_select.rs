@@ -437,6 +437,9 @@ impl Explorer {
 
     /// Where the results are scrolled to; `None` at the very top, which stays the top.
     fn search_top(&self) -> Option<SearchTop> {
+        if self.shows_gallery() {
+            return None;
+        }
         let row_h = self.laid_out_row_height();
         let top = -self.search.scroll.0.borrow().base_handle.offset().y;
         if row_h <= px(0.) || top <= px(0.) {
@@ -532,7 +535,10 @@ impl Explorer {
             return;
         };
         let at = self.similar_row().map(|(at, _)| at);
-        let hits = self.marquee_rows(area, keys.len(), |row| hit_at_row(row, at));
+        let hits = match self.gallery_tiles() {
+            Some(tiles) => tiles.hits(area, keys.len()),
+            None => self.marquee_rows(area, keys.len(), |row| hit_at_row(row, at)),
+        };
         if !hits.is_empty() {
             self.similar.unfocus();
         }

@@ -92,7 +92,7 @@ fn perform_redo(h: HWND, action: &UndoAction) -> UndoOutcome {
             let r = jobs::recycle_modal(h as isize, &paths, false);
             let fresh = r.fresh;
             let remaining: Vec<recycle::Item> = items.iter().filter(|it| {
-                !r.deleted.iter().any(|p| pins::same_path(p, &it.orig)) && !fresh.iter().any(|n| pins::same_path(&n.orig, &it.orig))
+                !r.deleted.iter().any(|p| same_path(p, &it.orig)) && !fresh.iter().any(|n| same_path(&n.orig, &it.orig))
             }).cloned().collect();
             let error = match r.outcome { sh::Outcome::Failed(e) => Some(e), _ => None };
             UndoOutcome {
@@ -152,7 +152,7 @@ pub(crate) fn undo_last(h: HWND) {
             if let Some(text) = outcome.error {
                 warn(h, &text);
             }
-            reload(h);
+            reload();
         }
     }
     OPERATING.set(false);
@@ -179,7 +179,7 @@ pub(crate) fn redo_last(h: HWND) {
             if let Some(text) = outcome.error {
                 warn(h, &text);
             }
-            reload(h);
+            reload();
         }
     }
     OPERATING.set(false);

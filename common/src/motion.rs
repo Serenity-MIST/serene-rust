@@ -1,5 +1,5 @@
 //! Windows' "Animation effects" switch (Settings -> Accessibility -> Visual effects), read through
-//! SPI_GETCLIENTAREAANIMATION. Every self-drawn Serene animation follows it, as serenetools always did: when it is off,
+//! SPI_GETCLIENTAREAANIMATION. Every self-drawn Serene animation follows it: when it is off,
 //! hover and press highlights, slides, fades and the island's spring jump straight to their end state.
 //!
 //! The value is cached for about a second, like the language file: painters may ask once per frame and button without

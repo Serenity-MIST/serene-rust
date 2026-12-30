@@ -341,6 +341,24 @@ remote.cancelled:
   uk: Скасовано
   sk: Zrušené
   cs: Zrušeno
+remote.away:
+  en: "The server isn't available right now"
+  zh-TW: 伺服器目前無法使用
+  zh-CN: 服务器目前不可用
+  de: Der Server ist gerade nicht verfügbar
+  es: El servidor no está disponible ahora mismo
+  pt-BR: O servidor não está disponível no momento
+  ja: サーバーは現在利用できません
+  ru: "Сервер сейчас недоступен"
+  fr: "Le serveur n’est pas disponible pour le moment"
+  ko: "지금은 서버를 사용할 수 없습니다"
+  th: "เซิร์ฟเวอร์ไม่พร้อมใช้งานในขณะนี้"
+  vi: Máy chủ hiện không khả dụng
+  it: Il server non è disponibile al momento
+  pl: Serwer jest teraz niedostępny
+  uk: Сервер зараз недоступний
+  sk: Server teraz nie je dostupný
+  cs: Server teď není dostupný
 remote.server:
   en: "The server reported an error: %{reason}"
   zh-TW: "伺服器回報錯誤：%{reason}"

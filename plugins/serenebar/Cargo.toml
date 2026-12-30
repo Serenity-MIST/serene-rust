@@ -6,7 +6,6 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 serene-common = { path = "../../common", features = ["audio", "radios", "apps", "dwrite"] }
-rust-glass = { path = "../../vendor/rust-glass" } # the macOS style's Liquid Glass (liquid.rs)
 image-webp = "0.2.5" # lossless WebP screenshots: GDI+ cannot write them
 serde_json = { version = "1", features = ["preserve_order"] } # Claude Code's hooks and settings.json, the user's key order kept
 pinyin = "0.11" # pinyin and initials search keys for Chinese app names
@@ -20,8 +19,6 @@ dhat = { version = "0.3", optional = true } # heap profiling behind the `dhat` f
 [features]
 # Heap-profile the bar's allocations: cargo test -p serenebar --features dhat bench_background -- --ignored --nocapture
 dhat = ["dep:dhat"]
-# Standalone interactive notification preview binary: never touches the live shell or taskbar.
-notify-preview = []
 
 [build-dependencies]
 embed-resource = "3"

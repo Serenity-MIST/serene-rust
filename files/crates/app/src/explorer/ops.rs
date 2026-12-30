@@ -1920,7 +1920,7 @@ impl Explorer {
 
     /// Recycles or deletes the selection. In the shelf's list it only leaves the shelf.
     fn delete(&mut self, recycle: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.shows_shelf() {
+        if self.shows_shelf_itself() {
             self.take_selected_off_shelf(cx);
             return;
         }

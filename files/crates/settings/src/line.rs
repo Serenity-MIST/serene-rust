@@ -14,10 +14,10 @@ use arke_ui::{
 };
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, canvas,
     div, img, prelude::FluentBuilder as _, px, relative, svg,
 };
-use serene_settings::front::{self, Control, Lead, Line, Mood, Mouse, Part};
+use serene_settings::front::{self, Control, Lead, Line, Mood, Part};
 
 use crate::{panes::glyph, view::Settings};
 
@@ -67,8 +67,8 @@ impl Settings {
 
     fn line(&mut self, line: &Line, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let row = line.row;
-        if let Control::Picture { lines } = line.control {
-            return self.drawn(row, cx).unwrap_or_else(|| self.picture(row, lines, cx));
+        if line.control == Control::Drawn {
+            return self.drawn(row, cx).unwrap_or_else(|| div().into_any_element());
         }
         let press = move |part: Part| cx_press(row, part);
         let clicks = match &line.control {
@@ -149,7 +149,7 @@ impl Settings {
         };
         let end = div().flex_none().max_w(relative(0.62)).flex().items_center().justify_end().gap(theme::s_8());
         match &line.control {
-            Control::Title | Control::Picture { .. } => end,
+            Control::Title | Control::Drawn => end,
             Control::Text(text) => end.child(words(text).max_w_full()),
             Control::State(text, mood) => {
                 let color = match mood {
@@ -232,35 +232,6 @@ impl Settings {
         .into_any_element()
     }
 
-    /// A preview only the older drawing code knows how to draw; its clicks go there too.
-    fn picture(&self, row: usize, lines: usize, cx: &Context<Self>) -> AnyElement {
-        let bounds = Rc::new(Cell::new(None::<gpui::Bounds<gpui::Pixels>>));
-        let send = {
-            let bounds = Rc::clone(&bounds);
-            move |at: gpui::Point<gpui::Pixels>, event: Mouse, cx: &mut Context<Self>| {
-                let Some(b) = bounds.get() else { return };
-                let (x, y) = ((at.x - b.origin.x) / b.size.width, (at.y - b.origin.y) / b.size.height);
-                Self::act(cx, move || front::press_picture(row, x.clamp(0., 1.), y.clamp(0., 1.), event));
-            }
-        };
-        let (down, moved, up) = (send.clone(), send.clone(), send);
-        let body: Stateful<Div> = div()
-            .id(("picture", row))
-            .relative()
-            .w_full()
-            .h(theme::scaled_px(52. * lines as f32))
-            .cursor_pointer()
-            .children(self.picture_of(row).map(|i| img(i).size_full()))
-            .child(canvas(move |b, _, _| bounds.set(Some(b)), |_, (), _, _| ()).absolute().inset_0())
-            .on_mouse_down(MouseButton::Left, cx.listener(move |_, e: &gpui::MouseDownEvent, _, cx| down(e.position, Mouse::Down, cx)))
-            .on_mouse_move(cx.listener(move |_, e: &gpui::MouseMoveEvent, _, cx| {
-                if e.pressed_button == Some(MouseButton::Left) {
-                    moved(e.position, Mouse::Move, cx);
-                }
-            }))
-            .on_mouse_up(MouseButton::Left, cx.listener(move |_, e: &gpui::MouseUpEvent, _, cx| up(e.position, Mouse::Up, cx)));
-        body.into_any_element()
-    }
 }
 
 fn cx_press(row: usize, part: Part) -> impl FnOnce() + 'static {

@@ -146,7 +146,7 @@ pub(crate) fn bar_install() -> Result<(), String> {
 }
 
 /// Lets the phone reach Serene Link, from the home network and nowhere else; None takes that back.
-fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
+pub(crate) fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
     const NAME: &str = "name=Serene Link";
     let _ = run("netsh", &["advfirewall", "firewall", "delete", "rule", NAME]);
     let Some(exe) = exe else { return Ok(()) };
@@ -154,10 +154,8 @@ fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
 }
 
 fn bar_files() -> Result<(), String> {
-    with_payload(&["serenebar.exe", "serene-clean.exe", "serenekeys.exe", "serene-link.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
+    with_payload(&["serenebar.exe", "serene-clean.exe", "serenekeys.exe", "serene-link.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
-        let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
-        put(&d.join("oxid-settings.exe"), &bar_dir().join("oxid-settings.exe"))?;
         widget_install(&d.join("view-bar-spotify.exe"));
         let dst = bar_dir().join("serenebar.exe");
         let _ = run("taskkill", &["/f", "/im", "serenebar.exe"]);
@@ -277,7 +275,6 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
     let _ = phone_rule(None);
     if start_was_blocked { fresh_shell_host(); } // after our taskbar is gone, see rollback_with
     serene_common::calm::wake_all(); // the bar was the one to wake the programs it had slowed
-    let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
     let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
     let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]);
     if let (Some(exe), Some(la), Some(ra)) = (vbs_exe(), user_local_appdata(), user_roaming_appdata()) {

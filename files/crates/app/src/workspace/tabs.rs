@@ -36,7 +36,7 @@ impl KeptPane {
             path: view.kept_path()?.to_path_buf(),
             history: view.history.clone(),
             page: view.page(),
-            shelf: view.shows_shelf(),
+            shelf: view.shows_shelf_itself(),
             search: view.stored_search(),
         })
     }
@@ -117,6 +117,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if crate::explorer::gallery::is_gallery(&path) {
+            self.open_gallery_tab(window, cx);
+            return;
+        }
         self.insert_tab(path, at, activate, window, cx);
     }
 
@@ -133,6 +137,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if crate::explorer::gallery::is_gallery(&path) {
+            self.open_gallery_tab(window, cx);
+            return;
+        }
         if Self::one_tab_per_folder(cx)
             && let Some((tab, pane)) = self.tab_showing(&path, self.slot_at(at).right, cx)
         {
@@ -1073,6 +1081,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if crate::explorer::gallery::is_gallery(&path) {
+            self.open_gallery_tab(window, cx);
+            return;
+        }
         // A pinned tab keeps what it shows, a page over it included: another folder opens beside it.
         if self.active_pinned_elsewhere(&path, cx) {
             self.open_child_tab(self.active, path, true, window, cx);

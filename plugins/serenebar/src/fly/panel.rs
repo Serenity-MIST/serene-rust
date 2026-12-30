@@ -12,7 +12,7 @@ pub fn init(hi: HINSTANCE) {
 }
 
 /// Starts the fade-out of the open flyout (it stays as a ghost window until the fade ends).
-pub fn close() { close_with(crate::mac(), serene_common::motion::enabled()); }
+pub fn close() { close_with(serene_common::motion::enabled()); }
 
 fn detach_active() -> HWND {
     unsafe { unfocused_unwatch() };
@@ -33,10 +33,10 @@ fn detach_active() -> HWND {
     h
 }
 
-pub(super) fn close_with(glass: bool, motion_enabled: bool) {
+pub(super) fn close_with(motion_enabled: bool) {
     let h = detach_active();
     if FLY.get().is_none() { unsafe { crate::notify_ui::flush_pending(); } }
-    let fade = should_fade_out(glass, motion_enabled);
+    let fade = motion_enabled;
     if h.is_null() {
         if !fade { unsafe { kill_ghost() }; }
         return;
@@ -60,15 +60,10 @@ pub(super) fn close_with(glass: bool, motion_enabled: bool) {
             KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 6); KillTimer(h, RECLAIM_TIMER);
             serene_common::frames::next(h, 3);
         } else {
-            crate::liquid::forget(h);
-            DestroyWindow(h); // glass (Oxid) and reduced-motion flyouts have no fade-out
+            DestroyWindow(h); // without animations there is no fade-out
         }
     }
 }
-
-/// Glass (Oxid) flyouts never fade in or out, so closing destroys them immediately instead of
-/// keeping a ghost window alive until a `DwmFlush`-paced timer arrives.
-pub(super) fn should_fade_out(glass: bool, motion_enabled: bool) -> bool { !glass && motion_enabled }
 
 /// Detaches the current flyout for seamless replacement without destroying it yet, keeping foreground ownership on this thread.
 pub(super) fn detach_for_replace() -> HWND {
@@ -80,7 +75,6 @@ pub(super) fn detach_for_replace() -> HWND {
         let bar_held = start_bar::forget();
         if (DRAG.replace(0) != 0 || bar_held) && GetCapture() == h { ReleaseCapture(); }
         KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 3);
-        crate::liquid::aside(h, true);
         REPLACING.set(h);
         h
     }
@@ -88,7 +82,7 @@ pub(super) fn detach_for_replace() -> HWND {
 
 /// Closes without the fade (another flyout replaces it, an app is launched from Start, or a fullscreen app needs the screen).
 pub fn close_now() {
-    close_with(true, false);
+    close_with(false);
 }
 
 const GHOST_MAX_AGE_MS: u64 = 500;
@@ -103,7 +97,7 @@ pub(crate) unsafe fn sweep_ghost() {
 
 pub(super) unsafe fn kill_ghost() {
     let (g, _, _) = GHOST.replace((null_mut(), 0, (0, 0)));
-    if !g.is_null() { crate::liquid::forget(g); DestroyWindow(g); }
+    if !g.is_null() { DestroyWindow(g); }
 }
 
 pub(super) fn opening_opacity(now: u64) -> f32 {
@@ -118,19 +112,6 @@ pub(super) fn opening_opacity(now: u64) -> f32 {
 pub(super) unsafe fn anim_step(hw: HWND) {
     let now = now_ms();
     let (g, gt0, gpos) = GHOST.get();
-    let glass = (hw == FH.get() && FLY.get().is_some_and(fly_glass)) || (GetWindowLongPtrW(hw, GWL_EXSTYLE) & WS_EX_LAYERED as isize) == 0;
-    if glass {
-        if hw == g {
-            kill_ghost();
-        } else {
-            if hw == FH.get() {
-                let (x, y) = FIN.get();
-                SetWindowPos(hw, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-            KillTimer(hw, 3);
-        }
-        return;
-    }
     if !serene_common::motion::enabled() {
         // Windows' animation effects off: no fade or rise, a flyout is at its place opaque at once
         if hw == g {
@@ -211,14 +192,14 @@ pub(crate) fn move_over_pill(x: i32) {
             let x = x.min(mon[2] - sc(size(Kind::Start).0) - sc(8)).max(mon[0] + sc(8));
             let y = FIN.get().1;
             FIN.set((x, y));
-            let rise = if fly_glass(Kind::Start) || !serene_common::motion::enabled() { 0 } else { sc(14) };
+            let rise = if !serene_common::motion::enabled() { 0 } else { sc(14) };
             SetWindowPos(FH.get(), null_mut(), x, y + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         });
     }
 }
 
 // Re-evaluate visibility after the flyout transition, even if the fullscreen poll is asleep.
-/// `--preview start` with OXID_PREVIEW_TYPE: Start as it is with `q` typed.
+/// `--preview start` with SERENE_PREVIEW_TYPE: Start as it is with `q` typed.
 pub(crate) unsafe fn preview_type(q: &str) {
     close_start_letters();
     QUERY.set(q.to_string());
@@ -269,7 +250,7 @@ pub(crate) fn toggle_month(cx: i32, top: i32) {
             let x = (cx - w / 2).min(mon[2] - w - sc(8)).max(mon[0] + sc(8));
             FIN.set((x, top));
             FIN_TOP.set(true);
-            let rise = if crate::mac() || !serene_common::motion::enabled() { 0 } else { sc(14) };
+            let rise = if !serene_common::motion::enabled() { 0 } else { sc(14) };
             SetWindowPos(FH.get(), null_mut(), x, top + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             hover_calendar(FH.get());
         });
@@ -278,23 +259,8 @@ pub(crate) fn toggle_month(cx: i32, top: i32) {
 
 /// A standalone preview has no sign-in scan. Prepare the hidden flyout in
 /// parallel with that scan, but always finish loading before its first paint.
-pub fn preview_start(mut catalog: Option<std::thread::JoinHandle<()>>) {
+pub fn preview_start(catalog: Option<std::thread::JoinHandle<()>>) {
     if catalog.is_none() { load_apps(); }
-    if crate::start_mac() {
-        // Glass sizes the window by its favorites, which need the catalog.
-        if let Some(job) = catalog.take() { job.join().unwrap(); }
-    }
     open_panel(Kind::Start, catalog);
 }
 
-/// Window region for the Win7 Start panel: rounded corners on the screen side, square corners where it sits on the bar.
-pub(super) unsafe fn start_region(w: i32, h: i32) -> HRGN {
-    let rad = rr(12).max(2);
-    let round = CreateRoundRectRgn(0, 0, w + 1, h + 1, rad * 2, rad * 2);
-    let square = if at_top() { CreateRectRgn(0, 0, w + 1, rad) } else { CreateRectRgn(0, h - rad, w + 1, h + 1) };
-    let out = CreateRectRgn(0, 0, 0, 0);
-    CombineRgn(out, round, square, RGN_OR);
-    DeleteObject(round);
-    DeleteObject(square);
-    out
-}

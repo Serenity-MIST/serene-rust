@@ -68,7 +68,7 @@ pub const MENU_ICON_PX: i32 = 16;
 pub const MENU_CORNER_D: i32 = 16;
 pub const MENU_HOVER_R: i32 = 8;
 
-/// Shared popup-menu metrics scaled for a monitor DPI and corner style (`square`).
+/// Shared popup-menu metrics scaled for a monitor DPI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuMetrics {
     pub row_height: i32,
@@ -91,8 +91,8 @@ fn scale_dip(v: i32, dpi: u32) -> i32 {
     (v as f32 * dpi / 96.0).round() as i32
 }
 
-/// Computes unified popup-menu metrics for `dpi` (e.g. `96`, `120`, `144`, `192`) and whether corners are square.
-pub fn menu_metrics_for(dpi: u32, square: bool) -> MenuMetrics {
+/// Computes unified popup-menu metrics for `dpi` (e.g. `96`, `120`, `144`, `192`).
+pub fn menu_metrics(dpi: u32) -> MenuMetrics {
     let sc = |v: i32| scale_dip(v, dpi);
     let outer_margin = sc(MENU_OUTER_MARGIN);
     let inner_pad = sc(MENU_INNER_PAD);
@@ -110,20 +110,15 @@ pub fn menu_metrics_for(dpi: u32, square: bool) -> MenuMetrics {
         sep_inset: sc(MENU_SEP_INSET),
         glyph_px: sc(MENU_GLYPH_PX),
         icon_px: sc(MENU_ICON_PX),
-        corner_diameter: if square { 0 } else { sc(MENU_CORNER_D) },
-        hover_radius: if square { 0 } else { sc(MENU_HOVER_R) },
+        corner_diameter: sc(MENU_CORNER_D),
+        hover_radius: sc(MENU_HOVER_R),
     }
-}
-
-/// Unified popup-menu metrics for `dpi` following the active Serene style's corner rule.
-pub fn menu_metrics(dpi: u32) -> MenuMetrics {
-    menu_metrics_for(dpi, super::style().square())
 }
 
 /// This program's popup menus follow the style, which Windows leaves light unless a program asks (uxtheme's unnamed
 /// exports 135 and 136; missing = they stay light). Call it before a menu opens, or when the style changes.
 pub fn menus() {
-    set_menu_theme(super::style().light());
+    set_menu_theme(super::light());
 }
 
 #[cfg(test)]
@@ -131,12 +126,12 @@ mod tests {
     use super::{
         MENU_CORNER_D, MENU_GLYPH_PX, MENU_HOVER_R, MENU_ICON_PX, MENU_ICON_SLOT, MENU_INNER_PAD,
         MENU_OUTER_MARGIN, MENU_RIGHT_SLOT, MENU_ROW_H, MENU_SEP_H, MENU_SEP_INSET,
-        menu_metrics_for, uxtheme_mode,
+        menu_metrics, uxtheme_mode,
     };
 
     #[test]
-    fn menu_metrics_match_across_dpis_and_corner_styles() {
-        let m96 = menu_metrics_for(96, false);
+    fn menu_metrics_match_across_dpis() {
+        let m96 = menu_metrics(96);
         assert_eq!(m96.row_height, MENU_ROW_H);
         assert_eq!(m96.sep_height, MENU_SEP_H);
         assert_eq!(m96.outer_margin, MENU_OUTER_MARGIN);
@@ -151,23 +146,16 @@ mod tests {
         assert_eq!(m96.corner_diameter, MENU_CORNER_D);
         assert_eq!(m96.hover_radius, MENU_HOVER_R);
 
-        let sq96 = menu_metrics_for(96, true);
-        assert_eq!((sq96.corner_diameter, sq96.hover_radius), (0, 0));
-        assert_eq!((sq96.row_height, sq96.content_margin, sq96.icon_slot, sq96.text_offset),
-            (m96.row_height, m96.content_margin, m96.icon_slot, m96.text_offset));
-
         // 150% DPI (144): content margin = 9 + 21 = 30px, icon slot = 39px, row height = 57px.
-        let m144 = menu_metrics_for(144, false);
+        let m144 = menu_metrics(144);
         assert_eq!((m144.row_height, m144.content_margin, m144.icon_slot, m144.text_offset), (57, 30, 39, 69));
         assert_eq!((m144.corner_diameter, m144.hover_radius), (24, 12));
 
-        // 125% (120) and 200% (192) DPI scale monotonically and keep square corners at 0.
-        let m120 = menu_metrics_for(120, false);
-        let m192 = menu_metrics_for(192, false);
-        let sq192 = menu_metrics_for(192, true);
+        // 125% (120) and 200% (192) DPI scale monotonically.
+        let m120 = menu_metrics(120);
+        let m192 = menu_metrics(192);
         assert!(m96.row_height < m120.row_height && m120.row_height < m144.row_height && m144.row_height < m192.row_height);
         assert_eq!((m192.row_height, m192.corner_diameter, m192.hover_radius), (76, 32, 16));
-        assert_eq!((sq192.row_height, sq192.corner_diameter, sq192.hover_radius), (76, 0, 0));
     }
 
     #[test]

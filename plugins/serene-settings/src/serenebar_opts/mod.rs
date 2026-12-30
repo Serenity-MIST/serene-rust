@@ -11,7 +11,7 @@ pub(crate) mod tiler;
 pub(crate) mod sections;
 mod sections_more;
 
-pub(crate) use cards::{card_texts, card_at, card_count, card_rect, click_card, close_view, go_cards, home_max_scroll, is_home, open_view, page_title, paint_home, refresh_index, subtitle, with_index};
+pub(crate) use cards::{card_texts, click_card, close_view, go_cards, is_home, open_view, page_title, refresh_index, with_index};
 
 /// Toggle descriptors for `Op::BarFlag(id)`: `(file, inverted)`.
 /// Special IDs handled explicitly: 0 (Island), 1 (IslandHud), 47 (PrtScRegion), 49/50 (ShotClip/File), 53..=57 (clock).
@@ -80,7 +80,6 @@ const FLAGS: &[(usize, &str, bool)] = &[
     (98, "serenebar-no-bar-hibernate.txt", true),
     (99, "serenebar-join-copies.txt", false), // 90..=96 are the Start power buttons, 97 the tiler
     (102, "serenebar-cal-jump.txt", true), (108, "serenebar-no-aot-border.txt", true), // on: the months glide; accent border on always-on-top windows
-    (109, "serenebar-opaque-maximized.txt", false), // 1: bar turns 100% opaque while a window is maximized on its monitor (#4153)
     (110, "serenebar-no-tray-line.txt", false), // 1: no hairline between the app buttons and the tray side
 ];
 fn appdata_dir() -> Option<PathBuf> {
@@ -216,8 +215,8 @@ pub(super) fn flag_state(id: u8) -> Option<bool> {
         55 => clock_format().week,
         56 => clock_format().date_first,
         57 => clock_format().inline,
-        70..=77 => return enhancements::flag(id),
-        60..=69 => return editors::extra_flag_state(id),
+        70..=76 => return enhancements::flag(id),
+        61..=69 => return editors::extra_flag_state(id),
         START_POWER_FLAG_BASE..=96 => appdata_dir().is_none_or(|d| start_power_shown_in(&d, id - START_POWER_FLAG_BASE)),
         _ => {
             let &(_, file, inv) = FLAGS.iter().find(|f| f.0 == id as usize)?;
@@ -257,8 +256,8 @@ pub(crate) fn toggle_flag(id: u8) {
             }
             set_clock_format(f);
         }
-        70..=77 => enhancements::toggle(id),
-        60..=69 => editors::extra_toggle_flag(id),
+        70..=76 => enhancements::toggle(id),
+        61..=69 => editors::extra_toggle_flag(id),
         START_POWER_FLAG_BASE..=96 => {
             if let Some(d) = appdata_dir() {
                 toggle_start_power_in(&d, id - START_POWER_FLAG_BASE);
@@ -282,12 +281,10 @@ pub(crate) fn choice_value<const ID: u8>() -> String {
 }
 
 pub(crate) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
-    if matches!(id, 80..=84) { return enhancements::choices(id); }
     sections::choices(id)
 }
 
 pub(crate) fn choose(id: u8, i: usize) {
-    if matches!(id, 80..=84) { return enhancements::choose(id, i); }
     sections::choose(id, i);
 }
 
@@ -329,15 +326,6 @@ mod tests {
         write_opt_in(&dir, "serenebar-island.txt", 0);
         assert_eq!(read_opt_in(&dir, "serenebar-island.txt"), None);
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn serenebar_grid_fits_all_cards() {
-        assert_eq!(cards::grid_cols(360), 1);
-        assert_eq!(cards::grid_cols(460), 2);
-        assert_eq!(cards::grid_cols(680), 2);
-        assert_eq!(cards::grid_cols(860), 2);
-        assert_eq!(card_count(), 9);
     }
 
     #[test]
@@ -473,27 +461,6 @@ mod tests {
     }
 
     #[test]
-    fn start_logo_choices_match_persisted_values() {
-        let (labels, _) = choices(30);
-        assert_eq!(labels, vec!["Как в теме", "Windows 10", "Windows 11"]);
-        assert_eq!(sections::start_logo_index(0), 0);
-        assert_eq!(sections::start_logo_index(1), 1);
-        assert_eq!(sections::start_logo_index(2), 2);
-        assert_eq!(sections::start_logo_index(3), 0);
-        assert_eq!(sections::start_logo_index(u32::MAX), 0);
-        let dir = std::env::temp_dir().join(format!("wr_start_logo_test_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        write_opt_in(&dir, "serenebar-start-icon.txt", 1);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), Some(1));
-        write_opt_in(&dir, "serenebar-start-icon.txt", 2);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), Some(2));
-        write_opt_in(&dir, "serenebar-start-icon.txt", 0);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), None);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
     fn classic_flyout_and_calendar_flags_exist_default_off_and_reset() {
         let want = [
             (88usize, "serenebar-classic-flyouts.txt"),
@@ -544,15 +511,16 @@ mod tests {
     #[test]
     fn island_opacity_choice_id_is_unique_round_trips_and_resets() {
         let (labels, _) = choices(31);
-        assert_eq!(labels, ["Как у панели", "100 %", "85 %", "70 %", "55 %", "40 %", "0 %"]);
+        assert_eq!(labels, ["Как у панели", "0 %", "40 %", "55 %", "70 %", "85 %"]);
         let island_rows = sections::rows_for(cards::SerenebarView::Island);
         assert!(island_rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::BarOpt(31))))));
         assert!(include_str!("editors.rs").contains("\"serenebar-island-opacity.txt\""));
 
         // Pure encoding, index mapping, and independent resolution.
         assert_eq!(editors::island_opacity_index(0), Some(0));
-        assert_eq!(editors::island_opacity_index(101), Some(1));
-        assert_eq!(editors::island_opacity_index(1), Some(6));
+        assert_eq!(editors::island_opacity_index(101), None); // solid is not offered
+        assert_eq!(editors::island_opacity_index(86), Some(5));
+        assert_eq!(editors::island_opacity_index(1), Some(1));
         assert_eq!(editors::island_opacity_index(51), None); // custom 50%
 
         // File persistence round-trip (0 deletes file, non-zero writes).
@@ -641,20 +609,6 @@ mod tests {
         assert_eq!(read_opt_in(&dir, "serenebar-widget-vram.txt"), None);
         assert!(!dir.join("serenebar-widget-vram.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn opaque_maximized_flag_is_unique_defaults_off_and_exposed_on_taskbar_page() {
-        let mut seen = std::collections::HashSet::new();
-        for &(id, _, _) in FLAGS {
-            assert!(seen.insert(id), "duplicate flag id {id}");
-        }
-        assert!(FLAGS.contains(&(109, "serenebar-opaque-maximized.txt", false)));
-        assert!(!(START_POWER_FLAG_BASE..=96).contains(&109));
-        assert_ne!(109, tiler::FLAG);
-        assert!(editors::extra_flag_state(109).is_none());
-        let taskbar = sections::rows_for(cards::SerenebarView::Taskbar);
-        assert!(taskbar.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::BarFlag(109))))));
     }
 
     #[test]

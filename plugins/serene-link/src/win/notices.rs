@@ -2,7 +2,7 @@
 //! phone's name, battery and whether it is there, for the taskbar and Serene Files (`HKCU\Software\Serene\Link`).
 use super::{HOST, LINK, on_window, reply, sound, wide};
 use serde_json::{Value, json};
-use serene_common::{phone::wants, reg, t, tf};
+use serene_common::{phone::{self, wants}, reg, t, tf};
 use serene_link::phone::About;
 use std::{mem::zeroed, path::{Path, PathBuf}, sync::{Mutex, atomic::Ordering::SeqCst}};
 use windows_sys::Win32::{Foundation::HWND, UI::{Shell::*, WindowsAndMessaging::*}};
@@ -23,6 +23,15 @@ pub fn show_state(p: &About) {
         reg::set_dword(KEY, "Charging", p.charging as u32);
         match p.battery { Some(b) => _ = reg::set_dword(KEY, "Battery", b as u32), None => _ = reg::delete_value(KEY, "Battery") }
     }
+    unsafe { PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(wide("SerenePhoneChanged").as_ptr()), 0, 0) };
+}
+
+/// How many files the kept list has; whoever shows them reads it again.
+pub fn show_files(count: usize) {
+    // the same number for another list is no change in the registry, which is what Serene Files watches
+    let turn = reg::get_dword(KEY, "Turn").unwrap_or(0).wrapping_add(1);
+    reg::set_dword(KEY, "Files", count as u32);
+    reg::set_dword(KEY, "Turn", turn);
     unsafe { PostMessageW(HWND_BROADCAST, RegisterWindowMessageW(wide("SerenePhoneChanged").as_ptr()), 0, 0) };
 }
 
@@ -78,8 +87,11 @@ pub fn arrived(file: &Path) {
 pub fn show(v: &Value) {
     let s = |n: &str| v[n].as_str().unwrap_or_default().to_string();
     let kind = v["kind"].as_str().unwrap_or_default();
-    if kind == "message" && !wants("Notices") { return; }
+    if matches!(kind, "message" | "gone") && !wants("Notices") { return; }
+    let told = |text: String, title: String, app: String| phone::Told { id: s("id"), key: s("key"), app, title, text, gone: kind == "gone" }.tell();
     match kind {
+        "gone" => { told(String::new(), String::new(), String::new()); }
+        "message" if !s("id").is_empty() && told(s("text"), s("title"), s("app")) => {} // the taskbar has it, with its own list
         "message" => {
             let title = [s("title"), s("app")].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
             let click = if s("key").is_empty() { Click::Nothing } else { Click::Reply { key: s("key"), who: s("title"), text: s("text") } };

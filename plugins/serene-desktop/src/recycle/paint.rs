@@ -125,7 +125,6 @@ pub(super) unsafe fn paint(h: HWND) {
     if dc.is_null() { EndPaint(h, &ps); return; }
     let pal = crate::ui::pal();
     crate::ui::fill_rect_solid(dc, &cr, pal.bg);
-    serene_common::style::backdrop(dc, cr, crate::ui::sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
     let [f_title, f_body, f_small, f_glyph] = fonts();
     // the bin's own icon, full or empty, on a soft tile
@@ -262,7 +261,7 @@ pub(super) unsafe fn draw(lp: LPARAM) -> LRESULT {
             SelectObject(dc, f_small as _);
             let dim = if sel { mix(pal.dim, pal.text, 0.45) } else { pal.dim };
             crate::ui::text(dc, &from, rc(x[1] + crate::ui::sc(10), r.top, x[2] - crate::ui::sc(8), r.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
-            crate::ui::text(dc, &crate::ui::friendly_date(deleted), rc(x[2] + crate::ui::sc(10), r.top, x[3] - crate::ui::sc(8), r.bottom), dim, DT_LEFT);
+            crate::ui::text(dc, &crate::friendly_date(deleted), rc(x[2] + crate::ui::sc(10), r.top, x[3] - crate::ui::sc(8), r.bottom), dim, DT_LEFT);
             crate::ui::text(dc, &size_text(size), rc(x[3], r.top, x[3] + cw[3] - crate::ui::sc(14), r.bottom), dim, DT_RIGHT);
             SelectObject(dc, of);
             CDRF_SKIPDEFAULT as isize

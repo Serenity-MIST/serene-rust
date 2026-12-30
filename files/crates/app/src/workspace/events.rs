@@ -194,6 +194,7 @@ impl Workspace {
             ExplorerEvent::OpenBeside { folders } => {
                 self.open_beside(source, folders, window, cx);
             }
+            ExplorerEvent::OpenGallery => self.open_gallery_tab(window, cx),
             ExplorerEvent::LockedNav { path, select } => {
                 self.open_child_tab(tab_ix, path.clone(), true, window, cx);
                 if !select.is_empty() {

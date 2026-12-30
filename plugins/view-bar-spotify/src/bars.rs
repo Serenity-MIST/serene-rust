@@ -11,8 +11,8 @@ fn rect(h: HWND) -> Option<RECT> { let mut r = RECT::default(); unsafe { GetWind
 /// Falso quando a barra na tela e a do Windows.
 pub fn serene() -> bool { find(w!("serenebar")).is_some() }
 
-/// True when the bar is the Oxid dock: a short, floating bar that does not span the monitor.
-pub fn oxid(bar: &Bar) -> bool {
+/// True when the bar is a dock: short, floating, not as wide as the monitor.
+pub fn dock(bar: &Bar) -> bool {
     if !serene() { return false }
     let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     let m = unsafe { MonitorFromWindow(bar.hwnd, MONITOR_DEFAULTTONEAREST) };

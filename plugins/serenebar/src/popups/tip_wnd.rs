@@ -50,47 +50,13 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
     let mut r: RECT = zeroed();
     GetClientRect(hwnd, &mut r);
     if let Some(kind) = TIP_OSD.get() {
-        paint_vol_osd(hwnd, wdc, r, kind);
-        EndPaint(hwnd, &ps);
-        return 0;
-    }
-    if mac() {
-        // a label of glass over the dock (liquid.rs)
-        if r.right <= 0 || r.bottom <= 0 {
-            EndPaint(hwnd, &ps);
-            return 0;
-        }
-        let (bmp, bits) = mac::dib(wdc, r.right, r.bottom);
-        let dc = CreateCompatibleDC(wdc);
-        if dc.is_null() || bmp.is_null() || bits.is_null() {
-            if !bmp.is_null() { DeleteObject(bmp); }
-            if !dc.is_null() { DeleteDC(dc); }
-            EndPaint(hwnd, &ps);
-            return 0;
-        }
-        let old = SelectObject(dc, bmp);
-        liquid::base(hwnd, bits, r.right, r.bottom, sc(9), liquid::Mat::Label, false);
-        if shot::notice_on() {
-            paint_notice_bar(dc, r);
-        } else {
-            let f = tip_font();
-            let of = SelectObject(dc, f);
-            SetBkMode(dc, TRANSPARENT as i32);
-            let tr = RECT { left: sc(8), top: sc(5), right: r.right - sc(8), bottom: r.bottom - sc(5) };
-            TIP.with_borrow(|s| serene_common::dwrite::draw_text(dc, s, tr, pal().text, DT_CENTER | DT_NOPREFIX | DT_WORDBREAK));
-            SelectObject(dc, of);
-            DeleteObject(f);
-        }
-        liquid::present(hwnd, dc, bits, r.right, r.bottom);
-        SelectObject(dc, old);
-        DeleteObject(bmp);
-        DeleteDC(dc);
+        paint_vol_osd(wdc, r, kind);
         EndPaint(hwnd, &ps);
         return 0;
     }
     // the paint lands on a memory picture and goes to the screen as one Blt: the fade line and the hover
     // states move several times a second, and painting their steps straight onto the window would flicker
-    let (bmp, _) = mac::dib(wdc, r.right, r.bottom);
+    let (bmp, _) = art::dib(wdc, r.right, r.bottom);
     let mdc = CreateCompatibleDC(wdc);
     let old = SelectObject(mdc, bmp);
     if shot::notice_on() {

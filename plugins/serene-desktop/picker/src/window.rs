@@ -116,7 +116,7 @@ pub(crate) unsafe fn controls(h: HWND,v:&View, filters:&[(&str,&str)]) -> bool {
     add(IDOK,"BUTTON",t!("Открыть","Open", ar: "فتح",ja:"開く",pt:"Abrir",zh:"打开", es: "Abrir",tw:"開啟", uk: "Відкрити", de: "Öffnen", pl: "Otwórz"),button);
     add(IDCANCEL,"BUTTON",t!("Отмена","Cancel", ar: "إلغاء الأمر",ja:"キャンセル",pt:"Cancelar",zh:"取消", es: "Cancelar",tw:"取消", uk: "Скасувати", de: "Abbrechen", pl: "Anuluj"),button);
     add(NATIVE,"BUTTON",t!("Диалог Windows","Windows dialog", ar: "مربع حوار Windows",ja:"Windows ダイアログ",pt:"Diálogo do Windows",zh:"Windows 对话框", es: "Diálogo de Windows",tw:"Windows 對話方塊", uk: "Діалог Windows", de: "Windows-Dialog", pl: "Okno systemu Windows"),button);
-    if !style().light() {
+    if !light() {
         for id in [LIST, TYPES] { SetWindowTheme(GetDlgItem(h,id),windows_sys::core::w!("DarkMode_Explorer"),null()); }
     }
     fit(h,v);
@@ -182,22 +182,16 @@ pub(crate) unsafe fn refresh(h: HWND,v:&View,filters:&[(&str,&str)]) {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum PickerKey { Up, Refresh, Address, Search }
 
-pub(crate) fn picker_shortcut(table: &serene_common::shortcuts::Table, vk: u32, mods: u32, on_list: bool) -> Option<PickerKey> {
-    use serene_common::shortcuts::{Action, MOD_ALT, MOD_CONTROL, MOD_WIN};
-    let allow_in_edit = mods & (MOD_CONTROL | MOD_ALT | MOD_WIN) != 0 || matches!(vk, 0x70..=0x87);
-    if on_list && table[Action::ExplorerParent as usize].matches(mods, vk) {
-        return Some(PickerKey::Up);
+/// The keys of Windows' own file dialog. Backspace goes up only while the list has the keyboard: in a box it deletes text.
+pub(crate) fn picker_shortcut(vk: u32, mods: u32, on_list: bool) -> Option<PickerKey> {
+    use serene_common::shortcuts::MOD_CONTROL;
+    match (mods, vk) {
+        (0, 0x08) if on_list => Some(PickerKey::Up),
+        (0, 0x74) => Some(PickerKey::Refresh),
+        (MOD_CONTROL, 0x4C) => Some(PickerKey::Address),
+        (MOD_CONTROL, 0x46) => Some(PickerKey::Search),
+        _ => None,
     }
-    if (on_list || allow_in_edit) && table[Action::ExplorerRefresh as usize].matches(mods, vk) {
-        return Some(PickerKey::Refresh);
-    }
-    if (on_list || allow_in_edit) && table[Action::ExplorerAddress as usize].matches(mods, vk) {
-        return Some(PickerKey::Address);
-    }
-    if (on_list || allow_in_edit) && table[Action::ExplorerSearch as usize].matches(mods, vk) {
-        return Some(PickerKey::Search);
-    }
-    None
 }
 
 #[cfg(test)]

@@ -1,13 +1,10 @@
-// serene-settings [page]   A small Settings window that does not need Explorer or the Store Settings app.
+// What Settings reads and changes, for the window that files/crates/settings draws: no Explorer and no Store app needed.
 // Pages: Display (resolution, refresh rate, scale, orientation, HDR, night light, arrangement of several displays by dragging), Sound (output/input
 // device, volume, mute, volume per app), Power & storage (battery, power plan and mode, drives with the disk model and SSD/HDD, disk cleanup), Network (adapters, Wi-Fi on every adapter:
 // radio, connect with a password or 802.1X user name/password, hidden networks, disconnect/forget on right click; mobile hotspot; VPN; proxy), Bluetooth (radio,
-// airplane mode, paired and nearby devices), Apps (installed programs, uninstall), Default apps (Serene Notepad, Serene
-// Player, Photo Viewer and the serenetools redirects: which file types and programs already open with them, links to Windows'
+// airplane mode, paired and nearby devices), Apps (installed programs, uninstall), Default apps (links to Windows'
 // Default apps page), Windows Update (check, install), Personalization, Right-click menu, Security, Shortcuts, About.
-// Win+I restores the overview or the compact list. Ctrl+M switches between them. A page is a name or ms-settings: address;
-// anything unknown opens the first page. Esc goes back to the overview and closes from it, Up/Down change the page, Ctrl+K searches,
-// Tab goes through what is on the page (keys.rs).
+// A page is a name or ms-settings: address; anything unknown opens the first page.
 // A new resolution or refresh rate is temporary until confirmed: Enter keeps it, Esc or 15 s without a key goes back.
 // Safety: only documented Win32/WinRT calls (undocumented are the default-device switch of the sound panel, see audio.rs, and the power mode, see common power_mode.rs);
 // written are the HKCU values in `pages()`, the desktop color, pictures in Pictures\Wallpapers (a solid color, or downloaded from a link
@@ -20,14 +17,13 @@
 // shortcut: night light is a colour filter of our own (a gamma ramp kept by a helper process), not Windows' schedule-driven one (an undocumented per-build blob).
 #[macro_use]
 extern crate serene_common;
-pub mod front; // for a window drawn by another toolkit (files/crates/settings)
+pub mod front; // what the window uses
 mod handlers;
 use handlers::*;
 mod audio;
 mod backdrop;
 mod bright;
 mod bt;
-mod chrome;
 mod default_apps;
 mod disk;
 mod display;
@@ -38,15 +34,10 @@ mod fields;
 mod files_opts;
 use fields::*;
 mod find;
-mod frame;
-mod fx;
-mod glass;
 mod hotspot;
 mod menu;
-mod mini;
 mod net;
 mod netdata;
-mod overview;
 mod power;
 mod power_mode;
 mod sys;
@@ -64,8 +55,6 @@ mod security;
 mod sidebar;
 mod draw;
 mod input;
-mod keys;
-mod pick_keys;
 mod shortcut_keys;
 mod prompts;
 use labels::*;
@@ -93,7 +82,7 @@ use windows_sys::Win32::{
         Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
         SystemInformation::*,
     },
-    UI::{HiDpi::{GetDpiForSystem, GetDpiForWindow}, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
+    UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
 
@@ -101,14 +90,6 @@ use windows_sys::Win32::{
 fn start_page(arg: Option<&str>) -> Option<usize> {
     let a = arg?.trim();
     (!a.is_empty() && !a.eq_ignore_ascii_case("ms-settings:")).then(|| page_for(a))
-}
-
-/// Optional initial Installed apps search query from CLI arguments (only for the Apps page).
-fn start_app_query(start: Option<usize>, arg: Option<&str>) -> Option<String> {
-    (start == Some(APPS_PAGE))
-        .then(|| arg.map(normalize_app_query))
-        .flatten()
-        .filter(|s| !s.is_empty())
 }
 
 /// The command lines that are a job without a window. True: it was one, and it is done.
@@ -167,92 +148,6 @@ fn offered(ver: &str) -> bool {
     ).is_some()
 }
 
-/// The program: `args` are read here.
-pub fn run() {
-    serene_common::style::set_own_style(serene_common::style::tools_style());
-    serene_common::crash::log_panics("serene-settings");
-    if cli_job() { return; }
-    let args: Vec<String> = serene_common::launch::args().collect();
-    let arg1 = args.get(1).map(String::as_str);
-    let start = start_page(arg1);
-    let app_query = start_app_query(start, args.get(2).map(String::as_str));
-    let class = wide("SereneSettings");
-    let apply_ver = arg1.and_then(serene_common::install::parse_apply_uri);
-    let dev_action = arg1.and_then(serene_common::install::parse_dev_uri);
-    let mini_start = mini::load() && start.is_none() && apply_ver.is_none() && dev_action.is_none();
-    // Share one window per desktop. Update URIs must always run their own action.
-    let _home_instance = if apply_ver.is_none() && dev_action.is_none() {
-        use std::os::windows::io::{FromRawHandle, OwnedHandle};
-        let name = wide(&format!(r"Local\Serene.Settings.Home.{}", unsafe { GetDesktopWindow() } as usize));
-        unsafe {
-            let h = windows_sys::Win32::System::Threading::CreateMutexW(null(), 0, name.as_ptr());
-            let starting = !h.is_null() && GetLastError() == ERROR_ALREADY_EXISTS;
-            let guard = (!h.is_null()).then(|| OwnedHandle::from_raw_handle(h));
-            let old = FindWindowW(class.as_ptr(), null());
-            if !old.is_null() && mini::reuse(old, start, app_query.as_deref()) { return; }
-            if starting && old.is_null() { return; } // two quick clicks before the first window exists
-            guard
-        }
-    } else { None };
-    audio::init();
-    unsafe {
-        let (mut token, mut input): (usize, windows_sys::Win32::Graphics::GdiPlus::GdiplusStartupInput) = (0, std::mem::zeroed());
-        input.GdiplusVersion = 1;
-        windows_sys::Win32::Graphics::GdiPlus::GdiplusStartup(&mut token, &input, null_mut()); // for the smooth rounded shapes
-        let _ = serene_common::dpi::per_monitor_aware_v2();
-        let dpi = GetDpiForSystem() as i32;
-        // the overview takes some labels from Display and Sound; the other pages are read after the first paint
-        let (pg, lay) = (pages_for(|i| start.is_none() && i < 2), display::layout()); // read before the borrow: COM calls inside can run the window procedure
-        APP.with_borrow_mut(|a| (a.pages, a.page, a.dpi, a.layout) = (pg, start.unwrap_or(0), dpi, lay));
-        APP.with_borrow_mut(|a| a.home = start.is_none());
-        overview::read_display();
-        refresh_fonts();
-        let inst = GetModuleHandleW(null());
-        let wc = WNDCLASSW { style: 0, lpfnWndProc: Some(proc), cbClsExtra: 0, cbWndExtra: 0, hInstance: inst, hIcon: LoadIconW(inst, 1 as _), hCursor: LoadCursorW(null_mut(), IDC_ARROW), hbrBackground: null_mut(), lpszMenuName: null(), lpszClassName: class.as_ptr() };
-        RegisterClassW(&wc);
-        let p = serene_common::place::centered(1010 * dpi / 96, 740 * dpi / 96);
-        let hwnd = CreateWindowExW(0, class.as_ptr(), wide(t!("Параметры", "Settings", ar: "الإعدادات", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", uk: "Параметри", pl: "Ustawienia")).as_ptr(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, p.x, p.y, p.w, p.h, null_mut(), null_mut(), inst, null());
-        frame(hwnd);
-        serene_common::icons::apply(hwnd, 1);
-        MAIN.store(hwnd as isize, std::sync::atomic::Ordering::Relaxed);
-        mini::register(hwnd);
-        // Restore the large window while hidden so Mini can expand to the remembered bounds.
-        SetWindowPos(hwnd, null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-        // GetDpiForSystem reads the primary monitor: if the window opened on another monitor with its own scale, follow it at once
-        let win_dpi = GetDpiForWindow(hwnd) as i32;
-        if win_dpi > 0 && win_dpi != dpi {
-            APP.with_borrow_mut(|a| a.dpi = win_dpi);
-            refresh_fonts();
-            // The window was centered and sized for the primary monitor's scale: fit it to this monitor at its DPI
-            let q = serene_common::place::centered(1010 * win_dpi / 96, 740 * win_dpi / 96);
-            SetWindowPos(hwnd, null_mut(), q.x, q.y, q.w, q.h, SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-        let show = serene_common::window_memory::restore(hwnd, "settings");
-        if mini_start { mini::startup(hwnd, show); } else { bright::refresh(ping); }
-        ShowWindow(hwnd, if mini::active() { SW_SHOW } else { show });
-        wifi::watch(hwnd);
-        UpdateWindow(hwnd);
-        // Win+I is handled by the bar's keyboard hook, so showing alone may not grant focus (#3417).
-        serene_common::fg::force(hwnd);
-        if let Some(ver) = apply_ver.filter(|v| offered(v)) { run_serene_apply(ver); }
-        if !mini::active() { overview::refresh(); bt::refresh(ping); }
-        if let Some(page) = start {
-            goto(hwnd, page); // reads the page fresh and starts what it needs (a Wi-Fi scan, the Bluetooth lists)
-            if dev_action.is_some() { rows::handle_dev_notice(); }
-            if let Some(q) = app_query.as_deref() {
-                apply_app_query(hwnd, q);
-            }
-        }
-        if !mini::active() { SetTimer(hwnd, 2, 4000, None); SetTimer(hwnd, FILL_TIMER, 10, None); }
-        let mut m: MSG = std::mem::zeroed();
-        while serene_common::msg::next(&mut m) {
-            if mini::shortcut(hwnd,&m) { continue; }
-            TranslateMessage(&m);
-            DispatchMessageW(&m);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,9 +162,9 @@ mod tests {
     #[test]
     fn app_search_keeps_actions_with_their_names_and_resets_confirmation() {
         let apps = [program("Alpha Éditeur", "20240101"), program("Beta", ""), program("Éditeur Pro", "20250101")];
-        let mut a = App { scroll: 120, armed: Some("Beta".into()), hover: Some(2), ..App::default() };
+        let mut a = App { scroll: 120, armed: Some("Beta".into()), ..App::default() };
         filter_apps(&mut a, "  ÉDIT  ");
-        assert_eq!((a.scroll, a.armed, a.hover), (0, None, None));
+        assert_eq!((a.scroll, a.armed), (0, None));
         for (order, first) in [(AppOrder::Name, "Alpha Éditeur"), (AppOrder::Date, "Éditeur Pro")] {
             let rows = apps_rows(&apps, &a.app_query, order);
             assert_eq!(rows.len(), 4);
@@ -305,18 +200,6 @@ mod tests {
     }
 
     #[test]
-    fn search_stays_in_the_title_area_at_different_scales() {
-        for dpi in [96, 120, 144, 192] {
-            for width in [680, 720, 940, 1600] {
-                let cw = width * dpi / 96;
-                let (r, e) = search_rect(cw, dpi);
-                assert!(r.left > col(cw, dpi).0 && r.right <= cw && r.bottom <= HEAD * dpi / 96);
-                assert!(r.left < e.left && e.left < e.right && e.right < r.right && r.top < e.top && e.bottom < r.bottom);
-            }
-        }
-    }
-
-    #[test]
     fn toggle_state_follows_value_and_default() {
         assert!(is_on(Some(0), 0, 1)); // dark theme: value 0 is "on"
         assert!(!is_on(Some(1), 0, 1));
@@ -335,13 +218,6 @@ mod tests {
     }
 
     #[test]
-    fn short_pages_do_not_scroll_and_long_ones_stop_at_the_end() {
-        let rows = |n: usize| -> Vec<Row> { (0..n).map(|_| Row::Info(String::new(), String::new())).collect() };
-        assert_eq!(max_scroll(&rows(3), 620), 0);
-        assert_eq!(max_scroll(&rows(20), 620), ROWS_TOP + ROW_H * 20 + 24 - 620);
-    }
-
-    #[test]
     fn every_page_has_its_keys() {
         assert_eq!(pages().len(), PAGE_KEYS.len());
         assert_eq!(page_for("ms-settings:network-status"), 3);
@@ -357,14 +233,6 @@ mod tests {
         assert!(x0 >= bx.left && y0 >= bx.top && x1 <= bx.right && y1 <= bx.bottom);
         let (bx2, by2) = m.dev(1920, 500);
         assert!((m.desk(bx2, by2).0 - 1920).abs() <= 8 && (m.desk(bx2, by2).1 - 500).abs() <= 8); // round trip within a few pixels
-    }
-
-    #[test]
-    fn slider_maps_position_to_whole_percent() {
-        assert_eq!(slider_value(100, 100, 300), 0.0);
-        assert_eq!(slider_value(200, 100, 300), 0.5);
-        assert_eq!(slider_value(900, 100, 300), 1.0); // dragged past the end
-        assert_eq!(slider_value(-5, 100, 300), 0.0);
     }
 
     #[test]
@@ -396,38 +264,4 @@ mod tests {
         assert_eq!((start_page(Some("ms-settings:display")), start_page(Some("sound"))), (Some(0), Some(1)));
     }
 
-    #[test]
-    fn start_app_query_normalizes_and_scopes_to_apps_page() {
-        assert_eq!(start_app_query(Some(APPS_PAGE), Some("  Firefox\r\n ")).as_deref(), Some("Firefox"));
-        assert_eq!(start_app_query(Some(APPS_PAGE), Some("   ")), None);
-        assert_eq!(start_app_query(Some(0), Some("Firefox")), None);
-        assert_eq!(start_app_query(None, Some("Firefox")), None);
-        let long = "a".repeat(300);
-        assert_eq!(normalize_app_query(&long).len(), 256);
-    }
-
-    #[test]
-    fn auto_app_query_falls_back_to_full_list_only_when_unmatched() {
-        let apps = [program("Mozilla Firefox", "20250101"), program("7-Zip", "")];
-        let mut a = App { scroll: 40, armed: Some("7-Zip".into()), hover: Some(1), ..App::default() };
-        filter_apps(&mut a, "Firefox");
-        a.app_query_auto = true;
-        assert!(!fallback_unmatched_auto_query(&mut a, &apps));
-        assert_eq!(a.app_query, "firefox");
-        assert!(!a.app_query_auto);
-
-        let mut b = App { scroll: 40, armed: Some("7-Zip".into()), hover: Some(1), ..App::default() };
-        filter_apps(&mut b, "Portable Tool");
-        b.app_query_auto = true;
-        assert!(fallback_unmatched_auto_query(&mut b, &apps));
-        assert_eq!(b.app_query, "");
-        assert!(!b.app_query_auto);
-        assert_eq!((b.scroll, b.hover, b.armed), (0, None, None));
-
-        // Manual searches with no matches keep the query so "No matching apps" stays shown.
-        let mut c = App::default();
-        filter_apps(&mut c, "Portable Tool");
-        assert!(!fallback_unmatched_auto_query(&mut c, &apps));
-        assert_eq!(c.app_query, "portable tool");
-    }
 }

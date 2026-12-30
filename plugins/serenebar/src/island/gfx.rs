@@ -58,7 +58,7 @@ pub(crate) unsafe fn gp_rounded(dc: HDC, x: f32, y: f32, w: f32, h: f32, d: f32,
     }
     GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
     GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
-    let d = if crate::style().square() { 0.5 } else { d.min(w).min(h).max(0.5) }; // half a pixel: a square
+    let d = d.min(w).min(h).max(0.5); // half a pixel: a square
     let mut path: *mut GpPath = null_mut();
     GdipCreatePath(FillModeAlternate, &mut path);
     if square_top {
@@ -104,7 +104,7 @@ pub(super) unsafe fn island_fonts(zoom: f32) -> Fonts {
                     DeleteObject(h);
                 }
             }
-            // always the system sans (Segoe UI Variable / Segoe UI): the island looks modern in every style, colours still follow it
+            // always the system sans (Segoe UI Variable / Segoe UI)
             let (face, gface) = (wide(serene_common::style::sans_face()), wide(serene_common::style::icon_face()));
             let font = |f: &[u16], px: i32, wt: i32| CreateFontW(-(px as f32 * SCALE.get() * zoom).round() as i32, 0, 0, 0, wt, 0, 0, 0, 1, 0, 0, 5, 0, f.as_ptr());
             *f = Some((Fonts { big: font(&face, 24, 600), semi: font(&face, 12, 600), title: font(&face, 13, 600), small: font(&face, 11, 400), glyph: font(&gface, 13, 400), art: font(&gface, 17, 400) }, key));

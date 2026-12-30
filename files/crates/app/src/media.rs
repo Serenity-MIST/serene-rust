@@ -692,7 +692,9 @@ impl MediaKey {
     pub(crate) fn unread(dir: &Path, entry: &Entry, thumbnails: bool) -> Option<Self> {
         if thumbnails
             && can_device_thumbnail(entry)
-            && arke_core::remote::RemoteUrl::from_path(dir).is_some_and(|url| url.scheme.is_mtp())
+            && (crate::suite_phone::is_on_it(&dir.join(&*entry.name))
+                || arke_core::remote::RemoteUrl::from_path(dir)
+                    .is_some_and(|url| url.scheme.is_mtp()))
         {
             let path = dir.join(&*entry.name);
             if !has_no_preview(&path, entry) {
@@ -1832,13 +1834,18 @@ impl MediaStore {
         let devices = {
             let shell = Arc::clone(&services.shell);
             let tx = tx.clone();
-            // One at a time, as a phone answers; what scrolled away is forgotten, so opening
-            // another folder waits for one picture at most.
-            Loader::new("device-thumbnail", 1, move |key: &MediaKey| {
+            // Three at a time: the owner's phone answers that many over Wi-Fi; one on a cable one
+            // after the other. What scrolled away is forgotten, so opening another folder waits
+            // for a few pictures at most.
+            Loader::new("device-thumbnail", 3, move |key: &MediaKey| {
+                let mut away = false;
                 let thumb = thumb_cache().load(&key.thumb_key(), || {
                     let picture = shell
                         .device_thumbnail(&key.path)
-                        .inspect_err(|e| log::info!("no picture from the device: {e}"))
+                        .inspect_err(|e| {
+                            log::info!("no picture from the device: {e}");
+                            away = crate::suite_phone::is_on_it(&key.path);
+                        })
                         .ok()?;
                     let thumb = picture.and_then(|bytes| decode_thumbnail(&bytes, key.px).ok());
                     if thumb.is_none() {
@@ -1846,6 +1853,11 @@ impl MediaStore {
                     }
                     thumb
                 });
+                // The phone went: nothing is known of the picture, it is asked for again later.
+                if away {
+                    let _ = tx.send(MediaEvent::Unavailable(key.clone()));
+                    return;
+                }
                 let _ = tx.send(MediaEvent::Loaded(key.clone(), thumb));
             })
         };

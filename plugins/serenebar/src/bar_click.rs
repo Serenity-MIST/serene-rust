@@ -4,7 +4,6 @@
 use super::*;
 
 pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
-    liquid::note(&format!("click {h} left {left}"));
     if h <= 0 || !left || mid {
         clear_toggle();
     }
@@ -67,7 +66,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
         }
         DEV_I if !left => fly::toggle_click(fly::Kind::Bt),
         VOL_I | BAT_I | DEV_I => if let Some(k) = tray_click_kind(h, opt(Opt::ClassicFlyouts) != 0) { fly::toggle_click(k); },
-        CLOCK | BELL if left => fly::toggle_click(fly::Kind::Cal), // the notifications are under the calendar
+        CLOCK if left => fly::toggle_click(fly::Kind::Cal), // the notifications are under the calendar
         CLOCK => clock_menu(tip_cx(&bar_layout(BAR.load(Relaxed) as HWND), CLOCK)), // right click: date and time and notifications (#126)
         SHOWDESK if left => serene_common::desktop::toggle(),
         POW_R | POW_S | POW_H if left => power_click(h),
@@ -82,8 +81,6 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
             });
         }
         // Serene Settings, as asked (#852); the bar's own settings are on right-click. Without it: the bar's.
-        TOOLS if left => fly::toggle_click(fly::Kind::Tools),
-        TOOLS => {}
         GEAR => open_settings(),
         TAPP..=-900 => {
             let slot = (h - TAPP) as usize;
@@ -103,7 +100,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
                 ti.into_iter().for_each(|ti| tray_click(ti, left));
             }
         }
-        0 if left => if !start_program::open_chosen() { fly::toggle_click(fly::Kind::Start) },
+        0 if left => fly::toggle_click(fly::Kind::Start),
         0 => start_menu(tip_cx(&bar_layout(BAR.load(Relaxed) as HWND), 0)),
         1.. => {
             if mid && opt(Opt::MidNew) == 2 { return; }
@@ -126,12 +123,6 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
                         (p.file_manager, p.lnk.clone(), p.target.clone(), direct)
                     }));
                     if let Some((manager, lnk, target, direct)) = launch {
-                        if mac_dock() {
-                            // the Mac's launch bounce, until the app's window shows up
-                            if let Some(p) = pin {
-                                mac::bounce(-(p as isize) - 1, false);
-                            }
-                        }
                         if manager {
                             here::expect(""); // a folder window
                             if let Some(exe) = file_manager::replacement() { open_file_manager(&exe, false); }
@@ -284,11 +275,11 @@ mod window_click_tests {
     }
 }
 
-/// Serene Settings, or without it the bar's own.
+/// Serene Settings, or without it the page to get it from.
 pub(crate) unsafe fn open_settings() {
     AllowSetForegroundWindow(u32::MAX); // else it opens behind the window in front
     match winserene_settings().map(|exe| i18n::launch::program(&exe.to_string_lossy())) {
         Some(true) => {}
-        _ => bar_settings(),
+        _ => settings_page(),
     }
 }

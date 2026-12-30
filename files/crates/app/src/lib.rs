@@ -146,6 +146,7 @@ mod page_filter;
 mod palette;
 #[cfg(windows)]
 mod phone_host;
+mod phone_files;
 // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod pick_file;
@@ -175,6 +176,7 @@ mod spring;
 mod startup_wait;
 mod suite;
 mod suite_index;
+mod suite_handover;
 mod suite_phone;
 mod system_look;
 mod tags;
@@ -719,6 +721,7 @@ fn app_main(mut args: Args) {
         let remotes = remote_shell::start(&store, cx);
         #[cfg(windows)]
         suite_phone::follow(cx);
+        suite_handover::follow(cx);
         let system: Arc<dyn shell::Shell> = Arc::new(SystemShell);
         let archives = remote_shell::start_archives(Arc::clone(&system), &remotes, cx);
         let files = arke_remote::RoutingFs::new(Arc::new(RealFs), Arc::clone(&remotes));

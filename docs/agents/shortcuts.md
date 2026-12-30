@@ -15,9 +15,9 @@ Keep these outside `shortcuts.txt` (see the doc comment at the top of `common/sr
   `Win+1..9` bar apps, `CapsLock`/volume OSD, `Alt+PrtSc`/`Win+PrtSc` companions when `BarScreenshot` is default `PrtSc`,
   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
-  `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`).
+  `Alt+Up`).
 - Excluded tools: `serenetools`, `serene-settings`, `serene-shortcuts`, `serene-search` user mod hotkeys/hotstrings,
-  and non-interactive utilities (`SereneKeys`, `debloat`, `purge`, `serene-clean`, `serene-wallpaper`, `oxid-settings`).
+  and non-interactive utilities (`SereneKeys`, `debloat`, `purge`, `serene-clean`, `serene-wallpaper`).
 
 ## 1. Register the action in `common/src/shortcuts.rs`
 
@@ -42,7 +42,7 @@ Serene uses three patterns depending on how the program receives keys:
 
 ### A. Window-local keys (`WM_KEYDOWN | WM_SYSKEYDOWN`)
 
-Used by `serene-desktop`, `serene-tasks`, `serenephotos`, and `serenedisk`.
+Used by `serene-desktop` and `serene-tasks`.
 
 - Read `let mods = serene_common::shortcuts::current_mods();` and match with `shortcuts::get(Action::...).matches(mods, vk)`
   (or grab `shortcuts::snapshot()` once when checking several actions).

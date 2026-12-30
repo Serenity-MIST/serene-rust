@@ -17,7 +17,7 @@ impl Workspace {
             let pane = tab
                 .panes
                 .iter()
-                .position(|pane| pane.view.read(cx).shows_shelf())?;
+                .position(|pane| pane.view.read(cx).shows_shelf_itself())?;
             Some((ix, pane))
         })
     }
@@ -40,6 +40,42 @@ impl Workspace {
         if let Some(tab) = self.tabs.get(at) {
             let view = tab.view().clone();
             view.update(cx, crate::explorer::Explorer::show_shelf_items);
+        }
+    }
+
+    /// The Gallery (`explorer/gallery.rs`) in a tab of its own, or the one there is already.
+    pub(super) fn open_gallery_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let there = self.tabs.iter().enumerate().find_map(|(ix, tab)| {
+            Some((ix, tab.panes.iter().position(|pane| pane.view.read(cx).shows_gallery())?))
+        });
+        if let Some((tab, pane)) = there {
+            self.activate_pane(tab, pane, window, cx);
+            return;
+        }
+        let at = self.insert_tab(home(), self.end_of_tabs(), true, window, cx);
+        if let Some(tab) = self.tabs.get(at) {
+            let view = tab.view().clone();
+            view.update(cx, crate::explorer::Explorer::show_gallery);
+        }
+    }
+
+    /// The phone's pictures are others now: a Gallery looks again, the folders above Pictures and Videos are drawn anew.
+    pub(super) fn phone_pictures_changed(&self, cx: &mut Context<Self>) {
+        for pane in self.tabs.iter().flat_map(|tab| &tab.panes) {
+            pane.view.update(cx, |view, cx| {
+                view.look_again();
+                cx.notify();
+            });
+        }
+    }
+}
+
+/// [`Workspace::phone_pictures_changed`] in every window.
+#[cfg(windows)]
+pub(crate) fn phone_pictures_changed_everywhere(cx: &mut App) {
+    for window in cx.windows() {
+        if let Some(workspace) = window.downcast::<Workspace>() {
+            let _ = workspace.update(cx, |ws, _, cx| ws.phone_pictures_changed(cx));
         }
     }
 }

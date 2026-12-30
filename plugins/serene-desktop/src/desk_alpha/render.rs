@@ -11,23 +11,20 @@ struct RenderGuard;
 impl Drop for RenderGuard { fn drop(&mut self) { RENDERING.set(false); } }
 
 unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
-    // Snapshot without holding ST across icon_of: SHGetFileInfoW can pump COM messages on .lnk shortcuts (#722).
+    // Snapshot without holding ST across the icons: a Shell call can pump COM messages (#722).
     let Some((dir, mut rows_snap)) = ST.with(|c| {
         let Ok(st) = c.try_borrow() else { return None };
-        let snap: Vec<(String, String, bool, bool, i32)> = st.rows.iter().map(|r| (r.name.clone(), shown_name(&r.name, true), r.dir, r.hdr, r.icon)).collect();
+        let snap: Vec<(String, String, bool, i32)> = st.rows.iter().map(|r| (r.name.clone(), shown_name(&r.name), r.dir, r.icon)).collect();
         Some((st.dir.clone(), snap))
     }) else { RERENDER.set(true); return; };
+    let missing: Vec<usize> = (0..rows_snap.len()).filter(|&i| rows_snap[i].3 < 0).collect();
+    let files: Vec<_> = missing.iter().map(|&i| (dir.join(&rows_snap[i].0), rows_snap[i].2)).collect();
     let mut resolved = false;
-    for (raw_name, _, is_dir, hdr, icon) in &mut rows_snap {
-        if *icon < 0 && !*hdr {
-            *icon = crate::icon_of(&dir.join(raw_name.as_str()), *is_dir);
-            resolved = true;
-        }
-    }
+    for (&i, icon) in missing.iter().zip(crate::own_icons::of(&files)) { if let Some(icon) = icon { rows_snap[i].3 = icon; resolved = true; } }
     if resolved {
         let drifted = ST.with(|c| match c.try_borrow_mut() {
             Ok(mut st) if st.dir == dir => {
-                for (i, (raw_name, _, is_dir, _, icon)) in rows_snap.iter().enumerate() {
+                for (i, (raw_name, _, is_dir, icon)) in rows_snap.iter().enumerate() {
                     if *icon >= 0 {
                         if let Some(r) = st.rows.get_mut(i).filter(|r| r.name == *raw_name && r.dir == *is_dir && r.icon < 0) {
                             r.icon = *icon;
@@ -40,6 +37,8 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
         });
         if drifted { RERENDER.set(true); }
     }
+    // the rest comes with WM_OWN_ICONS: until then the icon of the type of file, which the rows do not remember
+    for (raw_name, _, is_dir, icon) in &mut rows_snap { if *icon < 0 { *icon = crate::general_icon(raw_name, *is_dir); } }
     let base = Metrics::of(list);
     let icon_px = base.icon_px;
     let count = (put(list, LVM_GETITEMCOUNT, 0, 0).max(0) as usize).min(rows_snap.len());
@@ -60,10 +59,10 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
         let st_bits = SendMessageW(list, LVM_GETITEMSTATE, i, (LVIS_SELECTED | LVIS_DROPHILITED) as isize) as u32;
         let (sel, drop_lit) = ((st_bits & LVIS_SELECTED) != 0, (st_bits & LVIS_DROPHILITED) != 0);
         let max_lbl_w = m.label_w();
-        let (ref raw, ref name, is_dir, hdr, sys_idx) = rows_snap[i];
-        let link = crate::desk_arrow::is_shortcut_name(raw); let clip = if hdr || !crate::clipcue::any() { crate::clipcue::NONE } else { crate::clipcue::state(&dir.join(raw.as_str())) };
+        let (ref raw, ref name, is_dir, sys_idx) = rows_snap[i];
+        let link = crate::desk_arrow::is_shortcut_name(raw); let clip = if !crate::clipcue::any() { crate::clipcue::NONE } else { crate::clipcue::state(&dir.join(raw.as_str())) };
         let (tile, _, lbl_top) = m.tile(cx, iy, label_height(name, max_lbl_w, &m, sel), cw, ch);
-        let thumb_path = crate::desk_thumbs::thumb_path(&dir, raw, is_dir, hdr);
+        let thumb_path = crate::desk_thumbs::thumb_path(&dir, raw, is_dir);
         items.push(ItemLayout { idx: i, name: name.clone(), sys_idx, link, thumb_path, cx, iy, lbl_top, max_lbl_w, tile, sel, drop_lit, clip, m });
     }
     let sizes: Vec<i32> = items.iter().map(|it| it.m.icon_px).chain([icon_px]).collect();

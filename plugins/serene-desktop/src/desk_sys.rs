@@ -62,14 +62,14 @@ pub(crate) fn special_desktop_rows() -> Vec<Row> {
     let mut rows = vec![];
     if !deskicons::hidden(deskicons::USERS_FILES) {
         if let Some(home) = home_row().filter(|p| Path::new(p).is_dir()) {
-            rows.push(Row { display_date: None, name: home, dir: true, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 });
+            rows.push(Row { name: home, dir: true, size: 0, time: 0, icon: -1 });
         }
     }
     for (name, clsid) in [(THIS_PC_NS, deskicons::THIS_PC), (NETWORK, deskicons::NETWORK)] {
-        if !deskicons::hidden(clsid) { rows.push(Row { display_date: None, name: name.into(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }); }
+        if !deskicons::hidden(clsid) { rows.push(Row { name: name.into(), dir: false, size: 0, time: 0, icon: -1 }); }
     }
-    if bin_shown() { rows.push(Row { display_date: None, name: BIN.into(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }); }
-    if !deskicons::hidden(deskicons::CONTROL_PANEL) { rows.push(Row { display_date: None, name: CONTROL_PANEL.into(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: -1 }); }
+    if bin_shown() { rows.push(Row { name: BIN.into(), dir: false, size: 0, time: 0, icon: -1 }); }
+    if !deskicons::hidden(deskicons::CONTROL_PANEL) { rows.push(Row { name: CONTROL_PANEL.into(), dir: false, size: 0, time: 0, icon: -1 }); }
     rows
 }
 
@@ -121,7 +121,7 @@ pub(crate) fn activate_row(h: HWND, p: &Path) -> bool {
         return true;
     }
     if is_this_pc_address(&name) {
-        if desk() { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(THIS_PC).spawn(); } else { load(h, THIS_PC.into()) }
+        let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(THIS_PC).spawn();
         return true;
     }
     // on a worker: a slow handler must not hold the window's messages (like the file branch)
@@ -169,8 +169,8 @@ mod tests {
         let pc = if english { "This PC" } else { "Этот компьютер" };
         let control = if english { "Control Panel" } else { "Панель управления" };
         let network = if english { "Network" } else { "Сеть" };
-        assert_eq!(shown_name(THIS_PC_NS, true), pc);
-        assert_eq!(shown_name(CONTROL_PANEL, true), control);
-        assert_eq!(shown_name(NETWORK, true), network);
+        assert_eq!(shown_name(THIS_PC_NS), pc);
+        assert_eq!(shown_name(CONTROL_PANEL), control);
+        assert_eq!(shown_name(NETWORK), network);
     }
 }

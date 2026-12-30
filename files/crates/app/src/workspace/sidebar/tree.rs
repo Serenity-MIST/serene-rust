@@ -1494,6 +1494,7 @@ pub(in crate::workspace) const fn in_this_pc(kind: PlaceKind, mapped: bool) -> b
                 | PlaceKind::Drive { remote: false, .. }
                 | PlaceKind::Wsl
                 | PlaceKind::Phone
+                | PlaceKind::Gallery
         ),
     }
 }
@@ -1514,7 +1515,9 @@ fn this_pc_count(places: &[Place]) -> usize {
 /// connects nothing by itself, and goes on once the drive is there (#1972).
 fn can_follow_into(place: &Place) -> bool {
     let mapped = matches!(place.kind, PlaceKind::Drive { remote: true, .. });
-    in_this_pc(place.kind, true) && !(mapped && crate::drive_looks::is_unconnected(&place.path))
+    in_this_pc(place.kind, true)
+        && place.kind != PlaceKind::Gallery
+        && !(mapped && crate::drive_looks::is_unconnected(&place.path))
 }
 
 /// Whether `here` is on a mapped drive that is listed under Network (`mapped` false), not under

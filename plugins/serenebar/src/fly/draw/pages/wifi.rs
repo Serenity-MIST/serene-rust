@@ -51,7 +51,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
             let br = r(l, t, ri, b);
             g(Act::WifiBack, br, card, mix(card, pal().text, 0.1), sc(32));
             SelectObject(dc, f_glyph);
-            text(dc, "\u{E72B}", br, icon_ink(), DT_CENTER);
+            text(dc, "\u{E72B}", br, pal().text, DT_CENTER);
         }
         SelectObject(dc, f_title);
         text(dc, "Wi‑Fi", r(hdr.title[0], hdr.title[1], hdr.title[2], hdr.title[3]), pal().text, DT_LEFT);
@@ -69,7 +69,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
                 BUSY.set(true);
             } else {
                 SelectObject(dc, f_glyph);
-                text(dc, "\u{E72C}", b, icon_ink(), DT_CENTER);
+                text(dc, "\u{E72C}", b, pal().text, DT_CENTER);
             }
         }
         // switch: the track fades to the accent, a white knob glides across
@@ -243,7 +243,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
             serene_common::dwrite::flush_text_frame();
             let full = sc(12 + CTX_ROW * items.len() as i32);
             let mr = RECT { left: mx, top: my, right: mx + sc(ctx_w(&items)), bottom: my + (full as f32 * (0.4 + 0.6 * t)) as i32 };
-            fill(dc, RECT { left: mr.left - 1, top: mr.top + sc(2), right: mr.right + 1, bottom: mr.bottom + sc(4) }, mix(pal().bg, 0, if style().light() { 0.12 } else { 0.5 }), sc(14));
+            fill(dc, RECT { left: mr.left - 1, top: mr.top + sc(2), right: mr.right + 1, bottom: mr.bottom + sc(4) }, mix(pal().bg, 0, if light() { 0.12 } else { 0.5 }), sc(14));
             surface(dc, mr, card, sc(12));
             for ((ir, a), (label, what)) in ctx_rects().iter().zip(&items) {
                 if ir.bottom > mr.bottom - sc(4) {

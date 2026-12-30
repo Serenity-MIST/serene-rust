@@ -138,12 +138,12 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
         let key = path.to_string_lossy().into_owned();
         let mut idx = ICONS.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).map(|(_, v)| *v).unwrap_or(-1);
         if idx < 0 {
-            let mut fi: SHFILEINFOW = std::mem::zeroed();
-            if SHGetFileInfoW(w(&key).as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON) != 0 && fi.iIcon >= 0 {
+            let ready;
+            (idx, ready) = own_icons::one(path.clone(), path.extension().is_none() && path.is_dir());
+            if ready && idx >= 0 {
                 let mut m = ICONS.lock().unwrap_or_else(|e| e.into_inner());
                 if m.len() > 1024 { m.clear(); }
-                m.push((key.clone(), fi.iIcon));
-                idx = fi.iIcon;
+                m.push((key.clone(), idx));
             }
         }
         let (ix, iy, ipx) = if big { let px = sc(sh.px()); (x + (cw - px) / 2, y + sc(4), px) } else { (x + sc(3), y + (sc(ROW) - sc(16)) / 2, sc(16)) };
@@ -168,7 +168,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
                 }
             }
         }
-        let label = crate::shown_name(name, true);
+        let label = crate::shown_name(name);
         if big {
             // Selected icon captions are deferred to a topmost pass after every icon is drawn.
             if !selected.contains(&k) {
@@ -195,7 +195,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
             let label_w = desk_alpha::label_max_width(icon_px, cw);
             let left = x + (cw - label_w) / 2;
             let tr = RECT { left, top: y + sc(4) + icon_px, right: left + label_w, bottom: y + ch };
-            wrapped_text_at(&mut surf, &crate::shown_name(name, true), tr, c.text, usize::MAX);
+            wrapped_text_at(&mut surf, &crate::shown_name(name), tr, c.text, usize::MAX);
         }
     }
     if n == 0 {

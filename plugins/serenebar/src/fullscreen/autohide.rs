@@ -13,7 +13,6 @@ pub(crate) struct KeepOpen {
     pub(crate) tray_menu_open: bool,    // Classic #32768 menu (tray / shell context menu)
     pub(crate) preview_open: bool,      // Taskbar window previews (PVWND)
     pub(crate) switcher_open: bool,     // Task View / Alt+Tab grid (SWWND)
-    pub(crate) settings_open: bool,     // Bar Settings window
     pub(crate) dragging: bool,          // Active taskbar button or tray icon drag
 }
 
@@ -26,7 +25,6 @@ impl KeepOpen {
             || self.tray_menu_open
             || self.preview_open
             || self.switcher_open
-            || self.settings_open
             || self.dragging
     }
 }
@@ -197,7 +195,6 @@ pub(crate) unsafe fn primary_keep_open(pt: POINT, pointer_over_bar: bool) -> Kee
         tray_menu_open: BAR_P.get() > 0.0 && classic_menu_on(hmon),
         preview_open: thumbs::preview_open_on_primary(),
         switcher_open: SWITCHING.load(Relaxed) || (!sw.is_null() && IsWindowVisible(sw) != 0),
-        settings_open: settings::is_open(),
         dragging: BUTTON_DRAG.with_borrow(|d| d.is_some()) || TRAY_DRAG.with_borrow(|d| d.is_some()),
     }
 }
@@ -262,7 +259,6 @@ mod tests {
             KeepOpen { tray_menu_open: true, ..Default::default() },     // #32768 context menu
             KeepOpen { preview_open: true, ..Default::default() },       // Window previews (PVWND)
             KeepOpen { switcher_open: true, ..Default::default() },      // Task View / Alt+Tab grid
-            KeepOpen { settings_open: true, ..Default::default() },      // Bar Settings
             KeepOpen { dragging: true, ..Default::default() },           // Button or tray drag
             KeepOpen { pointer_over_popup: true, ..Default::default() }, // Pointer physically over popup
         ];

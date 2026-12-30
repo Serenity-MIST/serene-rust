@@ -287,35 +287,6 @@ pub(super) fn row_with(
     search::light(row, lit)
 }
 
-/// A row whose choices are drawn under its title rather than beside it (the theme's tiles, the
-/// accent's swatches): the title row as [`card`] with the name of the `chosen` one on its right,
-/// where the choices don't show their names, and `body` under it, lined up with the title.
-pub(super) fn row_over(
-    icon: Icon,
-    title: impl Into<SharedString>,
-    desc: Option<Cow<'static, str>>,
-    chosen: Option<String>,
-    body: AnyElement,
-) -> AnyElement {
-    let chosen = div()
-        .text_size(theme::fs_12())
-        .text_color(theme::text_muted())
-        .children(chosen.map(readable))
-        .into_any_element();
-    div()
-        .flex()
-        .flex_col()
-        .child(card(icon, title, desc, chosen))
-        .child(
-            div()
-                .pl(under_title())
-                .pr(theme::s_16())
-                .pb(theme::s_16())
-                .child(body),
-        )
-        .into_any_element()
-}
-
 /// The control at the end of a row, after [`row_text`]: as wide as it wants while the title has
 /// its room, narrower past that (#1825). What is in it then gives way: a dropdown's or a button's
 /// text ends in "…", chips (#313) and [`two_controls`] go onto more lines.

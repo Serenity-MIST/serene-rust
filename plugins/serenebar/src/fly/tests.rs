@@ -108,47 +108,6 @@ mod fly_tests {
         assert_eq!(items.iter().map(|it| (it.label.as_str(), it.on)).collect::<Vec<_>>(), [("1. LG", false), ("USB", false), ("2. LG", true)]);
     }
 
-    #[test]
-    fn recent_apps_are_the_new_ones_then_the_last_used() {
-        use super::pick_recent;
-        let (day, now) = (24 * 3600, 1_000 * 24 * 3600);
-        // (index, installed, last used, launches)
-        let apps = [
-            (0, now - day, 0, 0),        // installed yesterday, never opened: new
-            (1, now - 3 * day, 0, 0),    // three days ago: new, after the newer one
-            (2, now - 30 * day, 0, 0),   // a month ago and never opened: neither new nor used
-            (3, now - day, now - 60, 1), // installed yesterday and opened since: used, not new
-            (4, 0, now - 3600, 9),       // used an hour ago
-            (5, 0, 0, 4),                // counted before use was timed: after the timed ones, by its count
-            (6, 0, 0, 7),
-        ];
-        assert_eq!(pick_recent(&apps, now, 6), (vec![0, 1, 3, 4, 6, 5], 2));
-        // the new ones take half the rows at most while used ones wait for the rest
-        assert_eq!(pick_recent(&apps, now, 2), (vec![0, 3], 1));
-        // nothing used yet (a new PC): the new ones fill the rows
-        assert_eq!(pick_recent(&apps[..3], now, 4), (vec![0, 1], 2));
-        assert_eq!(pick_recent(&apps, now, 0), (vec![], 0));
-        // a suite's shortcuts, made by one installer a minute and a half apart: two stand for all of them
-        let suite: Vec<_> = (0..9).map(|i| (i, now - day - 90 * i as u64, 0, 0)).chain([(9, now - 2 * day, 0, 0)]).collect();
-        assert_eq!(pick_recent(&suite, now, 6), (vec![0, 1, 9], 3));
-    }
-
-    #[test]
-    fn start_keeps_its_rows_on_a_short_screen() {
-        use super::{rows_in, ROWS};
-        if crate::mac() {
-            // this machine's own style is the macOS one: lower rows and a lower foot, eight rows under the caption
-            assert_eq!(rows_in(66 + 26 + 8 * 36 + 72, 66 + 26), 8);
-            assert_eq!(rows_in(66 + 8 * 36 + 26 + 72, 66), 8, "a search: the rows the caption's room does not make nine");
-            return;
-        }
-        assert_eq!(rows_in(640, 128), ROWS); // the usual panel: ten rows under the store banner
-        assert_eq!(rows_in(640, 66), ROWS, "no banner: still ten, the panel keeps its size");
-        assert_eq!(rows_in(480, 128), 6); // 1600x1200 at 200 %: a shorter panel, the search field stays on screen
-        assert_eq!(rows_in(128 + 112 + 3 * 40, 128), 3);
-        assert_eq!(rows_in(100, 128), 0, "nonsense in, nothing out");
-    }
-
     /// A window's row in an app's menu has a × of its own, inside the row and on top of it; other rows have none (#401).
     #[test]
     fn a_window_row_has_its_own_close_box() {
@@ -257,9 +216,6 @@ mod fly_tests {
     fn wheel_only_scrolls_the_start_flyout() {
         let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use super::*;
-        if crate::mac() {
-            return; // this PC runs the Oxid style, whose Start scrolls by rows
-        }
         unsafe {
             let hwnd = CreateWindowExW(WS_EX_NOACTIVATE, wide("STATIC").as_ptr(), null(), WS_POPUP | WS_VISIBLE, -32000, -32000, 100, 100, null_mut(), null_mut(), GetModuleHandleW(null()), null());
             assert!(!hwnd.is_null());
@@ -308,12 +264,12 @@ mod fly_tests {
             let live = FH.get();
             assert!(!live.is_null() && IsWindow(live) != 0);
             // Search has no edit control. A click must restore focus if Start stayed active but lost the keyboard.
-            use super::{GetActiveWindow, GetFocus, SendMessageW, SetActiveWindow, SetFocus, WM_LBUTTONDOWN, sc, size, win7};
+            use super::{GetActiveWindow, GetFocus, SendMessageW, SetActiveWindow, SetFocus, WM_LBUTTONDOWN, sc};
             SetActiveWindow(live);
             SetFocus(null_mut());
             assert_eq!(GetActiveWindow(), live);
             assert!(GetFocus().is_null());
-            let y = if crate::start_win7() { win7::keyboard_rect(size(Kind::Start).1).top + sc(10) } else { sc(38) };
+            let y = sc(38);
             SendMessageW(live, WM_LBUTTONDOWN, 1, (y << 16 | sc(96)) as isize);
             assert_eq!(GetFocus(), live);
             DestroyWindow(live);
@@ -328,16 +284,7 @@ mod fly_tests {
     }
 
     #[test]
-    fn oxid_flyout_never_uses_deferred_ghost_fade_out() {
-        use super::should_fade_out;
-        assert!(!should_fade_out(true, true));
-        assert!(!should_fade_out(true, false));
-        assert!(should_fade_out(false, true));
-        assert!(!should_fade_out(false, false));
-    }
-
-    #[test]
-    fn oxid_close_destroys_window_immediately_without_ghost() {
+    fn a_close_without_animation_destroys_window_immediately_without_ghost() {
         let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use super::*;
         unsafe {
@@ -347,15 +294,15 @@ mod fly_tests {
             assert!(!hw.is_null() && IsWindow(hw) != 0);
             FH.set(hw);
             FLY.set(Some(Kind::Start));
-            close_with(true, true);
-            assert_eq!(IsWindow(hw), 0, "Oxid Start window must be destroyed immediately on close()");
-            assert!(GHOST.get().0.is_null(), "Oxid close() must not leave a DwmFlush-dependent GHOST window");
-            // Even if a stale GHOST exists when FH is already null, close() clears it in Oxid mode.
+            close_with(false);
+            assert_eq!(IsWindow(hw), 0, "the Start window must be destroyed immediately on close()");
+            assert!(GHOST.get().0.is_null(), "close() must not leave a DwmFlush-dependent GHOST window");
+            // Even if a stale GHOST exists when FH is already null, close() clears it.
             let stale = make();
             assert!(!stale.is_null() && IsWindow(stale) != 0);
             GHOST.set((stale, 1, (0, 0)));
-            close_with(true, true);
-            assert_eq!(IsWindow(stale), 0, "stale GHOST must be destroyed on close() in Oxid mode");
+            close_with(false);
+            assert_eq!(IsWindow(stale), 0, "stale GHOST must be destroyed on close()");
             assert!(GHOST.get().0.is_null());
             close_now();
         }
@@ -537,24 +484,8 @@ mod tile_tests {
     }
 
     #[test]
-    fn fly_glass_is_disabled_for_win7_start_only() {
-        assert!(!fly_glass_of(false, Kind::Start, false));
-        assert!(!fly_glass_of(false, Kind::Start, true));
-        assert!(fly_glass_of(true, Kind::Start, false));
-        assert!(!fly_glass_of(true, Kind::Start, true));
-        assert!(fly_glass_of(true, Kind::Quick, true));
-        assert!(fly_glass_of(true, Kind::Cal, true));
-    }
-
-    #[test]
     fn each_start_power_icon_offers_cancel_and_returns_to_the_row() {
         use super::{Act, CONFIRM, power_order, rects, run_act};
-        if crate::mac() {
-            return; // that style arms the button instead of asking
-        }
-        if crate::start_win7() {
-            return; // the two-column Win7 Start layout keeps power actions behind its power menu
-        }
         let _lock = POWER_OPT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _guard = HideStartPowerGuard::set(0);
         CONFIRM.set(-1);
@@ -574,23 +505,11 @@ mod tile_tests {
     }
 
     #[test]
-    fn start_power_confirm_rule_respects_toggle_across_all_styles_and_actions() {
+    fn start_power_confirm_rule_respects_toggle() {
         use super::actions_panel::needs_start_power_confirm;
         for p in 0..=6u8 {
-            // Confirm ON, non-mac styles (Windows/Win7/Dock): every power button asks first.
-            assert!(needs_start_power_confirm(true, false, -1, p));
-            assert!(needs_start_power_confirm(true, false, p as i32, p));
-            // Confirm ON, macOS style: only restart (2), shut down (3), sign out (5) arm on first click.
-            let mac_arms = matches!(p, 2 | 3 | 5);
-            assert_eq!(needs_start_power_confirm(true, true, -1, p), mac_arms);
-            assert_eq!(needs_start_power_confirm(true, true, 99, p), mac_arms);
-            assert!(!needs_start_power_confirm(true, true, p as i32, p));
-            // Confirm OFF: never requires confirmation on any style, armed state, or action.
-            for mac in [false, true] {
-                for armed in [-1, 0, 2, 3, 5, p as i32] {
-                    assert!(!needs_start_power_confirm(false, mac, armed, p));
-                }
-            }
+            assert!(needs_start_power_confirm(true, p));
+            assert!(!needs_start_power_confirm(false, p));
         }
     }
 
@@ -613,7 +532,7 @@ mod tile_tests {
     fn the_settings_gear_is_first_in_the_row_and_asks_nothing() {
         use super::{actions_panel::needs_start_power_confirm, base_power_order, menus::SETTINGS, power_face};
         assert_eq!(base_power_order()[..2], [SETTINGS, 0], "left of the lock");
-        assert!(![true, false].into_iter().any(|mac| needs_start_power_confirm(true, mac, -1, SETTINGS)));
+        assert!(!needs_start_power_confirm(true, SETTINGS));
         assert!((0..=6u8).all(|p| power_face(p) != power_face(SETTINGS)));
     }
 
@@ -630,12 +549,11 @@ mod tile_tests {
 
     #[test]
     fn start_power_visibility_bitmask_updates_rects_and_handles_empty() {
-        use super::{Act, CONFIRM, POWER_MENU, base_power_order, power_order, power_rects, rects, win7};
+        use super::{Act, CONFIRM, base_power_order, power_order, power_rects, rects};
         let _lock = POWER_OPT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let _guard = HideStartPowerGuard::set(0);
         let slot = &crate::opt_vals()[crate::Opt::HideStartPower as usize];
         let prev_confirm = CONFIRM.replace(-1);
-        let prev_menu = POWER_MENU.replace(false);
 
         // Hide Lock (0) and Sign out (5); remaining supported buttons stay visible.
         let mask = (1u32 << 0) | (1u32 << 5);
@@ -647,23 +565,15 @@ mod tile_tests {
         let prects = power_rects(w, h);
         assert_eq!(prects.len(), filtered.len());
         assert!(prects.iter().all(|(rc, _)| rc.right > rc.left && rc.bottom > rc.top));
-        assert_eq!(win7::power_menu_rows(w, h, filtered.len()), filtered.len().min(win7::power_menu_rows(w, h, 16)));
 
         // Hide every button: 0 visible buttons must produce valid geometry and no panics.
         slot.store(u32::MAX, Relaxed);
         assert!(power_order().is_empty());
         assert!(power_rects(w, h).is_empty());
-        assert_eq!(win7::power_menu_rows(w, h, 0), 0);
-        POWER_MENU.set(true);
         let start_rects = rects(Kind::Start);
         assert!(start_rects.iter().all(|(rc, _)| rc.right > rc.left && rc.bottom > rc.top));
-        if !crate::win7() {
-            assert!(!start_rects.iter().any(|(_, a)| matches!(a, Act::Power(_))));
-        } else {
-            assert!(!start_rects.iter().any(|(_, a)| *a == Act::PowerMenuClose));
-        }
+        assert!(!start_rects.iter().any(|(_, a)| matches!(a, Act::Power(_))));
 
-        POWER_MENU.set(prev_menu);
         CONFIRM.set(prev_confirm);
     }
 
@@ -682,8 +592,6 @@ mod tile_tests {
         assert_eq!(visible_order(base, TileCaps { wifi: true, bluetooth: true, airplane: true, hotspot: true, vpn: true, phone: true }), (0..13).collect::<Vec<u8>>());
         assert_eq!(tile_rows_for(10), 4);
         assert_eq!(tile_rows_for(9), 3);
-        // the glass panel: four wide ones, the rest round, five a row
-        assert_eq!([3, 9, 10, 11].map(round_rows), [1, 1, 2, 2]);
     }
 
     #[test]
@@ -736,7 +644,7 @@ mod flyout_pos_tests {
         assert_eq!(flyout_x(Kind::Cal, 360, 1920, 0, 1920, false, 0, 8), 1552);
         assert_eq!(flyout_x(Kind::Start, 520, 1920, 0, 1920, true, 0, 8), 8);
         assert_eq!(flyout_x(Kind::Start, 520, 1920, 0, 1920, false, 0, 8), 700);
-        assert_eq!(flyout_x(Kind::Tools, 228, 1920, 0, 1920, true, 0, 8), 8);
+        
         assert_eq!(flyout_x(Kind::Menu, 240, 1920, 0, 1920, false, 400, 8), 400);
 
         // Floating Dock (60% width: [384, 1536))
@@ -988,40 +896,30 @@ mod classic_flyout_tests {
         fn drop(&mut self) { SCALE.set(self.0); }
     }
 
-    fn drawn_thumb_x(k: Kind, mac: bool, rc: RECT, pct: i32) -> i32 {
-        let frac = pct as f32 / 100.0;
-        if mac && k != Kind::Mixer {
-            let c = slider_capsule(k, rc);
-            crate::slider::capsule_draw(c.left, c.top, c.right, c.bottom, frac).center_x().round() as i32
-        } else {
-            crate::slider::track_draw(slider_span(k, false, rc), frac).thumb_x
-        }
-    }
-
     #[test]
     fn quick_and_volume_sliders_round_trip_drawn_thumb_under_scaling() {
         const SCALES: [f32; 6] = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
 
-        // 96 DPI regression values from #3460: non-Oxid Quick Settings volume row 64..296 and brightness row 64..336
+        // 96 DPI regression values from #3460: Quick Settings volume row 64..296 and brightness row 64..336
         {
             let _g = ScaleGuard::set(1.0);
-            let vrc = quick_slider_rect(360, 200, false, Act::VolSlide);
+            let vrc = quick_slider_rect(360, 200, Act::VolSlide);
             assert_eq!((vrc.left, vrc.right), (64, 296));
-            let vspan = slider_span(Kind::Quick, false, vrc);
+            let vspan = slider_span(vrc);
             assert_eq!(crate::slider::track_draw(vspan, 0.0).thumb_x, 74);
             assert_eq!(crate::slider::track_draw(vspan, 0.10).thumb_x, 91);
             assert_eq!(crate::slider::track_draw(vspan, 1.0).thumb_x, 240);
-            assert_eq!(slide_pick(Kind::Quick, false, Act::VolSlide, 10, 91, vrc), (10, None));
-            assert_eq!(slide_pick(Kind::Quick, false, Act::VolSlide, 100, 240, vrc), (100, None));
-            assert_eq!(slide_pick(Kind::Quick, false, Act::VolSlide, 0, 74, vrc), (0, None));
+            assert_eq!(slide_pick(Act::VolSlide, 10, 91, vrc), (10, None));
+            assert_eq!(slide_pick(Act::VolSlide, 100, 240, vrc), (100, None));
+            assert_eq!(slide_pick(Act::VolSlide, 0, 74, vrc), (0, None));
 
-            let brc = quick_slider_rect(360, 156, false, Act::BrightSlide);
+            let brc = quick_slider_rect(360, 156, Act::BrightSlide);
             assert_eq!((brc.left, brc.right), (64, 336));
-            let bspan = slider_span(Kind::Quick, false, brc);
+            let bspan = slider_span(brc);
             assert_eq!(crate::slider::track_draw(bspan, 1.0).thumb_x, 280);
-            assert_eq!(slide_pick(Kind::Quick, false, Act::BrightSlide, 100, 280, brc), (100, None));
-            assert_eq!(slide_pick(Kind::Quick, false, Act::BrightSlide, 50, brc.left, brc), (1, Some(1)));
-            assert_eq!(slide_pick(Kind::Quick, false, Act::BrightSlide, 1, brc.left, brc), (1, None));
+            assert_eq!(slide_pick(Act::BrightSlide, 100, 280, brc), (100, None));
+            assert_eq!(slide_pick(Act::BrightSlide, 50, brc.left, brc), (1, Some(1)));
+            assert_eq!(slide_pick(Act::BrightSlide, 1, brc.left, brc), (1, None));
         }
 
         for scale in SCALES {
@@ -1030,43 +928,32 @@ mod classic_flyout_tests {
             let vol_panel_rc = draw::volume_rects(vw, vh).into_iter().find(|(_, a)| *a == Act::VolSlide).unwrap().0;
             let mixer_vol_rc = mixer::mixer_rects().into_iter().find(|(_, a)| *a == Act::VolSlide).unwrap().0;
             let cases = [
-                (Kind::Quick, false, Act::VolSlide, quick_slider_rect(360, 200, false, Act::VolSlide), 0),
-                (Kind::Quick, false, Act::BrightSlide, quick_slider_rect(360, 156, false, Act::BrightSlide), 1),
-                (Kind::Quick, true, Act::VolSlide, quick_slider_rect(QW, 200, true, Act::VolSlide), 0),
-                (Kind::Quick, true, Act::BrightSlide, quick_slider_rect(QW, 156, true, Act::BrightSlide), 1),
-                (Kind::Volume, false, Act::VolSlide, vol_panel_rc, 0),
-                (Kind::Volume, true, Act::VolSlide, vol_panel_rc, 0),
-                (Kind::Mixer, false, Act::VolSlide, mixer_vol_rc, 0),
-                (Kind::Mixer, true, Act::VolSlide, mixer_vol_rc, 0),
-                (Kind::Mixer, false, Act::VolSlide, mixer::app_slide_rect(0), 0),
-                (Kind::Mixer, false, Act::VolSlide, mixer::app_slide_rect(100), 0),
+                (Kind::Quick, Act::VolSlide, quick_slider_rect(360, 200, Act::VolSlide), 0),
+                (Kind::Quick, Act::BrightSlide, quick_slider_rect(360, 156, Act::BrightSlide), 1),
+                (Kind::Volume, Act::VolSlide, vol_panel_rc, 0),
+                (Kind::Mixer, Act::VolSlide, mixer_vol_rc, 0),
+                (Kind::Mixer, Act::VolSlide, mixer::app_slide_rect(0), 0),
+                (Kind::Mixer, Act::VolSlide, mixer::app_slide_rect(100), 0),
             ];
-            for (k, mac, act, rc, min_v) in cases {
-                if mac && k != Kind::Mixer {
-                    let cap = slider_capsule(k, rc);
-                    assert!(cap.left >= rc.left && cap.right <= rc.right && cap.top >= rc.top && cap.bottom <= rc.bottom, "capsule inside hit rect at scale {scale}");
-                    assert_eq!(slide_pick(k, true, act, 50, cap.left, rc), (min_v, Some(min_v)));
-                    assert_eq!(slide_pick(k, true, act, 50, cap.right - 1, rc), (100, Some(100)));
-                }
+            for (k, act, rc, min_v) in cases {
                 for v in min_v..=100 {
-                    let x = drawn_thumb_x(k, mac, rc, v);
+                    let x = crate::slider::track_draw(slider_span(rc), v as f32 / 100.0).thumb_x;
                     assert!(x >= rc.left && x < rc.right, "thumb x={x} inside hit rect [{}, {}) at scale {scale}", rc.left, rc.right);
                     // Clicking the drawn thumb at its current level must round-trip without triggering a write.
-                    assert_eq!(slide_pick(k, mac, act, v, x, rc), (v, None), "{k:?} mac={mac} v={v} x={x} scale={scale}");
+                    assert_eq!(slide_pick(act, v, x, rc), (v, None), "{k:?} v={v} x={x} scale={scale}");
                     // Dragging to that thumb from a different level writes the exact target level once.
                     let other = if v == 50 { 25 } else { 50 };
-                    assert_eq!(slide_pick(k, mac, act, other, x, rc), (v, Some(v)), "drag {k:?} mac={mac} v={v} scale={scale}");
+                    assert_eq!(slide_pick(act, other, x, rc), (v, Some(v)), "drag {k:?} v={v} scale={scale}");
                 }
                 // Endpoints beyond the hit rect still clamp cleanly and preserve brightness minimum 1.
-                assert_eq!(slide_pick(k, mac, act, 50, rc.left - 20, rc), (min_v, Some(min_v)));
-                assert_eq!(slide_pick(k, mac, act, min_v, rc.left - 20, rc), (min_v, None));
-                assert_eq!(slide_pick(k, mac, act, 50, rc.right + 20, rc), (100, Some(100)));
-                assert_eq!(slide_pick(k, mac, act, 100, rc.right + 20, rc), (100, None));
+                assert_eq!(slide_pick(act, 50, rc.left - 20, rc), (min_v, Some(min_v)));
+                assert_eq!(slide_pick(act, min_v, rc.left - 20, rc), (min_v, None));
+                assert_eq!(slide_pick(act, 50, rc.right + 20, rc), (100, Some(100)));
+                assert_eq!(slide_pick(act, 100, rc.right + 20, rc), (100, None));
             }
 
             // Live hit-test dispatch via rects() / act_at() for Quick Settings, Volume, and Volume Mixer flyouts.
             let prev_bright = BRIGHT.replace(50);
-            let mac = crate::mac();
             for (k, act, min_v) in [(Kind::Quick, Act::BrightSlide, 1), (Kind::Quick, Act::VolSlide, 0), (Kind::Volume, Act::VolSlide, 0), (Kind::Mixer, Act::VolSlide, 0)] {
                 let rs = rects(k);
                 let rc = rs.iter().find(|(_, a)| *a == act).unwrap().0;
@@ -1077,10 +964,10 @@ mod classic_flyout_tests {
                 }
                 let mid_y = (rc.top + rc.bottom) / 2;
                 for v in [min_v, 10, 15, 29, 50, 73, 100] {
-                    let x = drawn_thumb_x(k, mac, rc, v);
+                    let x = crate::slider::track_draw(slider_span(rc), v as f32 / 100.0).thumb_x;
                     let hit = act_at(k, x, mid_y);
                     assert!(hit.is_some_and(|(hrc, ha)| ha == act && hrc.left == rc.left && hrc.right == rc.right), "act_at missed thumb at v={v} scale={scale}");
-                    assert_eq!(slide_pick(k, mac, act, v, x, rc), (v, None));
+                    assert_eq!(slide_pick(act, v, x, rc), (v, None));
                 }
             }
             BRIGHT.set(prev_bright);

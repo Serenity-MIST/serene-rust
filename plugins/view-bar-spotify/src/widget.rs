@@ -223,9 +223,9 @@ impl Widget {
             let s = bar.scale;
             if s != self.scale { self.cover = None; self.fit.clear() }
             (self.scale, self.top) = (s, bar.top);
-            // No dock Oxid (barra curta e flutuante) o widget nao cabe dentro dela sem tapar icones: flutua por cima.
-            let oxid = bars::oxid(&bar) && !bar.top;
-            if oxid {
+            // No dock (barra curta e flutuante) o widget nao cabe dentro dela sem tapar icones: flutua por cima.
+            let dock = bars::dock(&bar) && !bar.top;
+            if dock {
                 self.h = (40.0 * s).round() as i32;
             } else {
                 self.h = bar.rect.bottom - bar.rect.top;
@@ -241,7 +241,7 @@ impl Widget {
             if !self.dragging {
                 let max = (bar.rect.right - self.w).max(bar.rect.left);
                 self.x = (self.group.unwrap_or(bar.tray) - self.offset.unwrap_or((6.0 * s) as i32) - self.w).clamp(bar.rect.left, max);
-                if oxid {
+                if dock {
                     self.y = bar.rect.top - self.h - (4.0 * s) as i32;
                 } else {
                     self.y = bar.rect.top;
@@ -309,7 +309,7 @@ impl Widget {
         if self.cover.is_none() && let Some(c) = &app.m.cover { self.cover = app.gfx.bitmap(&c.small((pic * s).round() as usize)) }
         let (wide, y) = (px(self.pill.now()), px((self.h as f64 / s - h) / 2.0));
         let x = WIDE - wide;
-        let round = if glass { h / 2.0 } else if th.square { 0.0 } else { 8.0 };
+        let round = if glass { h / 2.0 } else { 8.0 };
         let info = self.info.now();
         let _ = app.gfx.paint(surface, s, |g| g.clip(rc(x, y, wide, h), || {
             // quase transparente, so para o mouse contar em toda a pilula
@@ -363,7 +363,7 @@ impl Widget {
             app.logo(g, x + h / 2.0, y + h / 2.0, if glass { h * 0.5 } else { h * 0.62 }, 1.0 - ca);
             if let Some(b) = &self.cover {
                 let c = px((h - pic) / 2.0);
-                g.picture(b, rc(x + c, y + c, pic, pic), if glass { h } else if th.square { 0.0 } else { 4.0 }, ca);
+                g.picture(b, rc(x + c, y + c, pic, pic), if glass { h } else { 4.0 }, ca);
             }
         }));
         surface.show(self.hwnd, self.x, self.y, self.root.now());
@@ -508,11 +508,11 @@ impl Card {
         let (now, end) = (media::clock((m.end as f64 * m.part()) as i64), media::clock(m.end));
         let (now, end) = (g.text(&now, &app.font, 10.5, false, None, 80.0, 1.0), g.text(&end, &app.font, 10.5, false, None, 80.0, 1.0));
         let _ = g.paint(surface, self.scale, |g| {
-            let (all, r) = (rc(0.0, 0.0, CARD.0, CARD.1), if th.square { 0.0 } else { 10.0 });
+            let (all, r) = (rc(0.0, 0.0, CARD.0, CARD.1), 10.0);
             g.rect(all, r, th.bg, 1.0);
             g.border(all, r, th.line, 1.0);
             let big = rc(11.0, 11.0, 96.0, 96.0);
-            let br = if th.square { 0.0 } else { 6.0 };
+            let br = 6.0;
             match &self.cover { Some(b) => g.picture(b, big, br, 1.0), None => { g.rect(big, br, th.hover, 1.0); app.logo(g, 59.0, 59.0, 40.0, 0.6) } }
             let mut y = 11.0;
             g.write(&self.texts[0], 119.0, y, th.text, 1.0, false);

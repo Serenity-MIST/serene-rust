@@ -75,11 +75,6 @@ impl Grid {
     }
 }
 
-/// Active for every Serene theme except the Oxid dock (which keeps `mac::status()`).
-pub(crate) fn active() -> bool {
-    !mac_dock()
-}
-
 /// Converts a logical icon dimension to physical pixels using DPI scale only (never text `FontPct`).
 pub(crate) fn glyph_px_for_dpi(scale: f32, logical: i32) -> i32 {
     ((logical as f32 * scale).round() as i32).max(1)

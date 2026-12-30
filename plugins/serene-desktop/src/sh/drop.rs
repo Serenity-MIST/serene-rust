@@ -2,11 +2,10 @@ use std::{ffi::c_void, path::{Path, PathBuf}};
 use windows::{core::*, Win32::{Foundation::*, System::{Com::*, Ole::*, SystemServices::{MK_RBUTTON, MODIFIERKEYS_FLAGS}}, UI::{Shell::*, WindowsAndMessaging::*}}};
 use super::{fileop::{has_virtual_files, paste_data_object}, drop_util::{DropAt, handle_right_drop, hdrop_paths, takes_files, open_with_files, create_shortcut}};
 
-mod background;
 pub(super) mod lifetime;
 
 #[implement(IDropTarget)]
-struct DropT { main: isize, own: isize, dragged: std::cell::RefCell<Vec<PathBuf>>, pin: std::cell::Cell<bool>, pin_ok: std::cell::Cell<bool>, lit: std::cell::Cell<isize>, right: std::cell::Cell<bool>, helper: Option<IDropTargetHelper>, virtual_files: std::cell::Cell<bool>, data: std::cell::RefCell<Option<IDataObject>>, orig_desc: std::cell::RefCell<Option<Vec<u8>>>, desc_set: std::cell::Cell<bool> }
+struct DropT { main: isize, own: isize, dragged: std::cell::RefCell<Vec<PathBuf>>, lit: std::cell::Cell<isize>, right: std::cell::Cell<bool>, helper: Option<IDropTargetHelper>, virtual_files: std::cell::Cell<bool>, data: std::cell::RefCell<Option<IDataObject>>, orig_desc: std::cell::RefCell<Option<Vec<u8>>>, desc_set: std::cell::Cell<bool> }
 
 pub(super) fn transfer(keys: MODIFIERKEYS_FLAGS, allowed: DROPEFFECT, paths: &[PathBuf], to: &std::path::Path) -> DROPEFFECT {
     DROPEFFECT(crate::drop_effect::choose(keys.0, allowed.0, paths, to))
@@ -18,49 +17,24 @@ pub(super) fn to_do(paths: Vec<PathBuf>, to: &std::path::Path, copy: bool) -> Ve
 }
 
 impl DropT {
-    /// The folder a drop at screen point `pt` goes into, lighting what the pointer is over (#187): a folder of the
-    /// left pane, a folder row (or desktop icon), else the folder shown.
+    /// The folder a drop at screen point `pt` goes into, lighting what the pointer is over (#187): a folder's icon
+    /// (or a program's), else the desktop.
     fn target(&self, pt: &POINTL) -> Option<DropAt> {
         use windows_sys::Win32::{Foundation::POINT, Graphics::Gdi::ScreenToClient};
         let mut p = POINT { x: pt.x, y: pt.y };
-        let nav = crate::ui::nav_window();
-        if self.own == nav {
-            unsafe { ScreenToClient(nav as _, &mut p) };
-            // a folder dropped on an empty part of the pane is pinned to Quick access, like Explorer
-            if let Some(h) = crate::ui::nav_at(p.y).filter(|(_, path)| !crate::ui::command_row(path)) {
-                self.pin.set(false);
-                crate::ui::nav_pin_hot(false);
-                crate::ui::nav_hot(h.0 as i32);
-                return (!crate::no_folder(&h.1)).then_some(DropAt::Folder(h.1));
-            }
-            let pin = self.pin_ok.get() && crate::ui::nav_pin_zone(p.y);
-            self.pin.set(pin);
-            crate::ui::nav_hot(-1);
-            crate::ui::nav_pin_hot(pin);
-            return None;
-        }
-        self.pin.set(false);
         let list = crate::ST.with_borrow(|st| st.list);
-        let i = if self.own == self.main && !crate::desk() {
-            if !background::over_list(self.main as _, list, p) { return None; }
-            -1 // card margins belong to the folder, not the nearest item
-        } else {
+        let i = {
             unsafe { ScreenToClient(list, &mut p); crate::desk_alpha::drop_row(list, p) }
         };
         let row = crate::ST.with_borrow(|st| {
-            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| !r.hdr && (r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name))))?;
+            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name)))?;
             let p = crate::exact::row_path(&st.dir, &r.name);
             Some(if r.name == crate::BIN { DropAt::Bin(p) } else if r.dir { DropAt::Folder(p) } else { DropAt::File(p) })
         });
         // an item that is being dragged is no target for itself
         let row = row.filter(|d| !self.dragged.borrow().iter().any(|p| p == d.path()));
         self.light(if row.is_some() { i } else { -1 });
-        // nothing can be dropped into an archive, nor beside search hits: they are in many folders
-        if crate::in_zip() || (row.is_none() && crate::ui::searching()) { return None; }
-        row.or_else(|| {
-            let dir = crate::cur_dir();
-            (!crate::no_folder(&dir)).then_some(DropAt::Folder(dir))
-        })
+        row.or_else(|| Some(DropAt::Folder(crate::cur_dir())))
     }
 
     fn light(&self, i: isize) {
@@ -75,11 +49,11 @@ impl DropT {
             crate::put(list, crate::LVM_SETITEMSTATE, row as usize, &it as *const _ as isize);
             crate::put(list, crate::LVM_REDRAWITEMS, row as usize, row);
         }
-        if crate::desk() { unsafe { crate::desk_alpha::request_render(list) }; }
+        unsafe { crate::desk_alpha::request_render(list) };
     }
 
     fn unlight(&self) {
-        if self.own == crate::ui::nav_window() { crate::ui::nav_hot(-1); crate::ui::nav_pin_hot(false); } else { self.light(-1); }
+        self.light(-1);
     }
 
     fn sync_drop_hint(&self) {
@@ -94,10 +68,7 @@ impl DropT {
     unsafe fn offer(&self, k: MODIFIERKEYS_FLAGS, pt: &POINTL, e: *mut DROPEFFECT) {
         let to = self.target(pt);
         unsafe {
-            *e = if self.pin.get() {
-                DROPEFFECT_LINK
-            } else {
-            match to {
+            *e = match to {
                 None => DROPEFFECT_NONE,
                 Some(DropAt::Bin(_)) => {
                     if self.dragged.borrow().is_empty() { DROPEFFECT_NONE } else { DROPEFFECT(DROPEFFECT_MOVE.0 & (*e).0) }
@@ -111,7 +82,6 @@ impl DropT {
                     let link = DROPEFFECT(crate::drop_effect::shortcut(k.0, (*e).0));
                     if self.virtual_files.get() { DROPEFFECT(DROPEFFECT_COPY.0 & (*e).0) }
                     else if link != DROPEFFECT_NONE { link } else { transfer(k, *e, &self.dragged.borrow(), &to) }
-                }
                 }
             }
         };
@@ -131,7 +101,6 @@ impl IDropTarget_Impl for DropT_Impl {
         *self.data.borrow_mut() = obj.cloned();
         *self.orig_desc.borrow_mut() = obj.and_then(super::drop_util::take_drop_description);
         self.desc_set.set(false);
-        self.pin_ok.set(!paths.is_empty() && paths.iter().all(|p| p.is_dir()));
         self.virtual_files.set(paths.is_empty() && o.ok().is_ok_and(has_virtual_files));
         *self.dragged.borrow_mut() = paths;
         self.right.set(k.contains(MK_RBUTTON));
@@ -170,21 +139,9 @@ impl IDropTarget_Impl for DropT_Impl {
         let allowed = unsafe { *e };
         unsafe { *e = DROPEFFECT_NONE };
         let to = self.target(pt);
-        let pin = self.pin.get();
         let dragged = self.dragged.take();
         self.unlight();
         self.finish_input();
-        if pin {
-            // dropped on the pane's empty part: pin the folders to Quick access, nothing is moved or copied
-            let paths = hdrop_paths(o.ok()?)?;
-            let hwnd = self.main as *mut c_void;
-            for p in paths.iter().filter(|p| p.is_dir()) {
-                crate::menus::edit_pin(hwnd, p, crate::pins::Action::Pin);
-            }
-            unsafe { *e = DROPEFFECT_LINK };
-            self.notify_drop(&o, pt, DROPEFFECT_LINK);
-            return Ok(());
-        }
         if crate::desk::dragging() {
             // desktop icons dropped back on the desktop: a move of the icons, not of the files (the dragger finishes it)
             crate::desk::dropped_here((pt.x, pt.y));
@@ -206,10 +163,16 @@ impl IDropTarget_Impl for DropT_Impl {
         if self.virtual_files.get() {
             // no files on disk (a mail attachment): the folder's own drop target writes them
             if let DropAt::Folder(dir) = &to {
+                // before the files are written, which can take minutes: the picture at the pointer would stay for as long
+                self.notify_drop(&o, pt, DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0));
+                if super::handover::to_serene_files(o.ok()?, dir) {
+                    unsafe { *e = DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0) };
+                    crate::undo::record_unsupported();
+                    return Ok(());
+                }
                 let done = paste_data_object(HWND(self.main as *mut c_void), o.ok()?, dir)?;
                 let eff = if done { DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0) } else { DROPEFFECT_NONE };
                 unsafe { *e = eff };
-                self.notify_drop(&o, pt, eff);
                 if done { crate::undo::record_unsupported(); }
                 unsafe { let _ = PostMessageW(Some(HWND(self.main as *mut c_void)), crate::WM_APP, WPARAM(0), LPARAM(0)); }
                 return Ok(());
@@ -297,7 +260,7 @@ pub(super) fn restore_dropped(main: isize, paths: &[PathBuf], to: &Path) -> Resu
 
 pub fn register_drop(list: *mut c_void, main: isize) -> Result<()> {
     let helper = unsafe { CoCreateInstance::<_, IDropTargetHelper>(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER).ok() };
-    let t: IDropTarget = DropT { main, own: list as isize, dragged: Default::default(), pin: Default::default(), pin_ok: Default::default(), lit: std::cell::Cell::new(-1), right: Default::default(), helper, virtual_files: Default::default(), data: Default::default(), orig_desc: Default::default(), desc_set: Default::default() }.into();
+    let t: IDropTarget = DropT { main, own: list as isize, dragged: Default::default(), lit: std::cell::Cell::new(-1), right: Default::default(), helper, virtual_files: Default::default(), data: Default::default(), orig_desc: Default::default(), desc_set: Default::default() }.into();
     lifetime::register(HWND(list), &t)
 }
 

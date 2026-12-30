@@ -118,11 +118,6 @@ pub unsafe fn submenu(m: HMENU, glyph: &'static str, label: &str, sub: HMENU) {
     insert(m, 0, label, glyph, false, false, sub);
 }
 
-/// Shows the menu at the pointer and returns the picked id (0: none). Destroys the menu.
-pub unsafe fn track(h: HWND, m: HMENU) -> i32 {
-    track_at(h, m, None)
-}
-
 pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     chrome::prepare(m);
     let bg = CreateSolidBrush(pal().bg);
@@ -215,11 +210,9 @@ pub unsafe fn init_shell_popup(m: HMENU) {
             glyph: match mi.wID {
                 crate::MENU_ZIP => "\u{E8B7}",
                 crate::MENU_EXTRACT => "\u{E896}",
-                crate::MENU_PIN => "\u{E718}",
                 crate::MENU_RENAME => "\u{E8AC}",
                 crate::MENU_CMD | crate::MENU_TERM => "\u{E756}",
                 crate::MENU_CODE => "\u{E943}",
-                crate::MENU_CALC_SIZE => "\u{E9D9}",
                 crate::MENU_CHECKSUM => "\u{E928}",
                 _ => "",
             },
@@ -296,7 +289,6 @@ unsafe fn bitmap_info(bitmap: HBITMAP) -> Option<BITMAP> {
     let mut b = BITMAP::default();
     (GetObjectW(bitmap, size_of::<BITMAP>() as i32, (&mut b as *mut BITMAP).cast()) != 0).then_some(b)
 }
-
 
 #[cfg(test)]
 mod tests {

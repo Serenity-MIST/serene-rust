@@ -99,14 +99,14 @@ fn special(name: &str) -> bool {
 /// Sort only the managed desktop icons (no system rows, no outliers) by the remembered rule.
 fn sorted_queue(rows: &[Row], rule: Rule, pins: &HashMap<String, (i32, i32)>) -> Vec<String> {
     let mut r: Vec<Row> = rows.iter().filter(|r| !special(&r.name) && !pins.contains_key(&r.name)).cloned().collect();
-    listing::sort_rows(&mut r, rule.col, rule.asc, None);
+    listing::sort_rows(&mut r, rule.col, rule.asc);
     r.into_iter().map(|x| x.name).collect()
 }
 
 /// The dragged set is sorted among itself by the last rule before it is appended to the tail.
 fn sorted_chosen(rows: &[Row], chosen: &HashSet<String>, rule: Rule) -> Vec<String> {
     let mut r: Vec<Row> = rows.iter().filter(|r| chosen.contains(&r.name)).cloned().collect();
-    listing::sort_rows(&mut r, rule.col, rule.asc, None);
+    listing::sort_rows(&mut r, rule.col, rule.asc);
     r.into_iter().map(|x| x.name).collect()
 }
 

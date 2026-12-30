@@ -7,7 +7,7 @@
 //!
 //! 1. The way of working: Arke's own, or as in File Explorer, Total/Double Commander, Directory
 //!    Opus/XYplorer or Finder, each a preset of existing settings (`onboarding.rs`).
-//! 2. The look: theme, where the tabs go and the file icons, which change as they are picked, as
+//! 2. The look: where the tabs go and the file icons, which change as they are picked, as
 //!    in Settings.
 //! 3. Opening folders in Arke: not at all (picked), folders from other apps, or Win+E as well,
 //!    with keeping Arke running, the Start menu shortcut and starting with Windows. Nothing
@@ -36,7 +36,7 @@ use gpui::{
 };
 
 use super::super::full_page::{self, Layout, Lights, Player};
-use super::super::settings_panel::{self as panel, OnPick, TileLook};
+use super::super::settings_panel::{self as panel, OnPick};
 use super::preview::{self, Shape};
 use super::{current, offers_start_menu, set};
 use crate::a11y::A11yExt as _;
@@ -44,7 +44,7 @@ use crate::assets::Icon;
 use crate::components::{Button, ButtonSize, ButtonVariant, Checkbox};
 use crate::keynav::KeyStop as _;
 use crate::onboarding::{Connect, Item, KEEP_TITLE, Source, Takeover};
-use crate::settings::{DarkShade, FileIcons, Settings, TabLayout, ThemeMode};
+use crate::settings::{FileIcons, Settings, TabLayout};
 use crate::theme::{self, OverLights};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,15 +120,6 @@ const SOURCES: [Option<Source>; 5] = [
     Some(Source::Finder),
 ];
 
-/// The themes, with their dark shades as themes of their own.
-const THEMES: [(ThemeMode, Option<DarkShade>); 5] = [
-    (ThemeMode::System, None),
-    (ThemeMode::Light, None),
-    (ThemeMode::Dark, Some(DarkShade::Black)),
-    (ThemeMode::Dark, Some(DarkShade::Gray)),
-    (ThemeMode::Dark, Some(DarkShade::Pure)),
-];
-
 const TABS: [TabLayout; 2] = [TabLayout::Vertical, TabLayout::Horizontal];
 const FILE_ICONS: [FileIcons; 2] = [FileIcons::Arke, FileIcons::System];
 
@@ -188,13 +179,12 @@ impl Topic {
 #[derive(Clone, Copy)]
 enum Group {
     Source,
-    Theme,
     Tabs,
     Icons,
     Takeover,
 }
 
-const GROUPS: usize = 5;
+const GROUPS: usize = 4;
 
 /// The page's state: where it is, and what is picked, held until Get started.
 pub(crate) struct WelcomePage {
@@ -523,100 +513,9 @@ impl WelcomePage {
             .flex()
             .flex_col()
             .gap(theme::s_20())
-            .child(labelled(
-                t!("settings.theme"),
-                self.themes(s, ink, window),
-                ink,
-            ))
             .child(labelled(t!("settings.tabs"), tabs, ink))
             .child(labelled(t!("settings.file_icons"), icons, ink))
             .into_any_element()
-    }
-
-    /// The themes, each a small picture over its name.
-    fn themes(&self, s: &Settings, ink: &OverLights, window: &Window) -> AnyElement {
-        let (focus, (focused, keys)) = self.held(Group::Theme, window);
-        let is = |(mode, shade): (ThemeMode, Option<DarkShade>)| {
-            s.theme == mode && shade.is_none_or(|shade| s.dark_shade == shade)
-        };
-        let picks: Vec<OnPick> = THEMES
-            .iter()
-            .map(|&(mode, shade)| -> OnPick {
-                Rc::new(move |cx: &mut App| {
-                    set(cx, |s| {
-                        s.theme = mode;
-                        if let Some(shade) = shade {
-                            s.dark_shade = shade;
-                        }
-                    });
-                })
-            })
-            .collect();
-        let tiles = THEMES
-            .iter()
-            .enumerate()
-            .map(|(ix, &theme)| {
-                let on = is(theme);
-                let name = theme_name(theme).into_owned();
-                let on_pick = Rc::clone(&picks[ix]);
-                div()
-                    .id(("welcome-theme", ix))
-                    .debug_selector(move || format!("welcome-theme-{ix}"))
-                    .a11y_lazy(gpui::Role::RadioButton, || name.clone())
-                    .aria_toggled(crate::a11y::toggled(on))
-                    .when(
-                        focused && on,
-                        gpui::StatefulInteractiveElement::aria_active_descendant,
-                    )
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(theme::s_4())
-                    .cursor_pointer()
-                    .child(
-                        // The ring around the one picked is always there, clear on the others,
-                        // so nothing moves.
-                        div()
-                            .p(px(2.))
-                            .rounded(theme::r_8())
-                            .border_2()
-                            .border_color(if on && keys {
-                                ink.text
-                            } else if on {
-                                theme::signal()
-                            } else {
-                                theme::clear()
-                            })
-                            .child(theme_picture(theme, s.dark_shade)),
-                    )
-                    .child(
-                        // As wide as there is room, small and never bold: a long word
-                        // ("Ciemnoszary") would break in the middle.
-                        div()
-                            .mx(theme::scaled_px(-3.))
-                            .text_center()
-                            .text_size(theme::fs_11())
-                            .line_clamp(2)
-                            .text_color(if on { ink.text } else { ink.soft })
-                            .child(name),
-                    )
-                    .on_click(move |_, _, cx| on_pick(cx))
-                    .into_any_element()
-            })
-            .collect();
-        let at = THEMES.iter().position(|theme| is(*theme));
-        panel::radio_group_with(
-            "welcome-themes",
-            t!("settings.theme"),
-            &focus,
-            picks,
-            at,
-            tiles,
-        )
-        .flex_nowrap()
-        .gap(theme::s_4())
-        .into_any_element()
     }
 
     /// Two choices side by side, each a picture and its name.
@@ -1110,16 +1009,6 @@ fn takeover_words(takeover: Takeover) -> (Cow<'static, str>, Cow<'static, str>) 
     }
 }
 
-fn theme_name((mode, shade): (ThemeMode, Option<DarkShade>)) -> Cow<'static, str> {
-    match (mode, shade) {
-        (ThemeMode::System, _) => t!("settings.theme_system"),
-        (ThemeMode::Light, _) => t!("settings.theme_light"),
-        (ThemeMode::Dark, Some(DarkShade::Gray)) => t!("settings.theme_gray"),
-        (ThemeMode::Dark, Some(DarkShade::Pure)) => t!("settings.theme_pure_black"),
-        (ThemeMode::Dark, _) => t!("settings.theme_dark"),
-    }
-}
-
 /// A group of choices under each other.
 fn column(group: Stateful<Div>) -> AnyElement {
     group
@@ -1256,59 +1145,6 @@ fn check_row(
                 .text_color(ink.soft)
                 .child(line)
         }))
-}
-
-/// A theme as a small window, whatever the one in use; the system's is half light, half dark.
-fn theme_picture((mode, shade): (ThemeMode, Option<DarkShade>), dark: DarkShade) -> Div {
-    let height = theme::scaled_px(40.);
-    let half = |dark: Option<DarkShade>| {
-        let look = TileLook::mode(dark);
-        let bar = move || {
-            div()
-                .h(px(3.))
-                .w_full()
-                .rounded(theme::R_FULL)
-                .bg(look.faint)
-        };
-        div()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .flex()
-            .bg(look.paper)
-            .child(
-                div()
-                    .w(gpui::relative(0.3))
-                    .h_full()
-                    .flex_none()
-                    .bg(look.frame),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .px(theme::s_4())
-                    .flex()
-                    .flex_col()
-                    .justify_center()
-                    .gap(px(5.))
-                    .child(bar())
-                    .child(bar())
-                    .child(bar()),
-            )
-    };
-    let picture = div()
-        .w_full()
-        .h(height)
-        .flex()
-        .overflow_hidden()
-        .rounded(theme::r_4())
-        .shadow(theme::elev_1());
-    match mode {
-        ThemeMode::System => picture.child(half(None)).child(half(Some(dark))),
-        ThemeMode::Light => picture.child(half(None)),
-        ThemeMode::Dark => picture.child(half(shade)),
-    }
 }
 
 /// A few files as Arke's own icons or the system's show them, whichever are in use.

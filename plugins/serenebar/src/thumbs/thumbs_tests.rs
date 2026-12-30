@@ -265,41 +265,39 @@ fn partial_card_repaint_is_pixel_identical_to_full_repaint() {
         let len = (w * h * 4) as usize;
         let card_pad = card_paint_pad();
 
-        for glass in [false, true] {
-            let host = CreateWindowExW(WS_EX_NOACTIVATE, wide("STATIC").as_ptr(), null(), WS_POPUP, -28000, -26000, w, h, null_mut(), null_mut(), hi, null());
-            assert!(!host.is_null());
-            let full = make_dib();
-            let partial = make_dib();
+        let host = CreateWindowExW(WS_EX_NOACTIVATE, wide("STATIC").as_ptr(), null(), WS_POPUP, -28000, -26000, w, h, null_mut(), null_mut(), hi, null());
+        assert!(!host.is_null());
+        let full = make_dib();
+        let partial = make_dib();
 
-            // Exercise the real cached per-host Frame path across full + incremental partial paints.
-            cards::paint_cards_region(host, partial.0, bounds, bounds, glass, &wins, &rects, &ids, Some(0), Some(0), &[], None, |k, _| k == 0);
-            // Step 1: move hover from card 0 -> card 1, leave close box on card 0.
-            let d1 = dirty_cards_rect(&rects, &[Some(0), Some(1)], card_pad, bounds).unwrap();
-            cards::paint_cards_region(host, partial.0, bounds, d1, glass, &wins, &rects, &ids, Some(0), Some(1), &[], None, |_, _| false);
-            // Step 2: change selection from card 0 -> card 2 and hover close box on card 1.
-            let d2 = dirty_cards_rect(&rects, &[Some(0), Some(2), Some(1)], card_pad, bounds).unwrap();
-            cards::paint_cards_region(host, partial.0, bounds, d2, glass, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
-            // Step 3: arbitrary mid-card clip cutting across card 3 and card 1 should not shift pixels.
-            let mid = RECT { left: rects[1].left + 20, top: rects[1].top + 10, right: rects[3].left + 90, bottom: rects[3].bottom - 15 };
-            cards::paint_cards_region(host, partial.0, bounds, mid, glass, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
-            preview_material::release(host);
-            DestroyWindow(host);
+        // Exercise the real cached per-host Frame path across full + incremental partial paints.
+        cards::paint_cards_region(host, partial.0, bounds, bounds, &wins, &rects, &ids, Some(0), Some(0), &[], None, |k, _| k == 0);
+        // Step 1: move hover from card 0 -> card 1, leave close box on card 0.
+        let d1 = dirty_cards_rect(&rects, &[Some(0), Some(1)], card_pad, bounds).unwrap();
+        cards::paint_cards_region(host, partial.0, bounds, d1, &wins, &rects, &ids, Some(0), Some(1), &[], None, |_, _| false);
+        // Step 2: change selection from card 0 -> card 2 and hover close box on card 1.
+        let d2 = dirty_cards_rect(&rects, &[Some(0), Some(2), Some(1)], card_pad, bounds).unwrap();
+        cards::paint_cards_region(host, partial.0, bounds, d2, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
+        // Step 3: arbitrary mid-card clip cutting across card 3 and card 1 should not shift pixels.
+        let mid = RECT { left: rects[1].left + 20, top: rects[1].top + 10, right: rects[3].left + 90, bottom: rects[3].bottom - 15 };
+        cards::paint_cards_region(host, partial.0, bounds, mid, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
+        preview_material::release(host);
+        DestroyWindow(host);
 
-            // Reference: single full repaint directly in the final state (sel=2, hover=1, close-hot=1).
-            cards::paint_cards_region(null_mut(), full.0, bounds, bounds, glass, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
+        // Reference: single full repaint directly in the final state (sel=2, hover=1, close-hot=1).
+        cards::paint_cards_region(null_mut(), full.0, bounds, bounds, &wins, &rects, &ids, Some(2), Some(1), &[], None, |k, _| k == 1);
 
-            GdiFlush();
-            let a = std::slice::from_raw_parts(full.3, len);
-            let b = std::slice::from_raw_parts(partial.3, len);
-            let first_diff = a.chunks_exact(4).zip(b.chunks_exact(4)).position(|(pa, pb)| pa != pb);
-            free_dib(full);
-            free_dib(partial);
-            assert!(
-                first_diff.is_none(),
-                "pixel mismatch for glass={glass} at pixel {:?}",
-                first_diff.map(|i| (i % w as usize, i / w as usize))
-            );
-        }
+        GdiFlush();
+        let a = std::slice::from_raw_parts(full.3, len);
+        let b = std::slice::from_raw_parts(partial.3, len);
+        let first_diff = a.chunks_exact(4).zip(b.chunks_exact(4)).position(|(pa, pb)| pa != pb);
+        free_dib(full);
+        free_dib(partial);
+        assert!(
+            first_diff.is_none(),
+            "pixel mismatch at pixel {:?}",
+            first_diff.map(|i| (i % w as usize, i / w as usize))
+        );
 
         for wnd in wins { DestroyWindow(wnd); }
     }

@@ -68,11 +68,11 @@ Targets: Windows 10 22H2 (19045) and Windows 11 22H2 (22621), 23H2 (22631), 24H2
   `serene-search/src/mods_rt/dispatch.rs:73` still locks `TYPED` (and `EXPAND`) and calls `ToUnicodeEx` inside the hook.
 - **Waiting instead of polling.** `WaitForMultipleObjects` on process handles to supervise children; `MsgWaitForMultipleObjectsEx`
   (at most `MAXIMUM_WAIT_OBJECTS - 1` = 63 handles, no `MWMO_WAITALL`) on UI threads; `FindFirstChangeNotificationW` for files;
-  `SetWinEventHook` for windows. `common/src/shell_block.rs:286` is a working example. Still polling: `serene-session/src/shell.rs:242`
+  `SetWinEventHook` for windows. `common/src/shell_block/mod.rs:286` is a working example. Still polling: `serene-session/src/shell.rs:242`
   and `overlay.rs:140` (`thread::sleep`), the 500 ms timer in `serene-wallpaper`, the 250 ms fullscreen timer in `serenebar/src/startup.rs`.
 - **Scoped WinEvent hooks.** `SetWinEventHook(..., idProcess = explorer_pid, 0, WINEVENT_OUTOFCONTEXT)` where only Explorer's windows
   matter. Hooks with `idProcess = 0` on `EVENT_OBJECT_CREATE`/`SHOW` (`serenebar/src/startup.rs:256`, `serene-session/src/shell.rs:80`,
-  `serene-desktop/src/classic.rs:33`, `common/src/shell_block.rs:215`, `serene-launcher/main.rs:121`) receive every control created in
+  `serene-desktop/src/classic.rs:33`, `common/src/shell_block/mod.rs:215`, `serene-launcher/main.rs:121`) receive every control created in
   every process.
 - **COM apartments.** `COINIT_APARTMENTTHREADED` on threads that own windows; `COINIT_MULTITHREADED` on UI Automation and worker
   threads; `#[implement]` objects used from an STA are not agile. Do not make outgoing COM calls while handling a sent message
@@ -149,14 +149,13 @@ changed. Missing: compression of the file and a full check before replay. Use `z
 match `FSCTL_QUERY_USN_JOURNAL` and the saved USN lies within `[FirstUsn, NextUsn]`; otherwise rescan. Neither crate is a
 dependency yet; adding one is a decision for that PR.
 
-### Folders and thumbnails in `serene-desktop`
+### Listing a folder with its pictures
 
 Four phases, each cancelable through an `AtomicU64` view generation:
 
 1. Names: `GetFileInformationByHandleEx(FileIdBothDirectoryInfo)` with a 64 KiB 8-byte-aligned buffer, as in
    `common/src/mft_walk.rs:97` (crate-private today); fallback `FindFirstFileExW(FindExInfoBasic, FIND_FIRST_EX_LARGE_FETCH)`.
-   `finding/local.rs` still uses `FindFirstFileW`/`FindNextFileW`.
-2. Icons without touching the disk: `SHGFI_USEFILEATTRIBUTES | SHGFI_SYSICONINDEX` (done in `navigate/mod.rs:130`); properties with
+2. Icons without touching the disk: `SHGFI_USEFILEATTRIBUTES | SHGFI_SYSICONINDEX`; properties with
    `GPS_FASTPROPERTIESONLY`.
 3. Thumbnails only for the rows in view, queued per `DiskNumber` (one at a time on an HDD), ordered by file ID; first
    `SIIGBF_MEMORYONLY` on the UI thread, then `SIIGBF_INCACHEONLY`, then extraction on a worker.

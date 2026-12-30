@@ -105,7 +105,7 @@ pub(super) unsafe fn apply(h: HWND) {
     none.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
     put(lst, LVM_SETITEMSTATE, usize::MAX, &none as *const _ as isize); // rows moved: nothing stays selected
     put(lst, LVM_SETITEMCOUNT, n, 0);
-    crate::ui::fit_columns(lst); // the vertical scroll bar came or went
+    fit_columns(lst); // the vertical scroll bar came or went
     InvalidateRect(lst, ptr::null(), 0);
     InvalidateRect(h, ptr::null(), 0);
 }
@@ -210,7 +210,7 @@ pub(super) unsafe fn layout(h: HWND) {
     let (pad, top) = (crate::ui::sc(12), crate::ui::sc(HEAD_H));
     let list = LIST.get();
     MoveWindow(list, pad, top, (r.right - 2 * pad).max(0), (r.bottom - top - pad).max(0), 1);
-    crate::ui::fit_columns(list);
+    fit_columns(list);
     let sr = search_rect(h);
     let eh = crate::ui::sc(20);
     MoveWindow(EDIT.get(), sr.left + crate::ui::sc(42), (sr.top + sr.bottom - eh) / 2, (sr.right - sr.left - crate::ui::sc(56)).max(0), eh, 1);
@@ -222,3 +222,12 @@ pub(super) unsafe fn hit(h: HWND, lp: LPARAM) -> usize {
     buttons(h).into_iter().find(|(_, r)| inside(r, x, y)).map_or(0, |(id, _)| id)
 }
 
+
+/// The columns fill the list: what the last three do not need is the name's and the folder's.
+unsafe fn fit_columns(list: HWND) {
+    let mut cr: RECT = std::mem::zeroed();
+    GetClientRect(list, &mut cr);
+    let (date, size) = (crate::ui::sc(170), crate::ui::sc(100));
+    let rest = (cr.right - date - size).max(crate::ui::sc(200));
+    for (k, w) in [(2, date), (3, size), (0, rest * 45 / 100), (1, rest - rest * 45 / 100)] { put(list, LVM_SETCOLUMNWIDTH, k, w as isize); }
+}

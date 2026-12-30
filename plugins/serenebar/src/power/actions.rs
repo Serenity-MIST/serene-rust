@@ -8,11 +8,7 @@ pub(crate) fn show_pill_hibernate(can_hibernate: bool, hide_opt: u32) -> bool {
 }
 
 /// The buttons of the pill; none when switched off in the bar's settings (#208), and the pill takes no room then.
-/// The Windows 7 style shows only the touch keyboard here: Restart and Shut down live in Start's shut-down button.
 pub(crate) fn power_keys() -> Vec<i32> {
-    if win7() {
-        return if opt(Opt::Keyboard) != 0 { vec![KEYB] } else { Vec::new() };
-    }
     static HIB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let show_hib = show_pill_hibernate(*HIB.get_or_init(serene_common::power::can_hibernate), opt(Opt::NoBarHibernate));
     pill_keys(opt(Opt::Keyboard) != 0, power_shown(), show_hib, opt(Opt::PowerOrder))
@@ -61,11 +57,6 @@ pub(crate) fn power_shown() -> bool {
     crate::options::read_opt_file(NO_POWER).unwrap_or(serene_common::bar_defaults::of(NO_POWER)) == 0
 }
 
-pub(crate) fn set_power_shown(on: bool) {
-    let file = appdata_file(NO_POWER);
-    let _ = if u32::from(!on) == serene_common::bar_defaults::of(NO_POWER) { std::fs::remove_file(file) } else { serene_common::files::save(file, u32::from(!on).to_string()) };
-}
-
 /// Start's power buttons, left to right: lock, switch user (with other accounts on the PC), sign out, sleep, hibernate (where
 /// the PC can), restart, shut down.
 pub(crate) fn start_power(hibernate: bool, other_accounts: bool) -> Vec<u8> {
@@ -80,11 +71,6 @@ pub(crate) fn start_power_shown(hidden_mask: u32, id: u8) -> bool {
 /// Filters Start's supported power button list by the `Opt::HideStartPower` bitmask (bit `1 << id` = hidden).
 pub(crate) fn visible_start_power(base: &[u8], hidden_mask: u32) -> Vec<u8> {
     base.iter().copied().filter(|&id| start_power_shown(hidden_mask, id)).collect()
-}
-
-/// Flips the visibility bit for Start power button `id` in `hidden_mask`.
-pub(crate) fn toggle_power_bit(hidden_mask: u32, id: u8) -> u32 {
-    if id < 32 { hidden_mask ^ (1u32 << id) } else { hidden_mask }
 }
 
 /// Somebody else has signed in on this PC before, and Windows' policy does not hide switching between accounts.
@@ -148,7 +134,6 @@ pub(crate) fn power_verb(p: u8) -> &'static str {
 pub(crate) fn power_cancel() -> &'static str {
     t!("Отмена", "Cancel", ar: "إلغاء الأمر", ja: "キャンセル", pt: "Cancelar", zh: "取消", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", tw: "取消", cs: "Zrušit", ko: "취소", uk: "Скасувати", pl: "Anuluj")
 }
-
 
 pub(crate) fn should_ask_power(confirm_on: bool) -> bool {
     confirm_on
@@ -253,30 +238,6 @@ mod tests {
         let all_hidden = full.iter().fold(0u32, |m, &id| m | (1u32 << id));
         assert!(visible_start_power(&full, all_hidden).is_empty());
         assert!(visible_start_power(&core, u32::MAX).is_empty());
-    }
-
-    #[test]
-    fn toggle_power_bit_round_trips_independently() {
-        let mut mask = 0u32;
-        for id in [0u8, 1, 2, 3, 4, 5, 6] {
-            assert!(start_power_shown(mask, id));
-            mask = toggle_power_bit(mask, id);
-            assert!(!start_power_shown(mask, id));
-        }
-        // Flipping Sleep (1) back on leaves all other bits hidden.
-        mask = toggle_power_bit(mask, 1);
-        assert!(start_power_shown(mask, 1));
-        for id in [0u8, 2, 3, 4, 5, 6] {
-            assert!(!start_power_shown(mask, id));
-        }
-        // Flipping every remaining hidden bit returns mask to 0.
-        for id in [0u8, 2, 3, 4, 5, 6] {
-            mask = toggle_power_bit(mask, id);
-        }
-        assert_eq!(mask, 0);
-        // Out-of-range id is a safe no-op.
-        assert_eq!(toggle_power_bit(0b101, 32), 0b101);
-        assert!(start_power_shown(u32::MAX, 32));
     }
 
     #[test]

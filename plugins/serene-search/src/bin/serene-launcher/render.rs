@@ -61,7 +61,7 @@ pub(crate) unsafe fn fill(dc: HDC, l: i32, t: i32, r: i32, b: i32, c: Rgb) {
 }
 
 pub(crate) unsafe fn round_rect(g: *mut GpGraphics, x: f32, y: f32, w: f32, h: f32, r: f32, c: Rgb) {
-    let r = if style().square() { 0.5 } else { r }; // a hair of a radius: zero-size arcs would drop the whole shape
+    let r = r.max(0.01); // a hair of a radius: zero-size arcs would drop the whole shape
     let mut path: *mut GpPath = null_mut();
     GdipCreatePath(FillModeAlternate, &mut path);
     let d = r * 2.0;
@@ -107,7 +107,7 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
     let mut g: *mut GpGraphics = null_mut();
     GdipCreateFromHDC(dc, &mut g);
     GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
-    let outline = cr(mixc(pal().bg, pal().text, if style().light() { 0.31 } else { 0.37 }));
+    let outline = cr(mixc(pal().bg, pal().text, if light() { 0.31 } else { 0.37 }));
     round_rect(g, 0., 0., w as f32, hgt as f32, RADIUS as f32 * s, outline);
     round_rect(g, 1., 1., (w - 2) as f32, (hgt - 2) as f32, (RADIUS as f32 * s - 1.).max(1.), c_bg());
     for i in 0..v.history.len() {

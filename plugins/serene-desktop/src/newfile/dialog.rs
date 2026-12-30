@@ -1,7 +1,7 @@
 use crate::*;
 use super::{add_type, normalize_ext};
 use std::cell::RefCell;
-use windows_sys::Win32::{Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{EnableWindow, SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_RETURN, VK_TAB}, Shell::{DefSubclassProc, SetWindowSubclass}}};
+use windows_sys::Win32::{Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{SetFocus, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_RETURN, VK_TAB}, Shell::{DefSubclassProc, SetWindowSubclass}}};
 
 pub(super) const WM_DLG_KEY: u32 = WM_APP + 50;
 pub(super) const WM_DLG_LEAVE: u32 = 0x02A3;
@@ -203,7 +203,7 @@ unsafe extern "system" fn dlg_proc(hw: HWND, msg: u32, wp: usize, lp: isize) -> 
 }
 
 /// The "New file type…" dialog: asks for an extension and an optional type name, registers it per user.
-pub(crate) unsafe fn add_type_dialog(h: HWND) {
+pub(crate) unsafe fn add_type_dialog() {
     if let Some(open) = DLG.with_borrow(|d| d.as_ref().map(|d| d.win)) { SetForegroundWindow(open); return; } // the desktop stays usable behind it
     let inst = GetModuleHandleW(ptr::null());
     let cls = w("RxNewFileType");
@@ -212,22 +212,13 @@ pub(crate) unsafe fn add_type_dialog(h: HWND) {
         hCursor: LoadCursorW(0 as _, IDC_ARROW), hbrBackground: GetSysColorBrush(1) as _, ..std::mem::zeroed()
     });
     let title = t!("Новый тип файла", "New file type", ar: "نوع ملف جديد", ja: "新しいファイルの種類", pt: "Novo tipo de arquivo", zh: "新建文件类型", es: "Nuevo tipo de archivo", de: "Neuer Dateityp", fr: "Nouveau type de fichier", tr: "Yeni dosya türü", tw: "新增檔案類型", uk: "Новий тип файлу", pl: "Nowy typ pliku");
-    let owner = if desk() { ptr::null_mut() } else { GetAncestor(h, GA_ROOT) };
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(420), bottom: ui::sc(228) };
     AdjustWindowRectEx(&mut r, style, 0, ex);
     let (ww, wh) = (r.right - r.left, r.bottom - r.top);
-    let (x, y) = if owner.is_null() {
-        let mut wrc: RECT = std::mem::zeroed();
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut wrc as *mut _ as _, 0);
-        ((wrc.left + wrc.right - ww) / 2, (wrc.top + wrc.bottom - wh) / 2)
-    } else {
-        let mut orc: RECT = std::mem::zeroed();
-        GetWindowRect(owner, &mut orc);
-        ((orc.left + orc.right - ww) / 2, (orc.top + orc.bottom - wh) / 2)
-    };
+    let (x, y) = appchooser::centred(ww, wh);
     let brush = CreateSolidBrush(ui::pill());
-    let win = CreateWindowExW(ex, cls.as_ptr(), w(title).as_ptr(), style, x, y, ww, wh, owner, ptr::null_mut(), inst, ptr::null());
+    let win = CreateWindowExW(ex, cls.as_ptr(), w(title).as_ptr(), style, x, y, ww, wh, ptr::null_mut(), ptr::null_mut(), inst, ptr::null());
     if win.is_null() { DeleteObject(brush as _); return; }
     DLG.replace(Some(Dlg { win, ext: ptr::null_mut(), name: ptr::null_mut(), error: String::new(), done: false, hot: 0, tracking: false, brush }));
     let mk = |id: usize, cue: &str| -> HWND {
@@ -242,7 +233,6 @@ pub(crate) unsafe fn add_type_dialog(h: HWND) {
     fit(win, ext, name);
     DLG.with_borrow_mut(|d| if let Some(d) = d { d.ext = ext; d.name = name; });
     ui::dark_title(win);
-    if !owner.is_null() { EnableWindow(owner, 0); }
     ShowWindow(win, SW_SHOW);
     SetForegroundWindow(win);
     SetFocus(ext);
@@ -256,9 +246,7 @@ pub(crate) unsafe fn add_type_dialog(h: HWND) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    if !owner.is_null() { EnableWindow(owner, 1); }
     DestroyWindow(win);
-    if !owner.is_null() { SetForegroundWindow(owner); }
     if let Some(d) = DLG.take() { DeleteObject(d.brush as _); }
 }
 

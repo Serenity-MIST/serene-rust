@@ -33,24 +33,6 @@ pub(super) fn scale_premul(px: u32, k: u32) -> u32 {
     a << 24 | r << 16 | g << 8 | b
 }
 
-/// Evaluates Lagoon/Sakura radial glow tint in `0x00RRGGBB`, matching `common/src/style/backdrop.rs`.
-#[inline]
-pub(super) fn eval_glow_rgb(base_rgb: u32, glows: [u32; 3], u: f32, v: f32, w: f32, h: f32) -> u32 {
-    let rad = (w.max(h) * 0.6).max(1.0);
-    let inv_rad = 1.0 / rad;
-    let (mut r, mut g, mut b) = (((base_rgb >> 16) & 255) as f32, ((base_rgb >> 8) & 255) as f32, (base_rgb & 255) as f32);
-    for (col, (ax, ay)) in glows.into_iter().zip([(0.05_f32, 0.0_f32), (1.0, 0.3), (0.35, 1.05)]) {
-        let (dx, dy) = ((u - ax) * w, (v - ay) * h);
-        let d2 = dx * dx + dy * dy;
-        if d2 >= rad * rad { continue; }
-        let a = 0.34 * (1.0 - d2.sqrt() * inv_rad);
-        r += (((col >> 16) & 255) as f32 - r) * a;
-        g += (((col >> 8) & 255) as f32 - g) * a;
-        b += ((col & 255) as f32 - b) * a;
-    }
-    ((r.round().clamp(0.0, 255.0) as u32) << 16) | ((g.round().clamp(0.0, 255.0) as u32) << 8) | (b.round().clamp(0.0, 255.0) as u32)
-}
-
 #[inline]
 pub(super) fn over_pixel(dst: u32, src: u32) -> u32 {
     let sa = src >> 24;
@@ -91,7 +73,6 @@ pub(super) struct ThemeColors {
     pub(super) inv_reach: f32,
     pub(super) inv_tight: f32,
     pub(super) sh_dy: f32,
-    pub(super) glows: Option<[u32; 3]>,
 }
 
 /// Smooth readability veil for translucent dark themes (60% at 0% -> ~66% at 40% -> 70% at 70%),
@@ -105,13 +86,13 @@ pub(crate) fn readability_alpha(opacity: u8, light: bool) -> f32 {
 impl ThemeColors {
     pub(super) fn from_theme(theme: &CardTheme, scale: f32) -> Self {
         let mix = serene_common::style::mix;
-        let rim_top = rgb_of(if theme.glass { mix(theme.bg, theme.line, 0.72) } else if theme.light { mix(theme.bg, theme.line, 0.48) } else { mix(theme.bg, theme.line, 0.62) });
-        let rim_bot = rgb_of(if theme.light { mix(theme.bg, theme.line, 0.28) } else if theme.glass { mix(theme.bg, theme.line, 0.36) } else { mix(theme.bg, theme.line, 0.34) });
+        let rim_top = rgb_of(if theme.light { mix(theme.bg, theme.line, 0.48) } else { mix(theme.bg, theme.line, 0.62) });
+        let rim_bot = rgb_of(if theme.light { mix(theme.bg, theme.line, 0.28) } else { mix(theme.bg, theme.line, 0.34) });
         let sh_reach = 18.0 * scale;
         let surf_a = ((theme.opacity.min(100) as f32 / 100.0) * 255.0).max(1.0);
         let card_a = readability_alpha(theme.opacity, theme.light);
         let mask_boost = ((surf_a - 180.0) / 60.0).clamp(0.0, 1.0);
-        Self { bg_rgb: rgb_of(theme.bg), rim_top, rim_bot, surf_a, card_a, mask_boost, sh_strength: if theme.light { 0.24 } else { 0.50 }, sh_reach, inv_reach: 1.0 / sh_reach, inv_tight: 1.0 / (sh_reach * 0.24).max(1.0), sh_dy: if theme.light { 3.5 * scale } else { 5.0 * scale }, glows: theme.glows.map(|g| g.map(rgb_of)) }
+        Self { bg_rgb: rgb_of(theme.bg), rim_top, rim_bot, surf_a, card_a, mask_boost, sh_strength: if theme.light { 0.24 } else { 0.50 }, sh_reach, inv_reach: 1.0 / sh_reach, inv_tight: 1.0 / (sh_reach * 0.24).max(1.0), sh_dy: if theme.light { 3.5 * scale } else { 5.0 * scale } }
     }
 }
 
@@ -119,12 +100,12 @@ impl ThemeColors {
 pub(super) unsafe fn rasterize_liquid_card(out: &mut [u32], bw: i32, bh: i32, bounds: [i32; 4], item: &RenderCard<'_>, theme: &CardTheme, tc: &ThemeColors, scale: f32, br: DockBridge, cap: CapPose, r_corner: f32, rim_w: f32, pad: i32, content_px: Option<&[u32]>) {
     let (sf, op) = (item.frame.shape, item.frame.opacity);
     let (tw, th) = ((item.target[2] - item.target[0]).max(1), (item.target[3] - item.target[1]).max(1));
-    let geom = LiquidGeom::new(sf, r_corner, br, cap, scale, theme.square);
+    let geom = LiquidGeom::new(sf, r_corner, br, cap, scale);
     let [mx0, my0, mx1, my1] = geom.region(pad, bounds, br.right_side, br.edge_x);
     let (x0, y0, x1, y1) = ((mx0 - bounds[0]).max(0), (my0 - bounds[1]).max(0), (mx1 - bounds[0]).min(bw), (my1 - bounds[1]).min(bh));
     let cr = content_rect_for_frame(sf, item.anchor, item.target);
     let (cox, coy, ca) = (cr[0], cr[1], (item.frame.content_alpha.clamp(0.0, 1.0) * 255.0).round() as i32);
-    let (focus_c, inv_sf_w, inv_sf_h, inv_rim_den) = (rgb_of(theme.accent), 1.0 / sf.w.max(1.0), 1.0 / sf.h.max(1.0), 1.0 / (rim_w * 0.5 + 0.5));
+    let (focus_c, inv_sf_h, inv_rim_den) = (rgb_of(theme.accent), 1.0 / sf.h.max(1.0), 1.0 / (rim_w * 0.5 + 0.5));
     let (sc, rim_half, sh_s255, cut_sh) = (geom.scale, rim_w * 0.5, tc.sh_strength * 255.0, tc.card_a < 235.0);
     let (s_const, fast_in) = (0.12 * tc.sh_reach, (rim_w + 0.5).max(2.5 * sc).max(0.12 * tc.sh_reach));
     let fg_a_const = (tc.card_a * op).round().clamp(0.0, 255.0) as u32;
@@ -146,7 +127,7 @@ pub(super) unsafe fn rasterize_liquid_card(out: &mut [u32], bw: i32, bh: i32, bo
         let row = (y * bw) as usize;
         // Compute exact uniform interior span where SDF/rim/shadow/bridge are guaranteed constant.
         let (ay_c, ay_s) = ((py - geom.c_cy).abs(), (pys - geom.c_cy).abs());
-        let (fx0, fx1) = if tc.glows.is_none() && ay_c <= geom.c_hh - fast_in && ay_s <= geom.c_hh - fast_in {
+        let (fx0, fx1) = if ay_c <= geom.c_hh - fast_in && ay_s <= geom.c_hh - fast_in {
             let x_half = if ay_c <= geom.c_hh - geom.c_r && ay_s <= geom.c_hh - geom.c_r { geom.c_hw - fast_in } else { c_lim_x };
             if x_half > 0.0 {
                 let mut lx = ((geom.c_cx - x_half - 0.5).ceil() as i32) - bounds[0];
@@ -185,10 +166,7 @@ pub(super) unsafe fn rasterize_liquid_card(out: &mut [u32], bw: i32, bh: i32, bo
                 if sdu >= tc.sh_reach { 0 } else if sdu <= -s_const { (0.92 * sh_s255 * eff_op * shadow_allow).round().clamp(0.0, 255.0) as u32 } else { sdf_shadow_from_d_inv(sdu, tc.inv_reach, tc.inv_tight, sh_s255 * eff_op * shadow_allow) }
             } else { 0 };
             if cov <= 0.001 { if sh_a > 0 { let idx = row + x as usize; out[idx] = over_pixel(out[idx], sh_a << 24); } return; }
-            let mut surf_rgb = match tc.glows {
-                Some(gl) => eval_glow_rgb(tc.bg_rgb, gl, ((px - sf.x) * inv_sf_w).clamp(0.0, 1.0), v_norm, sf.w, sf.h),
-                None => tc.bg_rgb,
-            };
+            let mut surf_rgb = tc.bg_rgb;
             let rim_t = (1.0 - (d_union + rim_half).abs() * inv_rim_den).clamp(0.0, 1.0) * smoothstep(-0.45 * sc, 0.35 * sc, d_rest);
             if rim_t > 0.001 {
                 let rk = (rim_t * 255.0).round() as i32;
@@ -242,8 +220,8 @@ pub(super) unsafe fn rasterize_liquid_card(out: &mut [u32], bw: i32, bh: i32, bo
 pub(crate) unsafe fn with_cap_recoil<R>(theme: &CardTheme, scale: f32, br: DockBridge, cap: CapPose, bounds: [i32; 4], f: impl FnOnce(&[u32], i32, i32) -> R) -> R {
     let (bw, bh) = ((bounds[2] - bounds[0]).max(2), (bounds[3] - bounds[1]).max(2));
     let tc = ThemeColors::from_theme(theme, scale);
-    let geom = LiquidGeom::cap_only(br, cap, scale, theme.square);
-    let rim_w = if theme.square { 1.0 } else { 1.0_f32.max(scale * 0.85) };
+    let geom = LiquidGeom::cap_only(br, cap, scale);
+    let rim_w = 1.0_f32.max(scale * 0.85);
     let (y_top, hh, rim_half, inv_rim_den, sh_s255, sc) = ((br.cy - br.dock_h * 0.5).max(bounds[1] as f32), br.dock_h.max(1.0), rim_w * 0.5, 1.0 / (rim_w * 0.5 + 0.5), tc.sh_strength * 255.0, geom.scale);
     let sh_skip = tc.sh_reach + tc.sh_dy.abs();
     SCRATCH.with_borrow_mut(|sc_buf| {

@@ -39,79 +39,28 @@ pub struct Theme {
     pub bad: Rgb,
 }
 
-/// Windows 98: grey face, white list, navy accent, whatever the light / dark choice says.
-fn win98_theme() -> Theme {
-    let p = serene_common::style::pal();
+/// The colours of Serene, light or dark, with the accent of the suite.
+pub fn theme(dark: bool) -> Theme {
+    use serene_common::style::{card, mix, on_ground, pal};
+    let _ground = on_ground(!dark);
+    let p = pal();
     let rgb = |c: u32| Rgb(c as u8, (c >> 8) as u8, (c >> 16) as u8);
-    let white = Rgb(255, 255, 255);
+    let (cool, hot) = if dark { (0.16, 0.72) } else { (0.10, 0.50) };
     Theme {
-        dark: false,
-        bg: white,
-        nav: rgb(p.bg),
-        panel: rgb(p.bg),
+        dark,
+        bg: rgb(p.bg),
+        nav: rgb(mix(p.bg, p.text, 0.02)),
+        panel: rgb(card()),
         text: rgb(p.text),
         dim: rgb(p.dim),
         border: rgb(p.line),
         sel: rgb(p.active),
         hover: rgb(p.hover),
         accent: rgb(p.accent),
-        heat0: Rgb(226, 232, 248),
-        heat1: Rgb(128, 148, 216),
-        warn: Rgb(128, 96, 0),
-        bad: Rgb(160, 0, 0),
-    }
-}
-
-/// Whether the Serene Windows 98 style overrides the light / dark choice, which then does nothing (#2771).
-pub fn theme_fixed() -> bool {
-    serene_common::style::style() == serene_common::style::Style::Win98
-}
-
-/// Shown in place of the light / dark choice while `theme_fixed`.
-pub fn theme_fixed_note() -> &'static str {
-    serene_common::t!("Цвета задаёт стиль Windows 98", "The Windows 98 style sets the colors", ar: "نمط Windows 98 يحدد الألوان", ja: "色は Windows 98 スタイルで決まります", pt: "As cores são definidas pelo estilo Windows 98", zh: "颜色由 Windows 98 风格决定", es: "Los colores los define el estilo Windows 98", de: "Die Farben legt der Windows 98-Stil fest", fr: "Les couleurs sont définies par le style Windows 98", tr: "Renkleri Windows 98 stili belirler", tw: "色彩由 Windows 98 風格決定", ko: "색상은 Windows 98 스타일이 정합니다", uk: "Кольори задає стиль Windows 98", pl: "Kolory określa styl Windows 98")
-}
-
-/// What the window wears.
-pub fn current_theme(dark: bool) -> Theme {
-    if theme_fixed() { win98_theme() } else { theme(dark) }
-}
-
-pub fn theme(dark: bool) -> Theme {
-    if dark {
-        Theme {
-            dark,
-            bg: Rgb(22, 22, 24),
-            nav: Rgb(28, 28, 31),
-            panel: Rgb(36, 36, 40),
-            text: Rgb(245, 245, 247),
-            dim: Rgb(142, 142, 147),
-            border: Rgb(46, 46, 50),
-            sel: Rgb(44, 44, 49),
-            hover: Rgb(33, 33, 37),
-            accent: Rgb(10, 132, 255),
-            heat0: Rgb(16, 34, 60),
-            heat1: Rgb(20, 98, 196),
-            warn: Rgb(255, 214, 10),
-            bad: Rgb(255, 69, 58),
-        }
-    } else {
-        Theme {
-            dark,
-            bg: Rgb(251, 251, 253),
-            nav: Rgb(242, 242, 247),
-            panel: Rgb(255, 255, 255),
-            text: Rgb(29, 29, 31),
-            dim: Rgb(110, 110, 115),
-            border: Rgb(229, 229, 234),
-            sel: Rgb(229, 229, 234),
-            hover: Rgb(238, 238, 242),
-            accent: Rgb(0, 113, 227),
-            heat0: Rgb(232, 241, 253),
-            heat1: Rgb(102, 166, 240),
-            warn: Rgb(178, 110, 0),
-            bad: Rgb(215, 0, 21),
-        }
+        heat0: rgb(mix(p.bg, p.accent, cool)),
+        heat1: rgb(mix(p.bg, p.accent, hot)),
+        warn: if dark { Rgb(255, 214, 10) } else { Rgb(178, 110, 0) },
+        bad: if dark { Rgb(255, 69, 58) } else { Rgb(215, 0, 21) },
     }
 }
 

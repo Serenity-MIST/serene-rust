@@ -123,16 +123,6 @@ pub(crate) fn ringed() -> bool {
     RING.load(Relaxed)
 }
 
-pub(crate) unsafe fn set_ring(on: bool) {
-    RING.store(on, Relaxed);
-    save();
-    if !on {
-        anim::ring(None);
-    } else if self::on() {
-        relay();
-    }
-}
-
 /// Brings the tiles in line with the windows that are open (`open`, front first, as the bar lists them).
 pub(crate) unsafe fn sync(open: &[HWND]) {
     if !on() {

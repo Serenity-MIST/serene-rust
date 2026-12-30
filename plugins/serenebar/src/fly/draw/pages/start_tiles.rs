@@ -28,7 +28,7 @@ pub(super) fn tile_inset(rc: RECT) -> RECT {
 }
 
 pub(super) fn subtle_hover() -> u32 {
-    if style().light() { mix(pal().bg, pal().dim, 0.09) } else { mix(pal().bg, pal().text, 0.06) }
+    if light() { mix(pal().bg, pal().dim, 0.09) } else { mix(pal().bg, pal().text, 0.06) }
 }
 
 pub(super) fn accent_argb(alpha: u32) -> u32 {
@@ -91,7 +91,7 @@ pub(super) unsafe fn draw_pin_tile(dc: HDC, rc: RECT, item: &crate::start_pins::
             let ic = cached_icon(&wpath, px);
             let icon_top = rc.top + sc(10);
             if !ic.is_null() {
-                crate::mac::draw_icon(dc, ic, ((rc.left + rc.right - px) / 2) as f32, icon_top as f32, px as f32, 0.0);
+                crate::art::draw_icon(dc, ic, ((rc.left + rc.right - px) / 2) as f32, icon_top as f32, px as f32);
             }
             SelectObject(dc, f_small);
             draw_tile_label(dc, &app_name_for_path(apps, path), RECT { left: rc.left + sc(4), top: icon_top + px + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) });
@@ -113,7 +113,7 @@ pub(super) unsafe fn draw_pin_tile(dc: HDC, rc: RECT, item: &crate::start_pins::
                     let (mc, mr) = ((m % 2) as i32, (m / 2) as i32);
                     let mx = box_rc.left + pad + mc * (mini + gap);
                     let my = box_rc.top + pad + mr * (mini + gap);
-                    crate::mac::draw_icon(dc, ic, mx as f32, my as f32, mini as f32, 0.0);
+                    crate::art::draw_icon(dc, ic, mx as f32, my as f32, mini as f32);
                 }
             }
             SelectObject(dc, f_small);
@@ -154,7 +154,7 @@ pub(super) unsafe fn draw_start_footer(dc: HDC, w: i32, h: i32, f_glyph: HFONT, 
             Act::Power(p) => {
                 glow(dc, key, over == Some(a), rc, pal().bg, pal().hover, sc(8));
                 SelectObject(dc, f_glyph);
-                text(dc, power_face(p).0, rc, icon_ink(), DT_CENTER);
+                text(dc, power_face(p).0, rc, pal().text, DT_CENTER);
             }
             // the question after a power button: the red button does it (red even at rest), the other leaves it
             Act::PowerGo(p) => {
@@ -178,19 +178,7 @@ pub(super) unsafe fn draw_start_footer(dc: HDC, w: i32, h: i32, f_glyph: HFONT, 
     let note = NOTE.with_borrow(|n| n.clone());
     let hint = power_hint(over, CONFIRM.get(), &note, || std::env::var("USERNAME").unwrap_or_default());
     let (room, ink) = if asks_power() { (274, pal().text) } else { (16 + 44 * n + 8, pal().dim) }; // what the buttons take
-    let mut label = r(24, h - 52, w - room, h - 12);
-    if !asks_power() && i18n::style::atmos::current().is_some() && i18n::style::atmos::config().scenery {
-        // The illustration uses only spare room in the footer. A long user
-        // name, power hint or translated message has priority over the art.
-        let mut size: SIZE = zeroed();
-        let name = wide(&hint);
-        let x = label.right - sc(90);
-        if GetTextExtentPoint32W(dc, name.as_ptr(), name.len() as i32 - 1, &mut size) != 0
-            && label.left + size.cx + sc(18) <= x {
-            i18n::style::atmos::scene(dc, x, sc(h - 49), sc(90), sc(33));
-            label.right = x - sc(8);
-        }
-    }
+    let label = r(24, h - 52, w - room, h - 12);
     text(dc, &hint, label, ink, DT_LEFT);
 }
 

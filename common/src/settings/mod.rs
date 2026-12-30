@@ -221,33 +221,10 @@ pub fn open_and_wait(uri: &str) {
     run(uri);
 }
 
-/// Windows Settings > Default apps > this app: where the user picks the app as the default for its file types.
-/// `app` is the value name under HKLM\SOFTWARE\RegisteredApplications (a per-machine install). Windows lets only the
-/// user change the default, so a program can only open this page. The name is escaped for the query string.
-pub fn default_apps_uri(app: &str) -> String {
-    let mut s = String::from("ms-settings:defaultapps?registeredAppMachine=");
-    for b in app.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
-            s.push(b as char);
-        } else {
-            s.push_str(&format!("%{b:02X}"));
-        }
-    }
-    s
-}
-
 #[cfg(test)]
 mod tests {
     use super::{Own, explorer::should_wait_for_explorer, open_own_with, own_page};
     use std::path::{Path, PathBuf};
-
-    #[test]
-    fn default_apps_page_escapes_the_registered_name() {
-        assert_eq!(super::default_apps_uri("Serene Notepad"), "ms-settings:defaultapps?registeredAppMachine=Serene%20Notepad");
-        assert_eq!(super::default_apps_uri("Serene-1.0_x~"), "ms-settings:defaultapps?registeredAppMachine=Serene-1.0_x~");
-        assert_eq!(super::default_apps_uri("Блокнот"), "ms-settings:defaultapps?registeredAppMachine=%D0%91%D0%BB%D0%BE%D0%BA%D0%BD%D0%BE%D1%82");
-        assert_eq!(super::default_apps_uri("A&B=C"), "ms-settings:defaultapps?registeredAppMachine=A%26B%3DC");
-    }
 
     #[test]
     fn wait_for_explorer_honors_native_desktop_override() {

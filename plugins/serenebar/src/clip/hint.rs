@@ -48,13 +48,13 @@ pub(crate) unsafe fn show(bar: HWND, saved: bool) {
     let w = (sz.cx + 36 * k / 96).max(200 * k / 96).min(area.right - area.left - 32 * k / 96);
     SetWindowLongPtrW(hw, GWLP_USERDATA, saved as isize);
     let p = pal();
-    let corner: i32 = if crate::style().square() { 1 } else { 2 };
+    let corner: i32 = 2;
     let dwm = windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(hw, 33, &corner as *const i32 as _, 4) == 0;
     if dwm {
         let _ = windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(hw, 34, &p.line as *const u32 as _, 4);
         SetWindowRgn(hw, null_mut(), 0);
     } else {
-        SetWindowRgn(hw, if crate::style().square() { null_mut() } else { CreateRoundRectRgn(0, 0, w + 1, h + 1, h / 2, h / 2) }, 0);
+        SetWindowRgn(hw, CreateRoundRectRgn(0, 0, w + 1, h + 1, h / 2, h / 2), 0);
     }
     SetWindowPos(hw, HWND_TOPMOST, (area.left + area.right - w) / 2, area.bottom - h * 2, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     InvalidateRect(hw, null(), 0);

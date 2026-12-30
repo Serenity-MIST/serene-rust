@@ -2,13 +2,16 @@
 //! releases, fetched once and only as the file we know), through Android's own "Wireless debugging", which the owner switches on.
 use super::{code::{dpi, fill, text}, link, on_window, wide};
 use sha2::{Digest, Sha256};
-use serene_common::{style::{pal, style, ui_face}, t, tf};
+use serene_common::{style::{pal, light, ui_face}, t, tf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::{cell::Cell, mem::zeroed, os::windows::process::CommandExt, path::{Path, PathBuf}, process::Command, ptr::{null, null_mut}, sync::Mutex, time::{Duration, Instant}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*}, System::LibraryLoader::GetModuleHandleW, UI::{Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN}, WindowsAndMessaging::*}};
 
 const VERSION: &str = "5.0.1";
 const FROM: &str = "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip";
 const SUM: &str = "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5";
+/// The app on the phone; its helper is started as a program of its own (`Shell.kt`).
+const APP: &str = "dev.serene.phone";
 /// Our own adb server, beside one that a programmer may have running.
 const ADB_PORT: &str = "47814";
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -17,8 +20,11 @@ const WIDE: i32 = 440;
 const TALL: i32 = 300;
 
 #[derive(Clone, PartialEq, Debug)]
-enum Step { Fetch, Wait(String), Code(String), Bad(String) }
+enum Step { Fetch, Wait(String), Code(String), Bad(String), Done(String) }
 static STEP: Mutex<Step> = Mutex::new(Step::Fetch);
+
+/// The window is there for the copied text, not for the picture of the phone.
+static FOR_HELPER: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static WINDOW: Cell<isize> = const { Cell::new(0) };
@@ -77,7 +83,8 @@ fn adb(tools: &Path, args: &[&str], wait: Duration) -> String {
 
 /// The two ports of the phone's wireless debugging: to connect, and to pair while its code is on the screen. 0: not there.
 fn ports() -> (u16, u16) {
-    let v = link().and_then(|l| serene_link::tunnel::phone(l, "/_serene/debugging")).unwrap_or_default();
+    // the app switches it on by itself once it was allowed to
+    let v = link().and_then(|l| serene_link::tunnel::phone(l, "/_serene/debugging?on=1")).unwrap_or_default();
     let port = |n: &str| v[n].as_u64().and_then(|p| u16::try_from(p).ok()).unwrap_or(0);
     (port("connect"), port("pair"))
 }
@@ -94,7 +101,53 @@ fn connect() {
         if let Some(l) = link() { l.phone.tell("debugging", serde_json::Value::Null); }
         return step(Step::Code(how()));
     }
-    watch(&tools, &at);
+    let copies = start_helper(&tools, &at);
+    if !FOR_HELPER.load(SeqCst) { return watch(&tools, &at); }
+    adb(&tools, &["kill-server"], Duration::from_secs(5));
+    if !copies { return step(Step::Bad(t!("Телефон подключён, но помощник не запустился.", "The phone is connected, but the helper did not start.").into())); }
+    serene_common::phone::set_helper(true);
+    step(Step::Done(t!("Скопируйте что-нибудь на телефоне: оно сразу появится здесь. После перезапуска телефона всё включится само.", "Copy something on the phone: it is here at once. After the phone restarts it comes back by itself.").into()));
+}
+
+fn helper_runs() -> Option<(bool, String)> {
+    let v = link().and_then(|l| serene_link::tunnel::phone(l, "/_serene/helper"))?;
+    let word = v["word"].as_str().filter(|w| w.len() == 48 && w.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    Some((v["running"].as_bool()?, word.into()))
+}
+
+/// Starts the app's helper with the rights of Android's shell, and allows the app to switch wireless debugging on by itself next time.
+fn start_helper(tools: &Path, at: &str) -> bool {
+    let Some((running, word)) = helper_runs() else { return false };
+    if let Some(l) = link() { l.phone.tell("helper", serde_json::json!({ "on": true })); }
+    if running { return true; }
+    let line = format!("pm grant {APP} android.permission.WRITE_SECURE_SETTINGS; (CLASSPATH=$(pm path {APP} | sed 's/^package://') setsid app_process / {APP}.Shell {word} >/dev/null 2>&1 &)");
+    adb(tools, &["-s", at, "shell", &line], Duration::from_secs(15));
+    (0..20).any(|_| { std::thread::sleep(Duration::from_millis(500)); helper_runs().is_some_and(|h| h.0) })
+}
+
+/// The phone is there: its helper is started again when it is not running, which it is not after a restart of the phone. Without a window
+/// and without a question; what is missing is tried again some minutes later.
+pub fn keep_helper(online: bool) {
+    static WAS: AtomicBool = AtomicBool::new(false);
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let came = online && !WAS.swap(online, SeqCst);
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    if !online || !serene_common::phone::helper() || !came && now < NEXT.load(SeqCst) { return; }
+    NEXT.store(now + 600, SeqCst);
+    let Some(tools) = tools() else { return };
+    work(move || {
+        for wait in [3, 10, 30] {
+            std::thread::sleep(Duration::from_secs(wait));
+            let Some(ip) = link().and_then(|l| l.phone.at()).map(|a| a.ip()) else { return };
+            if helper_runs().is_some_and(|h| h.0) { return; }
+            let port = ports().0;
+            let at = format!("{ip}:{port}");
+            let on = port != 0 && adb(&tools, &["connect", &at], Duration::from_secs(12)).contains("connected to") && start_helper(&tools, &at);
+            adb(&tools, &["kill-server"], Duration::from_secs(5));
+            serene_common::story::tell("phone link", if on { "the phone's helper was started" } else { "the phone's helper could not be started" });
+            if on { return; }
+        }
+    });
 }
 
 fn pair(code: &str) {
@@ -128,17 +181,22 @@ fn work(f: impl FnOnce() + Send + 'static) {
 
 // ---- the window
 
-pub fn show() {
+/// The same steps, to have text copied on the phone here by itself.
+pub fn show_helper() { open(true) }
+pub fn show() { open(false) }
+
+fn open(helper: bool) {
     unsafe {
         let old = WINDOW.get() as HWND;
         if !old.is_null() { serene_common::fg::force(old); return; }
+        FOR_HELPER.store(helper, SeqCst);
         *STEP.lock().unwrap() = Step::Fetch;
         let (class, inst) = (wide("SereneLinkScreen"), GetModuleHandleW(null()));
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(null_mut(), IDC_ARROW), hIcon: LoadIconW(inst, 1 as _), ..zeroed() });
         let h = CreateWindowExW(0, class.as_ptr(), wide(t!("Экран телефона", "The phone's screen", de: "Bildschirm des Handys", es: "Pantalla del teléfono", fr: "Écran du téléphone")).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return; }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4);
         let p = |n| dpi(h, n);
@@ -179,6 +237,7 @@ fn go() {
         }),
         Step::Bad(_) => work(connect),
         Step::Wait(_) => {}
+        Step::Done(_) => close(),
         Step::Code(_) => {
             let mut b = [0u16; 8];
             let n = unsafe { GetWindowTextW(EDIT.get() as HWND, b.as_mut_ptr(), 8) }.max(0) as usize;
@@ -231,7 +290,9 @@ unsafe fn paint(h: HWND, dc: HDC) {
         fill(dc, r, c.bg);
         let now = STEP.lock().unwrap().clone();
         let (title, words, act) = match now {
+            Step::Fetch if FOR_HELPER.load(SeqCst) => (t!("Скопированное на телефоне, здесь", "Copied on the phone, here"), t!("Чтобы текст с телефона появлялся здесь сам, Serene один раз скачает adb (вместе с открытой программой scrcpy, около 12 МБ).", "To have text you copy on the phone here by itself, Serene downloads adb once (with the open-source program scrcpy, about 12 MB).").to_string(), Some(t!("Скачать", "Download", de: "Herunterladen", es: "Descargar", fr: "Télécharger"))),
             Step::Fetch => (t!("Экран телефона здесь", "The phone's screen here"), t!("Чтобы показать экран телефона и управлять им мышью и клавиатурой, Serene один раз скачает scrcpy, открытую программу (около 12 МБ).", "To show the phone's screen and use it with mouse and keyboard, Serene downloads scrcpy once, an open-source program (about 12 MB).").to_string(), Some(t!("Скачать", "Download", de: "Herunterladen", es: "Descargar", fr: "Télécharger"))),
+            Step::Done(s) => (t!("Готово", "Done", de: "Fertig", es: "Listo", fr: "Terminé"), s, Some(t!("Закрыть", "Close", de: "Schließen", es: "Cerrar", fr: "Fermer"))),
             Step::Wait(s) => (t!("Один момент", "One moment"), s, None),
             Step::Code(s) => (t!("Разрешите это на телефоне", "Allow it on the phone"), s, Some("")),
             Step::Bad(s) => (t!("Не получилось", "That did not work"), s, Some(t!("Ещё раз", "Try again", de: "Noch einmal", es: "Otra vez", fr: "Réessayer"))),

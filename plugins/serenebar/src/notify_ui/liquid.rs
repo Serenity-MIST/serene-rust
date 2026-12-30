@@ -92,7 +92,7 @@ impl DockCapState {
     }
 
     /// Updates spring targets from the dock-anchored card, preserving velocity on interruptions and card removal.
-    pub(crate) fn update(&mut self, now: Instant, sample: Option<AnchorSample>, scale: f32, square: bool, reduced: bool) {
+    pub(crate) fn update(&mut self, now: Instant, sample: Option<AnchorSample>, scale: f32, reduced: bool) {
         if reduced {
             self.pull_dx.set(0.0, now);
             self.neck_k.set(0.0, now);
@@ -151,7 +151,7 @@ impl DockCapState {
             let close_w = 1.0 - ((size_p - 0.36) / 0.50).clamp(0.0, 1.0);
             let tether = close_d.max(close_w * 0.86).clamp(0.0, 1.0);
             let pull_to = (9.0 * scale * tether.powf(0.85)).max(0.0);
-            let neck_to = if square { 0.0 } else { (s.bridge.dock_h * 0.40 * tether.powf(0.82)).max(0.0) };
+            let neck_to = (s.bridge.dock_h * 0.40 * tether.powf(0.82)).max(0.0);
             self.pull_dx.go(now, pull_to, Some(CAP_PULL_SPRING));
             self.neck_k.go(now, neck_to, Some(NECK_SPRING));
         } else {
@@ -205,33 +205,33 @@ pub(crate) struct LiquidSample {
 }
 
 impl LiquidGeom {
-    pub(crate) fn new(shape: CardShape, card_r: f32, br: DockBridge, cap: CapPose, scale: f32, square: bool) -> Self {
+    pub(crate) fn new(shape: CardShape, card_r: f32, br: DockBridge, cap: CapPose, scale: f32) -> Self {
         let dir = if br.right_side { 1.0 } else { -1.0 };
         let dock_hw = 64.0 * scale;
         let dock_hh = (br.dock_h * 0.5).max(1.0);
-        let dock_r = if square { 0.0 } else { br.dock_r.max(0.0).min(dock_hh) };
+        let dock_r = br.dock_r.max(0.0).min(dock_hh);
         let dock_cx = br.edge_x - dir * dock_hw;
         let tip_hw = dock_hw + cap.pull_dx * 0.5;
         let tip_cx = dock_cx + dir * cap.pull_dx * 0.5;
-        let tip_r = if square { 0.0 } else { (dock_r * (1.0 - 0.14 * cap.stretch_t)).min(dock_hh) };
+        let tip_r = (dock_r * (1.0 - 0.14 * cap.stretch_t)).min(dock_hh);
         let c_hw = (shape.w * 0.5).max(1.0);
         let c_hh = (shape.h * 0.5).max(1.0);
-        let c_r = if square { 0.0 } else { card_r.max(0.0).min(c_hw).min(c_hh) };
+        let c_r = card_r.max(0.0).min(c_hw).min(c_hh);
         Self {
             dock_cx, dock_cy: br.cy, dock_hw, dock_hh, dock_r,
             tip_cx, tip_hw, tip_r,
             c_cx: shape.x + c_hw, c_cy: shape.y + c_hh, c_hw, c_hh, c_r,
-            neck_k: if square { 0.0 } else { cap.neck_k.max(0.0) },
+            neck_k: cap.neck_k.max(0.0),
             scale: scale.max(0.5),
         }
     }
 
     /// Cap-only geometry used after the final notification exits so the dock cap relaxes smoothly to rest.
-    pub(crate) fn cap_only(br: DockBridge, cap: CapPose, scale: f32, square: bool) -> Self {
+    pub(crate) fn cap_only(br: DockBridge, cap: CapPose, scale: f32) -> Self {
         let dir = if br.right_side { 1.0 } else { -1.0 };
         let far_x = br.edge_x + dir * 100_000.0;
         let far_card = CardShape { x: far_x, y: br.cy - 20.0, w: 40.0, h: 40.0, r: 0.0 };
-        Self::new(far_card, 0.0, br, CapPose { neck_k: 0.0, ..cap }, scale, square)
+        Self::new(far_card, 0.0, br, CapPose { neck_k: 0.0, ..cap }, scale)
     }
 
     /// Tight monitor-clamped bounds covering a cap-only recoil silhouette and its drop shadow.

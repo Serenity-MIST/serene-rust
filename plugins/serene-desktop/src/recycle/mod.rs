@@ -119,7 +119,7 @@ fn item_from_found(f: &Found, only: Option<&[PathBuf]>, progress: bool) -> Optio
     if progress { READ.fetch_add(1, Relaxed); }
     let (size, deleted, orig) = parse_info(&read_info(&f.info)?)?;
     if let Some(only) = only {
-        if !only.iter().any(|p| crate::pins::same_path(p, Path::new(&orig))) { return None; }
+        if !only.iter().any(|p| crate::same_path(p, Path::new(&orig))) { return None; }
     }
     Some(Item { info: f.info.clone(), data: f.data.clone(), orig: orig.into(), size, deleted, dir: f.dir, icon: -1 })
 }
@@ -198,7 +198,7 @@ pub fn list_for(paths: &[PathBuf]) -> Vec<Item> {
     let Some(sid) = user_sid() else { return vec![] };
     let mut roots: Vec<String> = vec![];
     for root in paths.iter().filter_map(|p| drive_root(p)) {
-        if !roots.iter().any(|r| crate::pins::same_path(Path::new(r), Path::new(&root))) { roots.push(root); }
+        if !roots.iter().any(|r| crate::same_path(Path::new(r), Path::new(&root))) { roots.push(root); }
     }
     let found: Vec<Found> = roots.iter().flat_map(|root| collect_root(root, &sid)).collect();
     read_items(found, Some(paths), false)

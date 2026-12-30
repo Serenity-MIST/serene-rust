@@ -155,7 +155,7 @@ unsafe fn follow(me: HWND, dialog: HWND) {
         let (x, y) = place(d, info.rcWork, w, h, 6 * k / 96);
         GetWindowRect(me, &mut was);
         if IsWindowVisible(me) != 0 && (was.left, was.top, was.right, was.bottom) == (x, y, x + w, y + h) { return; }
-        let (corner, line): (i32, u32) = (if crate::style().square() { 1 } else { 2 }, pal().line);
+        let (corner, line): (i32, u32) = (2, pal().line);
         windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(me, 33, &corner as *const i32 as _, 4);
         windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(me, 34, &line as *const u32 as _, 4);
         SetWindowPos(me, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);

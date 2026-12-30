@@ -3,9 +3,8 @@
 
 use super::*;
 
-
 mod picker;
-pub(super) use picker::{choices, choose, listed, open_pick, pick_geom, pick_item};
+pub(super) use picker::{choices, choose, listed};
 
 pub(super) fn lang_text() -> String {
     lang!().name().to_string()
@@ -145,11 +144,6 @@ pub(super) fn night_labels() -> Vec<String> {
             _ => tf!("Максимальный · {} K", "Maximum · {} K", ar: "الحد الأقصى · {} K", ja: "最大 · {} K", pt: "Máximo · {} K", zh: "最高 · {} K", es: "Máxima · {} K", de: "Maximal · {} K", fr: "Maximal · {} K", tr: "En yüksek · {} K", tw: "最高 · {} K", uk: "Максимальний · {} K", pl: "Maksymalne · {} K", k),
         })
         .collect()
-}
-
-/// "72%", a dash when there is no value.
-pub(super) fn percent_text(v: Option<f32>) -> String {
-    v.map_or("—".into(), |v| format!("{}%", (v * 100.0).round() as u32))
 }
 
 pub(super) fn brightness_text() -> &'static str {

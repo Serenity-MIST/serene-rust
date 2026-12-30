@@ -19,7 +19,7 @@ static LAST_ACCESS_OK: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn set_pop_allowed(allow: bool) { POP_ALLOWED.store(allow, Relaxed); }
 pub(crate) fn watcher_active() -> bool {
-    (POP_ALLOWED.load(Relaxed) || (crate::mac_dock() && crate::i18n::style::glass_cfg().bell))
+    (POP_ALLOWED.load(Relaxed))
         && !crate::quiet::on() && !super::FULLSCREEN.load(Relaxed)
 }
 
@@ -145,6 +145,7 @@ fn refresh_list_inner(force: bool, from_event: bool) -> Option<ReadStats> {
     let files_before = stamp();
     let (next, stats) = read(force || floor_due);
     let mut list = LIST.lock().unwrap_or_else(|e| e.into_inner());
+    let next = if stats.read_err_hr.is_some() { next } else { crate::notif_keep::with_ours(next, list.as_deref()) };
     let unchanged = if stats.read_err_hr.is_some() { true } else { *list == next };
     if stats.read_err_hr.is_none() { *list = next; } // preserve cached LIST across transient RPC errors
     drop(list);
@@ -234,8 +235,7 @@ fn poll_inner(pop: bool, from_event: bool, src: &'static str, origin: Instant) -
 
 pub fn poll_from_watcher(first_event: Option<Instant>) -> PollOutcome {
     let pop = POP_ALLOWED.load(Relaxed);
-    let mac_bell = crate::mac_dock() && crate::i18n::style::glass_cfg().bell;
-    if !pop && !mac_bell { return PollOutcome::Disabled; }
+    if !pop { return PollOutcome::Disabled; }
     poll_inner(pop, true, "watcher", first_event.unwrap_or_else(Instant::now))
 }
 
@@ -245,16 +245,19 @@ pub fn poll(pop: bool) {
 }
 
 pub fn activate(id: u32) -> bool {
+    if let Some(done) = crate::notif_keep::open(id) { return done; }
     crate::notif_activate::activate_sync(id)
 }
 
 pub fn dismiss(id: u32) {
+    crate::notif_keep::forget(id);
     if let Some(v) = LIST.lock().unwrap_or_else(|e| e.into_inner()).as_mut() { v.retain(|n| n.id != id); }
     record_seen(&mut SEEN.lock().unwrap_or_else(|e| e.into_inner()), &[id]);
     run(Some(Box::new(move |l| _ = l.RemoveNotification(id))), true);
 }
 
 pub fn clear() {
+    crate::notif_keep::forget_all();
     let ids: Vec<u32> = LIST.lock().unwrap_or_else(|e| e.into_inner()).as_mut().map(|v| v.drain(..).map(|n| n.id).collect()).unwrap_or_default();
     record_seen(&mut SEEN.lock().unwrap_or_else(|e| e.into_inner()), &ids);
     run(Some(Box::new(move |l| {

@@ -838,6 +838,8 @@ pub(crate) enum PlaceKind {
     Cloud,
     /// A phone or other portable device (`mtp://`, #292).
     Phone,
+    /// The Gallery: pictures and videos of this computer and the phone (`explorer/gallery.rs`).
+    Gallery,
 }
 
 /// How cloud files are kept on this machine (`Shell::set_cloud_pin`).

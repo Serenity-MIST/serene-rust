@@ -16,7 +16,7 @@ pub(crate) unsafe fn win_meta(w: HWND) -> (String, HICON) {
     META.with_borrow_mut(|m| {
         if m.len() > 512 {
             m.clear(); // closed windows never leave on their own
-            mac::forget_icons();
+            art::forget_icons();
         }
         m.insert(w as usize, (pid, now, v.0.clone(), v.1));
     });
@@ -47,7 +47,7 @@ pub(crate) fn refresh() {
 /// The buttons: on window events (win_event) and every few seconds as a safety net.
 pub(crate) fn refresh_windows() {
     refresh_buttons();
-    BTNS.with_borrow(|b| b.iter().flat_map(|b| &b.wins).for_each(|&w| unsafe { hide_stub(w); fit_normal(w); fit_restored(w); mac::fit_app(w) }));
+    BTNS.with_borrow(|b| b.iter().flat_map(|b| &b.wins).for_each(|&w| unsafe { hide_stub(w); fit_normal(w); fit_restored(w) }));
 }
 
 /// Whether this 1 s status tick should poll the volume worker (always at startup, every 3 s while visible/active).
@@ -81,7 +81,7 @@ pub(crate) unsafe fn on_power_broadcast(hwnd: HWND, wp: WPARAM) -> bool {
     let act = power_broadcast_action(wp);
     if act == PowerAction::None { return false; }
     refresh_battery(true);
-    repaint_if_changed(hwnd, false);
+    repaint_if_changed(hwnd);
     if matches!(fly::open_kind(), Some(fly::Kind::Quick)) { fly::invalidate(); }
     if act == PowerAction::Resume { reset_drift_gate(); fs_update(hwnd); }
     true
@@ -112,9 +112,6 @@ pub(crate) fn refresh_status() {
     }
     devbat::start();
     unsafe {
-        shelf::update(); // the notch's clock and apps
-        second::notches();
-        shelf::retop();
         refresh_battery(should_poll_power_overlay(n, true, false));
         let fly_open = fly::any_open();
         if should_poll_volume(n, opt(Opt::NoSound) != 0, fly_open, island::alerting()) {
@@ -145,9 +142,8 @@ pub(crate) fn refresh_status() {
             hide_taskbar_if_shown();
         }
         let pop = should_pop_toasts(up, tray_vis, shell_exp, native_host, toast_mode_from_opt(opt(Opt::NoToasts)));
-        let mac_bell = mac_dock() && i18n::style::glass_cfg().bell;
         notif::set_pop_allowed(pop);
-        if should_poll_notifs(pop, mac_bell) {
+        if pop {
             notif_watch::ensure_started();
             if n % 4 == 1 {
                 notif::poll(pop);

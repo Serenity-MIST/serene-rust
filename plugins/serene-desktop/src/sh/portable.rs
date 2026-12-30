@@ -30,7 +30,7 @@ pub fn paste_target<'a>(dir: &'a Path, paths: &'a [PathBuf]) -> Result<&'a Path>
         // The cache is keyed by display path. Two sibling rows can share it; neither can safely be picked by name.
         let name = p.strip_prefix(dir).ok();
         let count = crate::ST.with_borrow(|st| if st.dir != dir { 0 } else {
-            st.rows.iter().filter(|r| !r.hdr && Some(Path::new(&r.name)) == name).take(2).count()
+            st.rows.iter().filter(|r| Some(Path::new(&r.name)) == name).take(2).count()
         });
         if count != 1 { return Err((if count == 0 { ERROR_NOT_FOUND } else { ERROR_DUP_NAME }).to_hresult().into()); }
         let it = ITEMS.with_borrow(|m| m.get(p).cloned()).ok_or_else(|| Error::from(ERROR_NOT_FOUND.to_hresult()))?;
@@ -155,48 +155,6 @@ pub fn portable_device_list() -> Vec<PortableDevice> {
     }
 }
 
-/// The devices under This PC that are not drives (no file-system path): phones, cameras, media players.
-pub fn portable_devices() -> Vec<String> {
-    portable_device_list().into_iter().map(|d| d.name).collect()
-}
-
-const PKEY_SIZE: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0xb725f130_47ef_101a_a5f1_02608c9eebac), pid: 12 }; // System.Size
-
-unsafe fn item_size(it: &IShellItem) -> Option<u64> {
-    let it2: IShellItem2 = it.cast().ok()?;
-    unsafe { it2.GetUInt64(&PKEY_SIZE).ok() }
-}
-
-/// The rows of a portable-device folder: (name, is folder, size in bytes when reported). None when the device is gone.
-pub fn portable_rows(dir: &PathBuf) -> Option<Vec<(String, bool, Option<u64>)>> {
-    if dir.as_os_str() == PORTABLE {
-        return Some(portable_devices().into_iter().map(|n| (n, true, None)).collect());
-    }
-    let it = ITEMS.with_borrow(|m| m.get(dir).cloned()).or_else(|| { portable_devices(); ITEMS.with_borrow(|m| m.get(dir).cloned()) })?;
-    unsafe {
-        Some(children(&it)?.iter().filter_map(|c| {
-            let shown = name_of(c, SIGDN_NORMALDISPLAY)?;
-            use windows::Win32::System::SystemServices::SFGAO_FOLDER;
-            let folder = c.GetAttributes(SFGAO_FOLDER).is_ok_and(|a| a.0 & SFGAO_FOLDER.0 != 0);
-            let size = if folder { None } else { item_size(c) };
-            ITEMS.with_borrow_mut(|m| m.insert(dir.join(&shown), c.clone()));
-            Some((shown, folder, size))
-        }).collect())
-    }
-}
-
-#[test]
-fn item_size_reads_system_size_for_files() {
-    use windows::Win32::System::Ole::{OleInitialize, OleUninitialize};
-    unsafe { OleInitialize(None).unwrap() };
-    let path = std::env::temp_dir().join(format!("serene-portable-size-{}.bin", std::process::id()));
-    std::fs::write(&path, [0u8; 345]).unwrap();
-    let got = super::fileop::item(&path).ok().and_then(|it| unsafe { item_size(&it) });
-    let _ = std::fs::remove_file(&path);
-    unsafe { OleUninitialize() };
-    assert_eq!(got, Some(345));
-}
-
 /// Apartment-agnostic shell item identifier for marshaling cached portable (MTP) items to a background STA worker.
 pub struct PortablePidl(*mut ITEMIDLIST);
 unsafe impl Send for PortablePidl {}
@@ -257,18 +215,6 @@ pub fn portable_properties(h: *mut c_void, p: &PathBuf) -> Result<()> {
             nShow: SW_SHOWNORMAL.0,
             ..Default::default()
         };
-        let r = ShellExecuteExW(&mut ei);
-        CoTaskMemFree(Some(pidl as *const c_void));
-        r
-    }
-}
-
-/// Opens a file on a device with its default app (the shell copies it out first, as Explorer does).
-pub fn open_portable(h: *mut c_void, p: &PathBuf) -> Result<()> {
-    let it = ITEMS.with_borrow(|m| m.get(p).cloned()).ok_or(Error::empty())?;
-    unsafe {
-        let pidl = SHGetIDListFromObject(&it)?;
-        let mut ei = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_IDLIST, hwnd: HWND(h), lpIDList: pidl as *mut c_void, nShow: SW_SHOWNORMAL.0, ..Default::default() };
         let r = ShellExecuteExW(&mut ei);
         CoTaskMemFree(Some(pidl as *const c_void));
         r

@@ -6,7 +6,7 @@ use super::*;
 mod state;
 
 pub(crate) use state::{
-    DEFAULT_STRENGTH, DELAY_CHOICES, STRENGTH_CHOICES, darken_pixels,
+    darken_pixels,
 };
 
 use state::{BarDim, Config, NEAR_PX, delay_ms_of, next_tick_ms, rect_contains, rect_intersects, strength_pct};
@@ -62,7 +62,7 @@ unsafe fn own_ui_foreground() -> bool {
     // Bar Settings: the dimming stays visible while it is adjusted. A pinned snip can keep the focus for hours.
     let mut cls = [0u16; 64];
     let n = GetClassNameW(fg, cls.as_mut_ptr(), cls.len() as i32).max(0) as usize;
-    !matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "SereneBarSettings" | "SereneSnipPin")
+    !matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "SereneSnipPin")
 }
 
 unsafe fn global_reveal() -> bool {
@@ -177,7 +177,7 @@ pub(crate) unsafe fn tick(main: HWND) {
             let br = [wr.left, wr.top, wr.right, wr.bottom];
             let empty = !got || br[2] <= br[0] || br[3] <= br[1];
             let hidden = base_hidden || empty;
-            let hover = !hidden && (rect_contains(br, pt.x, pt.y, 0) || (w == main && mac_dock() && shelf::under(pt)));
+            let hover = !hidden && (rect_contains(br, pt.x, pt.y, 0));
             let menu_near = !hidden && menu_rects.iter().any(|&mr| rect_intersects(mr, br, 8));
             let near = !hidden && rect_contains(br, pt.x, pt.y, NEAR_PX);
             let out = map.entry(w as isize).or_default().step(now, hidden, reveal_all || hover || menu_near, cfg);

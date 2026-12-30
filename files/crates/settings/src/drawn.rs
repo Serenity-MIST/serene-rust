@@ -20,7 +20,7 @@ use gpui::{
     ParentElement as _, Pixels, Point, RenderImage, StatefulInteractiveElement as _, Styled as _,
     StyledImage as _, canvas, div, img, prelude::FluentBuilder as _, px, relative, rgb,
 };
-use serene_settings::front::{self, Display, Drawn, Look, Mouse, Thumb};
+use serene_settings::front::{self, Display, Drawn, Mouse, Thumb};
 
 use crate::view::{Settings, image};
 
@@ -67,7 +67,6 @@ impl Settings {
             Drawn::Displays(all) => displays(row, all, cx),
             Drawn::Circles(all) => circles(row, all, cx),
             Drawn::Thumbs(line, fit) => self.thumbs(row, line, *fit, cx),
-            Drawn::Looks(line, fit) => looks(row, line, *fit, cx),
             Drawn::Positions(names, now) => positions(row, names, *now, cx),
             Drawn::Power(title, names) => power(row, title, names, cx),
             Drawn::MenuItem(name, line, may) => menu_item(row, name, *line, *may, cx),
@@ -143,7 +142,7 @@ impl Settings {
     }
 }
 
-/// The user's colours; a ring in the accent around those they picked.
+/// The accent colour; a ring around it when it is the user's own.
 fn circles(row: usize, all: &[(u32, &'static str, bool)], cx: &Context<Settings>) -> AnyElement {
     let circle = |(i, &(color, name, own)): (usize, &(u32, &'static str, bool))| {
         div()
@@ -206,30 +205,6 @@ fn tile(id: (&'static str, usize), name: &'static str, chosen: bool, inside: gpu
                 .text_color(if chosen { theme::text() } else { theme::text_muted() })
                 .child(name),
         )
-}
-
-/// A line of looks: a small screen in the colors of each.
-fn looks(row: usize, line: &[Look], fit: usize, cx: &Context<Settings>) -> AnyElement {
-    let one = |(i, look): (usize, &Look)| {
-        let round = |d: gpui::Div| if look.square { d } else { d.rounded(px(4.)) };
-        let bar = |wide: f32, high: f32, color: u32| round(div().w(relative(wide)).h(theme::scaled_px(high)).bg(paint(color)));
-        let buttons = [look.accent, look.text, look.dim].map(|c| round(div().size(theme::scaled_px(7.)).bg(paint(c))));
-        let screen = round(div())
-            .bg(paint(look.ground))
-            .p(theme::s_8())
-            .flex()
-            .flex_col()
-            .gap(theme::s_6())
-            .child(bar(0.6, 6., look.text))
-            .child(bar(0.4, 4., look.dim))
-            .child(
-                div().absolute().bottom_0().left_0().right_0().h(theme::scaled_px(15.)).bg(paint(look.bar)).flex().items_center().justify_center().gap(theme::s_4()).children(buttons),
-            );
-        tile(("look", row * 16 + i), look.name, look.chosen, screen)
-            .w(relative(1. / fit as f32))
-            .on_click(cx.listener(move |_, _, _, cx| Settings::act(cx, move || front::press_look(row, i))))
-    };
-    div().w_full().p(theme::s_6()).flex().children(line.iter().enumerate().map(one)).into_any_element()
 }
 
 /// Where the taskbar goes: below, above, left, right.

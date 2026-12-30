@@ -83,17 +83,16 @@ struct Shaped {
     hwnd: usize,
     w: i32,
     h: i32,
-    square: bool,
 }
 
 thread_local! {
-    static SHAPED: Cell<[Shaped; 8]> = const { Cell::new([Shaped { hwnd: 0, w: 0, h: 0, square: false }; 8]) };
+    static SHAPED: Cell<[Shaped; 8]> = const { Cell::new([Shaped { hwnd: 0, w: 0, h: 0 }; 8]) };
     static FONTS: RefCell<FontCache> = RefCell::new(FontCache::new());
 }
 
 /// Drops cached popup-window corner shapes and fonts so theme/style switches apply immediately.
 pub fn invalidate() {
-    SHAPED.set([Shaped { hwnd: 0, w: 0, h: 0, square: false }; 8]);
+    SHAPED.set([Shaped { hwnd: 0, w: 0, h: 0 }; 8]);
     FONTS.with_borrow_mut(FontCache::clear);
 }
 
@@ -114,12 +113,11 @@ unsafe extern "system" fn visit(hwnd: HWND, lp: LPARAM) -> i32 {
     1
 }
 
-/// Trims the light native popup frame and applies corners through `menu::chrome` (following `style().square()`).
+/// Trims the light native popup frame and applies corners through `menu::chrome`.
 /// `DRAWITEMSTRUCT::hwndItem` holds the menu's `HMENU`, not a window, which is why the popups are looked up by class:
 /// every menu, submenus included, is a `#32768` window of this thread.
 unsafe fn shape() {
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
-    let square = serene_common::style::style().square();
     let mut f = Found { hwnds: [ptr::null_mut(); 8], n: 0 };
     EnumThreadWindows(GetCurrentThreadId(), Some(visit), &mut f as *mut Found as LPARAM);
     for hwnd in f.hwnds[..f.n].iter().copied() {
@@ -127,12 +125,12 @@ unsafe fn shape() {
         GetWindowRect(hwnd, &mut r);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         if w < 8 || h < 8 { continue }
-        if SHAPED.with(|c| c.get()).iter().any(|s| s.hwnd == hwnd as usize && s.w == w && s.h == h && s.square == square) { continue }
-        chrome::trim(hwnd, w, h); // clip the light theme frame and apply square or rounded corners
+        if SHAPED.with(|c| c.get()).iter().any(|s| s.hwnd == hwnd as usize && s.w == w && s.h == h) { continue }
+        chrome::trim(hwnd, w, h); // clip the light theme frame and apply rounded corners
         SHAPED.with(|c| {
             let mut a = c.get();
             a.rotate_left(1);
-            a[7] = Shaped { hwnd: hwnd as usize, w, h, square };
+            a[7] = Shaped { hwnd: hwnd as usize, w, h };
             c.set(a);
         });
     }

@@ -133,7 +133,7 @@ pub(crate) fn tail(drive: char, sh: &Mutex<Shared>) {
         Ok(h) => h,
         Err(e) => return eprintln!("{e}"),
     };
-    let mask = USN_REASON_HARD_LINK_CHANGE | USN_REASON_FILE_CREATE | USN_REASON_FILE_DELETE | USN_REASON_RENAME_NEW_NAME;
+    let mask = NAMES | index::sizes::RESIZED;
     let at_end = |usn| journal(h).is_ok_and(|j| usn >= j.NextUsn);
     let mut buf = vec![0u8; 1 << 16];
     let next_usn = journal(h).ok().map(|j| j.NextUsn); // query outside Shared lock to avoid priority inversion

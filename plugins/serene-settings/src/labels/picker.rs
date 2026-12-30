@@ -5,7 +5,6 @@ use crate::*;
 
 /// Rows whose value is picked from a list (the others act on a click). Screen modes need a second screen.
 pub(crate) fn listed(op: Op) -> bool {
-    if let Op::Appearance(setting) = op { return setting.listed(); }
     matches!(op, Op::Files(files_opts::Opt::Choice(_)) | Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset | Op::IpMode)
         || (matches!(op, Op::Topology) && display::connected() > 1)
 }
@@ -15,7 +14,6 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
     let list = match op {
         Op::UiLang => (LANGS.iter().map(|l| l.name().to_string()).collect(), LANGS.iter().position(|l| *l == lang!())),
         Op::Look(id) => look::choices(id),
-        Op::Appearance(setting) => return setting.choices(),
         Op::Files(opt) => return files_opts::choices(opt),
         Op::BarOpt(id) => serenebar_opts::choices(id),
         Op::PictureScreen => backdrop::choices(),
@@ -63,7 +61,6 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
 
 /// Applies entry `i` of `choices(op)`. Display modes are temporary until confirmed (the 15 s countdown in the bottom bar).
 pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
-    if let Op::Appearance(setting) = op { return setting.apply(Some(i)); }
     if let Op::Files(opt) = op { return files_opts::apply(opt, Some(i)); }
     let confirm = || unsafe {
         APP.with_borrow_mut(|a| a.pending = CONFIRM_SECS);
@@ -109,7 +106,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
                     // the titles and rows of this window are read again right away; the other programs follow the broadcast
                     let p = pages(); // outside the borrow, as in refresh_page
                     APP.with_borrow_mut(|a| a.pages = p);
-                    unsafe { refresh_page(hwnd) };
+                    unsafe { refresh_page() };
                     note(if written {
                         t!(
                             "Язык изменён во всех программах Serene.",
@@ -144,7 +141,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
         (Op::Night, _) => ext::set_night(ext::NIGHT_STEPS.get(i).copied().unwrap_or(0)),
         (Op::Plan, _) => {
             power::set_plan(i);
-            unsafe { refresh_page(hwnd) }; // the plan decides whether a power mode can be chosen
+            unsafe { refresh_page() }; // the plan decides whether a power mode can be chosen
         }
         (Op::PowerMode, _) if !power_mode::choose(i) => note(t!("Не удалось изменить режим питания.", "Could not change the power mode.", ar: "تعذّر تغيير وضع الطاقة.", ja: "電源モードを変更できませんでした。", pt: "Não foi possível alterar o modo de energia.", zh: "无法更改电源模式。", cs: "Režim napájení se nepodařilo změnit.", es: "No se pudo cambiar el modo de energía.", de: "Der Energiemodus konnte nicht geändert werden.", fr: "Impossible de changer le mode d’alimentation.", tr: "Güç modu değiştirilemedi.", tw: "無法變更電源模式。", ko: "전원 모드를 변경할 수 없습니다.", uk: "Не вдалося змінити режим живлення.", pl: "Nie udało się zmienić trybu zasilania.").into()),
         (Op::Lid { battery, actions }, _) if !actions.apply(battery, i) => note(t!("Не удалось изменить действие при закрытии крышки.", "Could not apply the lid close action.", ar: "تعذّر تطبيق إجراء إغلاق الغطاء.", ja: "カバーを閉じたときの動作を適用できませんでした。", pt: "Não foi possível aplicar a ação ao fechar a tampa.", cs: "Akci při zavření víka se nepodařilo použít.", es: "No se pudo aplicar la acción al cerrar la tapa.", de: "Die Aktion beim Zuklappen konnte nicht angewendet werden.", tr: "Kapak kapatma eylemi uygulanamadı.", tw: "無法套用闔上蓋子時的動作。", ko: "덮개를 닫을 때의 동작을 적용할 수 없습니다.", zh: "无法应用合上盖子时的操作。", fr: "Impossible d’appliquer l’action à la fermeture du capot.", uk: "Не вдалося змінити дію під час закриття кришки.", pl: "Nie udało się zastosować działania po zamknięciu pokrywy.").into()),
@@ -153,7 +150,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
         (Op::Sleep, _) => power::set_timeout(power::Timeout::Sleep, i),
         (Op::DnsAdapter, _) => {
             net::dns::select_adapter(i);
-            unsafe { refresh_page(hwnd) };
+            unsafe { refresh_page() };
         }
         (Op::DnsPreset, _) => unsafe { net::dns::choose_preset(hwnd, i) },
         (Op::IpMode, _) => unsafe { net::ip::choose_mode(hwnd, i) },
@@ -161,33 +158,3 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
     }
 }
 
-pub(crate) unsafe fn open_pick(hwnd: HWND, op: Op, row: usize, at: RECT) {
-    let Some((items, cur)) = choices(op) else { return };
-    let top = cur.unwrap_or(0).saturating_sub(PICK_MAX / 2).min(items.len().saturating_sub(PICK_MAX));
-    APP.with_borrow_mut(|a| a.pick = Some(Pick { op, row, at, items, cur, hover: cur, top, t0: std::time::Instant::now() }));
-    unsafe { SetFocus(hwnd) }; // its keys go to the list, not to a search field
-    if serene_common::motion::enabled() {
-        unsafe { SetTimer(hwnd, 4, frame::frame_interval_ms(frame::display_refresh_hz(hwnd)), None) };
-    }
-}
-
-/// Where the open list sits (device px), how many items show, and whether it opens downward from its row.
-pub(crate) fn pick_geom(a: &App, cw: i32, ch: i32) -> Option<(RECT, usize, bool)> {
-    let pk = a.pick.as_ref()?;
-    let p = |v: i32| (v as f64 * (a.dpi as f64 / 96.0)) as i32;
-    let n = pk.items.len().min(PICK_MAX);
-    let at = pk.at;
-    let (w, h) = ((at.right - at.left).clamp(p(200).min(cw), p(330)), p(12 + PICK_ROW * n as i32));
-    let left = at.right - w;
-    let down = at.bottom + h + p(12) <= ch || at.top - h < p(12);
-    let top = if down { at.bottom + p(4) } else { at.top - h - p(4) };
-    Some((RECT { left, top, right: left + w, bottom: top + h }, n, down))
-}
-
-/// The list item under (x, y), as an index into its items.
-pub(crate) fn pick_item(a: &App, cw: i32, ch: i32, x: i32, y: i32) -> Option<usize> {
-    let (r, n, _) = pick_geom(a, cw, ch)?;
-    let row = a.dpi * PICK_ROW / 96;
-    let pad = a.dpi * 6 / 96;
-    (x >= r.left && x < r.right && y >= r.top + pad && y < r.top + pad + row * n as i32).then(|| a.pick.as_ref().unwrap().top + ((y - r.top - pad) / row) as usize)
-}

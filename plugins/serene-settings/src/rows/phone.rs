@@ -36,6 +36,8 @@ fn rows_for(p: Option<Phone>) -> Vec<Row> {
     }
     v.push(Row::Header(t!("Что идёт в обе стороны", "What goes both ways", de: "Was in beide Richtungen geht", es: "Lo que va en ambos sentidos", fr: "Ce qui va dans les deux sens").into()));
     for i in 0..WANTS.len() { v.push(Row::Switch(name(i).into(), ON[i], Op::Phone(i))); }
+    v.push(hinted(Row::Switch(t!("Скопированное на телефоне сразу здесь", "Text copied on the phone is here by itself", de: "Auf dem Handy Kopiertes ist von selbst hier", es: "Lo copiado en el teléfono aparece aquí solo", fr: "Le texte copié sur le téléphone arrive ici tout seul").into(), || Some(phone::helper()), Op::PhoneHelper),
+        t!("Настраивается один раз через «Отладку по Wi-Fi» на телефоне; без этого нужно одно касание в приложении", "Set up once through “Wireless debugging” on the phone; without it, it takes one tap in the app", de: "Einmal über „Debugging über WLAN“ am Handy eingerichtet; ohne das braucht es einen Tipp in der App", es: "Se configura una vez con la «Depuración inalámbrica» del teléfono; sin ella hace falta un toque en la app", fr: "Se règle une fois avec le « Débogage sans fil » du téléphone ; sinon il faut un appui dans l’app")));
     v.push(Row::Header(t!("Связь", "Connection", de: "Verbindung", es: "Conexión", fr: "Connexion").into()));
     v.push(act(t!("Подключить другой телефон", "Connect another phone", de: "Ein anderes Handy verbinden", es: "Conectar otro teléfono", fr: "Connecter un autre téléphone"), Do::Pair));
     v.push(act(t!("Отключить этот телефон", "Disconnect this phone", de: "Dieses Handy trennen", es: "Desconectar este teléfono", fr: "Déconnecter ce téléphone"), Do::Unpair));
@@ -55,6 +57,12 @@ fn name(i: usize) -> &'static str {
 
 pub(crate) fn turn(i: usize) { phone::set_wants(WANTS[i], !phone::wants(WANTS[i])); }
 
+pub(crate) fn turn_helper() {
+    if !phone::ask(&[if phone::helper() { "--helper-off" } else { "--helper" }]) { missing(); }
+}
+
+fn missing() { note(t!("Эта часть Serene не установлена", "This part of Serene is not installed", de: "Dieser Teil von Serene ist nicht installiert", es: "Esta parte de Serene no está instalada", fr: "Cette partie de Serene n’est pas installée").into()); }
+
 pub(crate) fn run(what: Do) {
     let done = match what {
         Do::Files => phone::open_files(),
@@ -63,7 +71,7 @@ pub(crate) fn run(what: Do) {
         Do::Ring => phone::ask(&["--ring"]),
         Do::Screen => phone::ask(&["--screen"]),
     };
-    if !done { note(t!("Эта часть Serene не установлена", "This part of Serene is not installed", de: "Dieser Teil von Serene ist nicht installiert", es: "Esta parte de Serene no está instalada", fr: "Cette partie de Serene n’est pas installée").into()); }
+    if !done { missing(); }
 }
 
 #[cfg(test)]

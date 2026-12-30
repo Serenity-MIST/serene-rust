@@ -253,6 +253,18 @@ impl Explorer {
         hits: &[Entry],
         cx: &mut Context<Self>,
     ) -> Marks {
+        let images = self.hit_icons(root, hits, cx);
+        self.hit_marks_with(root, hits, images, cx)
+    }
+
+    /// [`Self::hit_marks`] of hits drawn with these pictures.
+    pub(super) fn hit_marks_with(
+        &mut self,
+        root: &Path,
+        hits: &[Entry],
+        images: Vec<Option<ItemPicture>>,
+        cx: &mut Context<Self>,
+    ) -> Marks {
         // "Search in this folder" looks in another folder than the one shown, and a search of the
         // whole PC has no root: no hit of theirs was scanned.
         let here = self.current_path() == Some(root);
@@ -261,7 +273,7 @@ impl Explorer {
             self.cloud_rows_shown(&listed, 0..listed.len(), cx);
         }
         Marks {
-            images: self.hit_icons(root, hits, cx),
+            images,
             targets: self.link_targets(Some(root), hits, 0..hits.len(), cx),
             known: self.known_folders(Some(root), hits, 0..hits.len(), cx),
             cut: self.hits_cut(root, hits, cx),

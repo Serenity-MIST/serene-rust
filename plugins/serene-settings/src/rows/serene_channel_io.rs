@@ -1,7 +1,7 @@
 //! Read-only Stable baseline lookup and allowlisted external link / folder launchers for Developer updates.
 use super::*;
 use serene_common::dev_updates::is_valid_commit_sha;
-use serene_common::dialog::{BTN_CANCEL, DialogSpec, DialogTheme, ask_with_theme};
+use serene_common::dialog::{BTN_CANCEL, DialogSpec};
 use std::sync::{Mutex, atomic::{AtomicBool, Ordering}, mpsc};
 
 pub(super) const GIT_DOWNLOAD_URL: &str = "https://git-scm.com/download/win";
@@ -73,29 +73,12 @@ pub(crate) fn drain_ask_dialogs() {
     }
 }
 
-/// Resolves the live `serene-settings` theme, Aurora backdrop, custom accent, and corners for modal dialogs.
-pub(super) fn settings_dialog_theme() -> DialogTheme {
-    crate::glass::reload_aurora();
-    let t = crate::draw::theme();
-    let st = serene_common::style::style();
-    DialogTheme {
-        bg: t.bg, card: t.card, sep: t.sep, hover: t.hover, accent: t.accent,
-        fg: t.fg, dim: t.dim, light: t.light, square: t.square, glass: t.glass,
-        glows: st.glows(), accent_primary_buttons: true,
-        use_style_backdrop: matches!(st, serene_common::style::Style::Road | serene_common::style::Style::Ruby | serene_common::style::Style::Terminal | serene_common::style::Style::Win98),
-    }
-}
-
 pub(super) fn ask_settings(owner: HWND, spec: &DialogSpec) -> i32 {
-    ask_with_theme(owner, spec, Some(settings_dialog_theme()))
+    serene_common::dialog::ask(owner, spec)
 }
 
 pub(super) fn pending_note() -> String {
     t!("Обновление плагинов не завершено — повторите без повторной загрузки.", "Plugin refresh incomplete — retry without downloading again.", ar: "تحديث الإضافات غير مكتمل — أعد المحاولة دون تنزيل مرة أخرى.", ja: "プラグイン更新が未完了です。再ダウンロードせずに再試行してください。", pt: "Atualização de plugins incompleta — tente novamente sem baixar de novo.", zh: "插件刷新未完成，请直接重试（无需重新下载）。", cs: "Obnovení zásuvných modulů je neúplné — opakujte bez nového stahování.", es: "Actualización de complementos incompleta; reintenta sin volver a descargar.", de: "Plugin-Aktualisierung unvollständig — ohne erneuten Download wiederholen.", fr: "Actualisation des plugins incomplète — réessayez sans retélécharger.", tr: "Eklenti yenileme eksik — yeniden indirmeden tekrar deneyin.", tw: "外掛程式重新整理尚未完成，請直接重試（無需重新下載）。", ko: "플러그인 새로 고침이 완료되지 않았습니다. 다시 다운로드하지 않고 재시도하세요.", uk: "Оновлення плагінів не завершено — повторіть без повторного завантаження.", pl: "Odświeżanie wtyczek niekompletne — ponów bez ponownego pobierania.").into()
-}
-
-pub(super) fn stale_notice_note() -> String {
-    t!("Канал обновлён до Stable — уведомление канала разработчика больше не активно.", "Update channel is now Stable — this developer notification is no longer active.", ar: "أصبحت القناة مستقرة الآن — إشعار المطورين هذا لم يعد نشطًا.", ja: "更新チャンネルは安定版です。この開発者通知はもう有効ではありません。", pt: "O canal agora é Estável — esta notificação de desenvolvedor não está mais ativa.", zh: "更新频道现为稳定版，此开发者通知已失效。", cs: "Kanál aktualizací je nyní Stable — toto vývojářské oznámení již není aktivní.", es: "El canal ahora es Estable; esta notificación de desarrollador ya no está activa.", de: "Der Update-Kanal ist jetzt Stable — diese Entwicklerbenachrichtigung ist nicht mehr aktiv.", fr: "Le canal est désormais Stable — cette notification développeur n’est plus active.", tr: "Güncelleme kanalı artık Kararlı — bu geliştirici bildirimi artık etkin değil.", tw: "更新頻道目前已設為穩定版，此開發者通知已不再生效。", ko: "업데이트 채널이 안정판으로 바뀌어 이 개발자 알림은 더 이상 유효하지 않습니다.", uk: "Канал оновлено до Stable — сповіщення каналу розробника більше не активне.", pl: "Kanał aktualizacji to teraz Stable — to powiadomienie deweloperskie nie jest już aktywne.").into()
 }
 
 #[allow(dead_code)] // Serene Shell has one channel

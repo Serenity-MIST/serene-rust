@@ -990,6 +990,7 @@ pub(crate) const fn place_icon(kind: PlaceKind) -> Icon {
         PlaceKind::Drive { .. } => Icon::Drive,
         PlaceKind::Wsl => Icon::Terminal,
         PlaceKind::Phone => Icon::Phone,
+        PlaceKind::Gallery => Icon::ViewPhotos,
         PlaceKind::Cloud => Icon::Cloud,
     }
 }
@@ -1225,7 +1226,10 @@ impl Workspace {
                     .get(tab.active_pane)
                     .and_then(Option::as_ref)
                     .map(|&(_, icon)| icon)
-                    .or_else(|| (tab.view().read(cx).shows_shelf()).then_some(Icon::Shelf)),
+                    .or_else(|| {
+                        let view = tab.view().read(cx);
+                        view.shows_shelf().then(|| view.list_icon())
+                    }),
                 tip: Self::tip_of(tab, &pages, cx),
                 archives: tab
                     .panes

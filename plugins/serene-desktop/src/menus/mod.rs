@@ -4,49 +4,7 @@
 use super::*;
 
 mod launch;
-mod nav;
 pub(super) use launch::*;
-pub(super) use nav::*;
-
-/// The toolbar's New menu. `at`: the screen point under the button (None: at the pointer).
-pub(super) fn new_menu(h: HWND, at: Option<POINT>) {
-    unsafe {
-        let m = CreatePopupMenu();
-        let choices = newfile::populate(m);
-        let id = menu::track_at(h, m, at);
-        choices.run(h, id);
-    }
-}
-
-/// The menu for rows inside a zip. They are no shell items, so this is a small menu of our own.
-pub(super) fn zip_menu(h: HWND, paths: &[PathBuf], at: Option<POINT>) {
-    let id = unsafe {
-        let m = CreatePopupMenu();
-        let items = [
-            (1usize, "\u{E8E5}", t!("Открыть", "Open", ja: "開く", pt: "Abrir", zh: "打开", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", ko: "열기", uk: "Відкрити", ar: "فتح", pl: "Otwórz")),
-            (2, "\u{E8C8}", t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", uk: "Копіювати", ar: "نسخ", pl: "Kopiuj")),
-            (3, "\u{E896}", t!("Извлечь сюда", "Extract here", ja: "ここに展開", pt: "Extrair aqui", zh: "解压到此处", es: "Extraer aquí", de: "Hier entpacken", fr: "Extraire ici", tr: "Buraya çıkar", tw: "解壓縮至此處", uk: "Розпакувати сюди", ar: "استخراج هنا", pl: "Wyodrębnij tutaj")),
-        ];
-        for (i, glyph, label) in items { menu::item(m, i, glyph, label, false); }
-        menu::track_at(h, m, at)
-    };
-    let Some((arc, names)) = zip_names(paths) else { return };
-    match id {
-        1 => if let [p] = paths {
-            let is_dir = ST.with_borrow(|st| st.rows.iter().any(|r| r.dir && crate::exact::row_path(&st.dir, &r.name) == *p));
-            unsafe { activate(h, p.clone(), is_dir) };
-        },
-        2 => copy_paths(h, paths, false),
-        3 => {
-            // next to the archive, in a new folder named after it
-            let (Some(parent), Some(stem)) = (arc.parent(), arc.file_stem()) else { return };
-            let out = jobs::free_name(parent, &stem.to_string_lossy(), true);
-            jobs::extract_names(h as isize, arc, names, out);
-        }
-        _ => {}
-    }
-}
-
 
 /// The short menu for the selection: Serene's own, so it shows at once. `extra` = the items the long menu has on top,
 /// their labels are reused here. Returns `(picked_id, share_entries)` (id 0: none).
@@ -74,7 +32,6 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
                 add(MENU_PS_RUN, "\u{E756}", t!("Выполнить с помощью PowerShell", "Run with PowerShell", ar: "تشغيل باستخدام PowerShell", ja: "PowerShell で実行", pt: "Executar com o PowerShell", zh: "使用 PowerShell 运行", cs: "Spustit pomocí PowerShellu", es: "Ejecutar con PowerShell", de: "Mit PowerShell ausführen", fr: "Exécuter avec PowerShell", tr: "PowerShell ile çalıştır", tw: "用 PowerShell 執行", ko: "PowerShell에서 실행", uk: "Запустити з PowerShell", pl: "Uruchom w programie PowerShell"));
             }
         }
-        reuse(MENU_OPEN_TAB, "\u{E8A7}");
         if single && paths[0].is_file() {
             add(MENU_OPEN_WITH, "\u{E7AC}", t!("Открыть с помощью…", "Open with…", ar: "فتح باستخدام…", pt: "Abrir com…", zh: "打开方式…", es: "Abrir con…", de: "Öffnen mit…", fr: "Ouvrir avec…", tw: "開啟檔案…", uk: "Відкрити за допомогою…", pl: "Otwórz za pomocą…"));
         }
@@ -99,11 +56,8 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         reuse(MENU_ZIP, "\u{E8B7}");
         reuse(if extra.iter().any(|e| e.0 == MENU_TERM) { MENU_TERM } else { MENU_CMD }, "\u{E756}");
         reuse(MENU_CODE, "\u{E943}");
-        reuse(MENU_PIN, "\u{E718}");
         reuse(MENU_START_PIN, "\u{E718}");
-        let _spots = extra.iter().any(|e| e.0 == MENU_LABEL).then(|| labels::append(m, &paths[0]));
         menu::sep(m);
-        reuse(MENU_CALC_SIZE, "\u{E9D9}");
         reuse(MENU_CHECKSUM, "\u{E928}");
         add(MENU_PROPERTIES, "\u{E946}", properties_label());
         add(MENU_MORE, "\u{E712}", more_label());
@@ -153,38 +107,18 @@ fn run_verb(h: HWND, path: &Path, verb: &str) {
     unsafe { ShellExecuteExW(&mut sei) }; // failures and a refused UAC prompt are reported by the Shell itself
 }
 
-/// The folder `item` is worked on in. A search hit lies anywhere, not in `dir`, the folder the search started from. Elsewhere it
-/// stays `dir`: the desktop also shows the public desktop's items, whose own folder needs an administrator.
-fn item_folder<'a>(dir: &'a Path, item: &'a Path, searching: bool) -> &'a Path {
-    if searching { item.parent().unwrap_or(dir) } else { dir }
-}
-
-#[cfg(test)]
-#[test]
-fn a_search_hit_is_worked_on_in_its_own_folder() {
-    let (root, hit) = (Path::new(r"C:\"), Path::new(r"C:\Users\me\Downloads\photos.zip"));
-    assert_eq!(item_folder(root, hit, true), Path::new(r"C:\Users\me\Downloads"));
-    assert_eq!(item_folder(Path::new(THIS_PC), hit, true), Path::new(r"C:\Users\me\Downloads"));
-    let (desktop, public) = (Path::new(r"C:\Users\me\Desktop"), Path::new(r"C:\Users\Public\Desktop\tool.zip"));
-    assert_eq!(item_folder(desktop, public, false), desktop);
-}
-
 /// The menu for the selection: the short one first, the shell's own behind "Show more options".
 pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT>) {
-    if zipx::split_zip(dir).is_some() { return zip_menu(h, paths, at); }
     let screens = match paths { [p] if is_wallpaper_image(p) => screen_wallpaper_items(), _ => Vec::new() };
     let mut extra = vec![
         (MENU_CMD, cmd_label()),
         (MENU_ZIP, t!("Сжать в ZIP", "Compress to ZIP", ar: "ضغط إلى ZIP", ja: "ZIP に圧縮", pt: "Compactar em ZIP", zh: "压缩为 ZIP", es: "Comprimir en ZIP", de: "In ZIP-Datei komprimieren", fr: "Compresser en ZIP", tr: "ZIP olarak sıkıştır", tw: "壓縮為 ZIP", uk: "Стиснути в ZIP", pl: "Kompresuj do ZIP")),
     ];
-    if can_make_shortcuts(paths, dir) { extra.insert(0, (MENU_SHORTCUT_DESKTOP, send_to_desktop_label())); }
-    if !desk() && matches!(paths, [p] if p.is_dir()) { extra.insert(0, (MENU_OPEN_TAB, open_tab_label())); }
+    if can_make_shortcuts(paths) { extra.insert(0, (MENU_SHORTCUT_DESKTOP, send_to_desktop_label())); }
     if !paths.is_empty() && code().is_some() && (paths.len() == 1 || paths.iter().all(|p| p.is_file())) {
         extra.insert(1, (MENU_CODE, code_label()));
     }
-    let searching = ui::searching();
-    let own = paths.first().map_or(dir, |p| item_folder(dir, p, searching));
-    let here = match paths { [p] if p.is_dir() => p.as_path(), _ => own };
+    let here = match paths { [p] if p.is_dir() => p.as_path(), _ => dir };
     if console_dir(here) {
         if wt().is_some() { extra.insert(1, (MENU_TERM, term_label())); }
         extra.splice(1..1, [(MENU_CMD_ADMIN, cmd_admin_label()), (MENU_PS_ADMIN, ps_admin_label())]);
@@ -199,13 +133,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     // the shell's "Set as desktop background" needs Explorer's own verb handler (#571)
     if let [p] = paths { if is_wallpaper_image(p) { extra.push((MENU_WALLPAPER, t!("Сделать фоновым изображением рабочего стола", "Set as desktop background", ja: "デスクトップの背景に設定", pt: "Definir como plano de fundo da área de trabalho", zh: "设置为桌面背景", es: "Establecer como fondo de escritorio", de: "Als Desktophintergrund festlegen", fr: "Choisir comme arrière-plan du Bureau", tr: "Masaüstü arka planı olarak ayarla", tw: "設定為桌面背景", uk: "Зробити фоновим зображенням робочого стола", ar: "تعيين كخلفية لسطح المكتب", pl: "Ustaw jako tło pulpitu"))); } }
     extra.extend(screens.iter().map(|(id, label)| (*id, label.as_str())));
-    let pin = match paths { [path] => ui::pin_action(path), _ => None };
-    if let Some(action) = pin { extra.push((MENU_PIN, action.label())); }
     if let [path] = paths { if is_start_pin_candidate(path) { extra.push((MENU_START_PIN, start_pin_label(path))); } }
-    if matches!(paths, [p] if p.is_dir()) { extra.push((MENU_LABEL, labels::menu_label())); }
-    if can_calc_folder_sizes(dir) && ST.with_borrow(|st| !folder_names_for(dir, &st.rows, paths).is_empty()) {
-        extra.push((MENU_CALC_SIZE, calc_size_label()));
-    }
     if matches!(paths, [p] if p.is_file()) { extra.push((MENU_CHECKSUM, checksum::label())); }
     let extra = if jobs::busy() || paths.iter().any(sh::is_portable) { &[][..] } else { &extra[..] };
     // where the click was: the long menu opens at the same spot as the short one
@@ -219,7 +147,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     let picked = if extra.is_empty() || unsafe { GetKeyState(0x10) } < 0 || full_menu_marker().exists() {
         sh::show(h, paths, extra, at, true)
     } else {
-        let (id, share_entries) = quick_menu(h, paths, extra, can_make_shortcuts(paths, dir), at);
+        let (id, share_entries) = quick_menu(h, paths, extra, can_make_shortcuts(paths), at);
         match id {
             0 => return,
             MENU_MORE => sh::show(h, paths, extra, at, true),
@@ -231,8 +159,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         }
     };
     match picked {
-        Ok(sh::MenuChoice::Custom(MENU_OPEN)) => unsafe { open_all(h, paths.iter().map(|p| (p.clone(), p.is_dir())).collect(), false) },
-        Ok(sh::MenuChoice::Custom(MENU_OPEN_TAB)) => if let [p] = paths { tab_open(p.clone()); },
+        Ok(sh::MenuChoice::Custom(MENU_OPEN)) => for p in paths { unsafe { activate(h, p.clone(), p.is_dir()) } },
         Ok(sh::MenuChoice::Custom(MENU_OPEN_WITH)) => openwith::open_with(h, &paths[0]),
         Ok(sh::MenuChoice::Custom(MENU_RUNAS)) => crate::actions::run_admin(h, &paths[0], None),
         Ok(sh::MenuChoice::Custom(MENU_EDIT)) => run_verb(h, &paths[0], "edit"),
@@ -248,17 +175,13 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         }
         Ok(sh::MenuChoice::Shell { mutates }) => {
             if mutates { record_unsupported(); }
-            after_job(h);
+            reload();
         }
         Ok(sh::MenuChoice::Custom(MENU_LOCATION)) => if let Some(t) = link_target(&paths[0]) { show_in_folder(&t) },
-        Ok(sh::MenuChoice::Custom(MENU_CALC_SIZE)) => {
-            let items = ST.with_borrow(|st| folder_names_for(dir, &st.rows, paths));
-            if !items.is_empty() { folder_sizes(h, dir.to_path_buf(), items, None); }
-        }
         Ok(sh::MenuChoice::Custom(MENU_CHECKSUM)) => checksum::start(paths[0].clone()),
         Ok(sh::MenuChoice::Custom(MENU_SHORTCUT)) => {
-            let made = make_shortcuts(h, paths, dir);
-            reload_then(h, move || if !desk() && !made.is_empty() { unsafe { select_paths(&made) } });
+            make_shortcuts(h, paths, dir);
+            reload();
         }
         Ok(sh::MenuChoice::Custom(MENU_SHORTCUT_DESKTOP)) => shortcuts_on_desktop(h, paths),
         Ok(sh::MenuChoice::Custom(MENU_PROPERTIES)) => properties_many(h, paths),
@@ -269,20 +192,17 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_CMD_ADMIN)) => open_admin(h, here, false),
         Ok(sh::MenuChoice::Custom(MENU_PS_ADMIN)) => open_admin(h, here, true),
         Ok(sh::MenuChoice::Custom(MENU_CODE)) => open_code(h, paths),
-        Ok(sh::MenuChoice::Custom(MENU_PIN)) => { if let Some(action) = pin { edit_pin(h, &paths[0], action); } }
         Ok(sh::MenuChoice::Custom(MENU_START_PIN)) => {
             if let Err(e) = start_pins::toggle(&paths[0]) { warn(h, &e); }
         }
-        Ok(sh::MenuChoice::Custom(MENU_LABEL)) => labels::ask(h, &paths[0], at),
-        Ok(sh::MenuChoice::Custom(id)) if labels::is_color(id) => labels::pick(h, &paths[0], id),
         Ok(sh::MenuChoice::Custom(MENU_RENAME)) | Ok(sh::MenuChoice::Rename) => batch_rename::start(h),
         Ok(sh::MenuChoice::Custom(MENU_ZIP)) => {
-            let base = if paths.len() == 1 { (if paths[0].is_dir() { paths[0].file_name() } else { paths[0].file_stem() }).unwrap_or_default().to_string_lossy().into_owned() } else { own.file_name().map_or("Archive".into(), |n| n.to_string_lossy().into_owned()) };
-            let dest = jobs::free_name(own, &format!("{base}.zip"), false);
+            let base = if paths.len() == 1 { (if paths[0].is_dir() { paths[0].file_name() } else { paths[0].file_stem() }).unwrap_or_default().to_string_lossy().into_owned() } else { dir.file_name().map_or("Archive".into(), |n| n.to_string_lossy().into_owned()) };
+            let dest = jobs::free_name(dir, &format!("{base}.zip"), false);
             jobs::zip(h as isize, paths.to_vec(), dest);
         }
-        Ok(sh::MenuChoice::Custom(MENU_EXTRACT)) => _ = jobs::extract(h as isize, paths.iter().map(|p| (p.clone(), item_folder(dir, p, searching).to_path_buf())).collect()),
+        Ok(sh::MenuChoice::Custom(MENU_EXTRACT)) => _ = jobs::extract(h as isize, paths.iter().map(|p| (p.clone(), dir.to_path_buf())).collect()),
         Ok(sh::MenuChoice::Dismissed) | Err(_) => {} // keep the selection when no command ran
-        _ => after_job(h),
+        _ => reload(),
     }
 }

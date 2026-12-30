@@ -3,17 +3,6 @@
 
 use super::*;
 
-/// Windows' "single-click to open an item" folder option (#139): a click opens, a click on empty space goes up.
-pub(super) fn single_click() -> bool {
-    let mut f: SHELLFLAGSTATE = unsafe { std::mem::zeroed() };
-    unsafe { SHGetSettings(&mut f, SSF_DOUBLECLICKINWEBVIEW) };
-    f._bitfield & 0x20 == 0 // fDoubleClickInWebView, the 6th flag
-}
-
-pub(super) fn is_pic(p: &std::path::Path) -> bool {
-    p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"].contains(&e.to_ascii_lowercase().as_str()))
-}
-
 pub(super) fn properties(path: &PathBuf) {
     if sh::is_portable(path) {
         let _ = sh::portable_properties(ptr::null_mut(), path);
@@ -53,7 +42,7 @@ pub(super) fn new_text_name() -> &'static str { t!("Новый текстовы�
 
 /// True when the current view can get new items: a real folder (not This PC, an archive, a phone or the Recycle Bin) and not search results.
 pub(super) fn can_create(dir: &Path) -> bool {
-    !ui::searching() && !no_folder(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
+    !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
 }
 
 /// The name a new item gets on try `n`: "New folder", "New folder (2)", ...; a file keeps its extension.
@@ -124,7 +113,7 @@ pub(super) fn new_entry_with(dir: &PathBuf, base: &str, folder: bool, mut fill: 
 pub(super) fn create_entry(h: HWND, dir: &PathBuf, folder: bool) {
     let base = if folder { new_folder_label() } else { new_text_name() };
     match new_entry(dir, base, folder) {
-        Ok(name) => if name.is_some() { reload_then(h, || rename_new(name)) },
+        Ok(name) => if name.is_some() { reload(); rename_new(name); },
         Err(e) => warn(h, &e),
     }
 }
@@ -149,26 +138,18 @@ use from_zip::taken_by_job;
 #[cfg(test)]
 use from_zip::changed_after;
 mod opening;
-pub(super) use opening::{MOST, open_all, open_row};
+pub(super) use opening::{MOST, open_row};
 mod open;
 pub(crate) use open::{ComGuard, is_lnk, link_runas, run_admin, run_admin_in, shell_execute_path};
 mod paste;
 mod pasted;
 mod shell_transfer;
-pub(super) use pasted::{arrived, paste_here, show_pasted};
+pub(super) use pasted::paste_here;
 pub(super) use paste::*;
 pub(crate) use shell_transfer::{AfterTransfer, DropTransfer, ShellTransferDone, finish_shell_transfer};
 
-pub(super) fn in_zip() -> bool { zipx::split_zip(&cur_dir()).is_some() }
-
 pub(super) fn warn(h: HWND, text: &str) {
     unsafe { MessageBoxW(h, w(text).as_ptr(), w("Serene Files").as_ptr(), MB_ICONWARNING) };
-}
-
-/// What to say when `path` did not open; `why`: Windows' own words, if there are any.
-pub(super) fn not_opened_text(path: &Path, why: &str) -> String {
-    let header = tf!("Не удалось открыть «{}»", "Couldn't open \u{201C}{}\u{201D}", ja: "「{}」を開けませんでした", pt: "Não foi possível abrir \u{201C}{}\u{201D}", zh: "无法打开「{}」", es: "No se pudo abrir «{}»", de: "„{}“ konnte nicht geöffnet werden", fr: "Impossible d’ouvrir « {} »", tr: "\u{201C}{}\u{201D} açılamadı", tw: "無法開啟「{}」", uk: "Не вдалося відкрити «{}»", pl: "Nie udało się otworzyć „{}”", path.to_string_lossy());
-    format!("{header}\n\n{why}").trim_end().to_string()
 }
 
 /// (archive, archive paths) when every one of `paths` is something inside one and the same .zip.
@@ -181,15 +162,6 @@ pub(super) fn zip_names(paths: &[PathBuf]) -> Option<(PathBuf, Vec<String>)> {
         names.push(inner);
     }
     Some((arc?, names))
-}
-
-/// What activating a .zip file does (#1788): the user's default program when the folder menu's "Open .zip files with
-/// the default app" option is on, its own window on the desktop, or the built-in viewer in a folder window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ZipOpen { Shell, NewWindow, Viewer }
-
-pub(super) fn zip_open(desktop: bool, default_app: bool) -> ZipOpen {
-    if default_app { ZipOpen::Shell } else if desktop { ZipOpen::NewWindow } else { ZipOpen::Viewer }
 }
 
 /// Enter / double click on a row.
@@ -206,24 +178,15 @@ pub(super) unsafe fn activate(h: HWND, p: PathBuf, is_dir: bool) {
         },
         _ => p,
     };
-    let zip = (!is_dir && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file()).then(|| zip_open(desk(), zip_default_app()));
     if is_bin(&p) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg("--bin").spawn(); }
-    else if is_dir && desk() { folder::open_desk_folder(h, p) }
-    else if zip == Some(ZipOpen::NewWindow) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(p).spawn(); }
-    else if is_dir && unc_server(&p).is_some() { open_path(h, p) } // a computer: its shares are read, and a password asked for, on a worker
-    else if is_dir { go(h, p) }
-    else if sh::is_portable(&p) { let _ = sh::open_portable(h, &p); } // a file on a phone: the shell copies it out and opens it
-    else if zip == Some(ZipOpen::Viewer) { load(h, p) } // a zip opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
+    else if is_dir { folder::open_desk_folder(h, p) }
     else {
-        if !is_dir && p.is_file() {
-            serene_common::files::add_to_recent(&p);
-        }
+        if p.is_file() { serene_common::files::add_to_recent(&p); }
         shell_open(h, p);
     }
 }
 
-/// Opens a file with the user's default program on a worker thread (a zip too, when the folder menu's option is on,
-/// #1788). Shortcuts marked "Run as administrator" (`SLDF_RUNAS_USER`) use the Shell's runas verb so
+/// Opens a file with the user's default program on a worker thread. Shortcuts marked "Run as administrator" (`SLDF_RUNAS_USER`) use the Shell's runas verb so
 /// elevation is preserved instead of running the unelevated `"open"` verb (#3106).
 fn shell_open(h: HWND, p: PathBuf) {
     // On a worker: a handler can hold the call a long time (Media Player's "play" verb starts its COM
@@ -233,7 +196,6 @@ fn shell_open(h: HWND, p: PathBuf) {
     // as the argument of "open", so the default verb opened an empty Player and left the menu loop stuck.
     let hw = h as usize; // HWND is not Send
     let path = p;
-    let (on_desk, request) = (desk(), wm::NETWORK_NAV.current());
     std::thread::spawn(move || unsafe {
         let _com = open::ComGuard::init_sta();
         let lnk = open::is_lnk(&path);
@@ -241,11 +203,7 @@ fn shell_open(h: HWND, p: PathBuf) {
         // a normal shortcut to a folder is that folder: Windows would open it in its own Explorer (#2455)
         let folder_target = (lnk && !run_as).then(|| link_path(&path).filter(|t| t.is_dir())).flatten();
         match open::plan_open(lnk, run_as, folder_target) {
-            open::OpenPlan::Folder(dir) => {
-                if on_desk { return folder::open_desk_folder(hw as HWND, dir); }
-                let _ = wm::NET.post(hw as isize, (request, dir, Ok(())));
-                return;
-            }
+            open::OpenPlan::Folder(dir) => return folder::open_desk_folder(hw as HWND, dir),
             open::OpenPlan::RunAs => open::shell_execute_path(hw as HWND, &path, None, true),
             open::OpenPlan::Open => open::shell_execute_path(hw as HWND, &path, None, false),
         }
@@ -289,14 +247,6 @@ mod new_entry_tests {
         fs::write(d.join("New text document (2).txt"), "").unwrap();
         assert_eq!(new_entry(&d, "New text document.txt", false).unwrap().unwrap(), "New text document (3).txt");
         let _ = fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn a_zip_opens_with_the_default_app_only_when_the_option_is_on() {
-        assert_eq!(zip_open(false, false), ZipOpen::Viewer); // a folder window: the built-in viewer
-        assert_eq!(zip_open(true, false), ZipOpen::NewWindow); // the desktop: in its own window (#738)
-        assert_eq!(zip_open(false, true), ZipOpen::Shell); // "Open .zip files with the default app"
-        assert_eq!(zip_open(true, true), ZipOpen::Shell);
     }
 
     #[test]

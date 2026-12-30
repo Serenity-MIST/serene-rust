@@ -48,11 +48,10 @@ pub(super) unsafe fn clicked() -> bool {
 }
 
 unsafe fn apply_window_style(hw: HWND, pw_px: i32, ph_px: i32) {
-    let st = crate::style();
-    serene_common::style::set_dark_title_bar(hw, !st.light());
-    let corner: i32 = if st.square() { 1 } else { 2 }; // DWMWCP_DONOTROUND / DWMWCP_ROUND
+    serene_common::style::set_dark_title_bar(hw, !crate::light());
+    let corner: i32 = 2; // DWMWCP_DONOTROUND / DWMWCP_ROUND
     let dwm = DwmSetWindowAttribute(hw, 33, &corner as *const i32 as _, 4) == 0;
-    if st.square() || dwm {
+    if dwm {
         SetWindowRgn(hw, null_mut(), 1);
     } else {
         SetWindowRgn(hw, CreateRoundRectRgn(0, 0, pw_px + 1, ph_px + 1, crate::sc(14), crate::sc(14)), 1);

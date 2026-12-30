@@ -1,6 +1,12 @@
 use super::*;
 use windows::Win32::System::Ole::RevokeDragDrop;
 
+/// Icons that were still on their way (`own_icons`) are there.
+pub(crate) fn icons_came() {
+    let all: Vec<isize> = FENCES.lock().map(|f| f.iter().map(|f| f.hwnd.get()).filter(|&h| h != 0).collect()).unwrap_or_default();
+    for h in all { unsafe { InvalidateRect(h as *mut _, ptr::null(), 0) }; }
+}
+
 pub(crate) fn invalidate_fence(i: usize) {
     let hw = FENCES.lock().ok().and_then(|f| f.get(i).map(|f| f.hwnd.get())).unwrap_or(0);
     if hw != 0 { unsafe { InvalidateRect(hw as *mut _, ptr::null(), 0) }; }

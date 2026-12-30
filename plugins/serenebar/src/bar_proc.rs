@@ -9,17 +9,12 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     if serene_common::startmenu::is_changed_message(msg) { fly::start_preferences_changed(); return 0; }
     if msg == i18n::shortcuts::msg() {
         i18n::shortcuts::reload(); // the shortcut settings changed: the keyboard hook reads the cached table
-        settings::invalidate();
         hist::invalidate();
         return 0;
     }
     if msg != 0 && msg == serene_common::quiet::msg() {
         quiet::reload(); // the notification centre turned "Do not disturb"
         notify_ui::on_quiet_changed();
-        return 0;
-    }
-    if msg != 0 && msg == i18n::style::bar_settings_msg() {
-        bar_settings();
         return 0;
     }
     if msg == WM_SETTINGCHANGE {
@@ -30,7 +25,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             i18n::style::broadcast();
         }
     }
-    if (msg == WM_THEMECHANGED || (msg == WM_SETTINGCHANGE && wp == 0)) && i18n::style::refresh_windows_look() {
+    if (msg == WM_THEMECHANGED || (msg == WM_SETTINGCHANGE && wp == 0)) && i18n::style::refresh_light() {
         // A saved look can change the bar's shape and opacity too, not just its RGB palette.
         serene_common::dwrite::invalidate_formats();
         icon_contrast::clear_cache(); tray_grid::invalidate();
@@ -70,10 +65,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             2 => FLASH.with_borrow_mut(|f| f.retain(|&x| x != w)), // destroyed
             6 => { // HSHELL_REDRAW: another title or icon
                 if crate::apps::own_picture::changed(w) {
-                    META.with_borrow_mut(|m| m.remove(&(w as usize)));
-                    refresh_buttons();
-                    second::invalidate();
-                    InvalidateRect(hwnd, null(), 0);
+                    crate::bar_timer::new_pictures(hwnd, &[w]);
                 }
                 return 0;
             }
@@ -94,7 +86,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         }
         return 0;
     }
-    if msg != 0 && msg == OPEN_BAR_SETTINGS_MSG.get() { settings::bar_settings(); return 0; }
+    if msg != 0 && msg == OPEN_BAR_SETTINGS_MSG.get() { open_bar_settings(); return 0; }
     if msg != 0 && msg == RELOAD_OPTS_MSG.get() { reload_bar_opts(hwnd, wp); return 0; }
     match msg {
         WM_INPUT => {
@@ -123,8 +115,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             }
         }
         WIN_START => {
-            // wp 1: the program chosen for Start did not start
-            if wp == 1 || !start_program::open_chosen() { fly::toggle(fly::Kind::Start) }
+            fly::toggle(fly::Kind::Start);
             dim::wake(hwnd);
         }
         ALT_TAB => { dim::wake(hwnd); alt_tab(wp == 1, lp == 1); }
@@ -162,6 +153,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         ALT_UP if wp == 2 => alt_close(SW.with_borrow(|(_, i)| *i)), ALT_UP => alt_done(wp == 1),
         VOLUME_READ => handle_volume_read(hwnd),
         BRIGHTNESS_READ => popups::brightness_osd_read(hwnd, wp, lp),
+        GROUND_CHANGED => { InvalidateRect(hwnd, null(), 0); second::invalidate(); }
         DESKTOP_CHANGED => { fs_update(hwnd); popups::show_desktop_osd(hwnd); }
         BRIGHTNESS_SET => bar_wheel::on_brightness_set(hwnd, wp as i32),
         TOAST => {
@@ -188,7 +180,6 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         SNIP => {
             // the screen is copied as it is now: an open menu is in the picture, and the dimmed copy then covers
             // everything of ours (the desktop corner would take the selection's first click)
-            mac::corner_hide();
             clip::start(wp == 6, lp as u32);
         }
         VOLKEY => {
@@ -218,7 +209,6 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
                 return 0;
             }
             fly::close_now();
-            liquid::refresh(hwnd);
             reset_drift_gate();
             DISPLAY_AT.set(now_ms());
             barmon::apply();
@@ -228,7 +218,6 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         WM_DISPLAYCHANGE => {
             snapview::invalidate_monitors();
             fly::close_now();
-            liquid::refresh(hwnd);
             reset_drift_gate();
             DISPLAY_AT.set(now_ms());
             barmon::apply(); // the chosen monitor may have come, gone or moved
@@ -243,9 +232,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         // any leftover Safely Remove icon once the last removable device is confirmed gone.
         0x0219 if wp == 0x8004 || wp == 0x8003 => { SetTimer(hwnd, EJECT_TIMER, 2000, None); }
         // the wallpaper changed: the glass shows the new one (a moment later, once it is on screen)
-        WM_SETTINGCHANGE if wp == 0x14 && mac_dock() => {
-            SetTimer(hwnd, 43, 700, None);
-        }
+        
         WM_SETTINGCHANGE if wp == SPI_SETWORKAREA as usize => {
             hide_taskbar_if_shown();
             if work_area_drifted() && may_fix_drift() { fix_work_area_drift(hwnd); }
@@ -256,7 +243,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         WM_DESTROY => {
             snapview::stop();
             tiler::close(); always_on_top::cleanup(); dim::shutdown(hwnd); outside_click::shutdown(); // the tiled windows go back where they were
-            liquid::stop(); shelf::release(); mac::release_unused();
+           
             lang::stop(); desk_icons::reset(); popups::stop_desktop_watch();
             drop_target::uninstall(hwnd);
             notify_ui::on_destroy();
@@ -306,6 +293,6 @@ unsafe fn reload_bar_opts(hwnd: HWND, hint: usize) {
     if hint == 1 { island::preview_size(next[Opt::IslandAlertSize as usize]); } else { island::update(); }
     if diff(Opt::NeverCombine) || diff(Opt::SideTitles) || diff(Opt::AppIconPx) || diff(Opt::JoinCopies) { refresh_buttons(); }
     if diff(Opt::NotifySide) || diff(Opt::NoToasts) || diff(Opt::FloatDock) { notify_ui::on_theme_changed(); }
-    sync_glass_diffs(&old, &next); second::invalidate();
+    second::invalidate();
     if second::follow_settings() | clock_changed | moved || old != next { relook(true); }
 }

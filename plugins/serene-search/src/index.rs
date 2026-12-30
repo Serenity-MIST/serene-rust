@@ -1,5 +1,6 @@
 use crate::*;
 
+pub(crate) mod sizes;
 mod snapshot;
 
 /// Compact file index. A file's slot is its MFT record number (the low 48 bits of the FRN; the sequence
@@ -35,6 +36,7 @@ pub(crate) struct Index {
     links: Vec<Link>,          // sorted by record
     pub(crate) doubt: Vec<u64>, // file references whose names changed in a way the journal does not tell: read again by `resolve`
     pub(crate) lost: bool,     // some names are missing for good (no room, or the links could not be read): never written to disk
+    pub(crate) sizes: sizes::Sizes, // of the files, once they were read
     pub(crate) current: bool,  // the journal is read up to its end
 }
 

@@ -73,15 +73,6 @@ pub fn system32_dir() -> String {
     }).clone()
 }
 
-pub fn syswow64_dir() -> Option<String> {
-    static DIR: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| {
-        let mut buf = [0u16; 260];
-        let n = unsafe { windows_sys::Win32::System::SystemInformation::GetSystemWow64DirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
-        (n > 0 && n < buf.len()).then(|| String::from_utf16_lossy(&buf[..n]))
-    }).clone()
-}
-
 fn known_folder_opt(id: &windows_sys::core::GUID) -> Option<String> {
     use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::SHGetKnownFolderPath};
     let mut p: *mut u16 = std::ptr::null_mut();
@@ -102,12 +93,6 @@ pub fn program_files_dir() -> String {
     use windows_sys::Win32::UI::Shell::FOLDERID_ProgramFiles;
     static DIR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     DIR.get_or_init(|| known_folder(&FOLDERID_ProgramFiles, r"C:\Program Files")).clone()
-}
-
-pub fn program_files_x86_dir() -> Option<String> {
-    use windows_sys::Win32::UI::Shell::FOLDERID_ProgramFilesX86;
-    static DIR: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| known_folder_opt(&FOLDERID_ProgramFilesX86)).clone()
 }
 
 /// `%ProgramData%` as Windows reports it, not as the launcher environment says.

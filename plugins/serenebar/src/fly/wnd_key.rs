@@ -79,8 +79,6 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
                 REM_PAST.set(false);
             } else if k == Kind::Start && OPEN_PIN_GROUP.get().is_some() {
                 close_pin_group(hw, false); // Esc closes the group pop-up (and cancels any rename)
-            } else if k == Kind::Start && POWER_MENU.get() {
-                POWER_MENU.set(false); // Esc closes the power menu first
             } else if k == Kind::Start && asks_power() {
                 CONFIRM.set(-1); // ...then cancels the power question
                 OVER.set(None);
@@ -129,7 +127,7 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
                 InvalidateRect(hw, null(), 0);
             }
         }
-        WM_KEYDOWN if k == Kind::Start && !crate::start_mac() && OPEN_PIN_GROUP.get().is_some() && matches!(wp as u16, VK_DOWN | VK_UP | VK_LEFT | VK_RIGHT) => {
+        WM_KEYDOWN if k == Kind::Start && OPEN_PIN_GROUP.get().is_some() && matches!(wp as u16, VK_DOWN | VK_UP | VK_LEFT | VK_RIGHT) => {
             if move_pin_group_sel(wp) {
                 InvalidateRect(hw, null(), 0);
             }
@@ -145,31 +143,13 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
             }
             InvalidateRect(hw, null(), 0);
         }
-        WM_KEYDOWN if !(k != Kind::Start || crate::start_mac() || start_letters_active() || crate::start_win7() && POWER_MENU.get())
+        WM_KEYDOWN if !(k != Kind::Start || start_letters_active())
             && matches!(wp as u16, VK_DOWN | VK_UP | VK_LEFT | VK_RIGHT) => {
             if move_start_sel(size(Kind::Start).0, wp) {
                 InvalidateRect(hw, null(), 0);
             }
         }
-        WM_KEYDOWN if k == Kind::Start && crate::start_mac() && (wp == VK_DOWN as usize || wp == VK_UP as usize || grid() && (wp == VK_LEFT as usize || wp == VK_RIGHT as usize)) => {
-            // arrows move the row (the tile) Enter opens; the list scrolls to keep it in view
-            let n = filtered().len();
-            if n > 0 {
-                let st = if wp == VK_DOWN as usize || wp == VK_UP as usize { start_step() } else { 1 };
-                let down = wp == VK_DOWN as usize || wp == VK_RIGHT as usize;
-                let chosen = CHOSEN.get().then_some(SEL.get());
-                let s = if grid() && (wp == VK_LEFT as usize || wp == VK_RIGHT as usize) {
-                    arrow_row(Some(SEL.get()), down, st, n)
-                } else {
-                    arrow_row(chosen, down, st, n)
-                };
-                CHOSEN.set(true);
-                SEL.set(s);
-                let row = s - s % start_step(); // the grid scrolls by whole rows
-                SCROLL.set(SCROLL.get().min(row).max((row + start_step()).saturating_sub(start_rows())));
-                InvalidateRect(hw, null(), 0);
-            }
-        }
+        
         WM_KEYDOWN if k == Kind::Menu && menu_keys::menu_key(wp as u16) => _ = InvalidateRect(hw, null(), 0),
         WM_KEYDOWN if panel_keys::has(k) && panel_keys::key(k, wp as u16) => _ = InvalidateRect(hw, null(), 0),
         WM_CHAR => {
@@ -222,24 +202,19 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
                 }
             } else if k == Kind::Start {
                 if c == 13 {
-                    if crate::start_win7() && POWER_MENU.get() {
-                        POWER_MENU.set(false); // Enter closes the power menu, it does not launch a row behind it
-                    } else if asks_power() {
+                    if asks_power() {
                         CONFIRM.set(-1); // the same for the power question: nothing behind it starts, and nothing is switched off by accident
                         OVER.set(None);
                     } else if start_letters_active() {
                         close_start_letters(); // Enter closes the letter grid without launching an app behind it
-                    } else if !crate::start_mac() && OPEN_PIN_GROUP.get().is_some() {
+                    } else if OPEN_PIN_GROUP.get().is_some() {
                         if activate_pin_group_sel() {
                             return 0;
                         }
-                    } else if !crate::start_mac() {
+                    } else {
                         if activate_start_sel(size(Kind::Start).0) {
                             return 0;
                         }
-                    } else {
-                        run_act(enter_target(hw), zeroed(), 0);
-                        return 0;
                     }
                 } else if c == 22 {
                     // Ctrl+V: the search field is owner-drawn, so no EDIT control ever receives WM_PASTE

@@ -377,11 +377,12 @@ fn settings_field_edit_menu_from_the_keyboard(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    // Appearance, where the accent's hex field is.
+    // Appearance, where the background image's path is.
     settings_category(cx, &t!("settings.appearance"));
-    expand_card(cx, &t!("settings.custom"));
-    let input = read_settings(&ws, cx, |p, _| p.accent_input_for_test()).expect("hex field");
-    let hex = text(&input, cx);
+    expand_card(cx, &t!("settings.background"));
+    let input = read_settings(&ws, cx, |p, _| p.image_input_for_test()).expect("the path field");
+    let path = r"C:\pictures\hills.png".to_owned();
+    input.update(cx, |i, cx| i.set_text(path.clone(), cx));
     cx.update(|window, cx| {
         let handle = input.focus_handle(cx);
         window.focus(&handle, cx);
@@ -393,13 +394,13 @@ fn settings_field_edit_menu_from_the_keyboard(cx: &mut TestAppContext) {
     assert_eq!(choice(&input, cx), Some(E::Copy));
     cx.simulate_keystrokes("enter");
     assert!(rows(&input, cx).is_none());
-    assert_eq!(clipboard(cx).as_deref(), Some(hex.as_str()));
-    assert_eq!(text(&input, cx), hex, "only copied");
+    assert_eq!(clipboard(cx).as_deref(), Some(path.as_str()));
+    assert_eq!(text(&input, cx), path, "only copied");
 
     // And with the mouse: a click on a row runs it.
     right_click_at(&input, 1, cx);
     click_item(E::SelectAll, cx);
-    assert_eq!(input.read_with(cx, |i, _| i.selection()), 0..hex.len());
+    assert_eq!(input.read_with(cx, |i, _| i.selection()), 0..path.len());
 }
 
 /// A box in a floating panel, next to another floating panel drawn after it at the same level:

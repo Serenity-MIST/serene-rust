@@ -14,7 +14,7 @@ pub(super) unsafe fn with(hwnd: HWND, draw: impl FnOnce()) {
     let main = (HV.replace(own), PRESS.replace((i32::MIN, 0)), crate::BUSY.replace(false));
     draw();
     if crate::BUSY.replace(main.2) {
-        serene_common::frames::next(hwnd, dock::FRAME_TIMER);
+        serene_common::frames::next(hwnd, super::wnd::FRAME_TIMER);
     }
     PRESS.set(main.1);
     let own = HV.replace(main.0);

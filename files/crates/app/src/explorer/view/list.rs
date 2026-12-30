@@ -320,7 +320,7 @@ impl Explorer {
     /// Screen reader name of the file list: the folder shown, or the search.
     fn list_a11y_label(&self) -> String {
         if self.shows_shelf() {
-            return t!("shelf.title").into_owned();
+            return self.list_title();
         }
         if self.search.mode {
             return if self.scope() == super::super::scope::Scope::Computer {
@@ -1748,6 +1748,13 @@ impl Explorer {
         }
         if self.search.mode {
             match &self.search.results {
+                Some(r) if self.shows_gallery() && r.hits.is_empty() && !r.searching => {
+                    self.empty_gallery_state(cx)
+                }
+                Some(r) if self.shows_gallery() && !r.hits.is_empty() => {
+                    self.gallery_list(focused, cx)
+                }
+                Some(_) if self.shows_gallery() => message(t!("info.loading").to_string().into()),
                 Some(r) if self.shows_shelf() && r.hits.is_empty() && !r.searching => {
                     self.empty_shelf_state(cx)
                 }

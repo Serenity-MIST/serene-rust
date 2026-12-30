@@ -92,10 +92,9 @@ const PROGFILES_IDS: [&str; 3] = [
     r"{7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e}\",
     r"{905e63b6-c1bf-494e-b29c-65b732d3d21a}\",
 ];
-const SERENE_DIRS: [&str; 14] = [
+const SERENE_DIRS: [&str; 8] = [
     "serene", "serenebar", "serene-desktop", "serene-files", "serene-index",
-    "serenetasks", "serene-settings", "serene-shortcuts", "serenephotos",
-    "serene-diskmap", "serenetools", "debloat", "purge", "serene-setup",
+    "serenetasks", "serene-settings", "serene-setup",
 ];
 
 /// Normalizes Windows paths for containment checks: strips `\\?\`, lowercases,
@@ -375,7 +374,7 @@ mod tests {
         // Serene components (shortcuts, direct paths, AppsFolder GUID paths)
         for (p, t) in [
             (r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Serene\Serene Settings.lnk", r"C:\Program Files\serene-settings\serene-settings.exe"),
-            (r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\PhotoView.lnk", r"C:\Program Files\serenephotos\serenephotos.exe"),
+            (r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Serene Tasks.lnk", r"C:\Program Files\serenetasks\serene-tasks.exe"),
             (r"C:\Program Files\serenebar\serenebar.exe", ""),
             (r"C:\Program Files\Serene\Serene.exe", ""),
             (r"shell:AppsFolder\{6D809377-6AF0-444B-8957-A3773F02200E}\serene-settings\serene-settings.exe", ""),

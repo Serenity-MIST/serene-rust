@@ -175,12 +175,6 @@ fn editor_candidates(apps: &[(String, String)]) -> Vec<(String, String)> {
     out
 }
 
-/// Which of them edits a screenshot: Snipping Tool before Paint.
-#[cfg(test)]
-pub(crate) fn editor_class(apps: &[(String, String)]) -> Option<String> {
-    editor_candidates(apps).into_iter().next().map(|(class, _)| class)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

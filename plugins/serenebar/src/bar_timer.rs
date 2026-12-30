@@ -3,51 +3,11 @@
 
 use super::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct StyleTransition {
-    pub(crate) style_changed: bool,
-    pub(crate) stop_liquid_all: bool,
-    pub(crate) stop_liquid_gpu: bool,
-    pub(crate) release_mac: bool,
-}
-
-/// Decides which Oxid/Liquid resources to tear down when `(style, glass_cfg.liquid)` changes.
-pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i18n::style::Style, bool)) -> StyleTransition {
-    let Some((old_style, old_liquid)) = prev else {
-        return StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false };
-    };
-    let style_changed = old_style != cur.0;
-    let left_glass = old_style.glass() && !cur.0.glass();
-    let turned_off_liquid = cur.0.glass() && old_liquid && !cur.1;
-    StyleTransition {
-        style_changed,
-        stop_liquid_all: left_glass,
-        stop_liquid_gpu: !left_glass && turned_off_liquid,
-        release_mac: left_glass,
-    }
-}
-
-thread_local! {
-    static LAST_STYLE: Cell<Option<(i18n::style::Style, bool)>> = const { Cell::new(None) };
-}
-
-/// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
-pub(crate) unsafe fn cleanup_inactive_style() {
-    liquid::sync_gpu();
-    if !mac() {
-        shelf::release();
-        mac::release_unused();
-    }
-}
-
-/// Applies a full style transition (from a broadcast or a direct `style.txt` edit on disk).
+/// Everything is drawn again: light or dark, the accent or a font changed.
 pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
-    let cur = (style(), i18n::style::glass_cfg().liquid);
-    LAST_STYLE.set(Some(cur));
     serene_common::dwrite::invalidate_formats();
     icon_contrast::clear_cache();
     tray_grid::invalidate();
-    cleanup_inactive_style();
     clear_clock_prefs();
     reload_icons();
     relook(true);
@@ -60,24 +20,13 @@ pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     }
 }
 
-/// Detects direct edits to `style.txt` or `glass.txt` that arrived without `SereneStyleChanged`.
-unsafe fn poll_style_change(hwnd: HWND) {
-    let cur = (style(), i18n::style::glass_cfg().liquid);
-    let tr = style_transition(LAST_STYLE.get(), cur);
-    if LAST_STYLE.get().is_none() {
-        LAST_STYLE.set(Some(cur));
-        return;
-    }
-    if tr.style_changed {
-        apply_style_change(hwnd);
-    } else if tr.stop_liquid_gpu {
-        LAST_STYLE.set(Some(cur));
-        liquid::sync_gpu();
-        InvalidateRect(hwnd, null(), 0);
-        second::invalidate();
-    } else {
-        LAST_STYLE.set(Some(cur));
-    }
+/// These windows wear another icon now.
+pub(crate) unsafe fn new_pictures(hwnd: HWND, wins: &[HWND]) {
+    if wins.is_empty() { return; }
+    META.with_borrow_mut(|m| wins.iter().for_each(|&w| { m.remove(&(w as usize)); }));
+    refresh_buttons();
+    second::invalidate();
+    InvalidateRect(hwnd, null(), 0);
 }
 
 /// Defers timer work only during an active in-flight slide; an overdue slide self-heals instead of stalling status/windows.
@@ -88,10 +37,8 @@ pub(crate) fn should_defer_for_slide(sliding: bool, overdue: bool) -> bool {
 pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
     match wp {
         _ if wp == DIM_TIMER => dim::tick(hwnd),
-        _ if wp == 41 => mac::width_step(hwnd),
         _ if wp == 43 => {
             KillTimer(hwnd, 43);
-            liquid::refresh(hwnd);
             InvalidateRect(hwnd, null(), 0);
         }
         _ if wp == 42 => {
@@ -101,21 +48,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
                 hide_tip(hwnd);
             }
         }
-        _ if wp == 2 && mac_dock() => {
-            KillTimer(hwnd, 2);
-            let h = HOT.get();
-            if h != NONE && !(h == SEARCH && mac::search().2) && !fly::any_open() {
-                if thumbs::preview_of() == h {
-                    return; // back on the app whose previews are open: they say more than its name
-                }
-                thumbs::hide_preview(); // another app's
-                let cx = tip_cx(&bar_layout(hwnd), h);
-                show_tip(if h >= 0 { mac::label(h) } else { tip_text(h) }, cx, false);
-                if h >= 1 {
-                    SetTimer(hwnd, 42, bar_input::hover_ms(opt(Opt::PreviewDelay), true).1, None);
-                }
-            }
-        }
+        
         _ if wp == 2 => {
             KillTimer(hwnd, 2);
             let h = HOT.get();
@@ -148,7 +81,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
         _ if wp == 3 => {
             tiler::watch();
             fs_update(hwnd);
-            paint::sync_opaque_maximized(hwnd);
         }
         _ if wp == tray::hover::TIMER => tray::hover::show(hwnd),
         _ if wp == 44 => edge_watch(hwnd),
@@ -198,7 +130,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             }
         }
         _ if wp == LANG_TIMER => {
-            if opt(Opt::NoLang) == 0 || mac_dock() {
+            if opt(Opt::NoLang) == 0 {
                 refresh_lang();
             }
             drop_target::poll(); // a drag held over a button of an elevated bar (no drop target there) brings its window forward
@@ -232,15 +164,9 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             hide_taskbar_if_shown();
             refresh_windows();
             keep_in_place(hwnd); // content-fit sizing follows opened, closed, or retitled app buttons immediately
-            repaint_if_changed(hwnd, false);
+            repaint_if_changed(hwnd);
         }
         _ => {
-            // Settings may have lower integrity than this bar. Reuse the main
-            // bar's one-second tick when its style broadcast cannot reach us.
-            if wp == 1 && BAR.load(Relaxed) == hwnd as isize && i18n::style::atmos::changed() {
-                PostMessageW(hwnd, i18n::style::msg(), 0, 0);
-            }
-            poll_style_change(hwnd); // catches direct style.txt / glass.txt edits without broadcast
             second::follow_hidden(); // a display taken off or put back on the list in serene-settings
             outside_click::sweep(); // expire a swallowed outside-click whose button-up was lost
             fly::sweep_ghost(); // destroy any closing flyout whose fade timer stalled
@@ -257,7 +183,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             if wp == 1 { keep_maximized_clear_of_bar(GetForegroundWindow()); }
             if !fly::any_open() { notify_ui::flush_pending(); }
             refresh_status();
-            note_front();
+            new_pictures(hwnd, &crate::apps::own_picture::settle());
             argus::poll(hwnd); // an Argus readings strip is taken over, followed, or given back here
             if widgets::poll() {
                 if HOT.get() == CPU_METER && IsWindowVisible(TIPWND.get()) != 0 {
@@ -273,7 +199,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             }
             fs_update(hwnd); // style switches (auto-hide, dock) take effect without a window event
             keep_in_place(hwnd);
-            repaint_if_changed(hwnd, true);
+            repaint_if_changed(hwnd);
         }
     }
 }
@@ -281,50 +207,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use i18n::style::Style;
-
-    #[test]
-    fn style_transition_tears_down_oxid_and_liquid_resources_cleanly() {
-        // First observation seeds state without triggering a style reload or teardown.
-        assert_eq!(
-            style_transition(None, (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Steady state triggers nothing.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        assert_eq!(
-            style_transition(Some((Style::Normal, false)), (Style::Normal, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Switching Oxid -> Normal releases all liquid glass buffers, GPU worker, and Oxid dock/shelf caches.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Normal, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: true, stop_liquid_gpu: false, release_mac: true }
-        );
-        // Re-entering Oxid triggers style change without tearing down glass.
-        assert_eq!(
-            style_transition(Some((Style::Normal, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Disabling liquid glass while staying in Oxid stops only the GPU worker.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Mac, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: true, release_mac: false }
-        );
-        // Re-enabling liquid glass while in Oxid requires no teardown.
-        assert_eq!(
-            style_transition(Some((Style::Mac, false)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Switching between non-glass styles reloads the style without touching Oxid teardown.
-        assert_eq!(
-            style_transition(Some((Style::Normal, false)), (Style::Win11Dark, false)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-    }
 
     #[test]
     fn overdue_slide_does_not_defer_status_or_window_ticks() {

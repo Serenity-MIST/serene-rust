@@ -1,4 +1,4 @@
-use super::*; use super::pick::chosen; use super::inflate::{bad, inflate}; use super::names::decode_name; use super::write::{U32_MAX, from_dos, set_mtime}; use std::{fs, io::{self, BufWriter, Read, Seek, SeekFrom}, path::{Component, Path, PathBuf}, time::{UNIX_EPOCH}};
+use super::*; use super::pick::chosen; use super::inflate::{bad, inflate}; use super::names::decode_name; use super::write::{U32_MAX, from_dos, set_mtime}; use std::{fs, io::{self, BufWriter, Read, Seek, SeekFrom}, path::{Component, Path, PathBuf}};
 // ---------- ZIP container: reading ----------
 
 use std::borrow::Cow;
@@ -127,46 +127,6 @@ pub fn safe_path(out: &Path, name: &str) -> Result<Option<PathBuf>, String> {
     Ok(any.then_some(p))
 }
 
-/// One row of an archive browsed like a folder.
-pub struct Item {
-    pub name: String,
-    pub dir: bool,
-    pub size: u64,
-    pub time: (u16, u16),
-}
-
-/// What is directly inside the folder `inner` ('/' separated, "" = the top) of the archive. Folders that exist only as a part
-/// of a file's path are listed too.
-pub fn list_dir(archive: &Path, inner: &str) -> Result<Vec<Item>, String> {
-    let mut f = fs::File::open(archive).map_err(|e| e.to_string())?;
-    let prefix = if inner.is_empty() { String::new() } else { format!("{}/", inner.trim_matches('/')) };
-    let mut rows = std::collections::BTreeMap::<String, _>::new();
-    central_directory(&mut f, |name, e| {
-        let normalized;
-        let name = if name.contains('\\') {
-            normalized = name.replace('\\', "/");
-            normalized.as_str()
-        } else { name.as_ref() };
-        let (path, direct) = entry_path(name);
-        let Some(rest) = path.strip_prefix(&prefix) else { return };
-        let mut parts = rest.splitn(2, '/');
-        let Some(first) = parts.next().filter(|n| !n.is_empty()) else { return };
-        let (dir, size, time, exact) = match rows.get_mut(first) {
-            Some(row) => row,
-            None => rows.entry(first.to_owned()).or_insert((false, 0, (0, 0x21), false)),
-        };
-        if let Some(s) = parts.next() {
-            *dir = true;
-            if s.trim_end_matches('/').is_empty() { *time = e.time; }
-        } else if direct || !*exact {
-            *exact = direct;
-            *size = e.usize;
-            *time = e.time;
-        }
-    }).map_err(|e| e.to_string())?;
-    Ok(rows.into_iter().map(|(name, (dir, size, time, _))| Item { name, dir, size, time }).collect())
-}
-
 /// `C:\a\b.zip\x\y` -> (`C:\a\b.zip`, "x/y"): a path that goes into a .zip FILE (so it is no real folder path). The
 /// archive itself gives ("", ...).
 pub fn split_zip(p: &Path) -> Option<(PathBuf, String)> {
@@ -174,11 +134,6 @@ pub fn split_zip(p: &Path) -> Option<(PathBuf, String)> {
     let a = anc.iter().rev().find(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && a.is_file())?;
     let inner = p.strip_prefix(a).ok()?.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
     Some((a.to_path_buf(), inner))
-}
-
-/// A DOS time as FILETIME ticks (what the file list sorts and shows); 0 for none.
-pub fn dos_to_filetime(t: (u16, u16)) -> u64 {
-    from_dos(t).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() * 10_000_000 + 116_444_736_000_000_000)
 }
 
 /// Unpacks the archive into `out` (created) and gives files and folders their stored times. Stops at the first bad entry.

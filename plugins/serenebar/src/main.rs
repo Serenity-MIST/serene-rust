@@ -23,7 +23,7 @@ use std::{
 #[macro_use]
 extern crate serene_common;
 use serene_common as i18n;
-use serene_common::style::{Style, card, icon_ink, on_accent, pal, rgb, style, ui_face};
+use serene_common::style::{card, on_accent, pal, rgb, light, ui_face};
 mod app_icon; // the app-icon size rule, pure so it can be tested on any host
 mod clip;
 mod rec; // screen recording into an MP4 file
@@ -37,9 +37,7 @@ mod alt_order; // Alt+Tab order: normal windows before always-on-top overlays
 mod always_on_top; // built-in "Always on top" for any window (#3943)
 mod slider; // the sliders' arithmetic, kept pure so it can be tested without Windows
 mod file_manager;
-mod mac; // the macOS style's dock
-mod liquid; // its Liquid Glass, drawn by rust-glass
-mod fade; // the glass going over from one look to the next, pure
+mod art; // shapes and icons drawn with GDI+
 mod quick;
 mod surface;
 mod tray;
@@ -68,6 +66,8 @@ mod loose; // which loose .exe files serene-search finds become Start rows: pure
 mod dropopen; // what a drop on an app's button does: pure, testable on the host
 mod notif; // notifications under the calendar
 mod notif_activate; // documented app-notification activation and fallbacks
+mod notif_keep;
+mod notif_phone;
 mod notif_state;
 mod wall_accent; // the accent colour from the wallpaper
 mod notif_when; // the time beside a notification
@@ -79,7 +79,6 @@ mod rem; // reminders of the calendar
 mod days; // days off, moved working days and day names of the calendar, from the user's file
 mod lunar; // Chinese lunar dates of the calendar, pure so they can be tested on the host
 mod week; // the week number of a date: pure, testable on the host
-mod shelf; // the notch a dock that got out of the way leaves at the bottom edge
 mod soda_music; // the floating taskbar player beside Search
 mod argus; // Argus's taskbar readings, hosted on the bar when its own taskbar is hidden
 mod barmenu; // the bar's right-click menu: which items it has, in what order
@@ -137,7 +136,6 @@ mod bar_timer;
 mod bar_input;
 mod bar_wheel;
 mod startup;
-mod start_program; // the program Start opens instead of ours
 #[cfg(test)]
 mod main_tests;
 use geometry::*;
@@ -235,13 +233,6 @@ fn main() {
     serene_common::launch::only_starts();
     serene_common::launch::trust_env();
     serene_common::crash::log_panics("serenebar");
-    #[cfg(feature = "notify-preview")]
-    if std::env::args().nth(1).is_some_and(|a| a == "--notify-preview" || a == "--export-v4" || a == "--export-v5" || a == "--bench-v5")
-        || std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase().contains("notify-preview"))).unwrap_or(false)
-    {
-        notify_ui::preview::run();
-        return;
-    }
     if std::env::args().len() == 1 && serene_common::launch::leave_job() {
         return; // the bar of an account without admin rights, from its logon task
     }

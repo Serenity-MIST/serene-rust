@@ -75,7 +75,6 @@ pub(crate) unsafe extern "system" fn fly_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
             fill(dc, r, pal().line, fly_px(12));
             let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };
             fill(dc, inner, pal().bg, fly_px(12));
-            crate::paint::atmosphere::paper(dc, inner, fly_px(12));
             let over = over_idx();
             let cols = fly_cols(over.len());
             let f = hint_font(fly_px(12));

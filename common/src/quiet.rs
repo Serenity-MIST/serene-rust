@@ -1,5 +1,5 @@
 //! "Do not disturb": one switch for everything Serene shows by itself, kept as a file that is there while it is on.
-//! The notification centre (serenetools) and the bar's quick settings turn the same one.
+//! The notification centre and the bar's quick settings turn the same one.
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use windows_sys::Win32::UI::WindowsAndMessaging::{HWND_BROADCAST, PostMessageW, RegisterWindowMessageW};

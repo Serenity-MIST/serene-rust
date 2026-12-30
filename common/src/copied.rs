@@ -86,6 +86,9 @@ pub fn find(words: &str) -> Vec<Copied> {
     ANSWER.take()
 }
 
+/// Something else for the taskbar, from a program of ours. True: it took it.
+pub fn tell(kind: usize, text: &str) -> bool { with_taskbar(|bar, me| say(bar, me, kind, text)).unwrap_or(false) }
+
 /// Puts this one on the clipboard again.
 pub fn take(id: u64) -> bool { with_taskbar(|bar, me| say(bar, me, TAKE, &id.to_string())).unwrap_or(false) }
 

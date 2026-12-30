@@ -46,14 +46,28 @@ there() { [[ $(own tell '{"t":"clip","text":"https://example.com/page"}') == 200
 [[ $(own ring '{}') == 200 ]] && until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Here I am"'; expect 'the phone rings when it is looked for' $?
 adb shell am start -n $pkg/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'a shared text'" > /dev/null; until_ 15 said 'clip a shared text'; expect 'a shared text is on the clipboard of the computer' $?
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push "$shots/2-home.png" /sdcard/DCIM/Camera/IMG_1.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/IMG_1.png > /dev/null
-until_ 30 test -s "$w/pc/Photos/IMG_1.png"; expect 'a new photo is on the computer' $?
+sleep 8; ! test -e "$w/pc/Photos/IMG_1.png"; expect 'a new photo stays on the phone' $?
+until_ 60 grep -q '/DCIM/Camera/IMG_1.png' "$w/pc/link/phone-files.txt"; expect 'and is in the list the computer keeps' $?
+dav -o "$w/small.jpg" "$at/_serene/thumb?p=%2FDCIM%2FCamera%2FIMG_1.png"; [[ $(head -c 2 "$w/small.jpg" | od -An -tx1 | tr -d ' ') == ffd8 ]]; expect 'with a small picture of it' $?
+# the app was ended, by its owner or by Android
+adb shell am force-stop $pkg; sleep 2; adb shell am start -n $pkg/.MainActivity > /dev/null; until_ 40 there; expect 'it connects again after it was ended' $?
 
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 170)); sleep 3; }
-adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 2
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10 # Android's own box about a copied text lies over the tabs for a few seconds
 tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; shot 4-folder
 tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
 said 'input m '; expect 'and says how far' $?
 tab 1; shot 6-home-later
+# the helper with the rights of Android's shell, as the computer starts it over wireless debugging: a text copied in an app is there by itself
+word=$(dav "$at/_serene/helper" | sed 's/.*"word":"\([0-9a-f]*\)".*/\1/')
+adb shell "(CLASSPATH=\$(pm path $pkg | sed 's/^package://') setsid app_process / $pkg.Shell $word > /data/local/tmp/serene.log 2>&1 &)"
+until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; adb shell cat /data/local/tmp/serene.log | tail -5
+# keys are lost while the keyboard opens: again until Android shows its box about a copied text, and only until then
+copied() { for _ in 1 2 3 4 5; do sleep 2; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell dumpsys window windows | grep -q ClipboardOverlay && return; done; echo 'Android shows no copied text'; }
+tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell input text copiedbyhand; copied; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
+own tell '{"t":"clip","text":"from the computer"}' > /dev/null; sleep 3; ! said 'clip from the computer'; expect 'what came from the computer is not sent back' $?
+adb shell input keyevent 4
+
 # Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
 adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
 

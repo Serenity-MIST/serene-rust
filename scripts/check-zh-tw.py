@@ -47,7 +47,6 @@ def check():
         'src/main.rs': ('const PLUGINS:', '\n];', 1),
         'common/src/style/glass.rs': ('pub const START_LINKS:', '\n];', 2),
         'plugins/serene-search/src/run.rs': ('pub const KNOWN:', '\n];', 2),
-        'plugins/oxid-settings/src/accent.rs': ('const ACCENTS:', '\n];', 1),
     }
     for name, (start, end, index) in groups.items():
         source = (ROOT / name).read_text(encoding='utf-8')

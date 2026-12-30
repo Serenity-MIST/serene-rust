@@ -43,24 +43,6 @@ pub(crate) fn decode(bytes: &[u8], ansi: impl FnOnce(&[u8]) -> String) -> String
     exact(bytes).unwrap_or_else(|| ansi(bytes))
 }
 
-/// The text with `key = value` in place of the key's line (or added at the end).
-pub(crate) fn with_line(text: &str, key: &str, value: &str) -> String {
-    let new = format!("{key} = {value}");
-    let mut done = false;
-    let mut out: Vec<String> = text
-        .lines()
-        .map(|l| {
-            let hit = !done && l.trim_start_matches('\u{feff}').split_once('=').is_some_and(|(k, _)| k.trim() == key);
-            done |= hit;
-            if hit { new.clone() } else { l.to_string() }
-        })
-        .collect();
-    if !done {
-        out.push(new);
-    }
-    out.join("\r\n") + "\r\n"
-}
-
 /// The file name (no extension) of the template: %Y %m %d %H %M %S, %window (the program in front), %% a percent sign.
 /// `t`: year, month, day, hour, minute, second. Characters a file name cannot hold become `_`.
 pub(crate) fn file_name(template: &str, t: [u16; 6], window: &str) -> String {
@@ -104,7 +86,6 @@ pub(crate) const CTRL: u32 = 0x100;
 pub(crate) const SHIFT: u32 = 0x200;
 pub(crate) const ALT: u32 = 0x400;
 pub(crate) const WIN: u32 = 0x800;
-pub(crate) const PRTSC: u32 = 0x2C;
 
 /// Converts `shotcfg`'s packed `vk | modifiers` (0: default `PrtSc`) into a `Shortcut`.
 pub(crate) fn to_shortcut(set: u32) -> crate::i18n::shortcuts::Shortcut {
@@ -118,47 +99,6 @@ pub(crate) fn to_shortcut(set: u32) -> crate::i18n::shortcuts::Shortcut {
     if set & ALT != 0 { mods |= MOD_ALT; }
     if set & WIN != 0 { mods |= MOD_WIN; }
     Shortcut::new(mods, set & 0xFF)
-}
-
-/// What a key press captures with the hotkey `set` (vk | modifiers, 0: PrtSc): None, not ours; Some(false), the screen;
-/// Some(true), the active window (Alt on top of the hotkey).
-#[cfg(test)]
-pub(crate) fn hotkey(set: u32, vk: u32, mods: u32) -> Option<bool> {
-    let set = if set == 0 { PRTSC } else { set };
-    if vk != set & 0xFF {
-        return None;
-    }
-    let want = set & !0xFF;
-    if mods == want {
-        return Some(false);
-    }
-    (mods == want | ALT).then_some(true)
-}
-
-#[cfg(test)]
-pub(crate) fn key_label(set: u32) -> String {
-    let set = if set == 0 { PRTSC } else { set };
-    let mut s = String::new();
-    for (bit, name) in [(WIN, "Win+"), (CTRL, "Ctrl+"), (ALT, "Alt+"), (SHIFT, "Shift+")] {
-        if set & bit != 0 {
-            s += name;
-        }
-    }
-    s + &match set & 0xFF {
-        PRTSC => "PrtSc".to_string(),
-        0x91 => "ScrollLock".to_string(),
-        0x13 => "Pause".to_string(),
-        0x2D => "Insert".to_string(),
-        v @ 0x70..=0x87 => format!("F{}", v - 0x6F),
-        v @ (0x30..=0x39 | 0x41..=0x5A) => char::from(v as u8).to_string(),
-        v => format!("0x{v:02X}"),
-    }
-}
-
-/// A key the user may not take alone: it types or moves, and the bar would swallow it everywhere.
-pub(crate) fn hotkey_allowed(set: u32) -> bool {
-    let vk = set & 0xFF;
-    set & (CTRL | ALT | WIN) != 0 || matches!(vk, PRTSC | 0x13 | 0x91 | 0x70..=0x87)
 }
 
 // ---------- after the capture ----------
@@ -196,13 +136,10 @@ mod tests {
     }
 
     #[test]
-    fn config_round_trip() {
+    fn config_is_read() {
         let text = "\u{feff}# c\nname = %window\nurl = https://old.test/u\nfield.reqtype = fileupload\n";
         assert_eq!(parse(text).name, "%window");
         assert_eq!(parse(text).folder, "");
-        assert_eq!(parse(&with_line(text, "name", "n")).name, "n");
-        assert_eq!(parse(&with_line(text, "folder", r"D:\s")).folder, r"D:\s");
-        assert!(with_line(text, "name", "n").contains("url = https://old.test/u")); // unknown keys stay
     }
 
     #[test]
@@ -227,19 +164,6 @@ mod tests {
         assert_eq!(exact(b"\xff\xfea\0=\0b\0").as_deref(), Some("a=b"));
         assert_eq!(exact(b"\xff\xfea\0=\0\x00\xd8"), None); // half a surrogate pair
         assert_eq!(exact(b"\xff\xfea\0=\0b"), None); // half a character
-    }
-
-    #[test]
-    fn hotkeys() {
-        assert_eq!(hotkey(0, PRTSC, 0), Some(false));
-        assert_eq!(hotkey(0, PRTSC, ALT), Some(true)); // Alt+PrtSc: the window only
-        assert_eq!(hotkey(0, PRTSC, WIN), None);
-        assert_eq!(hotkey(CTRL | 0x41, 0x41, CTRL), Some(false));
-        assert_eq!(hotkey(CTRL | 0x41, 0x41, CTRL | ALT), Some(true));
-        assert_eq!(hotkey(CTRL | 0x41, 0x41, 0), None);
-        assert_eq!(key_label(CTRL | SHIFT | 0x34), "Ctrl+Shift+4");
-        assert!(hotkey_allowed(0x7B) && hotkey_allowed(CTRL | 0x41));
-        assert!(!hotkey_allowed(0x41) && !hotkey_allowed(SHIFT | 0x41));
     }
 
     #[test]

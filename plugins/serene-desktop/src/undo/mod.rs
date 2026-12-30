@@ -304,8 +304,8 @@ mod tests {
 
     #[test]
     fn paths_compare_with_unicode_case_folding() {
-        assert!(pins::same_path(Path::new(r"C:\A\файл"), Path::new(r"c:\a\ФАЙЛ")));
-        assert!(!pins::same_path(Path::new(r"C:\a"), Path::new(r"C:\b")));
+        assert!(same_path(Path::new(r"C:\A\файл"), Path::new(r"c:\a\ФАЙЛ")));
+        assert!(!same_path(Path::new(r"C:\a"), Path::new(r"C:\b")));
     }
 
     #[test]

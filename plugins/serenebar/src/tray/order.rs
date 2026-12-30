@@ -7,7 +7,6 @@ thread_local! {
     static LAST_CLICK: Cell<(usize, u32, u32)> = const { Cell::new((0, 0, 0)) }; // (icon window, icon id, tick) of the last left click
 }
 
-
 pub(super) fn packed_position(pt: POINT) -> usize {
     ((pt.x as u32 & 0xffff) | (pt.y as u32) << 16) as usize
 }
@@ -70,9 +69,6 @@ fn kept(icon: &TIcon, shown: &[String], all: bool) -> bool {
 
 /// Indices into TAPPS of the icons kept on the bar; the rest live in the chevron flyout ("every icon" keeps none there).
 pub(crate) fn bar_idx() -> Vec<usize> {
-    if second::hides().tray {
-        return Vec::new();
-    }
     with_tray(|t, shown, all| {
         let visible = t.iter().enumerate().filter(|(_, icon)| !icon.hidden);
         if shown.is_empty() {
@@ -134,12 +130,12 @@ pub(crate) fn windows_promoted() -> Option<Vec<String>> {
 }
 /// True when the chevron has something to show: at least one tray icon lives only in its flyout.
 pub(crate) fn chevron_shown() -> bool {
-    !second::hides().tray && with_tray(|icons, shown, all| !all && icons.iter().any(|x| !x.hidden && !kept(x, shown, all)))
+    with_tray(|icons, shown, all| !all && icons.iter().any(|x| !x.hidden && !kept(x, shown, all)))
 }
 
 /// Bar slots of the tray: the icons kept on the bar, plus the chevron when it is shown.
 pub(crate) fn tray_count() -> usize {
-    if second::hides().tray { return 0; } // as `bar_idx`: the slots of icons this dock does not draw would stay as a clickable gap
+ // as `bar_idx`: the slots of icons this dock does not draw would stay as a clickable gap
     // Layout needs only the slot count. Leave both saved orders untouched.
     with_tray(|icons, shown, all| {
         let mut count = 0;
@@ -252,14 +248,6 @@ pub(super) fn flip_shown(cur: &mut Vec<String>, key: &str) {
         Some(p) => drop(cur.remove(p)),
         None => cur.push(key.to_string()),
     }
-}
-
-/// Back to the icons a fresh install keeps on the bar.
-pub(crate) fn reset_shown() {
-    let _ = std::fs::remove_file(appdata_file("serenebar-tray.txt"));
-    SHOWN.set(windows_promoted());
-    unsafe { second::invalidate(); }
-    OVER_ORDER.with_borrow_mut(|order| { let _ = std::fs::remove_file(&order.file); order.keys.clear(); });
 }
 
 pub(crate) fn toggle_shown(key: &str) {

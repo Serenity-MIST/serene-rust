@@ -9,6 +9,8 @@ pub(super) fn sweep() {
     }
     // Settings deliberately retires the standalone updater by renaming it to .old.
     swap::sweep_target(&i18n::install::updater_exe(), !i18n::install::settings_installed());
+    // a program of the versions before 0.1.5
+    let _ = fs::remove_file(crate::install::bar_dir().join("oxid-settings.exe"));
     back::forget_old();
     let _ = fs::remove_dir_all(home().join("update")); // legacy fixed staging dir
     // staging dirs of updates that were cut short; ours is made later and the lock keeps others out (not `update-self-*`)
@@ -227,6 +229,9 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
     )?;
     sync_arp_version(&own);
+    // an update that brought Serene Link along has to let the phone in, as the installer does
+    let link = bar_dir().join("serene-link.exe");
+    if link.is_file() && let Err(e) = crate::install::phone_rule(Some(&link)) { log(&format!("firewall: {e}")); }
     Ok(msg)
 }
 

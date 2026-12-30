@@ -126,18 +126,6 @@ pub fn extract(h: isize, archives: Vec<(PathBuf, PathBuf)>) -> bool {
     })
 }
 
-/// Takes the chosen things of a browsed archive out into `out`, a folder that does not exist yet.
-pub fn extract_names(h: isize, archive: PathBuf, names: Vec<String>, out: PathBuf) -> bool {
-    let what = tf!("Распаковка {}", "Extracting {}", ar: "جارٍ استخراج {}", ja: "{} を展開中", pt: "Extraindo {}", zh: "正在解压 {}", es: "Extrayendo {}", de: "{} wird entpackt", fr: "Extraction de {}", tr: "{} çıkarılıyor", tw: "正在解壓縮 {}", uk: "Розпакування {}", pl: "Wyodrębnianie {}", archive.file_name().unwrap_or_default().to_string_lossy());
-    spawn(h, what, move |p| {
-        p.set_current(&archive);
-        let r = crate::zipx::extract_some_with(&archive, &names, &out, |t| _ = p.total_bytes.fetch_add(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() });
-        if r.is_err() && p.cancelled() { return Ok(JobProduct::None); }
-        r.map_err(|e| format!("{}: {e}", archive.display()))?;
-        Ok(JobProduct::Invalidate)
-    })
-}
-
 /// Takes `names` out of a .zip into the new temp folder `out`, to open the file or for the clipboard.
 pub fn take_out(h: isize, archive: PathBuf, names: Vec<String>, out: PathBuf, open: bool) -> bool {
     let what = tf!("Распаковка {}", "Extracting {}", ar: "جارٍ استخراج {}", ja: "{} を展開中", pt: "Extraindo {}", zh: "正在解压 {}", es: "Extrayendo {}", de: "{} wird entpackt", fr: "Extraction de {}", tr: "{} çıkarılıyor", tw: "正在解壓縮 {}", uk: "Розпакування {}", pl: "Wyodrębnianie {}", archive.file_name().unwrap_or_default().to_string_lossy());

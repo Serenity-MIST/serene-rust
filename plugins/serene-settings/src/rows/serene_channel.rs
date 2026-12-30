@@ -59,18 +59,6 @@ pub(super) fn serene_dev_channel_on() -> Option<bool> {
     serene_common::install::self_exe().is_file().then(|| update_channel() == UpdateChannel::Developer)
 }
 
-pub(crate) fn handle_dev_notice() {
-    use serene_common::install::DevLaunchPlan;
-    match serene_common::install::resolve_dev_action(update_channel(), plugins_refresh_pending()) {
-        DevLaunchPlan::OpenDevRecovery => {
-            *DEV_STATE.lock().unwrap() = Some(DevUiState { is_error: true, epoch: bump_epoch(), note: super::serene_channel_io::pending_note(), ..Default::default() });
-            ping();
-        }
-        DevLaunchPlan::OpenDevCheck => check_dev_builds_anon(),
-        DevLaunchPlan::OpenStableUpdates => note(super::serene_channel_io::stale_notice_note()),
-    }
-}
-
 pub(crate) fn check_dev_builds_anon() {
     if channel_op_busy() { return; }
     let ep = {

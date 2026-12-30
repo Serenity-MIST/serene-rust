@@ -6,63 +6,6 @@
 
 use super::*;
 
-/// Accent hex field: shows the current color, applies only complete codes, and follows changes
-/// made elsewhere. The actual color is process-wide and other tests run concurrently, so only the
-/// setting is checked here; conversion is tested in theme.
-#[gpui::test]
-fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
-    use crate::settings::{Accent, SettingsStore};
-    use gpui::Focusable;
-    let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
-    let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
-    let set = |cx: &mut VisualTestContext, accent: Accent| {
-        cx.update(|_, cx| {
-            SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.accent = accent, cx));
-        });
-        cx.run_until_parked();
-    };
-    let chosen = |cx: &mut VisualTestContext| {
-        cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.accent)
-    };
-
-    set(cx, Accent::Color(0x8e_4ec6));
-    cx.dispatch_action(crate::workspace::OpenSettings);
-    cx.run_until_parked();
-    settings_category(cx, &t!("settings.appearance"));
-    // A swatch's color: the code is under "Custom", closed until it is opened.
-    assert!(cx.debug_bounds("accent-code").is_none());
-    expand_card(cx, &t!("settings.custom"));
-    assert!(cx.debug_bounds("accent-code").is_some());
-    let input = read_settings(&ws, cx, |p, _| p.accent_input_for_test())
-        .expect("settings page should have a hex field");
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#8E4EC6");
-    cx.update(|window, cx| {
-        let handle = input.focus_handle(cx);
-        window.focus(&handle, cx);
-    });
-    cx.simulate_keystrokes("ctrl-a");
-    cx.simulate_input("#0078d");
-    cx.run_until_parked();
-    assert_eq!(
-        chosen(cx),
-        Accent::Color(0x8e_4ec6),
-        "incomplete hex code should not apply"
-    );
-    cx.simulate_input("4");
-    cx.run_until_parked();
-    assert_eq!(chosen(cx), Accent::Color(0x0078d4));
-
-    // Changed elsewhere (swatch) while not typing: the hex field follows.
-    cx.simulate_keystrokes("enter");
-    set(cx, Accent::Color(0x2e_8b3a));
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#2E8B3A");
-    set(cx, Accent::Arke);
-    assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#C2410C");
-}
-
 /// #772: in a narrow window the categories are icons; resting the pointer on them opens their
 /// names over the page, as the collapsed sidebar opens over the content, and moving away closes
 /// them. A pass over them opens nothing, and a wide window has its names in the list.

@@ -221,12 +221,6 @@ pub(crate) fn supports_mica() -> bool {
     false
 }
 
-/// The system's accent color: not read here.
-#[cfg(not(target_os = "linux"))] // Ported: `linux/sys.rs`.
-pub(crate) fn system_accent() -> Option<u32> {
-    None
-}
-
 // ─── Arke's own windows: the system's handles to them aren't used here, so nothing is moved,
 // raised, restored or labelled, and no other program sends them requests
 

@@ -19,9 +19,12 @@ impl Rgb {
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 
-    /// This colour as text on `bg`: moved towards `strong`, the main text colour, only as far as it takes to be read.
+    /// This colour as text on `bg`: moved towards `strong`, the main text colour, only as far as it takes to be read. On an accent that
+    /// even `strong` is lost on, black or white.
     pub fn readable_on(self, bg: Rgb, strong: Rgb) -> Rgb {
-        (0..8).map(|i| self.lerp(strong, i as f32 / 8.0)).find(|c| c.contrast(bg) >= MIN_CONTRAST).unwrap_or(strong)
+        (0..8).map(|i| self.lerp(strong, i as f32 / 8.0)).find(|c| c.contrast(bg) >= MIN_CONTRAST)
+            .or((strong.contrast(bg) >= MIN_CONTRAST).then_some(strong))
+            .unwrap_or(if Rgb(255, 255, 255).contrast(bg) >= MIN_CONTRAST { Rgb(255, 255, 255) } else { Rgb(0, 0, 0) })
     }
 }
 
@@ -43,7 +46,7 @@ mod tests {
         for dark in [true, false] {
             let th = theme(dark);
             // the titles over busy columns: the plain secondary colour is lost there
-            assert!(th.dim.contrast(heat(&th, 65.0, 100.0)) < 2.5);
+            assert!(th.dim.contrast(heat(&th, 65.0, 100.0)) < MIN_CONTRAST);
             let mut backs = vec![th.bg, th.hover, th.sel];
             for load in 0..=100 {
                 let h = heat(&th, load as f64, 100.0);

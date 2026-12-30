@@ -17,7 +17,6 @@ use gpui::{
 
 use super::Workspace;
 use super::sidebar::{Root, page_or_root};
-use crate::assets::Icon;
 use crate::theme::{self, UiFont as _};
 
 /// The dragged tab beside the pointer, while it is outside the window.
@@ -101,7 +100,10 @@ impl Workspace {
         let page = self.tabs.get(from).and_then(|tab| {
             let view = tab.view();
             self.page_icon(view.entity_id())
-                .or_else(|| view.read(cx).shows_shelf().then_some(Icon::Shelf))
+                .or_else(|| {
+                    let view = view.read(cx);
+                    view.shows_shelf().then(|| view.list_icon())
+                })
         });
         let root = self.dragged_tab_root(from, cx);
         let ghost = TabGhost {

@@ -100,7 +100,6 @@ fn measure_fly(count: usize) -> (usize, i32, i32) {
 
 /// Screen position of the tray overflow for its current size.
 unsafe fn fly_pos(fw: i32, fh: i32) -> (i32, i32) {
-    if let Some(at) = second::fly_pos(FLY_OVER.get(), fw, fh) { return at; }
     let (ml, mw, mt, mh) = (crate::barmon::left(), crate::barmon::width(), crate::barmon::top(), crate::barmon::height());
     let (bx, bw) = bar_x_w();
     let cx = bx + layout(if vert() { axis_len() } else { bw }).apps.0 + sc(12); // above the chevron
@@ -157,21 +156,6 @@ pub(crate) unsafe fn fly_toggle() {
         serene_common::frames::next(w, 1);
     }
     force_fg(w); // Escape dismisses the panel while it has focus
-}
-
-/// The open tray flyout goes above `cx` (screen x) of another monitor's bar, where its chevron was clicked.
-pub(crate) unsafe fn fly_over(bar: HWND, cx: i32) {
-    let w = TRAYFLY.get();
-    if IsWindowVisible(w) == 0 { return; }
-    FLY_OVER.set((bar, cx)); // it stays there when `fly_refresh` lays it out again
-    crate::second::keep_bar_awake(bar);
-    let (_, fw, fh) = fly_size();
-    let (start, _, was) = TF_ANIM.get();
-    let mut now: RECT = zeroed();
-    GetWindowRect(w, &mut now);
-    let Some((x, y)) = second::fly_pos((bar, cx), fw, fh) else { return };
-    TF_ANIM.set((start, x, y));
-    SetWindowPos(w, null_mut(), x, y + now.top - was, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); // still sliding in
 }
 
 /// Deduplicates tray menu entries by process key (`toggle_shown` acts on the exe key), keeping first-seen order and

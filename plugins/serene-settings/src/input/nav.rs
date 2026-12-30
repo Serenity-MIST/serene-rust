@@ -1,14 +1,14 @@
-//! Page navigation, slider grabs, and scroll clamping.
+//! Reading and opening pages.
 
 use super::*;
 
-/// Reads the rows of the page on screen again (not while a list is open or something is being dragged). The rows are read
+/// Reads the rows of the page on screen again (not while a display is dragged). The rows are read
 /// outside the borrow of the state: the Win32/COM calls that read them can run the window procedure (STA message pumping).
-pub(crate) unsafe fn refresh_page(hwnd: HWND) {
+pub(crate) unsafe fn refresh_page() {
     if APP.with_borrow(|a| a.page == NET_PAGE) {
         netdata::read(); // `net_arrived` shows what it found
     }
-    unsafe { show_page(hwnd) }
+    show_page()
 }
 
 /// Builds the rows of a page that does not have them yet (the start skips what is not on screen).
@@ -24,54 +24,36 @@ pub(crate) fn fill(i: usize) {
 }
 
 /// The network was read in its thread.
-pub(crate) unsafe fn net_arrived(hwnd: HWND) {
-    if APP.with_borrow(|a| a.page == NET_PAGE && !a.home) {
+pub(crate) unsafe fn net_arrived() {
+    if APP.with_borrow(|a| a.page == NET_PAGE) {
         let offline = netdata::get().is_some_and(|d| wifi_offline(&d.adapters, &d.networks));
         serene_common::portal::update(offline);
-        unsafe { show_page(hwnd) }
+        show_page()
     } else {
         let rows = network_rows();
         APP.with_borrow_mut(|a| if let Some(p) = a.pages.get_mut(NET_PAGE) { p.rows = rows });
     }
 }
 
-unsafe fn show_page(hwnd: HWND) {
-    unsafe {
-        let (page, busy, mut apps) = APP.with_borrow_mut(|a| (a.page, a.pick.is_some() || a.drag.is_some() || a.arr.is_some(), a.apps.take()));
-        let (rows, layout) = if busy { (None, None) } else { (dynamic(page, &mut apps), (page == 0).then(display::layout)) };
-        APP.with_borrow_mut(|a| {
-            a.apps = apps;
-            if let Some(l) = layout {
-                a.layout = l;
-            }
-            if let Some(rows) = rows {
-                if let Some(p) = a.pages.get_mut(page) {
-                    p.rows = rows;
-                }
-                // the overview and the pages of cards light up a card, not a row
-                let cards = a.home || a.page == SECURITY_PAGE && security::is_home() || a.page == SERENEBAR_PAGE && serenebar_opts::is_home();
-                a.hover = a.hover.filter(|&i| cards || a.pages.get(a.page).is_some_and(|p| i < p.rows.len()));
-            }
-        });
-        clamp_scroll(hwnd, 0);
-        InvalidateRect(hwnd, null(), 0);
-    }
+fn show_page() {
+    let (page, busy, mut apps) = APP.with_borrow_mut(|a| (a.page, a.arr.is_some(), a.apps.take()));
+    let (rows, layout) = if busy { (None, None) } else { (dynamic(page, &mut apps), (page == 0).then(display::layout)) };
+    APP.with_borrow_mut(|a| {
+        a.apps = apps;
+        if let Some(l) = layout { a.layout = l; }
+        if let (Some(rows), Some(p)) = (rows, a.pages.get_mut(page)) { p.rows = rows; }
+    });
 }
 
 /// Opens page `i` (the pages that change by themselves are read fresh).
 pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
+    serene_common::story::tell("settings", &format!("page {i}"));
     unsafe {
         close_prompt(hwnd);
-        let search = GetDlgItem(hwnd, APP_SEARCH);
-        if !search.is_null() {
-            SetFocus(hwnd);
-            DestroyWindow(search);
-        }
         APP.with_borrow_mut(|a| {
-            (a.pick, a.armed, a.found) = (None, None, None);
-            (a.page, a.scroll, a.hover, a.home) = (i, 0, None, false);
+            (a.armed, a.found) = (None, None);
+            (a.page, a.scroll) = (i, 0);
             a.app_query.clear();
-            a.app_query_auto = false;
             if i == APPS_PAGE {
                 a.apps = None; // read the programs again
             }
@@ -87,11 +69,8 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             bt::fold();
         }
         fill(i);
-        // Reads below can pump messages: the first paint of the page must already know that it is new.
-        fx::FX.with_borrow_mut(|f| f.enter());
         match i {
             APPS_PAGE => {
-                if !mini::active() { open_app_search(hwnd); }
                 ext::read_programs(ping);
             }
             0 => bright::refresh(ping),
@@ -108,26 +87,13 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             }
             _ => {}
         }
-        refresh_page(hwnd);
+        refresh_page();
     }
-}
-
-/// Grabs the slider `dial` whose bar runs from `l` to `r`, setting it to where it was pressed.
-pub(crate) unsafe fn start_drag(hwnd: HWND, dial: Dial, l: i32, r: i32, x: i32) {
-    if dial.level().is_none() {
-        return; // no such device: the bar is only a track
-    }
-    dial.set(slider_value(x, l, r));
-    APP.with_borrow_mut(|a| a.drag = Some(Drag { dial, l, r }));
-    unsafe { SetCapture(hwnd) };
 }
 
 /// Closes a Security or Serenebar sub-page back to its card grid.
-pub(crate) unsafe fn close_subview(hwnd: HWND) -> bool {
+pub(crate) unsafe fn close_subview() -> bool {
     let closed = APP.with_borrow(|a| {
-        if a.home {
-            return false;
-        }
         if a.page == SECURITY_PAGE && !security::is_home() {
             security::close_view();
             return true;
@@ -139,75 +105,12 @@ pub(crate) unsafe fn close_subview(hwnd: HWND) -> bool {
         false
     });
     if closed {
-        APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
+        APP.with_borrow_mut(|a| { (a.scroll, a.armed) = (0, None); });
         unsafe {
-            refresh_page(hwnd);
-            InvalidateRect(hwnd, null(), 0);
-        }
+            refresh_page();
+            }
     }
     closed
 }
 
-/// Back to the overview (or from a Security / Serenebar sub-page to its cards).
-pub(crate) unsafe fn go_home(hwnd: HWND) {
-    unsafe {
-        if close_subview(hwnd) {
-            return;
-        }
-        if mini::back() { mini::restore_mini(hwnd); return; }
-        close_prompt(hwnd);
-        let search = GetDlgItem(hwnd, APP_SEARCH);
-        if !search.is_null() {
-            SetFocus(hwnd);
-            DestroyWindow(search);
-        }
-        APP.with_borrow_mut(|a| {
-            (a.pick, a.armed) = (None, None);
-            (a.scroll, a.hover, a.home) = (0, None, true);
-            a.app_query.clear();
-            a.app_query_auto = false;
-        });
-        bt::fold();
-        overview::read_display();
-        overview::refresh();
-        bright::refresh(ping);
-        fx::FX.with_borrow_mut(|f| f.enter());
-        InvalidateRect(hwnd, null(), 0);
-    }
-}
 
-
-/// The most the view on screen (the overview, the Security cards or the rows of a page) can be scrolled (logical px) in a
-/// client area `cw` x `ch` (device px).
-pub(crate) fn view_max(a: &App, cw: i32, ch: i32) -> i32 {
-    if a.home {
-        overview::max_scroll(cw, ch, a.dpi)
-    } else if a.page == SECURITY_PAGE && security::is_home() {
-        security::home_max_scroll(cw, ch, a.dpi.max(1))
-    } else if a.page == SERENEBAR_PAGE && serenebar_opts::is_home() {
-        serenebar_opts::home_max_scroll(cw, ch, a.dpi.max(1))
-    } else {
-        max_scroll(a.pages.get(a.page).map_or(&[][..], |p| p.rows.as_slice()), ch * 96 / a.dpi.max(1))
-    }
-}
-
-pub(crate) unsafe fn clamp_scroll(hwnd: HWND, by: i32) {
-    unsafe {
-        let mut rc: RECT = std::mem::zeroed();
-        GetClientRect(hwnd, &mut rc);
-        APP.with_borrow_mut(|a| {
-            a.scroll = (a.scroll + by).clamp(0, view_max(a, rc.right, rc.bottom));
-            a.nav_scroll = a.nav_scroll.clamp(0, sidebar::max_scroll(&sidebar::entries(&a.pages, &a.nav_query), rc.bottom * 96 / a.dpi.max(1)));
-        });
-    }
-}
-
-/// Is this WM_APPCOMMAND the back button? The bits above 12 tell the device it comes from.
-pub(crate) fn goes_back(lp: LPARAM) -> bool { (lp >> 16) & 0xFFF == 1 /* APPCOMMAND_BROWSER_BACKWARD */ }
-
-#[test]
-fn only_the_back_button_goes_back() {
-    assert!(goes_back(0x8001_0040)); // a mouse, its button still held
-    assert!(goes_back(0x0001_0000)); // a keyboard
-    assert!(!goes_back(0x8002_0000)); // forward
-}

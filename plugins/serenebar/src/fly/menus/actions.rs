@@ -11,7 +11,7 @@ pub(in crate::fly) fn run_menu_back() {
 }
 
 pub(in crate::fly) fn menu_back_rect(w: i32) -> RECT {
-    if crate::mac() { r(w - 42, 10, w - 12, 40) } else { r(w - 46, 13, w - 14, 45) }
+    r(w - 46, 13, w - 14, 45)
 }
 
 pub(in crate::fly) unsafe fn app_menu(hw: HWND, i: usize, x: i32, y: i32) {
@@ -48,7 +48,7 @@ fn search_only_pins_do_not_expand_administrator_eligibility() {
     assert!(admin_target_in(&apps, "unknown.lnk").is_none());
 }
 
-/// The same menu for the app `ai` of APPS: a row of the list, or a tile of the favourites over it (macOS style).
+/// The same menu for the app `ai` of APPS: a row of the list.
 pub(in crate::fly) unsafe fn app_menu_of(hw: HWND, ai: usize, x: i32, y: i32) {
     let Some(lnk) = lock_apps().get(ai).map(|a| a.path.clone()) else { return };
     let path = wstr(&lnk);
@@ -98,7 +98,7 @@ unsafe fn app_menu_path_inner(hw: HWND, path: &str, app_idx: Option<usize>, x: i
             // by path: the app list may have been reloaded while the menu was open, so the old index can be another app
             let at = app_idx.and_then(|_| lock_apps().iter().position(|a| a.path_str.eq_ignore_ascii_case(path)));
             if let Some(ai) = at {
-                run_act(Act::Fav(ai), zeroed(), 0); // opens it and closes Start
+                run_act(Act::Open(ai), zeroed(), 0); // opens it and closes Start
             } else {
                 launch_path(path);
             }

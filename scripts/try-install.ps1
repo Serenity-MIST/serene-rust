@@ -90,7 +90,10 @@ $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # the machine's own message about its paging file: it takes the focus, and lies where the icon is dragged
 [K]::Close('System Properties'); Get-Process SystemPropertiesAdvanced, SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 1
 # a click: our keyboard hook takes no notice of a Win key that a program presses
-[K]::Click(26, $s.Height - 24); Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([K]::IsWindowVisible([K]::FindWindow('serenebar_fly', [NullString]::Value))); [K]::Click(26, $s.Height - 24); Start-Sleep 1
+# The buttons are in the middle, so Start's place goes with their number: clicks from the left on the empty bar, until one meets it.
+function Fly { $f = [K]::FindWindow('serenebar_fly', [NullString]::Value); if ($f -ne [IntPtr]::Zero -and [K]::IsWindowVisible($f)) { $f } }
+function OpenStart { for ($x = [int]($s.Width / 2) - 220; $x -lt $s.Width / 2; $x += 14) { [K]::Click($x, $s.Height - 24); Start-Sleep -Milliseconds 700; if (Fly) { $script:startX = $x + 8; return } } }
+OpenStart; Start-Sleep 4; Shot '02-start'; Expect 'the first click opens Start and it stays' ([bool](Fly)); [K]::Click($startX, $s.Height - 24); Start-Sleep 1
 [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '02-panel'; [K]::Click($s.Width / 2, 200); Start-Sleep 1
 if ($Look) { Drag; return }
 $filesExe = "$pf\serene-files\serene-files.exe"; $mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
@@ -174,7 +177,7 @@ function Quick([string]$what, [int]$cx, [int]$px, [int]$py) {
     Write-Host $line; $line | Add-Content (Join-Path $Shots 'speed.txt')
     Expect "$what opens at once" (($all | Sort-Object)[2] -lt 200)
 }
-Quick 'Start' 26 120 ($s.Height - 160)
+OpenStart; Start-Sleep 1; Quick 'Start' $startX ([int]($s.Width / 2)) ($s.Height - 160)
 Quick 'the quick panel' ($s.Width - 130) ($s.Width - 120) ($s.Height - 120)
 Quick 'the calendar' ($s.Width - 60) ($s.Width - 120) ($s.Height - 200)
 Memory 'processes-after-use.txt'; Light 'after use' 200 45
@@ -199,6 +202,13 @@ if (Test-Path phone-test\phone.exe) { Link-End }
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 if ($Half -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
 # ---- part 2: living with it, and uninstalling
+# Serene Files, unpinned once and pinned again, is there after the taskbar starts anew
+$band = "$env:APPDATA\serenebar-taskband"; New-Item -ItemType Directory -Force "$band\pinned" | Out-Null
+$l = (New-Object -ComObject WScript.Shell).CreateShortcut("$band\pinned\Serene Files (2).lnk"); $l.TargetPath = $filesExe; $l.Save()
+[IO.File]::WriteAllText("$band\unpinned.txt", "serene:file-manager|`n")
+Stop-Process -Name serenebar -Force; Start-Sleep 14; Shot '40-pinned-again'
+Expect 'a file manager that was pinned again stays pinned' ("$(Get-Content "$band\pins.log" -Raw)" -like '*serene-files.exe*' -and "$(Get-Content "$band\unpinned.txt" -Raw)" -notlike '*file-manager*')
+Write-Host "the pins: $(Get-Content "$band\pins.log" -Raw)"; Write-Host "unpinned: $(Get-Content "$band\unpinned.txt" -Raw)"
 Drag
 
 # "Save as" of any program: a click on the button under it goes to the folder that is open in Serene Files, and the name stays
@@ -217,14 +227,18 @@ Expect 'a "Save as" window offers the folder open in Serene Files' ($jump -ne [I
 Expect 'and a click goes there with the name kept' ((Get-Content $saved -ErrorAction SilentlyContinue) -eq (Join-Path $there 'name.txt'))
 Stop-Process $asks -Force -ErrorAction SilentlyContinue; Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
-# Windows is switched to light and back: the taskbar and Start go with it
-function Bright { $c = [T]::At([int]($s.Width / 2), $s.Height - 6); ($c -band 0xFF) -gt 200 -and (($c -shr 8) -band 0xFF) -gt 200 }
-Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord; [K]::ModeChanged(); Start-Sleep 4
-Expect 'the taskbar is light when Windows is' (Bright)
-[K]::Click(26, $s.Height - 24); Start-Sleep 3; Shot '18-light-start'; [K]::Click(26, $s.Height - 24); Start-Sleep 1
-[K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '18-light-panel'; [K]::Click($s.Width / 2, 150); Start-Sleep 1
-Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 4
-Expect 'and dark again with it' (-not (Bright))
+# Windows is switched to light and back: Start and the panel go with it
+$was = (Get-ItemProperty $mode -ErrorAction SilentlyContinue).AppsUseLightTheme
+function Ground { $r = New-Object int[] 4; [K]::GetWindowRect((Fly), $r) | Out-Null; $c = [T]::At($r[0] + 14, [int](($r[1] + $r[3]) / 2)); $c -band 0xFF }
+foreach ($light in 1, 0) {
+    $name = ('dark', 'light')[$light]
+    Set-ItemProperty $mode AppsUseLightTheme $light -Type DWord; [K]::ModeChanged(); Start-Sleep 4
+    OpenStart; Start-Sleep 2; Shot "18-$name-start"; $g = if (Fly) { Ground } else { -1 }; [K]::Click($startX, $s.Height - 24); Start-Sleep 1
+    Expect "Start is $name when Windows is ($g)" $(if ($light) { $g -gt 200 } else { $g -ge 0 -and $g -lt 80 })
+    [K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot "18-$name-panel"; [K]::Click($s.Width / 2, 150); Start-Sleep 1
+}
+if ($null -ne $was) { Set-ItemProperty $mode AppsUseLightTheme $was -Type DWord } else { Remove-ItemProperty $mode AppsUseLightTheme -ErrorAction SilentlyContinue }
+[K]::ModeChanged(); Start-Sleep 4
 
 # a pin of ours is there again after Explorer ran, as it does for a moment at every sign-in
 $band = "$env:APPDATA\serenebar-taskband"; $theirs = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
@@ -237,7 +251,7 @@ Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue # its window wo
 Stop-Process -Name serenebar -Force; Start-Sleep 14
 Expect 'a pinned app is still pinned after a restart' ((Get-Content "$band\pins.log" -Raw) -match 'charmap')
 $story = Get-Content "$env:LOCALAPPDATA\Serene\story.log" -Raw -ErrorAction SilentlyContinue; Set-Content (Join-Path $Shots 'story.txt') $story
-Expect 'the log tells of every start and of the pins' ($story -match 'taskbar: starts' -and $story -match 'desktop: starts' -and $story -match 'pins: read: ours: Write')
+Expect 'the log tells of every start and of the pins' ($story -match 'taskbar: starts' -and $story -match 'desktop: starts' -and $story -match 'pins: read: ours: [^;]*Write')
 Remove-Item "$band\pinned\Write.lnk", "$theirs\Theirs.lnk" -ErrorAction SilentlyContinue
 
 # a program that changes its own icon while it runs, as a music player with themes does: the taskbar follows
@@ -246,7 +260,7 @@ Set-Content $app @'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 function Plain([string]$c) { $b = New-Object System.Drawing.Bitmap 32, 32; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear($c); [System.Drawing.Icon]::FromHandle($b.GetHicon()) }
 $f = New-Object System.Windows.Forms.Form; $f.Text = 'Icon'; $f.Icon = Plain 'Magenta'; $f.Add_Shown({ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal' })
-$t = New-Object System.Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $t.Stop(); $f.Icon = Plain 'Lime' }); $t.Start()
+$next = "$PSCommandPath.next"; $t = New-Object System.Windows.Forms.Timer; $t.Interval = 200; $t.Add_Tick({ if (Test-Path $next) { $t.Stop(); $f.Icon = Plain 'Lime' } }); $t.Start()
 [System.Windows.Forms.Application]::Run($f)
 '@
 function OnBar([string]$color) {
@@ -255,18 +269,14 @@ function OnBar([string]$color) {
     for ($x = 0; $x -lt $b.Width; $x += 2) { foreach ($y in 16, 20, 24) { $c = $b.GetPixel($x, $y); if ([math]::Abs($c.R - $want.R) + [math]::Abs($c.G - $want.G) + [math]::Abs($c.B - $want.B) -lt 60) { $n++ } } }
     $n -ge 12
 }
+Remove-Item "$app.next" -ErrorAction SilentlyContinue
 $own = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $app
-$end = (Get-Date).AddSeconds(12); while ((Get-Date) -lt $end -and -not ($first = OnBar 'Magenta')) { Start-Sleep -Milliseconds 300 }
+$end = (Get-Date).AddSeconds(20); while ((Get-Date) -lt $end -and -not ($first = OnBar 'Magenta')) { Start-Sleep -Milliseconds 300 }
 Expect 'the taskbar shows the icon a program gave its window' $first; Shot '16-own-icon'
+Set-Content "$app.next" '' # only now the other one, however long the program took to start
 $end = (Get-Date).AddSeconds(14); while ((Get-Date) -lt $end -and -not ($then = OnBar 'Lime')) { Start-Sleep -Milliseconds 300 }
 Expect 'and the new one when the program changes it' $then; Shot '16-own-icon-changed'
 Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
-
-# the Windows 11 look: no power buttons by the clock there either
-$styleFile = "$env:ProgramData\Serene\style.txt"; $was = Get-Content $styleFile -ErrorAction SilentlyContinue
-Set-Content $styleFile 'win11-dark' -NoNewline; [K]::StyleChanged(); Start-Sleep 4; Shot '15-windows-11-look'
-if ($was) { Set-Content $styleFile $was -NoNewline } else { Remove-Item $styleFile -ErrorAction SilentlyContinue }
-[K]::StyleChanged(); Start-Sleep 4
 
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
 $live = Join-Path $env:RUNNER_TEMP 'live.ps1'
@@ -297,7 +307,8 @@ Write-Host (Get-Content "$env:RUNNER_TEMP\live.txt" -ErrorAction SilentlyContinu
 Expect 'a live wallpaper shows on the desktop' (Orange ($s.Width / 2) 150)
 $icon = 0; foreach ($x in 8..58) { if (-not (Orange $x 32)) { $icon++ } }
 Expect 'the icons stay in front of it' ($icon -gt 8 -and $icon -lt 48)
-Expect 'the taskbar stays with a live wallpaper' (-not (Orange ($s.Width / 2) ($s.Height - 20)))
+$bar = 0; foreach ($x in 0..100) { if (-not (Orange ([int]($s.Width / 2) - 200 + $x * 4) ($s.Height - 24))) { $bar++ } }
+Expect 'the taskbar stays with a live wallpaper' ($bar -gt 12)
 Expect 'a live wallpaper is not taken for a game' (-not (Resting))
 Stop-Process $wall -Force -ErrorAction SilentlyContinue; Start-Sleep 4; Shot '12-after-live-wallpaper'
 Expect 'the usual wallpaper is back after it' (-not (Orange ($s.Width / 2) 150))

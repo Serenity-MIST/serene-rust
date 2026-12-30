@@ -250,8 +250,8 @@ pub(crate) unsafe fn refresh(h: HWND) {
             unsafe { PostMessageW(hw as HWND, WM_RESULTS, 0, 0) };
         };
         show(res.clone());
-        // the phone takes its time: what it has comes under the rest
-        let more = on_phone::rows(&q, || QUERY_SEQ.load(SeqCst) == seq);
+        // what the phone has comes under the rest
+        let more = on_phone::rows(&q);
         if !more.is_empty() { res.extend(more); show(res); }
     });
 }

@@ -20,9 +20,9 @@ fn number(x: impl Hash) -> u64 {
     h.finish()
 }
 
-/// The language and the style. A program that missed the message about a change finds out by itself, at any moment (an
+/// The language, light or dark, and the accent. A program that missed the message about a change finds out by itself, at any moment (an
 /// elevated one always misses it); then everything is painted.
-pub type Dress = (serene_common::Lang, serene_common::style::Style);
+pub type Dress = (serene_common::Lang, bool, u32);
 
 /// The parts of the page with a table. None: it is painted as a whole.
 pub fn looks(ui: &Ui, d: &Data, scale: f64) -> Option<Vec<Look>> {
@@ -66,7 +66,7 @@ fn changed(was: &[Look], now: &[Look]) -> Option<Vec<R>> {
 impl App {
     /// After a refresh: only what looks different is painted.
     pub(super) fn invalidate_changed(&self) {
-        let dress = Some((serene_common::lang(), serene_common::style::style()));
+        let dress = Some((serene_common::lang(), serene_common::style::light(), serene_common::style::pal().accent));
         if self.dress.replace(dress) != dress {
             return self.invalidate();
         }

@@ -1,6 +1,5 @@
 //! serenebar: a bar on every other monitor (#124), like Windows 11's: Start, the same pins and windows, the clock, and the
-//! tray icons chosen for that monitor (#305). The system group stays on the main bar. With the Oxid style it is the main
-//! dock itself, drawn a second time (dock.rs); on the Left and Right edges it stands vertically along the monitor's height.
+//! tray icons chosen for that monitor (#305). The system group stays on the main bar. On the Left and Right edges it stands vertically along the monitor's height.
 //! A button with windows shows their previews on hover, and a click on one with several steps through them. A right click
 //! opens the same menus as on the primary bar (app menu, the bar menu, Start, the clock), next to this bar at the click.
 use super::*;
@@ -10,17 +9,7 @@ use super::workarea::{bar_rect, work};
 use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, HMONITOR, MONITORINFOEXW, MonitorFromPoint};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext};
 
-mod dock; // the Oxid dock on these monitors
-mod dock_anim;
-mod dock_mouse;
 mod drag;
-mod notch;
-mod own; // the settings a dock has of its own
-pub(crate) use dock::{hides, icon_for, lent, tick};
-pub(crate) use dock_anim::is_sliding as dock_sliding;
-pub(crate) use dock_mouse::fly_pos;
-pub(crate) use notch::{notch, notches};
-pub(crate) use own::{any_bell, any_liquid};
 
 thread_local! {
     pub(super) static FRAMES: RefCell<HashMap<HWND, Cell<FrameBuf>>> = RefCell::new(HashMap::new());
@@ -28,7 +17,7 @@ thread_local! {
     // the scale the rest of the bar (and the shared icon caches) run at, noted while a bar is drawn at its own monitor's scale
     static BASE: Cell<f32> = const { Cell::new(1.0) };
     static DEPTH: Cell<u32> = const { Cell::new(0) };
-    // icon caches of the other scales (scale in percent; an Oxid dock: minus the icon's size, px): the shared ones hold icons rendered at the main bar's pixel size,
+    // icon caches of the other scales (scale in percent): the shared ones hold icons rendered at the main bar's pixel size,
     // and a 24 px icon stretched over 42 px is jagged, so each scale gets icons rendered at its own size
     pub(super) static ICONS: RefCell<HashMap<i32, HashMap<String, HICON>>> = RefCell::new(HashMap::new());
     pub(super) static HOT: Cell<(HWND, i32)> = const { Cell::new((null_mut(), NONE)) };
@@ -170,20 +159,10 @@ pub(super) unsafe fn at_monitor<R>(hwnd: HWND, f: impl FnOnce() -> R) -> R {
 /// main bar's anyway or the shell has none): pins by their shortcut, running apps the way the main bar finds theirs.
 pub(super) unsafe fn crisp_icon(b: &Btn, fallback: HICON) -> HICON {
     let scale = SCALE.get();
-    // an Oxid dock may have its own icon size: its icons are kept by their size in pixels (negative, apart from the scales)
-    let px = if crate::mac_dock() { -crate::mac::icon_load_px() } else { 0 };
-    let main_px = if px == 0 {
-        0
-    } else {
-        SCALE.set(BASE.get());
-        let main = i18n::style::lend(None, crate::mac::icon_load_px);
-        SCALE.set(scale);
-        -main
-    };
-    if (scale - BASE.get()).abs() < 0.01 && px == main_px {
+    if (scale - BASE.get()).abs() < 0.01 {
         return fallback;
     }
-    let key = if px == 0 { (scale * 100.0).round() as i32 } else { px };
+    let key = (scale * 100.0).round() as i32;
     let ic = match b.pin {
         Some(p) => {
             let pin = PINS.with_borrow(|pins| pins.get(p).map(|p| (p.lnk.clone(), p.target.clone(), p.file_manager)));
@@ -256,8 +235,8 @@ pub(crate) use monitors::{drifted, invalidate, invalidate_widgets, keep_bar_awak
 /// Where button `i` is on the bar of `w`'s monitor, on screen: a window there minimizes into it. None on the main bar's monitor.
 pub(crate) unsafe fn button_rect(w: HWND, i: i32) -> Option<RECT> {
     let bar = bar_on(&bars(), crate::mon_id(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST)))?;
-    let c = at_monitor(bar, || if crate::mac_dock() { dock::button_cx(bar, i) } else { wnd::button_cx(bar, i) })?;
-    Some(button_box(dock::stands(bar), c, vert()))
+    let c = at_monitor(bar, || wnd::button_cx(bar, i))?;
+    Some(button_box({ let mut r: RECT = zeroed(); GetWindowRect(bar, &mut r); [r.left, r.top, r.right, r.bottom] }, c, vert()))
 }
 
 /// The button with its middle at `c` along a bar that stands at `b`, as long as the bar is thick.

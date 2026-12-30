@@ -162,7 +162,7 @@ fn act(what: Act) {
 /// The title bar in the colours of the rest.
 unsafe fn frame(hwnd: HWND) {
     let set = |what: i32, v: u32| unsafe { DwmSetWindowAttribute(hwnd, what as u32, (&raw const v).cast(), 4) };
-    set(DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(!style::style().light()));
+    set(DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(!style::light()));
     set(DWMWA_CAPTION_COLOR, style::pal().bg);
     set(DWMWA_TEXT_COLOR, style::pal().text);
 }

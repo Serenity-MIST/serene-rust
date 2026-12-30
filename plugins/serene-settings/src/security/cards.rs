@@ -31,13 +31,6 @@ pub(super) fn shown_cards() -> Rc<Vec<CardInfo>> {
     c
 }
 
-/// No card asks for attention (old entries of the history aside); None until Defender has answered.
-pub(crate) fn all_good() -> Option<bool> {
-    let list = cards();
-    def_snapshot()?;
-    Some(!list.iter().any(|c| c.badge == Badge::Warn && c.target != CardTarget::View(SecView::History)))
-}
-
 pub(super) fn cards() -> Vec<CardInfo> {
     if def_snapshot().is_none() {
         read_defender();
@@ -128,57 +121,6 @@ pub(super) fn cards() -> Vec<CardInfo> {
             target: CardTarget::View(SecView::History),
         },
     ]
-}
-
-pub(super) const CARD_TOP: i32 = HEAD + 20;
-pub(super) const CARD_H: i32 = 176;
-pub(super) const CARD_GAP: i32 = 14;
-
-pub(super) fn grid_cols(area_logical: i32) -> usize {
-    match area_logical {
-        ..460 => 2,
-        460..820 => 3,
-        _ => 4,
-    }
-}
-
-pub(crate) fn card_count() -> usize {
-    shown_cards().len()
-}
-
-/// Card `idx` for a view scrolled by `scroll` (device px).
-pub(crate) fn card_rect(idx: usize, cw: i32, dpi: i32, scroll: i32) -> RECT {
-    let p = |v: i32| v * dpi / 96;
-    let (start_x, end) = col(cw, dpi);
-    let area_w = end - start_x;
-    let cols = grid_cols(area_w * 96 / dpi.max(1));
-    let gap = p(CARD_GAP);
-    let card_w = (area_w - gap * (cols as i32 - 1)) / cols as i32;
-    let card_h = p(CARD_H);
-    let top0 = p(CARD_TOP) - scroll;
-    let (c, row) = ((idx % cols) as i32, (idx / cols) as i32);
-    let left = start_x + c * (card_w + gap);
-    let top = top0 + row * (card_h + gap);
-    RECT { left, top, right: left + card_w, bottom: top + card_h }
-}
-
-pub(crate) fn home_max_scroll(cw: i32, ch: i32, dpi: i32) -> i32 {
-    let ch_l = ch * 96 / dpi.max(1);
-    let (l, r) = col(cw, dpi);
-    let cols = grid_cols((r - l) * 96 / dpi.max(1));
-    let rows_n = 8usize.div_ceil(cols) as i32;
-    let content_h = CARD_TOP + rows_n * CARD_H + (rows_n - 1) * CARD_GAP + 28;
-    (content_h - ch_l).max(0)
-}
-
-pub(crate) fn card_at(cw: i32, dpi: i32, scroll: i32, x: i32, y: i32) -> Option<usize> {
-    if y < HEAD * dpi / 96 {
-        return None;
-    }
-    (0..8).find(|&i| {
-        let r = card_rect(i, cw, dpi, scroll * dpi / 96);
-        x >= r.left && x < r.right && y >= r.top && y < r.bottom
-    })
 }
 
 /// The cards as text: title, line below, glyph, colour (0x00BBGGRR; green or amber when they have a state).

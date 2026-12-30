@@ -15,7 +15,7 @@ pub(crate) mod machine_class;
 pub(crate) mod overlay_host;
 pub(crate) mod pipe;
 pub(crate) mod placeholders;
-mod remote_clip;
+pub(crate) mod remote_clip;
 mod remote_drop;
 
 use std::path::{Path, PathBuf};
@@ -51,7 +51,7 @@ pub(crate) use arke_platform::windows::{
     file_in_use, fixed_drive_roots, is_network_path, listed_drives, lower_io_priority,
     mouse_hover_time, move_cursor_to, network_drive_roots, os_str_to_wide, os_string_from_wide,
     raw_command_line, read_reg_dword, read_reg_string, reg_subkeys, run_elevated, set_dark_frame,
-    shortcut_naming, shutting_down, snap_to_default_button, supports_mica, system_accent,
+    shortcut_naming, shutting_down, snap_to_default_button, supports_mica,
     system_display_locale, system_text_size, text_locale, too_old_for_windows, ui_locale,
     user_locale_name, webdav_transport, wheel_lines_per_notch, windows_front_to_back,
     windows_version,

@@ -2,41 +2,12 @@ use crate::*;
 use super::warn;
 use super::shell_transfer::{self, AfterTransfer, DropTransfer};
 
-pub(crate) const CLOSE_TIMER: usize = 16;
-pub(crate) const RESORT_TIMER: usize = 13;
-
 pub(super) fn clipboard_sequence() -> u32 {
     unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() }
 }
 
 pub(super) fn clear_cut(completed: bool, original: u32, current: u32) -> bool {
     completed && original != 0 && original == current
-}
-
-/// Closing the window while a job or background Shell transfer runs, or pastes wait: it only hides, and closes once
-/// they are done. The progress dialog, async-drop handles and the queue live on this thread.
-pub(crate) fn defer_job_close(h: HWND) -> bool {
-    if !at_work() || unsafe { SetTimer(h, CLOSE_TIMER, 500, None) } == 0 { return false; }
-    CLOSING.set(Some(0));
-    unsafe { ShowWindow(h, SW_HIDE) };
-    true
-}
-
-fn at_work() -> bool { jobs::busy() || QUEUED.with_borrow(|q| !q.is_empty()) || shell_transfer::busy() }
-
-/// CLOSE_TIMER: closes the hidden window after two idle ticks in a row, as WM_JOB comes a moment after the job's end, and
-/// not under a message box about it.
-pub(crate) fn finish_close(h: HWND) {
-    let Some(idle) = CLOSING.get() else { return };
-    if at_work() || unsafe { IsWindowEnabled(h) } == 0 { return CLOSING.set(Some(0)); }
-    if idle == 0 { return CLOSING.set(Some(1)); }
-    CLOSING.set(None);
-    unsafe { KillTimer(h, CLOSE_TIMER); PostMessageW(h, WM_CLOSE, 0, 0); }
-}
-
-/// Another program or start asks this window for a folder: one hidden by `defer_job_close` comes back.
-pub(crate) fn keep_open(h: HWND) {
-    if CLOSING.take().is_some() { unsafe { KillTimer(h, CLOSE_TIMER); ShowWindow(h, SW_SHOW); } }
 }
 
 /// Transfers that arrived while a `jobs::copy` was running: one fast job at a time (see `start_transfer`).
@@ -103,7 +74,6 @@ pub(crate) fn start_transfer(
 
 /// Handles a deferred drag-and-drop transfer posted by `IDropTarget::Drop` (`WM_DROP_TRANSFER`).
 pub(crate) fn run_drop(h: HWND, drop: DropTransfer) {
-    super::pasted::remember_selection();
     start_transfer(h, drop.paths, drop.dir, drop.cut, 0, drop.after, drop.async_drop);
 }
 
@@ -137,6 +107,7 @@ pub(crate) fn paste(h: HWND, dir: &PathBuf) -> bool {
             if crate::clipboard_file::available() { crate::clipboard_file::paste_data(h, dir); }
             return false;
         }
+        if sh::paste_handover(dir) { return false; } // nothing of ours to wait for
         return shell_transfer::start_paste_items(h, dir.clone());
     };
     start_transfer(h, paths, dir.clone(), cut, clipboard, AfterTransfer::Paste, None)
@@ -170,14 +141,13 @@ pub(crate) fn make_shortcuts(h: HWND, paths: &[PathBuf], dir: &Path) -> Vec<Path
 pub(crate) fn shortcuts_on_desktop(h: HWND, paths: &[PathBuf]) {
     if let Some(desktop_dir) = sh::desktop_dirs().into_iter().next() {
         let made = make_shortcuts(h, paths, &desktop_dir);
-        if desk() && !made.is_empty() { reload(h); }
+        if !made.is_empty() { reload(); }
     }
 }
 
-/// Whether "Create shortcut" can work on `paths`, shown in `dir`: a drive, This PC and the Recycle Bin have no file to
-/// point a `.lnk` at, and This PC is no folder to put one in.
-pub(crate) fn can_make_shortcuts(paths: &[PathBuf], dir: &Path) -> bool {
-    !no_folder(dir) && !paths.is_empty() && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some() && !is_bin(p))
+/// Whether "Create shortcut" can work on `paths`: a drive, This PC and the Recycle Bin have no file to point a `.lnk` at.
+pub(crate) fn can_make_shortcuts(paths: &[PathBuf]) -> bool {
+    !paths.is_empty() && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some() && !is_bin(p))
 }
 
 pub(crate) fn create_shortcut_label() -> &'static str {
@@ -207,7 +177,6 @@ pub(crate) fn drain_queued(h: HWND) {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,11 +201,10 @@ mod tests {
     fn shortcuts_are_offered_for_files_and_folders_only() {
         let dir = Path::new(r"C:\work");
         let (file, folder) = (dir.join("a.txt"), dir.join("sub"));
-        assert!(can_make_shortcuts(&[file.clone(), folder], dir));
-        assert!(!can_make_shortcuts(&[], dir));
-        assert!(!can_make_shortcuts(&[PathBuf::from(r"D:\")], dir), "a drive has no name to give the shortcut");
-        assert!(!can_make_shortcuts(&[file.clone(), PathBuf::from(BIN)], dir));
-        assert!(!can_make_shortcuts(&[file], Path::new(THIS_PC)));
+        assert!(can_make_shortcuts(&[file.clone(), folder]));
+        assert!(!can_make_shortcuts(&[]));
+        assert!(!can_make_shortcuts(&[PathBuf::from(r"D:\")]), "a drive has no name to give the shortcut");
+        assert!(!can_make_shortcuts(&[file.clone(), PathBuf::from(BIN)]));
     }
 
     #[test]

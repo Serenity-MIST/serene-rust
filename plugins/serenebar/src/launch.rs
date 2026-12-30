@@ -3,18 +3,6 @@
 
 use super::*;
 
-/// The junk remover (purge, installed on request): lists what it would delete and asks for YES in its own elevated console.
-pub(crate) fn purge_installed() -> bool {
-    std::env::var_os("ProgramFiles").is_some_and(|pf| PathBuf::from(pf).join(r"purge\purge.exe").is_file())
-}
-
-pub(super) unsafe fn open_purge() {
-    if let Some(pf) = std::env::var_os("ProgramFiles") {
-        let exe = PathBuf::from(pf).join(r"purge\purge.exe");
-        ShellExecuteW(null_mut(), wide("runas").as_ptr(), wide(&exe.to_string_lossy()).as_ptr(), wide("--ask").as_ptr(), null(), SW_SHOWNORMAL);
-    }
-}
-
 pub(super) unsafe fn open_cleaner() {
     let Some(pf) = std::env::var_os("ProgramFiles") else { return };
     let exe = PathBuf::from(pf).join(r"serenetasks\serene-clean.exe");
@@ -85,16 +73,11 @@ pub(crate) unsafe fn show_launcher(h: HWND, mode: usize) {
 pub(super) unsafe fn start_menu(cx: i32) {
     let (mut items, mut targets, mut letters) = (Vec::new(), Vec::new(), Vec::new());
     let hibernate = serene_common::power::can_hibernate();
-    let update = crate::mac() && crate::mac::update_waits(); // a Windows update waits for the restart (the macOS style)
     for ((i, (ru, en, ja, pt, zh, to)), k) in WINX_TOOLS.iter().chain(WINX_POWER.iter()).enumerate().zip(WINX_KEYS) {
         if *to == "!hibernate" && !hibernate {
             continue; // switched off in Windows: the item would do nothing (#458)
         }
-        let it = match *to {
-            "!restart" if update => fly::MItem::new(t!("Обновить и перезагрузить", "Update and restart", ar: "التحديث وإعادة التشغيل", tw: "更新並重新啟動", zh: "更新并重启", es: "Actualizar y reiniciar", uk: "Оновити та перезавантажити", fr: "Mettre à jour et redémarrer", de: "Aktualisieren und neu starten", tr: "Güncelle ve yeniden başlat", pl: "Zaktualizuj i uruchom ponownie")),
-            "!shutdown" if update => fly::MItem::new(t!("Обновить и выключить", "Update and shut down", ar: "التحديث وإيقاف التشغيل", tw: "更新並關機", zh: "更新并关机", es: "Actualizar y apagar", uk: "Оновити та завершити роботу", fr: "Mettre à jour et arrêter", de: "Aktualisieren und herunterfahren", tr: "Güncelle ve kapat", pl: "Zaktualizuj i zamknij system")),
-            _ => fly::MItem::new(serene_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh))),
-        };
+        let it = fly::MItem::new(serene_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh)));
         items.push(if i == WINX_TOOLS.len() { it.sep() } else { it });
         targets.push(*to);
         letters.push(k);
@@ -112,8 +95,8 @@ pub(super) unsafe fn start_menu(cx: i32) {
             "!lock" => if ask_power(0) { quiet(Command::new("rundll32.exe").args(["user32.dll,LockWorkStation"])) },
             "!sleep" => if ask_power(1) { fly::sleep_now() },
             "!hibernate" => if ask_power(4) { let _ = serene_common::power::shutdown_exe(&["/h"]); },
-            "!restart" => if ask_power(2) && !(update && crate::mac::power_with_update(true)) { let _ = serene_common::power::Action::Restart.run(); },
-            "!shutdown" => if ask_power(3) && !(update && crate::mac::power_with_update(false)) { let _ = serene_common::power::Action::ShutDown.run(); },
+            "!restart" => if ask_power(2) { let _ = serene_common::power::Action::Restart.run(); },
+            "!shutdown" => if ask_power(3) { let _ = serene_common::power::Action::ShutDown.run(); },
             _ => open(&wide(to)),
         }
     });
@@ -123,10 +106,15 @@ pub(super) unsafe fn start_menu(cx: i32) {
 pub(crate) fn winserene_settings() -> Option<PathBuf> {
     std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"serene-settings\serene-settings.exe")).filter(|p| p.is_file())
 }
-/// Redirects "Bar settings" to Serene Settings' Serenebar page when installed; falls back to the built-in window.
+/// Where Serene Settings can be downloaded: this computer has the bar without it.
+pub(crate) unsafe fn settings_page() {
+    open(&wide(&format!("{}/latest", i18n::install::RELEASE_BASE)));
+}
+
+/// The bar's page of Serene Settings, or without it the page to get it from.
 pub(crate) unsafe fn open_bar_settings() {
     if !winserene_settings().is_some_and(|exe| serene_common::launch::executable_args(&exe, &["serenebar"])) {
-        bar_settings();
+        settings_page();
     }
 }
 

@@ -102,9 +102,9 @@ pub(crate) fn sort_sheet_items(sheet: &mut Sheet, col: usize) -> bool {
         let dir = md.as_ref().is_some_and(|m| m.is_dir());
         let size = if dir { SIZE_UNKNOWN } else { md.as_ref().map_or(0, |m| m.len()) };
         let time = md.as_ref().map_or(0, |m| m.last_write_time());
-        Row { display_date: None, name: name.clone(), dir, size, time, icon: -1, thumb: -2, hdr: false, grp: -1 }
+        Row { name: name.clone(), dir, size, time, icon: -1 }
     }).collect();
-    crate::listing::sort_rows(&mut rows, col, true, None);
+    crate::listing::sort_rows(&mut rows, col, true);
     sheet.items = rows.into_iter().map(|r| r.name).collect();
     let changed = sheet.items != before;
     // A sort that produced no movement still materializes the chosen order for a mirror whose runtime list had not

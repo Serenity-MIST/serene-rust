@@ -29,20 +29,19 @@ thread_local! {
     pub(super) static QUERY_GEN: Cell<u64> = const { Cell::new(0) };
     pub(super) static PINNED_GEN: Cell<u64> = const { Cell::new(0) };
     pub(super) static OPEN_GROUP_GEN: Cell<u64> = const { Cell::new(0) };
-    pub(super) static FILTER_CACHE: RefCell<Option<((u64, u64, u64, u64, u64, u64), Vec<usize>, Seg)>> = const { RefCell::new(None) };
-    pub(super) static SEG: Cell<Seg> = const { Cell::new(Seg { at: 0, n: 0, new: 0 }) }; // the recent apps in the list as it is shown
+    pub(super) static FILTER_CACHE: RefCell<Option<((u64, u64, u64, u64, u64), Vec<usize>)>> = const { RefCell::new(None) };
+    pub(super) static SEG: Cell<Seg> = const { Cell::new(Seg { at: 0, n: 0 }) }; // the recent apps in the list as it is shown
     pub(super) static SCROLL: Cell<usize> = const { Cell::new(0) };
     pub(super) static SELALL: Cell<bool> = const { Cell::new(false) }; // Ctrl+A in the search: the next key replaces the query
     pub(super) static ICONS: RefCell<HashMap<Vec<u16>, HICON>> = RefCell::new(HashMap::new()); // by path: the app list is reloaded and reordered
     pub(super) static ICON_RETRY: RefCell<HashSet<Vec<u16>>> = RefCell::new(HashSet::new()); // paths whose icon failed once: retried once
     pub(super) static SEL: Cell<usize> = const { Cell::new(0) }; // Start: the row Enter opens (arrow keys move it)
-    pub(super) static CHOSEN: Cell<bool> = const { Cell::new(false) }; // Start: an arrow explicitly chose SEL; otherwise favourites lead
+    pub(super) static CHOSEN: Cell<bool> = const { Cell::new(false) }; // Start: an arrow explicitly chose SEL
     pub(super) static OVER: Cell<Option<Act>> = const { Cell::new(None) };
     pub(super) static DRAG: Cell<u8> = const { Cell::new(0) }; // 0 none, 1 volume slider, 2 brightness slider, 3 app volume slider
     pub(super) static MENU_X: Cell<i32> = const { Cell::new(0) };
     pub(super) static CAL_MINI: Cell<bool> = const { Cell::new(false) }; // the calendar shows the month alone (opened from the island's date)
     pub(super) static CONFIRM: Cell<i32> = const { Cell::new(-1) }; // 0..5 (the power index) while Start asks "really?", else -1
-    pub(super) static POWER_MENU: Cell<bool> = const { Cell::new(false) }; // Win7 Start: the shut-down button's arrow opened the power menu
     pub(super) static FIN: Cell<(i32, i32)> = const { Cell::new((0, 0)) }; // where the open flyout rests
     pub(super) static FIN_TOP: Cell<bool> = const { Cell::new(false) }; // fixed top rather than fixed bottom on resize
     pub(super) static ICON_WAIT: Cell<bool> = const { Cell::new(false) }; // ICON_TIMER runs on the open panel
@@ -64,7 +63,6 @@ thread_local! {
     pub(super) static BT_SCAN_SPIN: Cell<u64> = const { Cell::new(0) };
     pub(super) static BT_READ: RefCell<ReadSlot<BtSnapshot>> = const { RefCell::new(ReadSlot::new()) };
 }
-
 
 pub(super) static FLY_HW: AtomicIsize = AtomicIsize::new(0); // current open flyout HWND for keyboard-hook Esc dismissal
 pub(super) static EXE_GEN: AtomicU64 = AtomicU64::new(0);
@@ -112,7 +110,6 @@ pub(super) struct NetworkSnapshot {
 }
 
 // ---------- geometry ----------
-
 
 /// One row of a menu flyout: a label (with a window's icon when it stands for a window), a dim keyboard hint on the right,
 /// a dot when it is the current choice, red when it destroys something, a separator line above it when `sep`. With `sub` it
@@ -187,22 +184,17 @@ thread_local! {
 }
 /// The menu's width and row height without the open menu's own adjustments: the settings' Bar menu editor draws
 /// its picture of the menu at the same size (the Mac's menus are narrower and denser).
-pub(crate) fn menu_width() -> i32 { if crate::mac() { 252 } else { MW } }
-pub(crate) fn menu_row_h() -> i32 { if crate::mac() { 30 } else { MROW } }
+pub(crate) fn menu_width() -> i32 { MW }
+pub(crate) fn menu_row_h() -> i32 { MROW }
 
 /// The menu's width, row height and header height: the Mac's menus are narrower and denser.
 pub(super) fn mw() -> i32 {
     menu_width() + MENU_ADD.get().1
 }
 pub(super) fn mrow() -> i32 { menu_row_h() }
-pub(super) fn mhead_h() -> i32 { if crate::mac() { 50 } else { MHEAD_H } }
+pub(super) fn mhead_h() -> i32 { MHEAD_H }
 
 pub use serene_common::power::sleep_now;
-
-/// Start's restart and shut down buttons finish a waiting Windows update on the way (the macOS style).
-pub(super) fn update_at_power() -> bool {
-    crate::start_mac() && crate::mac::update_waits()
-}
 
 #[derive(Clone, Copy)]
 pub(super) struct QuickState {
@@ -231,7 +223,6 @@ impl QuickState {
 pub(super) unsafe fn query_changed(hw: HWND) {
     close_start_letters();
     close_pin_group(hw, false);
-    POWER_MENU.set(false);
     cancel_pin_drag(true);
     QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
     SCROLL.set(0);

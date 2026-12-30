@@ -36,6 +36,7 @@
 //! - Volumes the search index follows live through the change journal (background service) are
 //!   answered from the index in one pass instead of a walk (`IndexService::child_dir_sizes`);
 //!   folders the index skips are still walked, so totals are the same. Others are walked.
+//!   Serene's search service is asked next (`suite_index.rs`): it has every file's size.
 //! - Can be turned off with the "Calculate folder sizes" setting.
 //! - Folders among search results show what the cache knows; none is walked for them
 //!   ([`Explorer::hit_size`]).
@@ -1311,6 +1312,7 @@ impl Explorer {
             // The index answers the whole folder in one pass (subfolders it lacks are walked).
             let indexed: HashMap<String, DirSize> = index
                 .and_then(|svc| svc.child_dir_sizes(path, cancel))
+                .or_else(|| crate::suite_index::child_dir_sizes(path))
                 .map_or_default(|sizes| {
                     sizes
                         .into_iter()

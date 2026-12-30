@@ -177,7 +177,7 @@ pub(super) unsafe fn message(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Opti
     match msg {
         WM_SETFOCUS => {
             // A hidden system caret gives TSF clients the same position we paint.
-            CreateCaret(hw, null_mut(), 1, sc(if FLY.get() == Some(Kind::Cal) { 16 } else if crate::start_mac() { 24 } else { 20 }));
+            CreateCaret(hw, null_mut(), 1, sc(if FLY.get() == Some(Kind::Cal) { 16 } else { 20 }));
             position(hw);
             return None;
         }
@@ -264,7 +264,7 @@ pub(super) unsafe fn paint(dc: HDC, query: &str, field: RECT) -> bool {
     let top = field.top + sc(8);
     let bottom = field.bottom - sc(8);
     // the calendar's field blinks (#3840); the search field keeps its steady caret
-    if FLY.get() != Some(Kind::Cal) || CARET_ON.get() { fill(dc, RECT { left: cx, top, right: cx + sc(if crate::start_mac() { 2 } else { 1 }).max(1), bottom }, pal().accent, 0); }
+    if FLY.get() != Some(Kind::Cal) || CARET_ON.get() { fill(dc, RECT { left: cx, top, right: cx + sc(1).max(1), bottom }, pal().accent, 0); }
     let anchor = (cx, top, bottom);
     if ANCHOR.replace(Some(anchor)) != Some(anchor) { position(FH.get()); }
     len != 0

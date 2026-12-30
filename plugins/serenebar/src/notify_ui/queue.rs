@@ -21,12 +21,6 @@ impl NotifyQueue {
         self.pending.len().saturating_add(self.dropped_overflow)
     }
 
-    /// Returns the UID assigned to the most recently pushed card (whether it entered `visible` or `pending`).
-    #[cfg(feature = "notify-preview")]
-    pub(crate) fn last_uid(&self) -> u64 {
-        self.next_uid
-    }
-
     pub(crate) fn push(&mut self, mut card: ToastCard, max_visible: usize) -> Vec<ToastCard> {
         self.next_uid = self.next_uid.wrapping_add(1).max(1);
         card.uid = self.next_uid;

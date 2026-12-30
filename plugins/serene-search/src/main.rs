@@ -21,7 +21,7 @@ mod coverage;
 mod repair;
 use common::*;
 use serene_common::content::{self, LIST};
-use serene_common::search::{Exclude, NAMED, NAMED_ALL, NAMED_MAX, REQUEST_MAX, ask_excluding, excludes, is_launchable_ext, parse_excludes, path_tier, strip_app_ext};
+use serene_common::search::{COUNT, Exclude, NAMED, NAMED_ALL, NAMED_MAX, REQUEST_MAX, ask_excluding, excludes, is_launchable_ext, parse_excludes, path_tier, strip_app_ext};
 use windows_sys::Win32::{
     Foundation::*,
     Security::{Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW, SECURITY_ATTRIBUTES},
@@ -70,9 +70,13 @@ fn start_ntfs_service(drive: char) -> Result<(Arc<Mutex<Shared>>, bool, usize), 
     };
     unsafe { CloseHandle(h) };
     let count = idx.len();
+    let solid = serene_common::storage::probe_volume(drive).is_ok_and(|p| matches!(p.media, serene_common::storage::MediaKind::Nvme | serene_common::storage::MediaKind::Ssd));
     let idx = Arc::new(Mutex::new(Shared { idx, jid: j.UsnJournalID, usn, saved: loaded.then_some(usn) }));
     let sh = idx.clone();
     thread::spawn(move || maintain(drive, sh));
+    // the sizes of all files, once the start is over; a disk that turns is read only when somebody asks for a folder's size
+    let sh = idx.clone();
+    if solid { thread::spawn(move || { thread::sleep(Duration::from_secs(90)); serene_common::gaming::wait_over(); index::sizes::learn(drive, &sh); }); }
     let sh = idx.clone();
     thread::spawn(move || loop {
         serene_common::gaming::wait_over();
@@ -126,15 +130,13 @@ fn serve(drive: char, allow: Option<String>) -> Result<(), String> {
         pipes.push(pipe as usize);
     }
     let own = pipes.pop().unwrap_or_default();
-    for pipe in pipes {
-        let idx = idx.clone();
-        thread::spawn(move || answer(pipe as HANDLE, drive, &idx));
-    }
-    answer(own as HANDLE, drive, &idx)
+    let idx: &'static Mutex<Shared> = Box::leak(Box::new(idx)); // as long as the process
+    for pipe in pipes { thread::spawn(move || answer(pipe as HANDLE, drive, idx)); }
+    answer(own as HANDLE, drive, idx)
 }
 
 /// One pipe instance: a client at a time, for ever.
-fn answer(pipe: HANDLE, drive: char, idx: &Mutex<Shared>) -> ! {
+fn answer(pipe: HANDLE, drive: char, idx: &'static Mutex<Shared>) -> ! {
     let watch = watch::Watch::new();
     loop {
         let ok = unsafe { ConnectNamedPipe(pipe, ptr::null_mut()) };
@@ -151,6 +153,8 @@ fn answer(pipe: HANDLE, drive: char, idx: &Mutex<Shared>) -> ! {
                 let rules: Vec<Exclude> = parse_excludes(rest).into_iter().filter(|r| r.drive.is_none_or(|d| d == drive)).collect();
                 // a query that panics gets no answer, the pipe goes on to the next one
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match list {
+                    Some(l) if l.starts_with(index::sizes::SIZES) => Some(index::sizes::reply(drive, idx, l[index::sizes::SIZES.len()..].trim_start_matches(LIST))),
+                    Some(l) if l == COUNT => Some(format!("{COUNT}\n{}\n", lock(idx).idx.len())),
                     Some(l) => Some(list_files(&lock(idx).idx, drive, l, &rules)),
                     None => (!terms.is_empty()).then(|| render(&lock(idx).idx, drive, &terms, &rules)),
                 })).ok().flatten();

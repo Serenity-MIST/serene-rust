@@ -43,7 +43,6 @@ pub(crate) struct Page {
     pub(crate) bar: Bar,
     pub(crate) filter: bool,
     pub(crate) wants_keys: bool,
-    pub(crate) pictures: HashMap<usize, Arc<RenderImage>>,
     pub(crate) drawn: HashMap<usize, Drawn>,
     pub(crate) walls: Walls,
     pub(crate) dark: bool,
@@ -55,12 +54,9 @@ fn read(scale: f32) -> Page {
     let (number, title, inside) = front::page();
     let lines = front::lines();
     let mut drawn = HashMap::new();
-    let mut pictures = HashMap::new();
-    for line in lines.iter().filter(|l| matches!(l.control, front::Control::Picture { .. })) {
+    for line in lines.iter().filter(|l| matches!(l.control, front::Control::Drawn)) {
         if let Some(shapes) = front::drawn(line.row) {
             drawn.insert(line.row, shapes);
-        } else if let Some(picture) = front::picture(line.row, scale).and_then(image) {
-            pictures.insert(line.row, picture);
         }
     }
     let walls = read_walls(drawn.values(), scale);
@@ -72,7 +68,6 @@ fn read(scale: f32) -> Page {
         bar: front::bar_now(),
         filter: front::filter().is_some(),
         wants_keys: front::wants_keys(),
-        pictures,
         drawn,
         walls,
         dark: front::dark(),
@@ -204,9 +199,6 @@ impl Settings {
     fn take(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         let other = page.number != self.page.number || page.inside != self.page.inside || page.title != self.page.title;
         let old = std::mem::replace(&mut self.page, page);
-        for picture in old.pictures.into_values() {
-            cx.drop_image(picture, Some(window));
-        }
         for (wall, picture) in old.walls {
             if !self.page.walls.contains_key(&wall) {
                 cx.drop_image(picture, Some(window));
@@ -441,8 +433,5 @@ impl Render for Settings {
 impl Settings {
     pub(crate) fn page_lines(&self) -> &[Line] {
         &self.page.lines
-    }
-    pub(crate) fn picture_of(&self, row: usize) -> Option<Arc<RenderImage>> {
-        self.page.pictures.get(&row).cloned()
     }
 }

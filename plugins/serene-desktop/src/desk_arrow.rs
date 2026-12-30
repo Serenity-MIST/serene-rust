@@ -4,14 +4,14 @@
 //! Users can also toggle shortcut arrows off across the desktop and folder windows (#3949).
 #![allow(unsafe_op_in_unsafe_fn)]
 use std::{cell::RefCell, collections::HashMap, fs, path::{Path, PathBuf}, ptr, sync::{OnceLock, atomic::{AtomicBool, Ordering::Relaxed}}};
-use windows_sys::Win32::{Foundation::*, Graphics::{Gdi::{HDC, InvalidateRect}, GdiPlus::*}, System::LibraryLoader::*, UI::{Shell::SHDefExtractIconW, WindowsAndMessaging::*}};
+use windows_sys::Win32::{Foundation::*, Graphics::{GdiPlus::*}, System::LibraryLoader::*, UI::{Shell::SHDefExtractIconW, WindowsAndMessaging::*}};
 use serene_common::t;
 use crate::{desk_icons, w};
 
 static SHOWN: AtomicBool = AtomicBool::new(true);
 
 /// Present when the user chose to hide shortcut arrows on desktop and folder icons (#3949).
-fn marker() -> PathBuf { crate::place_file().with_file_name("no-shortcut-arrows") }
+fn marker() -> PathBuf { crate::settings_dir().join("no-shortcut-arrows") }
 
 pub(crate) fn load_in(path: &Path) -> bool { !path.exists() }
 
@@ -51,22 +51,10 @@ pub(crate) fn allow_broadcast(h: HWND) {
 
 /// Repaints this desktop or folder window after the shortcut arrow toggle changes.
 pub(crate) fn apply(h: HWND) {
-    if crate::desk() {
-        let list = crate::ST.with_borrow(|st| st.list);
-        unsafe {
-            if !list.is_null() { crate::desk_alpha::invalidate_wallpaper(list); }
-            crate::redraw_desktop(h);
-        }
-        return;
-    }
-    let (main_list, glist, active) = crate::ST.with_borrow(|st| (st.main_list, st.glist, st.list));
+    let list = crate::ST.with_borrow(|st| st.list);
     unsafe {
-        for l in [main_list, glist] {
-            if !l.is_null() { InvalidateRect(l, ptr::null(), 1); }
-        }
-        if !active.is_null() && active != main_list && active != glist {
-            InvalidateRect(active, ptr::null(), 1);
-        }
+        if !list.is_null() { crate::desk_alpha::invalidate_wallpaper(list); }
+        crate::redraw_desktop(h);
     }
 }
 
@@ -172,18 +160,6 @@ pub(crate) unsafe fn ensure(px: i32) -> *mut GpBitmap {
     let Some((buf, gp)) = load_custom(px).or_else(|| load_arrow(px)) else { return ptr::null_mut(); };
     ARROW.with_borrow_mut(|m| { m.insert(px, CachedArrow { gp, _buf: buf }); });
     gp
-}
-
-/// Draws the arrow over the square icon area at `(x, y, px)` on a GDI DC (details rows, file windows).
-pub(crate) unsafe fn draw_overlay(dc: HDC, x: i32, y: i32, px: i32) {
-    if px <= 0 || !shown() { return; }
-    let gp = ensure(px);
-    if gp.is_null() { return; }
-    let mut g: *mut GpGraphics = ptr::null_mut();
-    if GdipCreateFromHDC(dc, &mut g) == 0 && !g.is_null() {
-        GdipDrawImageRectI(g, gp as *mut GpImage, x, y, px, px);
-        GdipDeleteGraphics(g);
-    }
 }
 
 #[cfg(test)]

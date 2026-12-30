@@ -1,6 +1,6 @@
 //! A small window to answer a message of the phone: who wrote what, one line to type in, Enter sends.
 use super::{notices, wide};
-use serene_common::{style::{pal, style, ui_face}, t};
+use serene_common::{style::{pal, light, ui_face}, t};
 use std::{cell::{Cell, RefCell}, mem::zeroed, ptr::{null, null_mut}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*}, System::LibraryLoader::GetModuleHandleW, UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::{SetFocus, VK_ESCAPE, VK_RETURN}, WindowsAndMessaging::*}};
 
@@ -21,7 +21,7 @@ pub fn show(key: String, who: String, text: String) {
         let h = CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), wide(&who).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return; }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4);
         let p = |n: i32| n * GetDpiForWindow(h).max(96) as i32 / 96;

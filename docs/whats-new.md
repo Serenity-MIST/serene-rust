@@ -1,24 +1,33 @@
 Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
-**New in this version: your Android phone, as a part of the PC.** At home, over your own Wi-Fi. No account, no server, no internet.
-- The phone stands under This PC like a USB stick: open it, copy and paste both ways. A copy goes on by itself after the Wi-Fi was gone.
-- The Serene app opens the PC's folders on the phone, takes files, sends whatever you share to it, and searches the PC.
-- "Send to phone" in the right-click menu, and the phone's files in the search.
-- What you copy on the PC is on the phone. A copied address can be opened there with a tap.
-- The phone's battery in the quick panel, and Find my phone: it rings even when it is silent.
-- The phone is a touchpad, a keyboard and a remote: volume, pause, next, lock, sleep.
-- New photos and screenshots are on the PC at once.
-- Quiet on one is quiet on both.
-- The phone's screen on the PC, with mouse and keyboard (through Android's own Wireless debugging).
-- The app takes the colour of your wallpaper.
+**One look.** Everything is Serene's own now, light or dark with Windows. The other themes, icon sets and old windows are gone, and with
+them the switch that brought the old solid taskbar back.
 
-Also: a click on a message that a program in the tray shows now reaches that program.
+**The phone**
+- What you copy on the phone is on the PC, without a tap. For that the app has a step to set up Wireless debugging, once. Without it, one tap
+  sends it, as before.
+- Pictures and Videos also show the phone's folders, with small previews. Nothing is copied: a file is fetched when you open it. New photos
+  stay on the phone unless you ask for them in the app.
+- Gallery: every photo and video of the PC and the phone, the newest first.
+- The search finds the phone's files at once, also while it is away.
+- It stays connected better. Its files opened with "HTTP 503" when the phone had been asleep: now the PC wakes it up, and a folder that could
+  not be opened opens by itself when the phone is back. The app no longer stops when the connection is made anew.
+- Files dragged from the phone to the desktop copy in Serene's own window, and the desktop no longer stands still.
+- The app finds its own updates.
 
-**Connect a phone**: Settings › Phone › Connect a phone. It shows a code for the app, then one that connects.
-`Serene-full.apk` can do more: the phone's notifications on the PC, answers to messages from there, and music that gets quieter during
-a call. Android asks extra questions before it allows that.
+**Notifications** stay in the list under the calendar until you clear them, the phone's too. Messages of the phone can be answered there.
+Cleared on the phone, they are gone here; cleared here, they stay on the phone.
 
-Each version of the app has a signature of its own for now: before you install a newer one, uninstall the old one, then connect again.
+**Also**
+- Folder sizes come at once, from the index. Settings shows how many files are indexed.
+- Serene Files stays pinned to the taskbar after a restart.
+- An update brings new parts along ("This part of Serene is not installed").
+- The desktop does not stand still any more shortly after the start.
+- "Save logs" takes the logs of every part, and the phone's.
+
+**The app, once more**: from this version on, all versions of it have the same signature. So uninstall the old one a last time, install this
+one and connect again: Settings › Phone. After that it updates itself. `Serene-full.apk` can do more: the phone's notifications on the PC,
+answers to messages from there, and music that gets quieter during a call. Android asks extra questions before it allows that.
 
 **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
 rights once, and may warn about an unknown publisher: the program is not signed yet.

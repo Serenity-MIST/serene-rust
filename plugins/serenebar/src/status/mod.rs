@@ -52,8 +52,8 @@ pub(crate) unsafe fn wifi_glyph(dc: HDC, cx: i32, cy: i32, s: i32, lit: i32, on:
         GdipFillEllipse(g, bg as *mut GpBrush, mx - mr, my - mr, 2.0 * mr, 2.0 * mr);
         GdipDeleteBrush(bg as *mut GpBrush);
         let c = if mark == 1 {
-            i18n::style::atmos::current().map_or(on, |t| t.pal.text)
-        } else { crate::paint::atmosphere::signal(WARN) };
+            on
+        } else { WARN };
         let p = pen(c, (w * 0.8).max(1.4));
         let d = mr * 0.5;
         if mark == 1 {
@@ -73,7 +73,7 @@ pub(crate) const TF_KEY: i32 = -42;
 
 #[test]
 fn the_chevrons_turn_has_a_fade_of_its_own() {
-    let ids = [SEARCH, SYS_GRP, GEAR, SHOWDESK, TASKVIEW, POW_R, POW_S, KEYB, CPU_METER, POW_H, BELL, DEV_I, TRASH, TOOLS, CLOCK, LANG, WIFI_I, VOL_I, BAT_I];
+    let ids = [SEARCH, SYS_GRP, GEAR, SHOWDESK, TASKVIEW, POW_R, POW_S, KEYB, CPU_METER, POW_H, DEV_I, TRASH, CLOCK, LANG, WIFI_I, VOL_I, BAT_I];
     assert!(!ids.contains(&TF_KEY));
 }
 
@@ -98,22 +98,7 @@ pub(crate) unsafe fn chevron(dc: HDC, cx: i32, cy: i32, s: i32, deg: f32, c: u32
     GdipDeleteGraphics(g);
 }
 
-/// The network icon of the bar and the panels, for the current state.
-pub(crate) unsafe fn net_icon(dc: HDC, cx: i32, cy: i32, s: i32, f_glyph: HFONT) {
-    if themes::network(dc, cx, cy, s * 5 / 4, icon_ink()) { return; }
-    let (on, off) = (icon_ink(), mix(pal().dim, pal().bg, 0.45));
-    match net() {
-        Link::Wifi(q) => wifi_glyph(dc, cx, cy, s, arcs_lit(q), on, off, 0),
-        Link::NoInternet(q) => wifi_glyph(dc, cx, cy, s, arcs_lit(q), mix(on, pal().bg, 0.3), off, 2),
-        Link::Offline => wifi_glyph(dc, cx, cy, s, 0, on, mix(pal().dim, pal().bg, 0.2), 1),
-        Link::Cable => {
-            SelectObject(dc, f_glyph);
-            text(dc, "\u{E839}", RECT { left: cx - s, top: cy - s, right: cx + s, bottom: cy + s }, on, DT_CENTER);
-        }
-    }
-}
-
-pub(crate) mod themes;
+pub(crate) mod controls;
 mod volume;
 mod wifi;
 

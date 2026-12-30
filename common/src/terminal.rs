@@ -181,7 +181,7 @@ fn info() -> Vec<(String, String)> {
         ("Kernel", format!("NT build {build}")),
         ("Uptime", format!("{}d {}h {}m", up / 1440, up / 60 % 24, up % 60)),
         ("Shell", "cmd".into()),
-        ("WM", format!("Serene ({})", style::bar_style().title())),
+        ("WM", "Serene".into()),
         ("CPU", get(r"HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString").trim().into()),
         ("Memory", format!("{:.1} GiB / {:.1} GiB ({}%)", gib(m.ullTotalPhys - m.ullAvailPhys), gib(m.ullTotalPhys), m.dwMemoryLoad)),
     ].map(|(label, value)| (label.to_string(), value)));
@@ -221,14 +221,14 @@ mod tests {
 
     #[test]
     fn the_scheme_takes_the_palette() {
-        let dark = scheme(&style::PALS[0]);
-        assert!(dark.contains("\"background\": \"#161618\"") && dark.contains("\"brightWhite\": \"#F2F2F2\""), "{dark}");
-        assert!(scheme(&style::PALS[4]).contains("\"black\": \"#383A42\"")); // White road is light
+        let dark = scheme(&style::DARK);
+        assert!(dark.contains("\"background\": \"#18191B\"") && dark.contains("\"brightWhite\": \"#F2F2F2\""), "{dark}");
+        assert!(scheme(&style::LIGHT).contains("\"black\": \"#383A42\""));
     }
 
     #[test]
     fn every_logo_row_is_printed_with_its_text() {
-        let out = layout(&[("me@pc".into(), String::new()), ("OS".into(), "Windows".into())], &style::PALS[0]);
+        let out = layout(&[("me@pc".into(), String::new()), ("OS".into(), "Windows".into())], &style::DARK);
         assert_eq!(out.matches("\r\n").count(), GEAR.len() + 2);
         assert!(out.contains("me@pc") && out.contains("OS\x1b[0m: Windows"));
         assert!(GEAR.iter().all(|r| r.chars().count() <= 19));

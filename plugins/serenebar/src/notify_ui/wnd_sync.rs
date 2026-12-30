@@ -110,6 +110,6 @@ pub(super) fn sync_anims(h: &mut Host, anchor: &AnchorInput, now: Instant, reduc
         let fr = h.anims.get(&c.uid)?.sample(now);
         Some(super::liquid::AnchorSample { uid: c.uid, shape: fr.shape, target_w: slot.target_shape.w, target_gap: (10.0 * anchor.scale).round(), bridge: br, exiting: c.leaving })
     });
-    h.dock_cap.update(now, cap_sample, anchor.scale, anchor.square, reduced);
+    h.dock_cap.update(now, cap_sample, anchor.scale, reduced);
     h.last_layout = Some(layout);
 }

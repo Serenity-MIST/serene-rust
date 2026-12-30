@@ -19,40 +19,25 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
     f_semi: HFONT,
     f_gs: HFONT,
 ) {
-    let glass = style().glass();
     let card = card();
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| {
-        if glass {
-            if hot(a) {
-                crate::mac::wash(dc, rc, 0.16, rad / 2);
-            }
-        } else {
-            glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
-        }
+        glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
     };
     let draw_card = |rc: RECT, rad: i32| {
-        if glass {
-            crate::mac::wash(dc, rc, 0.09, rad / 2);
-        } else {
-            panel(dc, rc, card, edge(card), rad);
-        }
+        panel(dc, rc, card, edge(card), rad);
     };
-    let line_col = if glass { crate::mac::hair() } else { mix(card, pal().text, 0.08) };
+    let line_col = mix(card, pal().text, 0.08);
     let icon_dim = mix(pal().dim, pal().text, 0.5);
 
     // Header: accent-tinted icon tile on the left, centered title, and optional Back button on the right.
     let rs = rects(k);
     let badge = r(14, 12, 48, 46);
-    if glass {
-        crate::mac::wash(dc, badge, 0.14, sc(8));
-    } else {
-        fill(dc, badge, mix(pal().bg, pal().accent, 0.16), sc(10));
-    }
+    fill(dc, badge, mix(pal().bg, pal().accent, 0.16), sc(10));
     SelectObject(dc, f_glyph);
     let glyph = if serene_common::style::icon_face() == "Segoe Fluent Icons" { "\u{F4C3}" } else { "\u{E9E9}" };
-    crate::status::themes::control(dc, glyph, badge, pal().accent, DT_CENTER);
+    crate::status::controls::control(dc, glyph, badge, pal().accent, DT_CENTER);
     let has_back = MIXER_BACK.get();
     SelectObject(dc, f_title);
     text(dc, title(), r(60, 12, if has_back { w - 52 } else { w - 16 }, 46), pal().text, DT_LEFT);
@@ -68,14 +53,14 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
     if let Some(&(row, _)) = rs.iter().find(|(_, a)| *a == Act::MixerOutputs) {
         g(Act::MixerOutputs, row, card, mix(card, pal().text, 0.08), sc(12));
         SelectObject(dc, f_gs);
-        crate::status::themes::control(dc, "\u{E7F5}", RECT { right: row.left + sc(30), ..row }, icon_dim, DT_CENTER);
+        crate::status::controls::control(dc, "\u{E7F5}", RECT { right: row.left + sc(30), ..row }, icon_dim, DT_CENTER);
         SelectObject(dc, f_txt);
         OUTPUT_NAME.with_borrow(|name| {
             let label = if name.is_empty() { output_title() } else { name.as_str() };
             text(dc, label, RECT { left: row.left + sc(32), right: row.right - sc(30), ..row }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
         });
         SelectObject(dc, f_gs);
-        crate::status::themes::control(dc, "\u{E76C}", RECT { left: row.right - sc(30), ..row }, pal().dim, DT_CENTER);
+        crate::status::controls::control(dc, "\u{E76C}", RECT { left: row.right - sc(30), ..row }, pal().dim, DT_CENTER);
     }
     let sep_y = MASTER_TOP + 4 + MASTER_OUT_H + 1;
     fill(dc, r(26, sep_y, w - 26, sep_y + 1), line_col, 0);
@@ -85,7 +70,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
         g(Act::Mute, mute_rc, card, mix(card, pal().text, 0.08), sc(36));
         SelectObject(dc, f_glyph);
         let mg = if muted || vol <= 0 { "\u{E74F}" } else { "\u{E767}" };
-        crate::status::themes::control(dc, mg, mute_rc, if muted { BAD } else { icon_dim }, DT_CENTER);
+        crate::status::controls::control(dc, mg, mute_rc, if muted { BAD } else { icon_dim }, DT_CENTER);
     }
     if let Some(&(vrc, _)) = rs.iter().find(|(_, a)| *a == Act::VolSlide) {
         let vpct = crate::slider::shown_volume((vol, muted));
@@ -186,9 +171,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
                     let icon_rc = r(26, rt + 8, 42, rt + 24);
                     let ic = icon_for(&app.exe);
                     if !ic.is_null() {
-                        if !glass || !crate::mac::draw_icon_temp(dc, ic, icon_rc.left as f32, icon_rc.top as f32, sc(16) as f32) {
-                            DrawIconEx(dc, icon_rc.left, icon_rc.top, ic, sc(16), sc(16), 0, null_mut(), DI_NORMAL);
-                        }
+                        DrawIconEx(dc, icon_rc.left, icon_rc.top, ic, sc(16), sc(16), 0, null_mut(), DI_NORMAL);
                     } else {
                         SelectObject(dc, f_gs);
                         let gch = if app.id == 0 { "\u{E7F3}" } else { "\u{E767}" };
@@ -203,7 +186,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
                     let mute_act = Act::AppMute(app.id);
                     g(mute_act, mute_rc, card, mix(card, pal().text, 0.08), sc(32));
                     SelectObject(dc, f_glyph);
-                    crate::status::themes::speaker_level(dc, mute_rc, if app.muted { BAD } else { icon_dim }, app.vol, app.muted);
+                    crate::status::controls::speaker_level(dc, mute_rc, if app.muted { BAD } else { icon_dim }, app.vol, app.muted);
 
                     let slide_rc = r(58, sy, w - pad_r, sy + 36);
                     let pct = crate::slider::shown_volume((app.vol, app.muted));
@@ -219,7 +202,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
 
         // Subtle scrollbar thumb when the app list overflows the card.
         if let Some((tt, tb)) = scrollbar_thumb(scroll, m.content_h, m.apps_h, APPS_CARD_TOP + 8, m.apps_h - 16) {
-            let col = if glass { mix(pal().text, pal().dim, 0.5) } else { mix(card, pal().text, 0.25) };
+            let col = mix(card, pal().text, 0.25);
             fill(dc, r(w - 22, tt, w - 19, tb), col, sc(3));
         }
     }
@@ -230,6 +213,6 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
         SelectObject(dc, f_txt);
         text(dc, sound_settings_label(), RECT { left: lr.left + sc(8), ..lr }, pal().accent, DT_LEFT);
         SelectObject(dc, f_gs);
-        crate::status::themes::control(dc, "\u{E76C}", RECT { left: lr.right - sc(34), ..lr }, pal().dim, DT_CENTER);
+        crate::status::controls::control(dc, "\u{E76C}", RECT { left: lr.right - sc(34), ..lr }, pal().dim, DT_CENTER);
     }
 }

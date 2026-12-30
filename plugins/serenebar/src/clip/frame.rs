@@ -120,7 +120,7 @@ impl Frame {
             }
             if redraw {
                 let dc = CreateCompatibleDC(null_mut());
-                let (bmp, bits) = crate::mac::dib(dc, cx, cy);
+                let (bmp, bits) = crate::art::dib(dc, cx, cy);
                 if !bmp.is_null() {
                     let old = SelectObject(dc, bmp);
                     for j in 0..cy {

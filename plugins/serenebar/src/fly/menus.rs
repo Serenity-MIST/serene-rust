@@ -60,12 +60,9 @@ pub(crate) fn base_power_order() -> &'static [u8] {
 /// The settings gear, left of the power buttons: a button of that row that opens Settings and asks nothing.
 pub(super) const SETTINGS: u8 = 7;
 
-/// Start's visible power buttons, filtered live by `Opt::HideStartPower`. The two-column Windows 7 Start has them in its
-/// shut-down menu, where Settings would be out of place.
+/// Start's visible power buttons, filtered live by `Opt::HideStartPower`.
 pub(super) fn power_order() -> Vec<u8> {
-    let mut order = crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower));
-    if crate::start_win7() { order.retain(|&p| p != SETTINGS); }
-    order
+    crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower))
 }
 
 /// A power button's icon and what it is called.
@@ -193,10 +190,7 @@ pub(crate) fn bar_menu_label(i: crate::barmenu::Item, op: u8) -> String {
 pub(crate) fn available(i: crate::barmenu::Item) -> bool {
     use crate::barmenu::Item as B;
     match i {
-        // Oxid's own settings (a program next to the bar), an item of the same menu on the macOS style
-        B::Oxid => std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).is_some_and(|p| p.exists()) && crate::mac(),
-        B::Purge => crate::purge_installed(),
-        B::Opacity => !crate::mac(),
+        B::Opacity => true,
         B::QuickSettings => crate::opt(Opt::NoNet) != 0 && crate::opt(Opt::NoSound) != 0,
         _ => true,
     }
@@ -241,7 +235,7 @@ pub fn context_menu(x: i32) {
         }
         if crate::opt(Opt::NoMenuHints) == 0 {
             if matches!(i, B::WinSettings) {
-                // the shortcut that opens Windows' settings is configurable (serene-shortcuts): show the user's binding,
+                // the shortcut that opens Windows' settings is configurable: show the user's binding,
                 // "Win+I" only while it is untouched — the fixed menu on main did the same. Bar menu's own switch
                 // (Keyboard shortcuts in the menu) can keep the whole lot off the menu
                 let k = i18n::shortcuts::get(i18n::shortcuts::Action::ShellOpenSettings);
@@ -284,13 +278,6 @@ pub fn context_menu(x: i32) {
                 i18n::style::set_bar_opacity(steps[next]);
                 crate::settings::relook(false);
             }
-            Some(B::Oxid) => {
-                let glass = std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).filter(|p| p.exists());
-                if let Some(exe) = glass.as_ref() {
-                    let _ = serene_common::launch::executable_args(exe, &[]); // as the session user when the bar runs elevated
-                }
-            }
-            Some(B::Purge) => crate::open_purge(),
             Some(B::CloseBar) => crate::close_bar(), // quits the bar, brings the Windows taskbar back
         }
     });
@@ -302,7 +289,7 @@ pub(crate) fn admin_label() -> &'static str {
 
 
 mod actions;
-pub(in crate::fly) use actions::{app_menu, app_menu_of, app_menu_path, menu_back_rect, output_menu_returning, output_title, run_menu_back, safe_admin_target};
+pub(in crate::fly) use actions::{app_menu, app_menu_path, menu_back_rect, output_menu_returning, output_title, run_menu_back, safe_admin_target};
 pub(crate) use actions::{output_menu, speaker_menu};
 #[cfg(test)]
 pub(in crate::fly) use actions::{menu_back, output_items};

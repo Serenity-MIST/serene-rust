@@ -2,8 +2,8 @@
 //! programs and shortcuts to them never come here, and neither do the folder windows.
 use super::*;
 
-/// The full path of the program. The file is absent by default: folders then open in a window of ours.
-fn program_file() -> PathBuf { mixed_marker().with_file_name("folder-program.txt") }
+/// The full path of the program. The file is absent by default: folders then open in Serene Files.
+fn program_file() -> PathBuf { settings_dir().join("folder-program.txt") }
 
 pub(crate) fn folder_program() -> Option<PathBuf> { parse(&fs::read_to_string(program_file()).ok()?) }
 
@@ -31,7 +31,7 @@ pub(crate) unsafe fn switch_folder_program(h: HWND) {
     if let Err(e) = fs::write(file, text.as_bytes()) { warn(h, &e.to_string()); }
 }
 
-/// A folder of the desktop: in the chosen program, or in a window of ours without one and when it is gone or does not start.
+/// A folder of the desktop: in the chosen program, or in Serene Files without one and when it is gone or does not start.
 pub(super) fn open_desk_folder(h: HWND, dir: PathBuf) {
     let ours = |dir: &Path| { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(dir).spawn(); };
     let Some(exe) = folder_program() else { return ours(&dir) };

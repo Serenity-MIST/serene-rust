@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use arke_core::Fs;
+use arke_core::dirsize::DirSize;
 use arke_core::index::IndexHit;
 use arke_core::index_query::{BestBy, NameMatch, Query};
 use arke_core::rank::{Stat, hits_among, match_class};
@@ -53,6 +54,12 @@ pub(crate) fn needle(input: &str, query: &Query) -> Option<Needle> {
 /// Whether the service answered when last looked.
 pub(crate) fn present() -> bool {
     !DRIVES.read().is_empty()
+}
+
+/// The sizes of the folders in `dir`, from the service's index. Background thread.
+pub(crate) fn child_dir_sizes(dir: &Path) -> Option<Vec<(String, DirSize)>> {
+    let sizes = crate::platform::sys::suite_folder_sizes(dir)?;
+    Some(sizes.into_iter().map(|(name, bytes, files)| (name, DirSize { bytes, files, partial: false })).collect())
 }
 
 /// Looks which drives the service has. Background thread.

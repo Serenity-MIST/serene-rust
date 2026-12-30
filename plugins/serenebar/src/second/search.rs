@@ -1,5 +1,5 @@
 //! Search on the bars of the other monitors (#3190): one button, or the wide field (#228), next to Start as on the primary
-//! bar. The Oxid dock draws its own (`mac::search`).
+//! bar.
 
 use super::*;
 use super::layout::*;

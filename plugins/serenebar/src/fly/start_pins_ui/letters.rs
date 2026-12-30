@@ -16,8 +16,6 @@ pub(in crate::fly) struct LetterCell {
 
 pub(in crate::fly) fn start_letters_active() -> bool {
     START_LETTERS.get()
-        && !crate::mac()
-        && style() != i18n::style::Style::Win7
         && QUERY.with_borrow(|q| q.is_empty())
         && !ime::composing()
         && OPEN_PIN_GROUP.get().is_none()
@@ -317,9 +315,6 @@ mod tests {
 
     #[test]
     fn start_rects_emit_clickable_headers_and_letter_grid_jump_and_dismissal() {
-        if crate::mac() || crate::win7() {
-            return;
-        }
         struct Restore {
             apps: Vec<AppEntry>,
             pins: crate::start_pins::PinLayout,
@@ -337,6 +332,7 @@ mod tests {
                 *lock_pins() = std::mem::take(&mut self.pins);
                 PINNED_GEN.set(PINNED_GEN.get().wrapping_add(1));
                 crate::set_opt(crate::Opt::StartGrid, self.grid_opt);
+                crate::start_prefs::reload();
                 crate::set_opt(crate::Opt::NoStartPins, self.no_pins_opt);
                 QUERY.set(String::new());
                 QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
@@ -463,7 +459,7 @@ mod tests {
         // 7. The grouped tile layout opens the same letter grid from its letter headers.
         QUERY.set(String::new());
         QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
-        crate::set_opt(crate::Opt::StartGrid, 1);
+        crate::start_prefs::pretend(serene_common::startmenu::StartPrefs { layout: serene_common::startmenu::StartLayout::Grid, group_by_initial: true });
         SCROLL_Y.set(0);
         assert!(start_layout(w).all_grid, "this is the grid layout whose header click used to be blocked");
         let tile_rects = rects(Kind::Start);

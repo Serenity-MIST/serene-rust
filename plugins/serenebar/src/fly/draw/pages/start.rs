@@ -25,7 +25,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
             let (kr, ka) = (r(w - 58, 24, w - 26, 52), Act::Keyboard);
             g(ka, kr, card, mix(card, pal().text, 0.1), sc(12));
             SelectObject(dc, f_glyph);
-            text(dc, "\u{E765}", kr, if hot(ka) { icon_ink() } else { pal().dim }, DT_CENTER);
+            text(dc, "\u{E765}", kr, if hot(ka) { pal().text } else { pal().dim }, DT_CENTER);
             SelectObject(dc, f_txt);
         }
     }
@@ -151,7 +151,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     let ic = cached_icon(&app.path, icons.pin);
                     if !ic.is_null() {
                         let (ix, iy) = if *tile { ((rc.left + rc.right - icon_size) / 2, rc.top + sc(if recent { 7 } else { 10 })) } else { (rc.left + sc(12), (rc.top + rc.bottom - icon_size) / 2) };
-                        crate::mac::draw_icon(dc, ic, ix as f32, iy as f32, icon_size as f32, 0.0);
+                        crate::art::draw_icon(dc, ic, ix as f32, iy as f32, icon_size as f32);
                     }
                 }
                 if *tile {
@@ -317,10 +317,6 @@ mod tests {
             return;
         }
 
-        assert!(
-            !crate::mac() && style() != i18n::style::Style::Win7,
-            "isolated child must use default Windows style"
-        );
         let prefs = crate::start_prefs::current();
         assert!(
             prefs.group_by_initial,

@@ -74,7 +74,7 @@ use windows_sys::Win32::{
 };
 
 use serene_common::content;
-use serene_common::style::{pal, style, ui_face};
+use serene_common::style::{pal, light, ui_face};
 mod format;
 mod hotkeys;
 mod ime;

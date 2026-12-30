@@ -57,7 +57,7 @@ pub(super) fn confirm(h: HWND, paths: &[PathBuf]) -> Option<bool> {
 
 /// Marker file for opting out of Windows Explorer's default-Yes button on Shift+Delete (#4160).
 fn permanent_default_no_marker() -> PathBuf {
-    mixed_marker().with_file_name("permanent-delete-default-no")
+    settings_dir().join("permanent-delete-default-no")
 }
 
 fn permanent_default_yes_at(marker: &Path) -> bool {

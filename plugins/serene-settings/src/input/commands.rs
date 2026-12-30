@@ -87,8 +87,8 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::CleanTemp => {
                         ext::clean_temp(hwnd, || say(t!("Очистка…", "Cleaning…", ar: "جارٍ التنظيف…", ja: "クリーンアップ中…", pt: "Limpando…", zh: "正在清理…", es: "Limpiando…", de: "Bereinigung läuft …", fr: "Nettoyage…", tr: "Temizleniyor…", tw: "正在清理…", uk: "Очищення…", pl: "Czyszczenie…").into()), note);
                     }
-                    Cmd::ResetColors => {
-            look::reset_colors();
+                    Cmd::ResetAccent => {
+            look::reset_accent();
             InvalidateRect(hwnd, null(), 0);
         }
         Cmd::OpenPage(p) => {
@@ -99,19 +99,19 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             if id == 6 && !once_more(label) { return; }
             if id == 1 {
                 serenebar_opts::cards::open_bar_menu();
-                APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-                refresh_page(hwnd);
+                APP.with_borrow_mut(|a| { (a.scroll, a.armed) = (0, None); });
+                refresh_page();
                 return;
             }
             if let Some(m) = serenebar_opts::editors::run_action(hwnd, id) { say(m); }
-            if matches!(id, 0 | 5 | 6 | 10..=25 | 30..=45) { refresh_page(hwnd); }
+            if matches!(id, 0 | 5 | 6 | 10..=25 | 30..=45) { refresh_page(); }
         }
         Cmd::UiFont => {
             let cur = serene_common::style::ui_face();
             if let Some(name) = pick_ui_font(hwnd, cur) {
                 match serene_common::style::set_custom_ui_font(&name) {
                     Ok(()) => {
-                        sync_ui_font_row(hwnd);
+                        sync_ui_font_row();
                         say(tf!("Шрифт изменён: {}", "UI font changed: {}", ar: "تغيّر خط واجهة المستخدم: {}", zh: "界面字体已改为 {}", es: "Fuente de la interfaz cambiada: {}", tw: "介面字型已變更：{}", uk: "Шрифт змінено: {}", fr: "Police de l’interface modifiée : {}", de: "Schriftart der Oberfläche geändert: {}", tr: "Arayüz yazı tipi değişti: {}", pl: "Zmieniono czcionkę interfejsu: {}", name));
                     }
                     Err(e) => say(e),
@@ -121,7 +121,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         Cmd::ResetUiFont => {
             match serene_common::style::set_custom_ui_font("") {
                 Ok(()) => {
-                    sync_ui_font_row(hwnd);
+                    sync_ui_font_row();
                     say(t!("Шрифт интерфейса сброшен", "UI font reset to default", ar: "أُعيد خط واجهة المستخدم إلى الافتراضي", zh: "界面字体已恢复默认", es: "Fuente de la interfaz restablecida a la predeterminada", tw: "介面字型已重設為預設值", uk: "Шрифт інтерфейсу скинуто", fr: "Police de l’interface par défaut rétablie", de: "Schriftart der Oberfläche zurückgesetzt", tr: "Arayüz yazı tipi varsayılana döndürüldü", pl: "Przywrócono domyślną czcionkę interfejsu").into());
                 }
                 Err(e) => say(e),
@@ -148,7 +148,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                                 Ok(()) => {
                                     let p = pages(); // the list has a new row
                                     APP.with_borrow_mut(|a| a.pages = p);
-                                    refresh_page(hwnd);
+                                    refresh_page();
                                 }
                                 Err(e) => say(e),
                             }
@@ -158,7 +158,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::MoreWalls => {
                         live::toggle_all();
                         APP.with_borrow_mut(|a| a.pages = pages());
-                        refresh_page(hwnd);
+                        refresh_page();
                     }
                     Cmd::LiveOff => {
                         if let Err(e) = live::play(None) {
@@ -189,7 +189,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::BtPair(id) => bt::pair(id, ping),
-                    Cmd::BtScan(_) => bt::unfold(ping_page),
+                    Cmd::BtScan => bt::unfold(ping),
                     Cmd::BtFiles(arg) => {
                         if std::process::Command::new("fsquirt.exe").arg(arg).spawn().is_err() {
                             say(t!("Мастер передачи файлов Bluetooth (fsquirt.exe) не найден", "The Bluetooth file transfer wizard (fsquirt.exe) was not found", ar: "لم يتم العثور على معالج نقل ملفات Bluetooth (fsquirt.exe)", ja: "Bluetooth ファイル転送ウィザード (fsquirt.exe) が見つかりません", pt: "O assistente de transferência de arquivos Bluetooth (fsquirt.exe) não foi encontrado", zh: "找不到蓝牙文件传输向导（fsquirt.exe）", es: "No se encontró el asistente de transferencia de archivos Bluetooth (fsquirt.exe)", de: "Der Bluetooth-Dateiübertragungs-Assistent (fsquirt.exe) wurde nicht gefunden", fr: "L’assistant de transfert de fichiers Bluetooth (fsquirt.exe) est introuvable", tr: "Bluetooth dosya aktarım sihirbazı (fsquirt.exe) bulunamadı", tw: "找不到藍牙檔案傳輸精靈（fsquirt.exe）", uk: "Майстер передавання файлів Bluetooth (fsquirt.exe) не знайдено", pl: "Nie znaleziono kreatora transferu plików Bluetooth (fsquirt.exe)").into());
@@ -254,13 +254,12 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                 }
             }
         }
-        refresh_page(hwnd);
+        refresh_page();
     }
 }
 
-/// Updates cached fonts and the `UI font…` row label without rebuilding all pages.
-pub(crate) unsafe fn sync_ui_font_row(hwnd: HWND) {
-    refresh_fonts();
+/// Updates the `UI font…` row label without rebuilding all pages.
+pub(crate) fn sync_ui_font_row() {
     let face = serene_common::style::ui_face().to_string();
     APP.with_borrow_mut(|a| {
         for p in &mut a.pages {
@@ -271,7 +270,6 @@ pub(crate) unsafe fn sync_ui_font_row(hwnd: HWND) {
             }
         }
     });
-    unsafe { InvalidateRect(hwnd, null(), 0) };
 }
 
 /// Opens Windows' native font picker pre-seeded with `current` and returns the selected family name.

@@ -123,7 +123,7 @@ impl Explorer {
     /// own name wherever it was moved to (#1820). The shelf's list is named after the shelf.
     pub(crate) fn folder_title(&self) -> SharedString {
         if self.shows_shelf() {
-            return t!("shelf.title").into_owned().into();
+            return self.list_title().into();
         }
         match self.display_path() {
             Some(p) => self
@@ -181,6 +181,10 @@ impl Explorer {
         // it (a row, the path bar, a favorite).
         if kind != NavKind::Refresh && arke_core::path::is_saved_search(&path) {
             self.open_file_elsewhere(path, cx);
+            return;
+        }
+        if super::gallery::is_gallery(&path) {
+            cx.emit(ExplorerEvent::OpenGallery);
             return;
         }
         // A pinned tab keeps its folder (QTTabBar's locked tabs): somewhere else opens beside it.
@@ -338,6 +342,7 @@ impl Explorer {
             // Filter and search belong to the old folder, and so does a folder comparison. The
             // shelf's list gives way too, to a move the tab can't refuse.
             self.search.shelf = None;
+            self.search.gallery = None;
             if !keeps_search {
                 self.reset_filter(cx);
             }
@@ -530,11 +535,43 @@ impl Explorer {
         self.navigate(path, kind, cx);
     }
 
+    /// Opens a folder of the owner's phone once Serene Link has the phone again, however long that
+    /// takes, unless something else is opened here first.
+    fn open_when_the_phone_is_back(&self, path: PathBuf, cx: &Context<Self>) {
+        let token = self.retry_token;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(2)).await;
+                let there = cx
+                    .background_executor()
+                    .spawn(async { crate::suite_phone::is_there() })
+                    .await;
+                let waiting = this.update(cx, |this, cx| {
+                    let waiting = this.retry_token == token
+                        && this.error_action == Some(ErrorAction::Retry(path.clone()));
+                    if waiting && there {
+                        log::info!("the phone is back, reopening {}", path.display());
+                        this.retry(path.clone(), cx);
+                    }
+                    waiting && !there
+                });
+                if !waiting.unwrap_or(false) {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
     /// While the server is unreachable, probe in the background with backoff (5, 10, 20, 30 s, up
     /// to
     /// 10 min). Reopens automatically if the server is back and the user hasn't navigated away.
     /// Only probes; doesn't relist or repeat the error.
     pub(super) fn schedule_auto_retry(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if crate::suite_phone::is_on_it(&path) {
+            self.open_when_the_phone_is_back(path, cx);
+            return;
+        }
         // SFTP and WebDAV servers aren't probed, nor the server an archive is on; Retry is one
         // click.
         if arke_core::site::off_disk(&path) {
@@ -990,6 +1027,7 @@ impl Explorer {
         self.refresh_asked_sizes(cx);
         crate::media::MediaStore::reread_icons(cx);
         if self.shows_shelf() {
+            self.look_again();
             self.list_shelf(Fresh::Changed, cx);
             self.recheck_shelf(cx);
             return;

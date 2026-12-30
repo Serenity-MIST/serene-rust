@@ -28,8 +28,8 @@ struct Job { era: u32, px: i32, path: PathBuf, main: isize }
 
 /// Files and folders share the background Shell cache. Keep shortcut overlays; the namespace rows and home folder
 /// stay system icons rather than folder previews.
-pub(crate) fn thumb_path(dir: &Path, raw_name: &str, is_dir: bool, hdr: bool) -> Option<PathBuf> {
-    if crate::icons_only::on() || hdr || crate::is_special_row(raw_name) { return None; }
+pub(crate) fn thumb_path(dir: &Path, raw_name: &str, is_dir: bool) -> Option<PathBuf> {
+    if crate::icons_only::on() || crate::is_special_row(raw_name) { return None; }
     let ext = Path::new(raw_name).extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).unwrap_or_default();
     if !is_dir && matches!(ext.as_str(), "lnk" | "url") { return None; }
     Some(dir.join(raw_name)) // a public-desktop row is already an absolute path: join replaces the desktop dir
@@ -182,15 +182,14 @@ mod tests {
     fn desktop_thumbnails_include_folders_but_skip_headings_bin_and_shortcuts() {
         let _off = crate::icons_only::force_for_test(false);
         let dir = Path::new(r"C:\Users\A\Desktop");
-        assert_eq!(thumb_path(dir, "photo.JPG", false, false), Some(dir.join("photo.JPG")));
+        assert_eq!(thumb_path(dir, "photo.JPG", false), Some(dir.join("photo.JPG")));
         let public = r"C:\Users\Public\Desktop\pic.png";
-        assert_eq!(thumb_path(dir, public, false, false), Some(PathBuf::from(public)));
-        assert_eq!(thumb_path(dir, "folder", true, false), Some(dir.join("folder")));
-        assert_eq!(thumb_path(dir, "notes.url", true, false), Some(dir.join("notes.url")));
-        assert_eq!(thumb_path(dir, "heading", false, true), None);
-        assert_eq!(thumb_path(dir, crate::BIN, false, false), None);
-        assert_eq!(thumb_path(dir, "shortcut.lnk", false, false), None);
-        assert_eq!(thumb_path(dir, "site.URL", false, false), None);
+        assert_eq!(thumb_path(dir, public, false), Some(PathBuf::from(public)));
+        assert_eq!(thumb_path(dir, "folder", true), Some(dir.join("folder")));
+        assert_eq!(thumb_path(dir, "notes.url", true), Some(dir.join("notes.url")));
+        assert_eq!(thumb_path(dir, crate::BIN, false), None);
+        assert_eq!(thumb_path(dir, "shortcut.lnk", false), None);
+        assert_eq!(thumb_path(dir, "site.URL", false), None);
     }
 
     #[test]
@@ -198,10 +197,10 @@ mod tests {
         let dir = Path::new(r"C:\Users\A\Desktop");
         {
             let _on = crate::icons_only::force_for_test(true);
-            assert_eq!(thumb_path(dir, "photo.JPG", false, false), None);
-            assert_eq!(thumb_path(dir, "folder", true, false), None);
+            assert_eq!(thumb_path(dir, "photo.JPG", false), None);
+            assert_eq!(thumb_path(dir, "folder", true), None);
         }
         let _off = crate::icons_only::force_for_test(false);
-        assert_eq!(thumb_path(dir, "photo.JPG", false, false), Some(dir.join("photo.JPG")));
+        assert_eq!(thumb_path(dir, "photo.JPG", false), Some(dir.join("photo.JPG")));
     }
 }

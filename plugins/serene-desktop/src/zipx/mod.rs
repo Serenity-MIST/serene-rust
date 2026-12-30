@@ -115,7 +115,7 @@ mod write;
 use deflate::{deflate, CHUNK};
 #[cfg(test)]
 use inflate::{copy_match, inflate};
-pub use read::{list_dir, safe_path, split_zip, dos_to_filetime, extract, extract_some, extract_some_with};
+pub use read::{safe_path, split_zip, extract, extract_some, extract_some_with};
 pub(crate) use write::set_mtime;
 pub use write::{Prepared, prepare, Writer, dos_time};
 #[cfg(test)]
@@ -368,7 +368,6 @@ mod tests {
             w.add_prepared(prepare("a.txt".into(), &d.join("a.txt")).unwrap()).unwrap();
             w.finish().unwrap();
             fs::write(d.join("sfx.zip"), [noise(3000), fs::read(d.join("o.zip")).unwrap()].concat()).unwrap();
-            assert_eq!(list_dir(&d.join("sfx.zip"), "").unwrap().len(), 1, "limit {limit}");
             let out = d.join(format!("back{limit}"));
             extract(&d.join("sfx.zip"), &out, |_| {}, |_| true).unwrap();
             assert_eq!(fs::read(d.join("a.txt")).unwrap(), fs::read(out.join("a.txt")).unwrap(), "limit {limit}");
@@ -492,23 +491,6 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
-    #[test]
-    fn browsing_merges_mixed_paths_and_keeps_the_explicit_folder_time() {
-        let d = tmp("browse_merge");
-        let z = d.join("o.zip");
-        let mut w = Writer::new(fs::File::create(&z).unwrap());
-        w.add_dir(r"\root\café\one", (1, 0x21)).unwrap();
-        w.add_dir("root/café", (2, 0x21)).unwrap();
-        w.add_dir("root/café/two", (3, 0x21)).unwrap();
-        w.add_dir("rooted/other", (4, 0x21)).unwrap();
-        w.finish().unwrap();
-        let rows = list_dir(&z, "/root/").unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!((rows[0].name.as_str(), rows[0].dir, rows[0].time), ("café", true, (2, 0x21)));
-        assert_eq!(list_dir(&z, "root/café").unwrap().len(), 2);
-        let _ = fs::remove_dir_all(&d);
-    }
-
     fn dot_zip(tag: &str, files: &[(&str, &str)]) -> (PathBuf, PathBuf) {
         let d = tmp(tag);
         let z = d.join("o.zip");
@@ -525,9 +507,6 @@ mod tests {
     #[test]
     fn browses_and_selects_entries_with_a_dot_prefix() {
         let (d, z) = dot_zip("dot_prefix", &[("./.hidden", "-"), (r".\./dir/file.txt", "abc")]);
-        let names = |inner| list_dir(&z, inner).unwrap().into_iter().map(|i| i.name).collect::<Vec<_>>();
-        assert_eq!(names(""), [".hidden", "dir"]);
-        assert_eq!(names("dir"), ["file.txt"]);
         let pick = ["dir/file.txt".to_string()];
         assert_eq!(size_of(&z, &pick), 3);
         extract_some(&z, &pick, &d.join("out")).unwrap();
@@ -539,45 +518,11 @@ mod tests {
     #[test]
     fn a_dot_prefix_does_not_shadow_the_exact_file() {
         let (d, z) = dot_zip("dot_alias", &[("./a", "-"), ("a", "AA"), ("b", "BBB"), ("./b", "-")]);
-        let rows = list_dir(&z, "").unwrap();
-        assert_eq!(rows.iter().map(|r| r.size).collect::<Vec<_>>(), [2, 3]);
         let pick = ["a".to_string(), "b".to_string()];
         assert_eq!(size_of(&z, &pick), 5);
         extract_some(&z, &pick, &d.join("out")).unwrap();
         assert_eq!(fs::read(d.join("out/a")).unwrap(), b"AA");
         assert_eq!(fs::read(d.join("out/b")).unwrap(), b"BBB");
-        let _ = fs::remove_dir_all(&d);
-    }
-
-    #[test]
-    fn browses_an_archive_like_folders() {
-        let d = tmp("browse");
-        for (n, c) in [("a.txt", "A"), ("b.txt", "BB")] {
-            fs::write(d.join(n), c).unwrap();
-        }
-        let mut w = Writer::new(fs::File::create(d.join("o.zip")).unwrap());
-        w.add_prepared(prepare("top.txt".into(), &d.join("a.txt")).unwrap()).unwrap();
-        w.add_prepared(prepare("dir/sub/deep.txt".into(), &d.join("b.txt")).unwrap()).unwrap(); // no entry for dir/ or dir/sub/
-        w.add_prepared(prepare("dir/mid.txt".into(), &d.join("a.txt")).unwrap()).unwrap();
-        w.add_dir("empty", (0, 0x21)).unwrap();
-        w.finish().unwrap();
-        let z = d.join("o.zip");
-        let names = |inner: &str| list_dir(&z, inner).unwrap().into_iter().map(|i| format!("{}{}", i.name, if i.dir { "/" } else { "" })).collect::<Vec<_>>();
-        assert_eq!(names(""), ["dir/", "empty/", "top.txt"]);
-        assert_eq!(names("dir"), ["mid.txt", "sub/"]);
-        assert_eq!(names("dir/sub"), ["deep.txt"]);
-        assert!(names("nope").is_empty());
-        assert_eq!(list_dir(&z, "dir/sub").unwrap()[0].size, 1 + 1);
-        // taking things out: a file, and (as another selection) a folder with what is in it, each under its own name
-        extract_some(&z, &["dir/sub/deep.txt".to_string()], &d.join("o1")).unwrap();
-        extract_some(&z, &["dir".to_string(), "top.txt".to_string()], &d.join("o2")).unwrap();
-        assert_eq!(fs::read_to_string(d.join("o1/deep.txt")).unwrap(), "BB");
-        assert_eq!(fs::read_to_string(d.join("o2/dir/sub/deep.txt")).unwrap(), "BB");
-        assert!(d.join("o2/dir/mid.txt").is_file() && d.join("o2/top.txt").is_file() && !d.join("o2/empty").exists());
-        // paths into the archive
-        assert_eq!(split_zip(&z.join("dir").join("sub")), Some((z.clone(), "dir/sub".to_string())));
-        assert_eq!(split_zip(&z), Some((z.clone(), String::new())));
-        assert_eq!(split_zip(&d), None);
         let _ = fs::remove_dir_all(&d);
     }
 

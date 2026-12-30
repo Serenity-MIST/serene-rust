@@ -1734,6 +1734,7 @@ impl Shell for RemoteShell {
     fn load_places(&self) -> Vec<Place> {
         let mut places = self.inner.load_places();
         places.extend(phone_places());
+        places.insert(0, crate::suite_phone::gallery());
         places.extend(crate::suite_phone::place());
         places
     }
@@ -2197,6 +2198,12 @@ impl Shell for RemoteShell {
         self.inner.cloud_thumbnail(path, max_side)
     }
     fn device_thumbnail(&self, path: &Path) -> Result<Option<Vec<u8>>, ShellError> {
+        if let Some(found) = crate::suite_phone::small_picture(path) {
+            return Ok(found?);
+        }
+        // A phone on a cable answers one at a time.
+        static ONE: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+        let _one = ONE.lock();
         remote(path).map_or(Ok(None), |url| Ok(self.remotes.thumbnail(&url)?))
     }
     fn media_details(

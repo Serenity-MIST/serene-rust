@@ -19,7 +19,6 @@ mod uninstall;
 pub(super) use admin::{Launcher, start_admin_key};
 pub(crate) use admin::diff_user_label;
 mod draw;
-pub(crate) use draw::win7;
 mod hover;
 mod ime;
 mod reads;
@@ -60,7 +59,7 @@ pub use panel::{close, close_now, init, preview_start, toggle, toggle_click};
 pub(crate) use panel::{move_over_pill, preview_type, sweep_ghost, toggle_month, typed};
 pub(crate) use pos::{move_menu, move_to_bar};
 pub use state::{MItem, sleep_now};
-pub(crate) use state::{active_hwnd, menu_row_h, menu_width};
+pub(crate) use state::{active_hwnd};
 pub(crate) use sync::{brightness_changed, bt_changed, radios_changed, refresh_mixer, wifi_changed};
 use reads::ReadSlot;
 pub(crate) use appicons::*;
@@ -91,7 +90,6 @@ pub enum Kind {
     Cal,
     Start,
     Menu, // right-click menu of the bar
-    Tools, // Win7: the dropdown strip of Search, Task View, Recycle Bin and the gear
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Act {
@@ -149,16 +147,12 @@ enum Act {
     PinGroupTitle, // editable group title inside an open Pinned Group card
     PinGroupMember(usize), // member tile inside an open Pinned Group card
     Power(u8),  // 0 lock, 1 sleep, 2 restart, 3 shut down, 4 hibernate
-    PowerMenu,   // Win7 Start: the shut-down button's arrow opens the power menu
-    PowerMenuClose, // Win7 Start: a click beside the open power menu closes it
     PowerGo(u8), // the question that follows a power button: yes
     PowerNo,     // ...and no
     Media(u8),  // quick settings' player: 0 previous, 1 play / pause, 2 next
     Keyboard,   // the on-screen keyboard button in the Start search field
     Store,      // the mod store banner, always at the top of Start
-    Fav(usize), // a favourite of Start's quick access row (macOS style): index into APPS
-    Link(u8),   // a place or a tool at the right of Start (macOS style): index into START_LINKS
-    Tool(i32),  // Win7 tools dropdown: the bar key of the tool (SEARCH, TASKVIEW, TRASH, GEAR)
+    Open(usize), // opens an app: index into APPS
 }
 pub static PREVIEW: AtomicBool = AtomicBool::new(false); // `--preview`: stays open without focus
 const READS_READY: u32 = WM_APP + 1;
@@ -168,7 +162,6 @@ const RADIOS_CHANGED: u32 = WM_APP + 4;
 const BT_CHANGED: u32 = WM_APP + 5;
 static BT_NOTE: Mutex<Option<String>> = Mutex::new(None);
 static READ_TARGET: AtomicIsize = AtomicIsize::new(0);
-const ROWS: usize = 10;
 const WM_APP_ICON: u32 = WM_APP + 20;
 const ICON_TIMER: usize = 7; // icons that finished loading are shown together, not with a repaint each
 const RECLAIM_TIMER: usize = 8; // reclaims focus from stock Start when it briefly steals activation
@@ -232,24 +225,14 @@ pub(super) unsafe fn invalidate() {
 /// Shared Start prefs changed in serene-settings: reload, clamp the open panel's scroll range, repaint in place.
 pub(super) unsafe fn start_preferences_changed() {
     crate::start_prefs::reload();
-    if is_open(Kind::Start) && !crate::mac() { clear_tile_glide(); OVER.set(None); clamp_start_scroll(size(Kind::Start).0); invalidate(); }
+    if is_open(Kind::Start) { clear_tile_glide(); OVER.set(None); clamp_start_scroll(size(Kind::Start).0); invalidate(); }
 }
 
 pub(crate) fn clear_windows_recent() { start::clear_windows_recent(); }
 
-/// Update Start without clearing its session history when switching between enabled layouts.
-pub(crate) fn set_windows_recent_layout(layout: crate::StartRecentLayout) {
-    crate::set_opt(crate::Opt::StartRecent, layout as u32);
-    if is_open(Kind::Start) && !crate::start_mac() {
-        close_start_letters();
-        clamp_start_scroll(size(Kind::Start).0);
-        unsafe { invalidate() };
-    }
-}
-
 /// Keeps Start's selection and any open pin interaction in sync with the pinned-page setting.
 pub(crate) unsafe fn pinned_page_option_changed() {
-    if !is_open(Kind::Start) || crate::start_mac() {
+    if !is_open(Kind::Start) {
         return;
     }
     close_start_letters();
@@ -258,10 +241,6 @@ pub(crate) unsafe fn pinned_page_option_changed() {
     clamp_start_scroll(size(Kind::Start).0);
     invalidate();
 }
-
-/// Whether flyout `k` uses the glass window surface (Win7 Start paints an opaque GDI panel even in macOS style).
-pub(super) fn fly_glass(k: Kind) -> bool { menus::desktop::current(k).is_none() && fly_glass_of(style().glass(), k, crate::start_win7()) }
-pub(super) fn fly_glass_of(glass: bool, k: Kind, start_win7: bool) -> bool { glass && !(k == Kind::Start && start_win7) }
 
 /// Short status line shown at the bottom of the open panel (Start: "Added to Start: ...").
 pub fn note(s: &str) {

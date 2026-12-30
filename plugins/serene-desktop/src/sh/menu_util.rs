@@ -1,9 +1,8 @@
-use std::{cell::RefCell, mem::size_of, os::windows::ffi::OsStrExt, path::Path};
+use std::{cell::RefCell, mem::size_of};
 use windows::{core::*, Win32::{Foundation::*, UI::{Shell::*, WindowsAndMessaging::*}}};
 
 pub(super) const CMIC_MASK_ASYNCOK: u32 = 0x0010_0000;
 pub(super) const CMIC_MASK_NOASYNC: u32 = 0x0000_0100;
-const CMIC_MASK_UNICODE: u32 = SEE_MASK_UNICODE; // 0x0000_4000
 // Executable/script types such as .bat load extra shell handlers (Compatibility, GPU, AV) on cold open (#3014);
 // Esc still cancels immediately in wait_menu_event.
 pub(super) const QUERY_TIMEOUT_MS: u64 = 10_000;
@@ -46,11 +45,6 @@ pub fn menu_msg(m: u32, wp: usize, lp: isize) -> Option<isize> {
 
 pub(super) fn is_plain_command(ftype: u32, has_submenu: bool, id: u32) -> bool {
     (1..=0x7FFF).contains(&id) && !has_submenu && (ftype & (MFT_SEPARATOR.0 | MFT_OWNERDRAW.0)) == 0
-}
-
-/// Replace the Shell's Home pin verbs without probing submenus, separators, or third-party owner-draw entries.
-pub(super) fn hide_shell_pins(cm: &IContextMenu, menu: HMENU) {
-    delete_verbs(cm, menu, |v| v.eq_ignore_ascii_case("pintohome") || v.eq_ignore_ascii_case("unpinfromhome"));
 }
 
 /// Windows' Pin/Unpin from Start verbs belong to appresolver.dll: outside an Explorer shell they fail (access denied),
@@ -186,26 +180,10 @@ pub(super) unsafe fn query_shell_menu(cm: &IContextMenu, menu: HMENU, flags: u32
     Ok(())
 }
 
-fn path_to_acp(dir: &Path) -> Vec<u8> {
-    use windows_sys::Win32::Globalization::{CP_ACP, WideCharToMultiByte};
-    let w: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
-    unsafe {
-        let len = WideCharToMultiByte(CP_ACP, 0, w.as_ptr(), w.len() as i32, std::ptr::null_mut(), 0, std::ptr::null(), std::ptr::null_mut());
-        if len <= 0 { return Vec::new(); }
-        let mut out = vec![0u8; len as usize];
-        let written = WideCharToMultiByte(CP_ACP, 0, w.as_ptr(), w.len() as i32, out.as_mut_ptr(), len, std::ptr::null(), std::ptr::null_mut());
-        if written <= 0 { Vec::new() } else { out.truncate(written as usize); out }
-    }
-}
-
 /// `wait`: CMIC_MASK_ASYNCOK on a thread with a message loop, CMIC_MASK_NOASYNC on one that ends after the call.
-/// When `dir` is `Some`, passes both `lpDirectoryW` (with `CMIC_MASK_UNICODE`) and ANSI `lpDirectory` so
-/// `Directory\Background\shell` verbs execute in that folder.
-pub(super) unsafe fn invoke_shell_verb(cm: &IContextMenu, hwnd: HWND, id: i32, pt: POINT, wait: u32, dir: Option<&Path>) -> Result<()> {
-    let dir_w: Option<Vec<u16>> = dir.map(|d| d.as_os_str().encode_wide().chain([0]).collect());
-    let dir_a: Vec<u8> = dir.map(path_to_acp).unwrap_or_default();
+pub(super) unsafe fn invoke_shell_verb(cm: &IContextMenu, hwnd: HWND, id: i32, pt: POINT, wait: u32) -> Result<()> {
     let offset = (id - 1) as usize;
-    let mut ci = CMINVOKECOMMANDINFOEX {
+    let ci = CMINVOKECOMMANDINFOEX {
         cbSize: size_of::<CMINVOKECOMMANDINFOEX>() as u32,
         fMask: CMIC_MASK_PTINVOKE | wait,
         hwnd,
@@ -214,12 +192,6 @@ pub(super) unsafe fn invoke_shell_verb(cm: &IContextMenu, hwnd: HWND, id: i32, p
         ptInvoke: pt,
         ..Default::default()
     };
-    if let Some(ref w) = dir_w {
-        ci.fMask |= CMIC_MASK_UNICODE;
-        ci.lpVerbW = PCWSTR(offset as *const u16);
-        ci.lpDirectoryW = PCWSTR(w.as_ptr());
-        if !dir_a.is_empty() { ci.lpDirectory = PCSTR(dir_a.as_ptr()); }
-    }
     let before = top_windows();
     let res = unsafe { cm.InvokeCommand(&ci as *const _ as *const CMINVOKECOMMANDINFO) };
     if res.is_ok() { keep_on_screen(before); }

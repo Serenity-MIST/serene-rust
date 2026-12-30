@@ -28,7 +28,7 @@ struct View {
 impl View {
     unsafe fn new(rect: Rect) -> Option<Self> {
         let dc = CreateCompatibleDC(null_mut());
-        let (bmp, bits) = crate::mac::dib(dc, rect.w(), rect.h());
+        let (bmp, bits) = crate::art::dib(dc, rect.w(), rect.h());
         let view = Self { dc, bmp, bits, rect };
         if bits.is_null() || SelectObject(dc, bmp).is_null() { return None; }
         Some(view)
@@ -238,7 +238,7 @@ impl Session {
 
     unsafe fn bitmap(&self) -> Option<HBITMAP> {
         if self.image.frames == 0 { return None; }
-        let (bmp, bits) = crate::mac::dib(self.view.dc, self.view.rect.w(), self.image.height() as i32);
+        let (bmp, bits) = crate::art::dib(self.view.dc, self.view.rect.w(), self.image.height() as i32);
         if bits.is_null() { return None; }
         std::ptr::copy_nonoverlapping(self.image.pixels.as_ptr(), bits, self.image.pixels.len());
         Some(bmp)

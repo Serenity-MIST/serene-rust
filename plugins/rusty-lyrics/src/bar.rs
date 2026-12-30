@@ -55,7 +55,7 @@ pub struct Look {
 impl Look {
     fn now() -> Look {
         let &Pal { bg, line, hover, text, dim, .. } = style::pal();
-        Look { bg, line, hover, text, dim, square: style::style().square(), face: style::ui_face() }
+        Look { bg, line, hover, text, dim, square: false, face: style::ui_face() }
     }
 }
 
@@ -225,7 +225,7 @@ pub fn place(i: usize, &Settings { left, width, size, one, .. }: &Settings, own:
         if IsWindowVisible(bar) == 0 || b.w <= b.h || b.h <= 0 || !is_full(bar, b) { return None; }
         let tray = tray.or_else(|| seen.tray.look(b, dpi))?;
         let area = if left { span(b, tray, dpi, true, width) } else { beside(b, tray, view_bar(bar, own, b, &mut seen.widget), dpi, width) };
-        let top = style::tiling_top() || style::side() == Side::Top;
+        let top = style::side() == Side::Top;
         (area.w > 0).then(|| (bar, Spot { area, dpi, left, top, look: Look::now(), size, one }))
     }
 }

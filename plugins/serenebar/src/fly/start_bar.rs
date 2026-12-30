@@ -20,15 +20,8 @@ fn bar(content_h: Option<i32>) -> Option<(Bar, i32)> {
     if OPEN_PIN_GROUP.get().is_some() && QUERY.with_borrow(|q| q.is_empty()) {
         return None;
     }
-    let (w, h) = size(Kind::Start);
-    let (top, view, max, page, right) = if crate::start_win7() {
-        let view = win7::rows_avail(h);
-        (win7::TOP_MARGIN, view, win7_max_scroll(), view, win7::list_end())
-    } else if crate::start_mac() {
-        let st = start_step();
-        let right = if links_on() { list_right(w) + 3 } else { w }; // up to the line before the links
-        (list_y(), start_h() - foot() - list_y(), (scroll_max() / st) as i32, (start_rows() / st) as i32, right)
-    } else {
+    let (w, _) = size(Kind::Start);
+    let (top, view, max, page, right) = {
         let view = start_vp_bottom() - list_y();
         (list_y(), view, max_scroll_y(content_h.unwrap_or_else(|| start_layout(w).content_h)), view, w)
     };
@@ -37,19 +30,15 @@ fn bar(content_h: Option<i32>) -> Option<(Bar, i32)> {
 }
 
 fn scroll() -> i32 {
-    if crate::start_mac() { (SCROLL.get() / start_step()) as i32 } else { SCROLL_Y.get() }
+    SCROLL_Y.get()
 }
 
 unsafe fn go(hw: HWND, to: i32) {
     if scroll() == to {
         return;
     }
-    if crate::start_mac() {
-        SCROLL.set(to as usize * start_step());
-    } else {
-        SCROLL_Y.set(to);
-        clear_tile_glide();
-    }
+    SCROLL_Y.set(to);
+    clear_tile_glide();
     InvalidateRect(hw, null(), 0);
 }
 

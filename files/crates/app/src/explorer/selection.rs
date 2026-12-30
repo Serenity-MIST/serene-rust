@@ -363,7 +363,10 @@ impl Explorer {
         }
         let cur = self.current_cursor();
         // Grid view: up/down moves a whole row; page moves a screen of rows.
-        let (across, page) = if self.grid_active() {
+        let (across, page) = if let Some(gallery) = &self.search.gallery {
+            let rows = (window.viewport_size().height - Self::list_chrome()) / gallery.tile;
+            (gallery.cols.max(1), (rows as usize).max(1))
+        } else if self.grid_active() {
             let rows =
                 ((window.viewport_size().height - Self::list_chrome()) / self.tile().h).floor();
             (self.measured.grid_cols.max(1), (rows as usize).max(1))
@@ -412,7 +415,8 @@ impl Explorer {
     /// in the list, as its hint says. The list can't be seen behind it, so the item under in the
     /// same column would only look like a jump to some other one (#2774).
     fn vertical_step(&self, step: Step) -> Step {
-        let one_by_one = self.quick_look.open && (self.grid_active() || self.photos_active());
+        let one_by_one = self.quick_look.open
+            && (self.shows_gallery() || self.grid_active() || self.photos_active());
         match step {
             Step::Prev if one_by_one => Step::Left,
             Step::Next if one_by_one => Step::Right,
@@ -438,7 +442,10 @@ impl Explorer {
     /// wall and the List view's columns. They do in Quick Look too, where Page Up and Page Down
     /// turn a document's pages (#2416).
     pub(super) fn side_by_side(&self) -> bool {
-        self.grid_active() || self.photos_active() || self.flow_active()
+        self.shows_gallery()
+            || self.grid_active()
+            || self.photos_active()
+            || self.flow_active()
     }
 
     /// Ctrl+arrows, Ctrl+Home and Ctrl+End: the cursor goes where the plain key would take it, and

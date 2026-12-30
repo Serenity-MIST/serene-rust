@@ -3,14 +3,14 @@
 
 use super::*;
 
-/// A corner radius in logical px, 0 in the square styles.
+/// A corner radius in logical px.
 pub(super) fn rr(v: i32) -> i32 {
-    if style().square() { 0 } else { sc(v) }
+    sc(v)
 }
 
-/// The bar sits at the top of the screen (by position setting, or the tiling style with no position chosen).
+/// The bar sits at the top of the screen (the position setting).
 pub(super) fn at_top() -> bool {
-    !vert() && (i18n::style::side() == i18n::style::Side::Top || (i18n::style::tiling_top() && !dock()))
+    i18n::style::side() == i18n::style::Side::Top
 }
 
 /// The bar stands on the left or right edge of the screen (its "width" is bar_h(), it spans the screen height).
@@ -18,29 +18,18 @@ pub(super) fn vert() -> bool {
     matches!(i18n::style::side(), i18n::style::Side::Left | i18n::style::Side::Right)
 }
 
-/// Whether the bottom-edge bar uses the floating layout: always for Dock and the macOS style, with the floating dock
-/// option on (the bar then floats over windows that keep the whole screen), or otherwise only when autohide and the
-/// option are on.
-pub(super) fn floats(s: Style, side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
-    side == i18n::style::Side::Bottom && (matches!(s, Style::Dock | Style::Mac) || float_dock || (autohide && enabled))
+/// Whether the bottom-edge bar floats: with the floating dock option on (the bar then floats over windows that keep the
+/// whole screen), or when autohide and the floating option are on.
+pub(super) fn floats(side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
+    side == i18n::style::Side::Bottom && (float_dock || (autohide && enabled))
 }
 
 pub(super) fn floating_bar() -> bool {
-    !matches!(style(), Style::Dock | Style::Mac) && floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
+    floats(i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
 }
 
-/// The floating dock (a pill in the middle of the bottom edge); the macOS style is a dock too.
-pub(super) fn dock() -> bool {
-    floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
-}
-/// The macOS style.
-pub(super) fn mac() -> bool {
-    style() == Style::Mac
-}
-/// The macOS dock: a glass shelf as wide as its icons, magnifying under the pointer.
-pub(super) fn mac_dock() -> bool {
-    mac() && dock()
-}
+/// The floating dock: a pill in the middle of the bottom edge.
+pub(super) fn dock() -> bool { floating_bar() }
 
 /// Screen x of a side bar's current left edge, slid away by the show/hide animation.
 pub(super) unsafe fn bar_x() -> i32 {
@@ -65,16 +54,13 @@ pub(super) unsafe fn axis_len() -> i32 {
 
 /// Gap under the floating dock.
 pub(super) fn dock_gap() -> i32 {
-    if mac_dock() { sc(4) } else if dock() { sc(8) } else { 0 }
+    if dock() { sc(8) } else { 0 }
 }
 
 /// Screen x and width of the bar: the whole screen, the dock, or a centered bar sized to its contents.
 pub(super) unsafe fn bar_x_w() -> (i32, i32) {
     let (cx, left) = (barmon::width(), barmon::left());
-    if mac_dock() {
-        let w = mac::width();
-        (left + (cx - w) / 2, w)
-    } else if dock() {
+    if dock() {
         let default_w = (cx * 3 / 5).max(sc(720));
         let w = fit::dock_width(cx, default_w, fit_content_w(), sc(720), sc(240));
         (left + fit::centered_x(cx, w), w)
@@ -114,8 +100,7 @@ pub(super) unsafe fn fit_content_w() -> Option<i32> {
         + if start_left { compact_w + gap } else { 0 }
         + if gear_on_bar() { sc(GEAR_X.1 + 6) } else { 0 };
     let right = sc(6) + clock_w() + sc(4) + sc(32) * power_keys().len() as i32
-        + sc(4) + sys_w() + widgets::width() + argus::width() + sc(24) * tray_count() as i32 + sc(16)
-        + sc(i32::from(win7() && !vert()) * showdesk_w()); // the strip is right of the clock (buttons.rs layout)
+        + sc(4) + sys_w() + widgets::width() + argus::width() + sc(24) * tray_count() as i32 + sc(16);
     Some(fit::content_width(compact_n, labeled_n, gap, compact_w, label_max, left, right))
 }
 
@@ -149,18 +134,7 @@ pub(super) fn sc(v: i32) -> i32 {
     (v as f32 * display_scale()) as i32
 }
 
-/// Taskbar symbols use the chosen size; slots and hit targets stay unchanged.
-pub(super) fn icon_sc(v: i32) -> i32 {
-    if mac_dock() {
-        return ((v as f32 * mac::side().1 * display_scale()).round() as i32).max(1); // the Oxid dock: by its height
-    }
-    sc((v as f32 * i18n::style::icon_size() as f32 / 100.0).round() as i32).max(1)
-}
-
 pub(super) fn bar_h() -> i32 {
-    if mac_dock() {
-        return mac::bar_height();
-    }
     let d = [-6, 0, 8, -12][i18n::style::bar_size() as usize % 4]; // small / normal / large / very small
     if vert() { sc(fit::side_width(d, side_titles())) } else { sc(BAR_H + d) }
 }
@@ -196,9 +170,6 @@ pub(super) fn dev_slot() -> i32 {
 /// The width of the right group: exactly what paint() draws at those offsets. A wider slot was a hole between the
 /// volume icon and the clock (and a click on empty space opened the battery panel).
 pub(super) fn sys_w() -> i32 {
-    if !tray_grid::active() {
-        return unsafe { mac::status().0.w }; // the Oxid dock lays the group out by its symbols' ink
-    }
     let g = tray_grid::metrics();
     let total = g.sys_logical_width(
         opt(Opt::NoLang) == 0,
@@ -220,25 +191,19 @@ pub(super) unsafe fn text_size(dc: HDC, f: HFONT, s: &str) -> (i32, i32) {
 /// The clock cell: along a horizontal bar, the wider of the time and the date in the bar's own fonts (with equal air on
 /// both sides); along a vertical side bar, the stacked clock height.
 pub(super) fn clock_w() -> i32 {
-    if opt(Opt::NoClock) != 0 || second::hides().clock {
+    if opt(Opt::NoClock) != 0 {
         return 0;
     }
     if vert() {
         return paint::vert_clock_h();
     }
-    clock_width_for(mac_dock())
+    clock_width()
 }
 
-// Secondary bars always paint the two-line clock, even if the primary uses the dock.
-pub(super) fn clock_width_for(dock: bool) -> i32 {
+pub(super) fn clock_width() -> i32 {
     unsafe {
-        let [f_txt, f_small, _, f_bold] = bar_fonts();
+        let [_, f_small, _, f_bold] = bar_fonts();
         let dc = CreateCompatibleDC(null_mut());
-        if dock {
-            let w = text_size(dc, f_txt, &mac::clock_line()).0 + 2 * sc(10);
-            DeleteDC(dc);
-            return w;
-        }
         let (tm, dt) = clock_texts();
         let w = clock_cell_w(text_size(dc, f_bold, &tm).0, text_size(dc, f_small, &dt).0);
         DeleteDC(dc);
@@ -251,7 +216,7 @@ pub(super) fn clock_cell_w(tw: i32, dw: i32) -> i32 {
     (tw.max(dw) + 2 * sc(CLOCK_PAD)).max(sc(CLOCK_MIN))
 }
 
-/// Screen y of the bar's top edge when it is in place (bottom of its monitor, or its top in the tiling style).
+/// Screen y of the bar's top edge when it is in place (bottom of its monitor).
 pub(super) unsafe fn bar_top() -> i32 {
     if at_top() { barmon::top() } else { barmon::top() + barmon::height() - bar_h() - dock_gap() }
 }

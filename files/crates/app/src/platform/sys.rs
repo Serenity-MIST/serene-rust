@@ -61,6 +61,14 @@ pub(crate) fn suite_drives() -> Vec<char> {
     Vec::new()
 }
 
+/// The sizes of the folders in `folder`, if Serene's search service knows them.
+pub(crate) fn suite_folder_sizes(_folder: &std::path::Path) -> Option<Vec<(String, u64, u64)>> {
+    #[cfg(windows)]
+    return arke_platform::windows::suite_search::folder_sizes(_folder);
+    #[cfg(not(windows))]
+    None
+}
+
 /// What Serene's search service lists on `drive` for `needle`.
 pub(crate) fn suite_names(
     drive: char,
@@ -121,7 +129,7 @@ pub(crate) use super::port::sys::keyboard_cues_always;
 pub(crate) use super::port::sys::{
     double_click_time, mouse_hover_time, move_cursor_to, pointer_is_touch_or_pen,
     refresh_ui_settings, set_dark_frame, snap_to_default_button, supports_mica, sync_ui_settings,
-    system_accent, wheel_lines_per_notch,
+    wheel_lines_per_notch,
 };
 #[cfg(windows)]
 pub(crate) use super::windows::menu::keyboard_cues_always;
@@ -129,7 +137,7 @@ pub(crate) use super::windows::menu::keyboard_cues_always;
 pub(crate) use super::windows::{
     double_click_time, mouse_hover_time, move_cursor_to, pointer_is_touch_or_pen,
     refresh_ui_settings, set_dark_frame, snap_to_default_button, supports_mica, sync_ui_settings,
-    system_accent, wheel_lines_per_notch,
+    wheel_lines_per_notch,
 };
 
 // Arke's own windows

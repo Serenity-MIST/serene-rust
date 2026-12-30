@@ -81,22 +81,22 @@ fn swaps_outdated_exe_installs_companion_and_records_version() {
     let base = "https://example.test/releases";
     let (transport, pubkey) = build_release(base, "v0.8.7", &[
         ("serenebar.exe", b"new-serenebar"),
-        ("oxid-settings.exe", b"new-oxid"),
+        ("serene-link.exe", b"new-link"),
         ("rusty-lyrics.exe", b"new-lyrics"),
         ("purge.exe", b"not-installed"),
     ]);
     let resolve = |name: &str| match name {
-        "serenebar.exe" | "oxid-settings.exe" | "rusty-lyrics.exe" => vec![bar.join(name)],
+        "serenebar.exe" | "serene-link.exe" | "rusty-lyrics.exe" => vec![bar.join(name)],
         "purge.exe" => vec![root.join("purge").join(name)],
         _ => vec![],
     };
 
     let cfg = ReleaseConfig { base, work: &work, home: &home, running_own: None, key: &pubkey, approved: None };
     let msg = check_release(&cfg, &transport, &resolve, &copy_place).unwrap();
-    assert!(msg.contains("serenebar.exe") && msg.contains("oxid-settings.exe"));
+    assert!(msg.contains("serenebar.exe") && msg.contains("serene-link.exe"));
     assert!(!msg.contains("purge.exe"));
     assert_eq!(fs::read(bar.join("serenebar.exe")).unwrap(), b"new-serenebar");
-    assert_eq!(fs::read(bar.join("oxid-settings.exe")).unwrap(), b"new-oxid");
+    assert_eq!(fs::read(bar.join("serene-link.exe")).unwrap(), b"new-link");
     assert_eq!(fs::read(bar.join("rusty-lyrics.exe")).unwrap(), b"new-lyrics");
     assert!(!root.join("purge").join("purge.exe").exists());
     assert_eq!(fs::read_to_string(home.join("version.txt")).unwrap(), "v0.8.7");
@@ -330,9 +330,9 @@ fn manual_check_requires_consent_and_pins_the_version() {
 #[test]
 fn plugin_staleness_compares_installed_files_with_the_installer_payload() {
     let root = temp_root("plugin-stale");
-    let (installed, gone) = (root.join("serenebar.exe"), root.join("oxid-settings.exe"));
+    let (installed, gone) = (root.join("serenebar.exe"), root.join("serene-link.exe"));
     let mut expected = |n: &str| match n {
-        "serenebar.exe" | "oxid-settings.exe" => Some(sha256_hex(b"new")),
+        "serenebar.exe" | "serene-link.exe" => Some(sha256_hex(b"new")),
         _ => None,
     };
     let mut on_disk = |p: &Path| fs::read(p).ok().map(|b| sha256_hex(&b));
@@ -340,11 +340,11 @@ fn plugin_staleness_compares_installed_files_with_the_installer_payload() {
     fs::write(&installed, b"new").unwrap();
     assert!(!engine::plugin_stale(&[("serenebar.exe", installed.clone())], &mut expected, &mut on_disk));
     // a missing companion next to its host is stale
-    assert!(engine::plugin_stale(&[("serenebar.exe", installed.clone()), ("oxid-settings.exe", gone.clone())], &mut expected, &mut on_disk));
+    assert!(engine::plugin_stale(&[("serenebar.exe", installed.clone()), ("serene-link.exe", gone.clone())], &mut expected, &mut on_disk));
     // an older installed copy is stale
     fs::write(&installed, b"old").unwrap();
     assert!(engine::plugin_stale(&[("serenebar.exe", installed.clone())], &mut expected, &mut on_disk));
-    // missing primary binary for an installed plugin (e.g. legacy serenedisk or IFEO-only serenetasks) is stale so Update repairs/migrates it
+    // missing primary binary for an installed plugin (e.g. an IFEO-only serenetasks) is stale so Update repairs/migrates it
     let other = root.join("elsewhere");
     fs::create_dir_all(&other).unwrap();
     assert!(engine::plugin_stale(&[("serenebar.exe", other.join("serenebar.exe"))], &mut expected, &mut on_disk));
@@ -465,4 +465,17 @@ fn wait_for_next_stable_allows_equal_semver_over_dev_build_but_refuses_downgrade
     assert!(engine::check_release_with_policy(&old_cfg, false, Some("v0.8.8"), &old_transport, &|_| vec![target.clone()], &copy_place).is_err());
     assert_eq!(fs::read(&target).unwrap(), b"stable-090");
     let _ = fs::remove_dir_all(&root);
+}
+
+/// Serene Link came with 0.1.4: an update from a version without it has to bring it along.
+#[test]
+fn a_program_that_is_new_in_this_version_comes_with_its_host() {
+    let dir = std::env::temp_dir().join(format!("serene-new-part-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (link, sha) = (dir.join("serene-link.exe"), sha256_hex(b"new"));
+    assert!(!needs_update("serene-link.exe", &link, &sha).unwrap(), "no taskbar here");
+    std::fs::write(dir.join("serenebar.exe"), b"bar").unwrap();
+    assert!(needs_update("serene-link.exe", &link, &sha).unwrap());
+    std::fs::remove_dir_all(&dir).unwrap();
 }

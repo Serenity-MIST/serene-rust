@@ -116,7 +116,7 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
     let dc = BeginPaint(host, &mut ps);
     let mut r: RECT = zeroed();
     GetClientRect(host, &mut r);
-    let Some(frame) = preview_material::Frame::new(host, dc, r, ps.rcPaint, opt(Opt::PreviewGlass) != 0) else {
+    let Some(frame) = preview_material::Frame::new(host, dc, r, ps.rcPaint) else {
         EndPaint(host, &ps);
         return;
     };
@@ -126,7 +126,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
     fill(mem, r, pal().line, sc(18));
     let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };
     fill(mem, inner, pal().bg, sc(18));
-    crate::paint::atmosphere::paper(mem, inner, sc(18));
     let f = CreateFontW(-sc(12), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(ui_face()).as_ptr());
     let of = SelectObject(mem, f);
     SetBkMode(mem, TRANSPARENT as i32);
@@ -134,7 +133,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
         let sep = RECT { left: sc(GAP) + sc(6), top: sy, right: r.right - sc(GAP) - sc(6), bottom: sy + 1 };
         if rects_intersect(inflate_rect(sep, 1), paint) {
             fill(mem, sep, pal().line, 0);
-            frame.opaque(sep, 0);
         }
     }
     for (k, (card, c)) in p.cards.iter().zip(&p.rects).enumerate() {
@@ -145,8 +143,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
         let inner = RECT { left: c.left + sc(2), top: c.top + sc(2), right: c.right - sc(2), bottom: c.bottom - sc(2) };
         if on {
             fill(mem, *c, pal().accent, sc(12));
-        } else {
-            frame.opaque(inner, sc(10));
         }
         fill(mem, inner, if on { pal().active } else { pal().hover }, sc(10));
         let t = sc(TITLE);
@@ -161,7 +157,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
                     let hot = close_hot(host, c);
                     if hot {
                         fill(mem, x, 0x001C_2BC4, sc(4));
-                        frame.opaque(x, sc(4));
                     }
                     close_glyph(mem, x, paint, if hot { 0x00FF_FFFF } else { pal().text });
                 }
@@ -227,7 +222,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
                     let hot = close_hot(host, c);
                     if hot {
                         fill(mem, x, 0x001C_2BC4, sc(4));
-                        frame.opaque(x, sc(4));
                     }
                     close_glyph(mem, x, paint, if hot { 0x00FF_FFFF } else { pal().text });
                 }

@@ -27,6 +27,12 @@ fn found(v: &[Entry], words: &str) -> Vec<Copied> {
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg != WM_COPYDATA { return DefWindowProcW(h, msg, wp, lp); }
     let asker = wp as HWND;
+    // the phone, from Serene Link: this window is the one our programs find the taskbar by
+    if let Some(t) = copied::said(lp, serene_common::phone::TOLD) {
+        let Some(t) = serene_common::phone::Told::read(&t).filter(|_| copied::is_ours(asker, "serene-link.exe")) else { return 0 };
+        crate::notif_phone::told(t);
+        return 1;
+    }
     if !copied::is_ours(asker, SEARCH) { return 0; }
     if let Some(words) = copied::said(lp, copied::FIND) {
         let answer = HIST.with_borrow(|v| copied::write(&found(v, &words)));

@@ -1,7 +1,7 @@
 // Draws the app icons: node scripts/make-icons.mjs (needs Edge, which draws the SVG). Writes
-//  - each program's exe icon (variant C, light, its own colour), and
-//  - assets/icons/<app>/<a|b|c><look>.ico for the window icons that follow the style and the variant
-//    (common/src/icons.rs), listed in the app's .rc under the marker line.
+//  - each program's exe icon (light, its own colour), and
+//  - assets/icons/<app>/<dark|light>.ico for the window icons that follow Windows (common/src/icons.rs), listed in the
+//    app's .rc under the marker line.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -19,7 +19,6 @@ const APPS = [
   app("serenetasks", "plugins/serene-tasks/"), app("serene-search", "plugins/serene-search/"),
   app("serenekeys", "SereneKeys/", 0), app("debloat", "plugins/debloat/", 0),
   app("serene-clean", "plugins/serene-clean/", 0), app("serene-session", "plugins/serene-session/", 0),
-  ["oxid-settings", "plugins/oxid-settings/oxid.ico", "plugins/oxid-settings/app.rc", 0],
 ];
 
 // The looks, in the order of common/src/icons.rs: the styles' palettes (common/src/style.rs). `own`: the style is
@@ -28,22 +27,16 @@ const P = (light, own, bg, line, hover, active, accent, text, dim) => ({ light, 
 const LOOKS = [
   P(false, true, "#161618", "#2E2E32", "#242428", "#2C2C31", "#0A84FF", "#F5F5F7", "#8E8E93"), // dark
   P(true, true, "#F3F3F3", "#C9C9C9", "#EAEAEA", "#D6D6D6", "#0067C0", "#1A1A1A", "#616161"), // light
-  P(false, false, "#080B09", "#1E3023", "#101C14", "#16261B", "#4ADE80", "#CCE8D4", "#62846C"), // terminal
-  P(false, false, "#101114", "#26282E", "#1B1D22", "#23252B", "#F5B652", "#E0E2E7", "#787D8A"), // tiling
-  P(true, false, "#F7F5F0", "#E2DCCF", "#EEE9DE", "#E8E1D2", "#B08634", "#1C1A16", "#7C7568"), // road
-  P(false, false, "#1A070D", "#481624", "#2E0D18", "#3C111F", "#E83454", "#FCEEF1", "#B27E8B"), // ruby
-  P(true, false, "#C0C0C0", "#808080", "#D4D0C8", "#A0A0A0", "#000080", "#000000", "#404040"), // win98
-  P(false, false, "#1F3A60", "#486C9A", "#3A5C8A", "#4A70A0", "#78BEFF", "#FFFFFF", "#B0C6E2"), // win7
 ];
 // the prototype's "light" theme: what the exe icons are drawn in
 const PAGE_LIGHT = P(true, true, "#EEF2F7", "#C2CDD9", "#E3EAF3", "#D4E0EE", "#0F62FE", "#141D29", "#506074");
-const VARIANTS = ["A", "B", "C"];
+const NAMES = ["dark", "light"];
 const EXE_SIZES = [16, 24, 32, 48, 64, 128, 256], WINDOW_SIZES = [16, 20, 24, 32, 48];
 
 const jobs = [];
 for (const [id, exe, , n] of APPS) {
-  jobs.push({ file: exe, id, v: "C", look: PAGE_LIGHT, sizes: EXE_SIZES });
-  if (n) VARIANTS.forEach(v => LOOKS.forEach((look, l) => jobs.push({ file: `assets/icons/${id}/${v.toLowerCase()}${l}.ico`, id, v, look, sizes: WINDOW_SIZES })));
+  jobs.push({ file: exe, id, look: PAGE_LIGHT, sizes: EXE_SIZES });
+  if (n) LOOKS.forEach((look, l) => jobs.push({ file: `assets/icons/${id}/${NAMES[l]}.ico`, id, look, sizes: WINDOW_SIZES }));
 }
 
 const page = `<!doctype html><meta charset="utf-8"><pre id="out"></pre><script>
@@ -54,7 +47,7 @@ ${art}
   for (const j of ${JSON.stringify(jobs)}) {
     THEMES.x = j.look;
     const pal = palette("x", j.id, j.look.own ? "app" : "theme");
-    const svg = svgTemplate(j.v, j.id, "u", j.id === "app" ? "win" : null).replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => {
+    const svg = svgTemplate(j.id, "u", j.id === "app" ? "win" : null).replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => {
       if (pal[k] === undefined) throw new Error("no colour " + k);
       return pal[k];
     });
@@ -103,15 +96,13 @@ jobs.forEach((j, i) => {
   const path = join(root, j.file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, Buffer.concat([head, ...pngs]));
-  // Oxid's window and header logo is a picture of its own
-  if (j.id === "oxid-settings") writeFileSync(join(dirname(path), "oxid.png"), pngs.at(-1));
 });
 
-const MARK = "// window icons by style and variant (scripts/make-icons.mjs): id * 100 + variant * 10 + look";
+const MARK = "// window icons, dark and light (scripts/make-icons.mjs): id * 100 + look";
 for (const rc of new Set(APPS.filter(a => a[3]).map(a => a[2]))) {
   const path = join(root, rc);
-  const lines = APPS.filter(a => a[2] === rc).flatMap(([id, , , n]) => VARIANTS.flatMap((v, vi) => LOOKS.map((_, l) =>
-    `${n * 100 + vi * 10 + l} ICON "${relative(dirname(path), join(root, "assets/icons", id, `${v.toLowerCase()}${l}.ico`)).replace(/\\/g, "/")}"`)));
+  const lines = APPS.filter(a => a[2] === rc).flatMap(([id, , , n]) => LOOKS.map((_, l) =>
+    `${n * 100 + l} ICON "${relative(dirname(path), join(root, "assets/icons", id, `${NAMES[l]}.ico`)).replace(/\\/g, "/")}"`));
   const keep = readFileSync(path, "utf8").split(MARK)[0].trimEnd();
   writeFileSync(path, `${keep}\n\n${MARK}\n${lines.join("\n")}\n`);
 }

@@ -1,7 +1,7 @@
 //! The window with the code for the phone's camera. Two of them: first the app, for who does not have it yet, then the phone itself.
 use super::{code_closed, link, on_window, wide};
 use qrcodegen::{QrCode, QrCodeEcc};
-use serene_common::{style::{pal, style, ui_face}, t};
+use serene_common::{style::{pal, light, ui_face}, t};
 use serene_link::pair;
 use std::{cell::{Cell, RefCell}, mem::zeroed, ptr::{null, null_mut}};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*}, System::LibraryLoader::GetModuleHandleW, UI::{HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::VK_ESCAPE, WindowsAndMessaging::*}};
@@ -42,7 +42,7 @@ pub fn show() {
         let h = CreateWindowExW(0, class.as_ptr(), wide(t!("Подключить телефон", "Connect a phone", de: "Handy verbinden", fr: "Connecter un téléphone", es: "Conectar un teléfono")).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return code_closed(); }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4); // the caption in the colour of the window
         let mut r = RECT { left: 0, top: 0, right: dpi(h, WIDE), bottom: dpi(h, TALL) };

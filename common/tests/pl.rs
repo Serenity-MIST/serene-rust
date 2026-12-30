@@ -35,9 +35,6 @@ fn isolated_switch() {
         assert_eq!(Action::SearchOpen.label(), label);
         assert_eq!(Action::SearchOpen.id(), "search.open");
         if want == Lang::Pl {
-            assert_eq!(tables::extra("Text file", "Text file"), "Plik tekstowy");
-            assert_eq!(tables::extra("Media file", "Media file"), "Plik multimedialny");
-            assert_eq!(tables::extra("Serene Notepad", "Serene Notepad"), "Serene Notatnik");
             assert_eq!(tables::extra("File search", "File search"), "Wyszukiwanie plików");
         }
     }

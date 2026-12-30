@@ -88,12 +88,14 @@ pub(crate) use follow_rename::{
     Renames, folder_gone_everywhere, follow_own_renames, follow_rename_everywhere,
 };
 pub(crate) use home_page::home_on;
-pub(crate) use look::{apply_theme, chosen_accent};
+pub(crate) use look::apply_theme;
 pub(crate) use report_page::{ReportDraft, ReportNote};
 // Tests read the Settings page's own state.
 #[cfg(test)]
 pub(crate) use settings_panel::SettingsPanel;
 pub(crate) use settings_panel::{OpenSettings, flyout_switch};
+#[cfg(windows)]
+pub(crate) use shelf_tab::phone_pictures_changed_everywhere;
 pub(crate) use sidebar::{
     DraggedPin, leave_drive_everywhere, place_icon, reload_places_everywhere,
     reload_remote_everywhere, root_icon,

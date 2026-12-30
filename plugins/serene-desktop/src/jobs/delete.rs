@@ -239,7 +239,7 @@ fn recycle_copies(items: &[CopyRecord], p: &Progress, retired: &mut std::collect
             let r = delete(path);
             // The shell may report a different spelling or omit the original path. Only a
             // verified attempt can become redoable, never an item already missing before Undo.
-            if r.deleted.iter().any(|d| crate::pins::same_path(d, path)) || (matches!(r.outcome, Outcome::Done)
+            if r.deleted.iter().any(|d| crate::same_path(d, path)) || (matches!(r.outcome, Outcome::Done)
                 && matches!(crate::exact::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)) {
                 completed.push(path.clone());
             }

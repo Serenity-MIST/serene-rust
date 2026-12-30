@@ -19,18 +19,18 @@ mod serene_dev_install;
 mod serene_updates;
 pub(super) mod windows_parts;
 
-pub(super) use layout::{max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops};
+pub(super) use layout::{row_at, row_height, row_top};
 
 pub(super) use devices::{
     bars, bt_rows, display_rows, hinted, network_rows, power_rows, sound_rows, toggle_row, wifi_offline,
 };
-pub(super) use pages::{drive_used_text, page_visible, page_visible_with, pages, pages_for, serenebar_installed};
+pub(super) use pages::{page_visible, page_visible_with, pages, pages_for, serenebar_installed};
 #[cfg(test)]
-pub(super) use system::{apps_rows, fallback_unmatched_auto_query};
-pub(super) use system::{dynamic, filter_apps, menu_rows, normalize_app_query, shortcuts_rows, wu_rows, wu_status};
+pub(super) use system::{apps_rows};
+pub(super) use system::{dynamic, filter_apps, menu_rows, shortcuts_rows, wu_rows};
 pub(super) use serene_apply::{run_serene, run_serene_apply, run_serene_restart};
 pub(super) use serene_channel::{
-    download_dev_build, handle_dev_notice, retry_dev_plugin_refresh, toggle_dev_channel,
+    download_dev_build, retry_dev_plugin_refresh, toggle_dev_channel,
 };
 pub(super) use serene_channel_io::{drain_ask_dialogs, handle_ask_dialog, open_dev_folder, open_dev_url, run_retry_plugin_refresh_cli};
 pub(super) use serene_dev_install::{

@@ -10,7 +10,7 @@ pub(crate) fn msix_family(target: &str) -> Option<(String, String)> {
     (parts.len() == 5).then(|| (format!("{}_{}", parts[0], parts[4]), rest.to_string()))
 }
 
-/// The FileDescription and ProductName of an exe's version resource, in that order (the name `mac::app_name` shows).
+/// The FileDescription and ProductName of an exe's version resource, in that order (the name `art::app_name` shows).
 pub(crate) unsafe fn version_strings(exe: &str) -> Vec<String> {
     use windows_sys::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
     let mut names = vec![];
