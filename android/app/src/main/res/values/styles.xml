@@ -1,0 +1,8 @@
+<resources>
+    <color name="ground">#191919</color>
+    <style name="Serene" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+    </style>
+    <style name="Clear" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>

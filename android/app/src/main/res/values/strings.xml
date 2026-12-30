@@ -1,0 +1,4 @@
+<resources>
+    <string name="to_pc">Send to PC</string>
+    <string name="clip_tile">Clipboard to PC</string>
+</resources>
