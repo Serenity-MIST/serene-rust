@@ -14,6 +14,16 @@ pub const NAMED_MAX: usize = 10_000;
 /// knows how to list files takes the text for an extension.
 fn folder_request(folder: &str, text: &str) -> String { format!("{LIST}{folder}{LIST}{LIST}{text}") }
 
+/// Request (after another `LIST`) and first line of the reply that says how many files and folders are in the index of a drive.
+pub const COUNT: &str = "\u{2}count";
+
+/// How many files and folders the search knows on drive `d`. None: no index of it, or one from before it could say so.
+pub fn count(d: char) -> Option<u64> {
+    let reply = ask(d, &format!("{LIST}{COUNT}"))?.ok()?;
+    let (first, n) = reply.split_once('\n')?;
+    (first == COUNT).then(|| n.trim().parse().ok())?
+}
+
 fn named(reply: &str) -> Option<(Vec<String>, bool)> {
     let (first, paths) = reply.split_once('\n')?;
     (first == NAMED || first == NAMED_ALL).then(|| (paths.lines().map(String::from).collect(), first == NAMED_ALL))

@@ -92,6 +92,21 @@ pub fn data_runs(b: &[u8]) -> Option<Vec<(u64, u64)>> {
 /// that did not fit in their base record (often $FILE_NAME or more $DATA); `merge` joins them. None for unused/garbage.
 pub fn parse(b: &mut [u8]) -> Option<(u64, Rec)> {
     fixup(b)?;
+    parse_fixed(b)
+}
+
+/// A record as `FSCTL_GET_NTFS_FILE_RECORD` hands it out, the fixups undone; and whether all of the file is in it.
+pub fn parse_done(b: &[u8]) -> Option<(Rec, bool)> {
+    let (base, r) = parse_fixed(b).filter(|r| r.0 == 0)?;
+    let mut o = rd(b, 0x14, 2)? as usize;
+    // an attribute list: the rest is in other records
+    let whole = loop {
+        match (rd(b, o, 4), rd(b, o + 4, 4)) { (Some(0x20), _) => break false, (Some(ty), Some(len)) if ty != 0xFFFF_FFFF && len != 0 => o = o.checked_add(len as usize)?, _ => break true }
+    };
+    Some((r, whole && base == 0))
+}
+
+fn parse_fixed(b: &[u8]) -> Option<(u64, Rec)> {
     let flags = rd(b, 0x16, 2)?;
     let base = rd(b, 0x20, 8)? & MASK;
     if flags & 1 == 0 { return None; }

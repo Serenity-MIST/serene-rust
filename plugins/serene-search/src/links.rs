@@ -22,7 +22,7 @@ pub(crate) fn learn_links(drive: char, h: HANDLE, idx: &mut Index) {
 }
 
 /// The table is read past the cache: what was changed a moment ago has to be on the disk first.
-fn flush(drive: char) -> Result<(), String> {
+pub(crate) fn flush(drive: char) -> Result<(), String> {
     let path: Vec<u16> = format!("\\\\.\\{drive}:").encode_utf16().chain([0]).collect();
     unsafe {
         let h = CreateFileW(path.as_ptr(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, ptr::null(), OPEN_EXISTING, 0, ptr::null_mut());
@@ -33,9 +33,14 @@ fn flush(drive: char) -> Result<(), String> {
     }
 }
 
+/// What the journal is followed for besides the sizes.
+pub(crate) const NAMES: u32 = USN_REASON_HARD_LINK_CHANGE | USN_REASON_FILE_CREATE | USN_REASON_FILE_DELETE | USN_REASON_RENAME_NEW_NAME;
+
 /// One change from the journal. It says that a link was added or removed, but not which of the two, and of a renamed link it
 /// says nothing about the others: such a file goes to `resolve`.
 pub(crate) fn apply(idx: &mut Index, frn: u64, parent: u64, reason: u32, name: &str) {
+    if reason & (index::sizes::RESIZED | USN_REASON_FILE_CREATE) != 0 { idx.sizes.changed(frn); }
+    if reason & NAMES == 0 { return; }
     if reason & USN_REASON_FILE_DELETE != 0 {
         return idx.remove(frn); // its last name is gone
     }

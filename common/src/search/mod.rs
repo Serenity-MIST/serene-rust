@@ -191,7 +191,7 @@ mod folder;
 mod rules;
 mod wildcard;
 pub use drives::drive_replies;
-pub use folder::{NAMED, NAMED_ALL, NAMED_MAX, names_in};
+pub use folder::{COUNT, NAMED, NAMED_ALL, NAMED_MAX, count, names_in};
 pub use rules::{
     Exclude, exclude_file, excludes, hidden, is_pinned, parse_excludes, pin_first, pins, pins_file,
     request, toggle_pin,

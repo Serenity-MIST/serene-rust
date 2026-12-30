@@ -4,7 +4,7 @@
 //! taskbar ask: a named pipe per drive, `\\.\pipe\serene-index-C`. Serene Files needs no index of
 //! its own while it runs. The service side is `plugins/serene-search` in this repository.
 //!
-//! The service knows names only, no sizes and no dates. Its pipe belongs to SYSTEM or the
+//! The service knows names, and how big folders are, but no dates. Its pipe belongs to SYSTEM or the
 //! administrators; one of the same name that belongs to anybody else isn't asked.
 
 use std::fs::{File, OpenOptions};
@@ -155,6 +155,35 @@ pub fn with_extension(drive: char, extensions: &[String]) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
+/// Name, bytes and number of files of each folder right in `folder`, from the sizes the service keeps. `None`: it can't tell, or not
+/// yet. Background thread.
+pub fn folder_sizes(folder: &std::path::Path) -> Option<Vec<(String, u64, u64)>> {
+    let text = folder.to_str()?;
+    let mut chars = text.chars();
+    let drive = chars.next()?.to_ascii_uppercase();
+    if !drive.is_ascii_alphabetic() || chars.next() != Some(':') || text.contains(['\n', MARK]) {
+        return None;
+    }
+    let request = format!("{MARK}{MARK}sizes{MARK}{text}");
+    if request.len() > REQUEST_MAX {
+        return None;
+    }
+    sizes(&ask(drive, &request)?)
+}
+
+fn sizes(reply: &str) -> Option<Vec<(String, u64, u64)>> {
+    let (first, lines) = reply.split_once('\n')?;
+    if first.strip_prefix(MARK)? != "sizes" {
+        return None;
+    }
+    let one = |line: &str| {
+        let mut parts = line.splitn(3, '\t');
+        let (bytes, files) = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+        Some((parts.next()?.to_owned(), bytes, files))
+    };
+    lines.lines().map(one).collect()
+}
+
 /// The paths of a reply that lists everything asked for; `None` when it isn't one.
 fn listed(reply: &str) -> Option<Vec<PathBuf>> {
     let (first, paths) = reply.split_once('\n')?;
@@ -189,6 +218,14 @@ mod tests {
         assert_eq!(listed("\u{2}named\n"), Some(Vec::new()));
         assert_eq!(listed("C:\\a\nC:\\b c"), None, "a ranked reply");
         assert_eq!(listed(""), None, "too many");
+    }
+
+    #[test]
+    fn sizes_need_their_first_line_too() {
+        let all = Some(vec![("My docs".to_owned(), 10, 2), ("Empty".to_owned(), 0, 0)]);
+        assert_eq!(sizes("\u{2}sizes\n10\t2\tMy docs\n0\t0\tEmpty\n"), all);
+        assert_eq!(sizes("\u{2}soon\n"), None);
+        assert_eq!(sizes("\u{2}ok\n"), None, "a service from before it");
     }
 
     #[test]

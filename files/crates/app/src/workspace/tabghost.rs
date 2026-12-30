@@ -17,7 +17,6 @@ use gpui::{
 
 use super::Workspace;
 use super::sidebar::{Root, page_or_root};
-use crate::assets::Icon;
 use crate::theme::{self, UiFont as _};
 
 /// The dragged tab beside the pointer, while it is outside the window.

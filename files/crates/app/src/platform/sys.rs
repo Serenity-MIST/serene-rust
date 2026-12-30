@@ -61,6 +61,14 @@ pub(crate) fn suite_drives() -> Vec<char> {
     Vec::new()
 }
 
+/// The sizes of the folders in `folder`, if Serene's search service knows them.
+pub(crate) fn suite_folder_sizes(_folder: &std::path::Path) -> Option<Vec<(String, u64, u64)>> {
+    #[cfg(windows)]
+    return arke_platform::windows::suite_search::folder_sizes(_folder);
+    #[cfg(not(windows))]
+    None
+}
+
 /// What Serene's search service lists on `drive` for `needle`.
 pub(crate) fn suite_names(
     drive: char,

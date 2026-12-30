@@ -1,5 +1,5 @@
 //! "Windows parts": which of Windows' own programs Serene Shell stands in for, and one row that gives them all back.
-use super::*;
+use super::{*, pages::drive_name};
 use serene_common::parts::{PARTS, Part, REPLACE_KEY};
 
 fn label(p: Part) -> &'static str {
@@ -34,7 +34,38 @@ fn state(p: Part) -> fn() -> Option<bool> {
 }
 
 /// The "Serene Shell" page: the updates, then Windows' parts.
-pub(crate) fn page() -> Vec<Row> { serene_update_rows().into_iter().chain(rows()).collect() }
+pub(crate) fn page() -> Vec<Row> { serene_update_rows().into_iter().chain(rows()).chain(known(&counts(), phone_files())).collect() }
+
+/// How many files and folders the search has of each drive. The service answers in a moment; when it is busy the last answer stays.
+fn counts() -> Vec<(char, u64)> {
+    use std::{sync::{Mutex, mpsc::channel}, time::Duration};
+    static LAST: Mutex<Vec<(char, u64)>> = Mutex::new(vec![]);
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let all: Vec<_> = serene_common::search::drive_letters().into_iter().filter_map(|d| Some((d, serene_common::search::count(d)?))).collect();
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = all;
+        let _ = tx.send(());
+    });
+    let _ = rx.recv_timeout(Duration::from_millis(200));
+    LAST.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn phone_files() -> u64 { serene_common::phone::count().into() }
+
+/// 1234567 -> "1 234 567".
+fn grouped(n: u64) -> String {
+    let s = n.to_string();
+    s.char_indices().map(|(i, c)| if i > 0 && (s.len() - i).is_multiple_of(3) { format!("\u{a0}{c}") } else { c.into() }).collect()
+}
+
+/// The section with what the search knows; nothing where it is not installed.
+fn known(drives: &[(char, u64)], phone: u64) -> Vec<Row> {
+    if drives.is_empty() && phone == 0 { return vec![]; }
+    let mut rows = vec![Row::Header(t!("Файлы, которые знает поиск", "Files the search knows", de: "Dateien, die die Suche kennt", es: "Archivos que conoce la búsqueda", fr: "Fichiers connus de la recherche", pt: "Arquivos que a pesquisa conhece", uk: "Файли, які знає пошук", pl: "Pliki znane wyszukiwarce").into())];
+    rows.extend(drives.iter().map(|(d, n)| Row::Info(drive_name(*d), grouped(*n))));
+    if phone > 0 { rows.push(Row::Info(t!("Телефон", "Phone", de: "Handy", es: "Teléfono", fr: "Téléphone").into(), grouped(phone))); }
+    rows
+}
 
 pub(crate) fn rows() -> Vec<Row> {
     let mut rows = vec![Row::Header(t!("Части Windows", "Windows parts", de: "Teile von Windows", es: "Partes de Windows", fr: "Éléments de Windows", pt: "Partes do Windows", zh: "Windows 组件", ja: "Windows の機能").into())];
@@ -71,6 +102,13 @@ pub(crate) fn restore() { run_serene("windows restore"); }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn what_the_search_knows_is_counted_for_each_drive() {
+        assert!(known(&[], 0).is_empty());
+        assert_eq!(known(&[('C', 1_234_567), ('D', 12)], 20_100).len(), 4);
+        assert_eq!((grouped(1_234_567).as_str(), grouped(999).as_str(), grouped(20_100).as_str()), ("1\u{a0}234\u{a0}567", "999", "20\u{a0}100"));
+    }
+
     #[test]
     fn every_part_has_a_switch_and_there_is_a_way_back() {
         let rows = rows();
