@@ -1,5 +1,5 @@
 # Installs Serene Shell on this machine, takes pictures of what it shows, then uninstalls it. For CI's throwaway Windows only.
-param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [int]$Half) # Look: only the pictures of Start, the panel and a drag; Half 1 or 2: half of it, two machines are done sooner
+param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Shots, [switch]$Look, [switch]$Phone, [int]$Half) # Look: only the pictures of Start, the panel and a drag; Phone: only try-link.ps1; Half 1 or 2: half of it, two machines are done sooner
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'this changes the whole system: it runs on a throwaway CI machine only' }
 New-Item -ItemType Directory -Force $Shots | Out-Null
 $Installer = (Resolve-Path $Installer).Path
@@ -105,6 +105,17 @@ public static class T {
   public static double Until(int x, int y, uint not, Action go) { var w = Stopwatch.StartNew(); go(); while (At(x, y) == not && w.ElapsedMilliseconds < 5000) { } return w.Elapsed.TotalMilliseconds; }
 }
 '@
+# the search window, with real keys
+function Card { [K]::FindWindow('serene_launcher', [NullString]::Value) }
+function Search([string]$text) {
+    [K]::Chord(0x12, 0x20); Start-Sleep 2 # Alt+Space
+    if (-not [K]::IsWindowVisible((Card))) { [K]::Chord(0x12, 0x20); Start-Sleep 2 }
+    [K]::Chord(0x11, 0x41); if ($text) { [System.Windows.Forms.SendKeys]::SendWait($text) } else { [K]::Chord(0x2E) }
+    Start-Sleep 3
+}
+function Away { foreach ($n in 1..2) { if ([K]::IsWindowVisible((Card))) { [K]::Chord(0x1B); Start-Sleep 1 } } }
+
+if ($Phone) { . "$PSScriptRoot\try-link.ps1"; Link-End; if ($script:bad) { exit 1 }; return }
 if ($Half -ne 2) { # ---- part 1: the windows one opens
 Expect 'an accent was taken from the wallpaper' ([bool](Get-Content "$env:ProgramData\Serene\wallpaper-accent.txt" -ErrorAction SilentlyContinue))
 Start-Process "$pf\serene-desktop\serene-desktop.exe" -ArgumentList 'C:\Windows'; Start-Sleep 12; Shot '03-files'

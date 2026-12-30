@@ -4,10 +4,10 @@
 use serene_link::{PORT, files, http::{Head, Reader, encode, range, reply}, store::{Paired, Store}, tls};
 use std::{fs, io::{self, Read, Seek, SeekFrom, Write}, net::TcpListener, path::{Path, PathBuf}, sync::{Arc, Mutex}, thread::{sleep, spawn}, time::Duration};
 
-struct Test { root: PathBuf, me: Store, pc: String, heard: Mutex<fs::File> }
+struct Test { root: PathBuf, me: Store, pc: String, heard: Mutex<fs::File>, began: std::time::Instant }
 
 impl Test {
-    fn note(&self, s: &str) { let _ = writeln!(self.heard.lock().unwrap(), "{s}"); }
+    fn note(&self, s: &str) { let _ = writeln!(self.heard.lock().unwrap(), "{:>7} {s}", self.began.elapsed().as_millis()); }
 
     fn file(&self, h: &Head) -> PathBuf { self.root.join(serene_link::http::decode(h.path()).trim_matches('/')) }
 
@@ -87,7 +87,7 @@ fn main() {
     let (root, beside) = (a[0].canonicalize().unwrap(), a[0].parent().unwrap().to_path_buf());
     let (me, pc) = (Store::open(&beside.join("phone-store")).unwrap(), Store::open(&a[1]).unwrap());
     pc.pair(Some(Paired { name: "Pixel 9".into(), print: me.print.clone(), address: None })).unwrap();
-    let t = Arc::new(Test { root, pc: pc.print.clone(), heard: Mutex::new(fs::File::create(beside.join("heard.txt")).unwrap()), me });
+    let t = Arc::new(Test { root, began: std::time::Instant::now(), pc: pc.print.clone(), heard: Mutex::new(fs::File::create(beside.join("heard.txt")).unwrap()), me });
     let (l, config) = (TcpListener::bind(("0.0.0.0", serene_link::PHONE_PORT)).unwrap(), tls::server(&t.me).unwrap());
     let server = t.clone();
     spawn(move || for tcp in l.incoming().flatten() {

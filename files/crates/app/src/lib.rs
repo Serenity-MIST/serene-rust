@@ -310,6 +310,11 @@ pub fn run() -> std::process::ExitCode {
     // As the folder handler the shell hands over every folder, virtual ones included: what Arke
     // can't show goes to Explorer right away, before anything is initialized.
     // Not a place Arke wrote itself for a new window of its own (`instance::PLACE_ARG`).
+    // Nor a folder of the phone: File Explorer knows nothing of it.
+    if args.path.as_deref().is_some_and(suite_phone::is_on_it) {
+        args.path = args.path.map(arke_core::site::canonical);
+        args.own_place = true;
+    }
     let asked = args.path.as_deref().filter(|_| !args.own_place);
     if let Some(target) = asked.and_then(Path::to_str) {
         // A Linux desktop hands its file manager GIO's URIs too (`trash:///`, `sftp://`).

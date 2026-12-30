@@ -24,6 +24,11 @@ pub(crate) fn place() -> Option<Place> {
     })
 }
 
+/// A folder or a file on the phone, as the taskbar, the search and Settings ask for it on the command line.
+pub(crate) fn is_on_it(path: &Path) -> bool {
+    path.to_str().is_some_and(|path| path.starts_with(FILES))
+}
+
 /// What to call `path` when it is the phone's storage itself.
 pub(crate) fn name(path: &Path) -> Option<String> {
     let path = path.to_str()?.trim_end_matches(['/', '\\']);
@@ -93,6 +98,7 @@ mod tests {
         assert_eq!(name(Path::new("http://serene@127.0.0.1:47813/")).as_deref(), Some("Pixel"));
         assert_eq!(name(Path::new("http://serene@127.0.0.1:47813/DCIM")), None);
         assert_eq!(name(Path::new("http://nas/")), None);
+        assert!(is_on_it(Path::new("http://serene@127.0.0.1:47813/DCIM")) && !is_on_it(Path::new("http://nas/")));
         let url = arke_core::remote::RemoteUrl::from_path(Path::new(FILES)).unwrap();
         assert_eq!(url.to_path(), PathBuf::from(FILES), "as the app writes it itself");
     }

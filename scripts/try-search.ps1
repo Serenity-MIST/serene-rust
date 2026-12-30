@@ -1,15 +1,6 @@
 # What the search finds besides files, tried with real keys: open windows, copied texts, a look at a file, the shared recent files.
 # Part of try-install.ps1, which has the functions used here.
 Add-Type 'using System; using System.Runtime.InteropServices; public static class F { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SHAddToRecentDocs(uint f, string p); }'
-function Card { [K]::FindWindow('serene_launcher', [NullString]::Value) }
-function Search([string]$text) {
-    [K]::Chord(0x12, 0x20); Start-Sleep 2 # Alt+Space
-    if (-not [K]::IsWindowVisible((Card))) { [K]::Chord(0x12, 0x20); Start-Sleep 2 }
-    [K]::Chord(0x11, 0x41); if ($text) { [System.Windows.Forms.SendKeys]::SendWait($text) } else { [K]::Chord(0x2E) }
-    Start-Sleep 3
-}
-function Away { foreach ($n in 1..2) { if ([K]::IsWindowVisible((Card))) { [K]::Chord(0x1B); Start-Sleep 1 } } }
-
 $doc = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'serenelooktest.txt'
 Set-Content $doc "The first line of the file`r`nand the second one"
 Start-Process notepad $doc; Start-Sleep 4

@@ -20,6 +20,8 @@ Start-Process "$pf\serene-settings\serene-settings.exe" 'phone'; Start-Sleep 5; 
 
 Set-Clipboard 'copied on the computer'; Expect 'a text copied here is on the phone' (Heard 'copied on the computer')
 Said 'POST /clip {"text":"copied on the phone"}'; Expect 'a text of the phone is here' ((Get-Clipboard) -eq 'copied on the phone')
+Add-Type 'using System; using System.Runtime.InteropServices; public static class Q { [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s); public static int State() { int s; SHQueryUserNotificationState(out s); return s; } }'
+Write-Host "Windows says $([Q]::State()) to messages (5: show them)"
 Said 'POST /notice {"kind":"message","app":"Messages","title":"Ada","text":"Are you coming tonight?","key":"k1"}'; Start-Sleep 2; Shot '30-phone-message'
 Said 'POST /notice {"kind":"call","state":"ringing","who":"Ada"}'; Start-Sleep 2; Shot '30-phone-call'; Said 'POST /notice {"kind":"call","state":"over"}'
 Expect 'what the phone says is taken' (Heard 'said Some(200) to POST /notice')
@@ -42,7 +44,7 @@ Expect 'a file of the phone is pasted here' ((Get-Content "$to\from the phone.tx
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 function Link-End {
-    Search 'rome holiday'; Start-Sleep 2; Shot '30-phone-search'; Expect 'the search asks the phone too' (Heard '/_serene/search'); Away
+    Search 'rome holiday'; Start-Sleep 3; Shot '30-phone-search'; Expect 'the search asks the phone too' (Heard '/_serene/search'); Away
     Start-Process $link -ArgumentList '--screen' -Wait; Start-Sleep 2; Shot '30-phone-screen'
     Expect "the window for the phone's screen opens" ([K]::FindWindow('SereneLinkScreen', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Chord(0x0D); Start-Sleep 25; Shot '30-phone-screen-next'
     Expect 'the viewer is fetched and is the right one' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe -ErrorAction SilentlyContinue))
@@ -53,4 +55,5 @@ function Link-End {
     Start-Process $link -ArgumentList '--pair'; Start-Sleep 3; Shot '30-phone-pair'
     Expect 'the code for a new phone is shown' ([K]::FindWindow('SereneLinkCode', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Close('Connect a phone'); Start-Sleep 3
     Expect 'without a phone Serene Link does not stay' (-not (Up serene-link))
+    Copy-Item "$home_\heard.txt" (Join-Path $Shots 'phone-heard.txt')
 }
