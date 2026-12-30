@@ -146,6 +146,11 @@ Ideas of 2026-12-30, with what the owner said. No version set yet but for the fi
 - [ ] **For 0.1.6: the see-through taskbar is readable over any window** (the owner, 2026-12-30). With a white window behind the bar the
       clock, the tray and the apps' names can hardly be read: `atmosphere::ground()` looks only at the wallpaper. It stays see-through,
       also on the side and on other monitors, and follows windows as they move.
+- [ ] **For 0.1.6: sending to the phone shows how far it is** (the owner, 2026-12-30). "Send to the phone" (`tunnel.rs` `send`) says nothing until
+      it is done. It gets the copy window that a paste has: how far, how fast, cancel.
+- [ ] **For 0.1.6: a file for the phone goes through one program** (the owner, 2026-12-30, saw two busy in the Task Manager). A paste goes from
+      Serene Files over 127.0.0.1 to serene-link and from there to the phone, so the Task Manager counts it up to three times. Also
+      for 0l: `tunnel.rs` `put` takes 4 MB, sends them, waits for the answer, and only then takes the next; to be measured on the real phone.
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
 - [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).
