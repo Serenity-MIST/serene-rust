@@ -79,8 +79,6 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
                 REM_PAST.set(false);
             } else if k == Kind::Start && OPEN_PIN_GROUP.get().is_some() {
                 close_pin_group(hw, false); // Esc closes the group pop-up (and cancels any rename)
-            } else if k == Kind::Start && POWER_MENU.get() {
-                POWER_MENU.set(false); // Esc closes the power menu first
             } else if k == Kind::Start && asks_power() {
                 CONFIRM.set(-1); // ...then cancels the power question
                 OVER.set(None);

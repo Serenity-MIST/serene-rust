@@ -48,8 +48,7 @@ pub(super) unsafe fn clicked() -> bool {
 }
 
 unsafe fn apply_window_style(hw: HWND, pw_px: i32, ph_px: i32) {
-    let st = crate::style();
-    serene_common::style::set_dark_title_bar(hw, !st.light());
+    serene_common::style::set_dark_title_bar(hw, !crate::light());
     let corner: i32 = 2; // DWMWCP_DONOTROUND / DWMWCP_ROUND
     let dwm = DwmSetWindowAttribute(hw, 33, &corner as *const i32 as _, 4) == 0;
     if dwm {

@@ -2,8 +2,7 @@
 //!
 //! Everything that reads or changes Windows stays here, behind a window that is never shown: it gets the timers, the
 //! broadcasts and the results of the threads as the visible one does. The other side draws [`Line`]s and hands clicks back;
-//! a click becomes the same message a click in the old window is, so both do exactly the same. Displays, wallpapers and colour
-//! circles are handed over as [`Drawn`]; the few previews left are painted by the old code into a [`Picture`].
+//! a click becomes a mouse message to the hidden window. Displays, wallpapers and colour circles are handed over as [`Drawn`].
 //!
 //! All of it on one thread, the one that called [`start`] and runs the message loop.
 #![allow(unsafe_op_in_unsafe_fn)]
@@ -14,8 +13,8 @@ use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 
 mod drawn;
 mod pictures;
-pub use drawn::{Display, Drawn, Thumb, drawn, Look, press_circle, press_display, press_look, press_menu_item, press_position, press_power, press_thumb, wallpaper};
-pub use pictures::{Mouse, picture, press_picture, program_picture};
+pub use drawn::{Display, Drawn, Thumb, drawn, press_circle, press_display, press_menu_item, press_position, press_power, press_thumb, wallpaper};
+pub use pictures::{Mouse, press_picture, program_picture};
 
 const CLASS: &str = "SereneSettingsHost";
 /// The hidden window is this wide at 100 %: the rows are as wide as they get.
@@ -71,7 +70,7 @@ pub enum Control {
     /// None: no such device.
     Slider(Option<f32>),
     State(String, Mood),
-    /// `lines` rows that are one drawing: see [`drawn`], else [`picture`].
+    /// `lines` rows that are one drawing: see [`drawn`].
     Picture { lines: usize },
 }
 
@@ -124,7 +123,6 @@ fn tell(c: Change) { CHANGED.with(|f| if let Some(f) = f.get() { f(c) }) }
 pub fn helper() -> bool {
     serene_common::launch::only_starts();
     if cli_job() { return true; }
-    serene_common::style::set_own_style(serene_common::style::tools_style());
     serene_common::crash::log_panics("serene-settings");
     false
 }
@@ -154,8 +152,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
         input.GdiplusVersion = 1;
         windows_sys::Win32::Graphics::GdiPlus::GdiplusStartup(&mut token, &input, null_mut());
         let (pages, layout) = (pages_for(|i| i == page.unwrap_or(HOME_PAGE)), display::layout()); // before the borrow: COM can run the window procedure
-        APP.with_borrow_mut(|a| (a.pages, a.page, a.home, a.dpi, a.layout) = (pages, page.unwrap_or(HOME_PAGE), false, 96, layout));
-        refresh_fonts();
+        APP.with_borrow_mut(|a| (a.pages, a.page, a.dpi, a.layout) = (pages, page.unwrap_or(HOME_PAGE), 96, layout));
         let inst = GetModuleHandleW(null());
         let wc = WNDCLASSW { lpfnWndProc: Some(host_proc), hInstance: inst, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
         RegisterClassW(&wc);
@@ -190,7 +187,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
     let shows = matches!(msg, WM_NOTE | WM_REFRESH | WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_COMMAND | netdata::WM_NET | wifi::WM_WIFI)
         || msg == serene_common::shortcuts::msg() || msg == serene_common::style::msg()
         // the page fills behind the scenes, which shows nowhere
-        || msg == WM_TIMER && wp != FILL_TIMER && wp != 4;
+        || msg == WM_TIMER && wp != FILL_TIMER;
     if shows && hwnd == host() { tell(Change::Page); }
     r
 }
@@ -312,18 +309,7 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
         Row::Detail(menu::Detail::Info(l, v)) => plain(l, Control::Text(v.clone())),
         Row::Detail(menu::Detail::File { label, path }) => plain(label, Control::Button(path.clone())),
         Row::Hint(inner, _) => text_of(inner),
-        Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Picture { lines: 1 }),
-    }
-}
-
-/// Options of the other window's own looks, and those of a style that is not chosen (they only said which one it takes).
-fn of_the_old_window(row: &Row) -> bool {
-    match row {
-        Row::Hint(inner, _) => of_the_old_window(inner),
-        Row::Switch(_, _, Op::Appearance(_)) => true,
-        Row::Cycle(_, _, op @ Op::Appearance(_)) => !listed(*op),
-        Row::Switch(_, _, op) => matches!(op, Op::MiniButton | Op::Aurora),
-        _ => false,
+        Row::Arrange(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => plain(&String::new(), Control::Picture { lines: 1 }),
     }
 }
 
@@ -331,7 +317,6 @@ fn of_the_old_window(row: &Row) -> bool {
 fn picture_rows(rows: &[Row], i: usize) -> usize {
     let part = |r: &Row| match r {
         Row::Arrange(k) | Row::Preview(k) => Some((4, *k as usize)),
-        Row::Styles(k) => Some((2, *k as usize % 2)),
         Row::Swatches(k) | Row::Walls(_, k) | Row::BarPosition(k) => Some((2, *k as usize % 2)),
         Row::PowerOrder | Row::BarMenuItem(..) => Some((1, 0)),
         _ => None,
@@ -349,7 +334,6 @@ pub fn lines() -> Vec<Line> {
     let found = APP.with_borrow(find::marked_row).filter(|&i| i < rows.len());
     let (mut out, mut i) = (Vec::with_capacity(rows.len()), 0);
     while i < rows.len() {
-        if of_the_old_window(&rows[i]) { i += 1; continue; }
         let line = |label, hint, control, lead| Line { row: i, label, hint, control, lead, bin: false, folds: None, detail: false, found: found == Some(i) };
         let n = picture_rows(&rows, i);
         if n > 0 {
@@ -399,7 +383,6 @@ pub fn press(row: usize, part: Part) {
         SendMessageW(host(), WM_LBUTTONDOWN, 0, at(x, y + high / 2));
         SendMessageW(host(), WM_LBUTTONUP, 0, at(x, y + high / 2));
     }
-    APP.with_borrow_mut(|a| a.pick = None); // the other window opens its own list
     tell(Change::Page);
 }
 

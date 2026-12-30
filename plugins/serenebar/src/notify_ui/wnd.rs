@@ -125,12 +125,11 @@ unsafe fn current_anchor() -> AnchorInput {
         i18n::style::Side::Bottom if at_top() => BarEdge::Top,
         i18n::style::Side::Bottom => BarEdge::Bottom,
     };
-    let mode = mode_for(false, dock(), opt(Opt::FitContent) != 0, opt(Opt::FloatDock) != 0);
+    let mode = mode_for(dock(), opt(Opt::FitContent) != 0, opt(Opt::FloatDock) != 0);
     let scale = SCALE.get().max(0.5);
     let bh = (br.bottom - br.top).max(0);
-    let square = false;
-    let dock_r = if square { 0.0 } else if i18n::win11() { (8.0 * scale).min(bh as f32 * 0.5) } else { bh as f32 * 0.5 };
-    AnchorInput { mon, work, bar: [br.left, br.top, br.right, br.bottom], bar_visible, edge, mode, side: notify_side_from_opt(opt(Opt::NotifySide)), scale, square, dock_r }
+    let dock_r = if i18n::win11() { (8.0 * scale).min(bh as f32 * 0.5) } else { bh as f32 * 0.5 };
+    AnchorInput { mon, work, bar: [br.left, br.top, br.right, br.bottom], bar_visible, edge, mode, side: notify_side_from_opt(opt(Opt::NotifySide)), scale, dock_r }
 }
 
 pub(super) unsafe fn free_card(card: ToastCard) {
@@ -216,7 +215,7 @@ pub(super) unsafe fn tick_and_render(hwnd: HWND) {
         if h.queue.visible.is_empty() {
             h.anims.clear();
             h.measures.clear();
-            h.dock_cap.update(now, None, anchor.scale, anchor.square, reduced);
+            h.dock_cap.update(now, None, anchor.scale, reduced);
             (h.hover_uid, h.hot, h.pressed, h.chip_hot, h.focus_idx, h.last_layout, h.last_count) = (None, None, None, false, None, None, None);
             if let Some(cap_br) = h.dock_cap.active_bridge(now, anchor.scale) {
                 return (h.dock_cap.cap_only_moving(now), Some(cap_br), false, None, None, Vec::new(), None);

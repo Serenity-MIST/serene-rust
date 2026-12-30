@@ -166,7 +166,6 @@ unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, c
         Kind::Bt => paint_bt(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
         Kind::Mixer => paint_mixer(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
         Kind::Menu => paint_menu(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
-        Kind::Tools => paint_tools(dc, w, h, f_glyph),
         
         
         Kind::Start => paint_start(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_title, f_label),

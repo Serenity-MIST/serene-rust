@@ -81,8 +81,6 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
             });
         }
         // Serene Settings, as asked (#852); the bar's own settings are on right-click. Without it: the bar's.
-        TOOLS if left => fly::toggle_click(fly::Kind::Tools),
-        TOOLS => {}
         GEAR => open_settings(),
         TAPP..=-900 => {
             let slot = (h - TAPP) as usize;
@@ -277,11 +275,11 @@ mod window_click_tests {
     }
 }
 
-/// Serene Settings, or without it the bar's own.
+/// Serene Settings, or without it the page to get it from.
 pub(crate) unsafe fn open_settings() {
     AllowSetForegroundWindow(u32::MAX); // else it opens behind the window in front
     match winserene_settings().map(|exe| i18n::launch::program(&exe.to_string_lossy())) {
         Some(true) => {}
-        _ => bar_settings(),
+        _ => settings_page(),
     }
 }

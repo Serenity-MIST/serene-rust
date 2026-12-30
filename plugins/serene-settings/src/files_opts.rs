@@ -95,7 +95,7 @@ pub(crate) fn apply(opt: Opt, pick: Option<usize>) {
         if !done.is_ok_and(|s| s.success()) {
             note(t!("Файловый менеджер не ответил", "The file manager did not answer", ar: "لم يستجب مدير الملفات", ja: "ファイル マネージャーが応答しませんでした", pt: "O gerenciador de arquivos não respondeu", zh: "文件管理器没有响应", cs: "Správce souborů neodpověděl", es: "El administrador de archivos no respondió", de: "Der Dateimanager hat nicht geantwortet", fr: "Le gestionnaire de fichiers n'a pas répondu", tr: "Dosya yöneticisi yanıt vermedi", tw: "檔案管理員沒有回應", ko: "파일 관리자가 응답하지 않았습니다", uk: "Файловий менеджер не відповів", pl: "Menedżer plików nie odpowiedział").into());
         }
-        ping_page();
+        ping();
     });
 }
 

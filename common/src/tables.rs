@@ -662,15 +662,6 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Power options" => "電源選項",
             "About this PC" => "關於這台電腦",
             "Recycle Bin" => "資源回收筒",
-            // Oxid accent colours (plugins/oxid-settings/src/main.rs: ACCENTS)
-            "Blue" => "藍色",
-            "Purple" => "紫色",
-            "Pink" => "粉紅色",
-            "Red" => "紅色",
-            "Orange" => "橘色",
-            "Yellow" => "黃色",
-            "Green" => "綠色",
-            "Graphite" => "石墨色",
             // Serene built-in tools (plugins/serenetools/src/gui.rs & src/install/tools.rs)
             "Serene Notepad" => "Serene 記事本",
             "Serene Calculator" => "Serene 小算盤",
@@ -908,15 +899,6 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Power options" => "Живлення",
             "About this PC" => "Про цей ПК",
             "Recycle Bin" => "Кошик",
-            // Oxid accent colours (plugins/oxid-settings/src/main.rs: ACCENTS)
-            "Blue" => "Синій",
-            "Purple" => "Фіолетовий",
-            "Pink" => "Рожевий",
-            "Red" => "Червоний",
-            "Orange" => "Помаранчевий",
-            "Yellow" => "Жовтий",
-            "Green" => "Зелений",
-            "Graphite" => "Графітовий",
             // Serene built-in tools (plugins/serenetools/src/gui.rs & src/install/tools.rs)
             "Serene Notepad" => "Serene Блокнот",
             "Serene Calculator" => "Serene Калькулятор",

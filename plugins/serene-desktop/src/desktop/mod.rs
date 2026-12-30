@@ -93,8 +93,6 @@ pub(super) fn icons_marker() -> PathBuf { PathBuf::from(env::var_os("APPDATA").u
 
 pub(super) fn small_marker() -> PathBuf { icons_marker().with_file_name("small-icons") }
 
-pub(super) fn desktop_menu_theme() -> PathBuf { icons_marker().with_file_name("desktop-menu-theme.txt") }
-
 pub(super) fn desktop_scale_file() -> PathBuf { icons_marker().with_file_name("desktop-scale.txt") }
 
 /// "Hide Recycle Bin on the desktop" marker file (#1073); absent by default, so the bin shows.

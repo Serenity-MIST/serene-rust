@@ -14,15 +14,8 @@ pub(super) fn launch_after_dismiss(allow_fg: impl FnOnce(), dismiss: impl FnOnce
     launch();
 }
 
-pub(super) fn needs_start_power_confirm(confirm_on: bool, mac: bool, armed: i32, p: u8) -> bool {
-    if !confirm_on || p == super::menus::SETTINGS {
-        return false;
-    }
-    if mac {
-        matches!(p, 2 | 3 | 5) && armed != p as i32
-    } else {
-        true
-    }
+pub(super) fn needs_start_power_confirm(confirm_on: bool, p: u8) -> bool {
+    confirm_on && p != super::menus::SETTINGS
 }
 
 pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
@@ -147,7 +140,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
         Act::JumpLetter(i) => {
             jump_to_letter(size(Kind::Start).0, i);
         }
-        Act::Fav(ai) => {
+        Act::Open(ai) => {
             let Some(app) = APPS.lock().unwrap().get(ai).cloned() else { return };
             if app.is_store {
                 bump_name(&app.name);
@@ -161,30 +154,20 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             start_group_rename(FH.get(), rect, x);
         }
         Act::PinItem(idx) => {
-            // In Win7 two-column Start, a pin item is a left-column row: open its app, or open its group card for a group.
-            // Other Start layouts activate pins on mouse-up via activate_pin_item in finish_pin_drag.
+            // Start activates pins on mouse-up via activate_pin_item in finish_pin_drag.
         }
         Act::PinGroupMember(_) => {}
-        Act::PowerMenu => {
-            // Two-column Win7 Start's shut-down arrow: open or close the power menu above the button.
-        }
-        Act::PowerMenuClose => {
-            POWER_MENU.set(false);
-            OVER.set(None);
-        }
         Act::PowerNo => {
             CONFIRM.set(-1);
             OVER.set(None);
         }
         // lock, sleep, hibernate, restart, sign out, switch user and shut down ask first when confirmation is on
         Act::Power(p) | Act::PowerGo(p) => {
-            if a == Act::Power(p) && needs_start_power_confirm(crate::power_confirm(), false, CONFIRM.get(), p) {
-                POWER_MENU.set(false);
+            if a == Act::Power(p) && needs_start_power_confirm(crate::power_confirm(), p) {
                 OVER.set(None); // the question's buttons now sit where the icons were: no stale hover (and name hint) of the icon
                 CONFIRM.set(p as i32);
                 return;
             }
-            POWER_MENU.set(false);
             CONFIRM.set(-1);
             close();
             match p {
@@ -195,9 +178,6 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
                     // on its own thread: the call returns only after wake-up
                     crate::shared::spawn(sleep_now);
                 }
-                // the macOS style with a Windows update waiting: the buttons say "Update and ...", and do that
-                
-                
                 2 => {
                     let args = serene_common::power::Action::Restart.shutdown_args().unwrap_or(&["/r", "/t", "0"]);
                     let _ = serene_common::power::shutdown_exe(args);

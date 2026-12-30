@@ -9,7 +9,7 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::{Controls::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
-use serene_common::{style::{pal, style, ui_face, icon_face}, t};
+use serene_common::{style::{light, pal, ui_face, icon_face}, t};
 
 pub(crate) const READY: u32 = WM_APP+1;
 pub(crate) const ACTION: u32 = WM_APP+2;

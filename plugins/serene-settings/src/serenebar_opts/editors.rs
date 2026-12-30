@@ -1,4 +1,4 @@
-//! Bar menu, saved looks, text-file editors, OLED dimming, extra toggles, and reset for serene-settings.
+//! Bar menu, text-file editors, OLED dimming, extra toggles, and reset for serene-settings.
 
 use super::{FLAGS, appdata_dir, read_opt, reload_serenebar, write_opt};
 use crate::*;
@@ -172,13 +172,6 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
             }
             None
         }
-        5 => {
-            let mut list = st::themes();
-            let n = (1..).find(|&k| !list.iter().any(|t| t.name == format!("Look {k}"))).unwrap_or(1);
-            list.push(st::Theme::current(&format!("Look {n}")));
-            st::save_themes(&list);
-            Some(tf!("Вид сохранён: Look {}", "Saved look: Look {}", ar: "المظهر المحفوظ: المظهر {}", zh: "已保存外观：Look {}", tw: "已儲存外觀：Look {}", es: "Aspecto guardado: Look {}", ja: "外観を保存しました: Look {}", pt: "Aparência salva: Look {}", uk: "Вигляд збережено: Look {}", fr: "Apparence enregistrée : Apparence {}", de: "Design gespeichert: Design {}", tr: "Görünüm kaydedildi: Görünüm {}", pl: "Zapisano wygląd: Wygląd {}", n))
-        }
         6 => {
             if let Some(d) = appdata_dir() {
                 for &(_, f, _) in FLAGS { let _ = std::fs::remove_file(d.join(f)); }
@@ -207,14 +200,6 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
             }
             reload_serenebar(0);
             Some(t!("Настройки панели сброшены", "Serenebar settings reset to defaults", ar: "أُعيد تعيين إعدادات Serenebar إلى الافتراضيات", zh: "任务栏设置已恢复默认", tw: "工作列設定已恢復預設", es: "Configuración restablecida", ja: "設定を既定値に戻しました", pt: "Configurações restauradas", uk: "Налаштування панелі скинуто", fr: "Réglages de Serenebar réinitialisés", de: "Serenebar-Einstellungen zurückgesetzt", tr: "Serenebar ayarları varsayılana döndürüldü", pl: "Przywrócono domyślne ustawienia paska").into())
-        }
-        10..=25 => {
-            if let Some(th) = st::themes().get((id - 10) as usize) {
-                th.apply();
-                reload_serenebar(0);
-                return Some(tf!("Применён вид: {}", "Applied look: {}", ar: "المظهر المطبّق: {}", zh: "已应用外观：{}", tw: "已套用外觀：{}", es: "Aspecto aplicado: {}", ja: "外観を適用しました: {}", pt: "Aparência aplicada: {}", uk: "Застосовано вигляд: {}", fr: "Apparence appliquée : {}", de: "Design angewendet: {}", tr: "Görünüm uygulandı: {}", pl: "Zastosowano wygląd: {}", th.name));
-            }
-            None
         }
         _ => None,
     }

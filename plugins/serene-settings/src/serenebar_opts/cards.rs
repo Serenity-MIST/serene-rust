@@ -98,12 +98,8 @@ fn card_meta(v: SerenebarView) -> (&'static str, u32, String, String) {
             t!("F1, миниатюры, папки, расширения и вставка файлов.", "F1, previews, folders, extensions and pasting files.", es: "F1, vistas previas, carpetas, extensiones y pegado de archivos.", ar: "F1، والمعاينات، والمجلدات، والملحقات، ولصق الملفات.", tw: "F1、縮圖、資料夾、副檔名和貼上檔案。", fr: "F1, aperçus, dossiers, extensions et collage de fichiers.", de: "F1, Vorschauen, Ordner, Erweiterungen und Einfügen von Dateien.", tr: "F1, önizlemeler, klasörler, uzantılar ve dosya yapıştırma.", pl: "F1, podglądy, foldery, rozszerzenia i wklejanie plików.").into()),
         _ => ("\u{E771}", rgb(48, 176, 199),
             t!("Тема и редакторы", "Theme & editors", ar: "السمة والمحررات", ja: "テーマと編集", pt: "Tema e editores", zh: "主题与编辑器", es: "Tema y editores", tw: "佈景主題與編輯器", uk: "Тема й редактори", fr: "Thème et éditeurs", de: "Design und Editoren", tr: "Tema ve düzenleyiciler", pl: "Motyw i edytory").into(),
-            t!("Цвета, затемнение, виды, меню, клавиши и сброс.", "Colors, dimming, looks, bar menu, hotkeys and reset.", ar: "الألوان، والتعتيم، والمظاهر، وقائمة الشريط، ومفاتيح الاختصار، وإعادة التعيين.", zh: "颜色、变暗、外观、菜单、快捷键与重置。", tw: "色彩、變暗、外觀、選單、快速鍵與重設。", es: "Colores, atenuación, aspectos, menú, atajos y reinicio.", ja: "色・減光・外観・メニュー・キー・リセット。", pt: "Cores, escurecimento, visuais, menu, atalhos e reset.", uk: "Кольори, затемнення, вигляди, меню, клавіші й скидання.", fr: "Couleurs, assombrissement, apparences, menu de la barre, raccourcis et réinitialisation.", de: "Farben, Abdunkeln, Designs, Leistenmenü, Tastenkürzel und Zurücksetzen.", tr: "Renkler, karartma, görünümler, çubuk menüsü, kısayollar ve sıfırlama.", pl: "Kolory, przyciemnianie, style, menu paska, skróty i resetowanie.").into()),
+            t!("Цвета, затемнение, меню, клавиши и сброс.", "Colors, dimming, bar menu, hotkeys and reset.", ar: "الألوان، والتعتيم، والمظاهر، وقائمة الشريط، ومفاتيح الاختصار، وإعادة التعيين.", zh: "颜色、变暗、外观、菜单、快捷键与重置。", tw: "色彩、變暗、外觀、選單、快速鍵與重設。", es: "Colores, atenuación, aspectos, menú, atajos y reinicio.", ja: "色・減光・外観・メニュー・キー・リセット。", pt: "Cores, escurecimento, visuais, menu, atalhos e reset.", uk: "Кольори, затемнення, вигляди, меню, клавіші й скидання.", fr: "Couleurs, assombrissement, apparences, menu de la barre, raccourcis et réinitialisation.", de: "Farben, Abdunkeln, Designs, Leistenmenü, Tastenkürzel und Zurücksetzen.", tr: "Renkler, karartma, görünümler, çubuk menüsü, kısayollar ve sıfırlama.", pl: "Kolory, przyciemnianie, style, menu paska, skróty i resetowanie.").into()),
     }
-}
-
-pub(crate) fn subtitle() -> &'static str {
-    t!("Настройте панель задач, остров, кнопки, снимки и часы.", "Configure the taskbar, Dynamic Island, buttons, screenshots and clock.", ar: "تكوين شريط المهام، وDynamic Island، والأزرار، ولقطات الشاشة، والساعة.", zh: "配置任务栏、灵动岛、按钮、截图与时钟。", tw: "設定工作列、動態島、按鈕、螢幕擷取與時鐘。", es: "Configura la barra, Isla dinámica, botones, capturas y reloj.", ja: "タスクバー・アイランド・ボタン・スクリーンショット・時計を設定します。", pt: "Configure a barra, Ilha dinâmica, botões, capturas e relógio.", uk: "Налаштуйте панель, острів, кнопки, знімки й годинник.", fr: "Réglez la barre des tâches, la Dynamic Island, les boutons, les captures d’écran et l’horloge.", de: "Taskleiste, Dynamic Island, Schaltflächen, Bildschirmfotos und Uhr einrichten.", tr: "Görev çubuğunu, Dynamic Island'ı, düğmeleri, ekran görüntülerini ve saati ayarla.", pl: "Skonfiguruj pasek zadań, Dynamiczną wyspę, przyciski, zrzuty ekranu i zegar.")
 }
 
 pub(crate) fn page_title() -> String {
@@ -131,44 +127,6 @@ pub(crate) fn open_view(title: &str) {
     }
 }
 
-pub(super) fn grid_cols(area_logical: i32) -> usize {
-    if area_logical < 420 { 1 } else { 2 }
-}
-
-pub(crate) fn card_count() -> usize { VIEWS.len() }
-
-pub(crate) fn card_rect(idx: usize, cw: i32, dpi: i32, scroll: i32) -> RECT {
-    let p = |v: i32| v * dpi / 96;
-    let (start_x, end) = col(cw, dpi);
-    let area_w = end - start_x;
-    let cols = grid_cols(area_w * 96 / dpi.max(1));
-    let gap = p(CARD_GAP);
-    let card_w = (area_w - gap * (cols as i32 - 1)) / cols as i32;
-    let card_h = p(CARD_H);
-    let (c, row) = ((idx % cols) as i32, (idx / cols) as i32);
-    let left = start_x + c * (card_w + gap);
-    let top = p(CARD_TOP) - scroll + row * (card_h + gap);
-    RECT { left, top, right: left + card_w, bottom: top + card_h }
-}
-
-pub(crate) fn home_max_scroll(cw: i32, ch: i32, dpi: i32) -> i32 {
-    let ch_l = ch * 96 / dpi.max(1);
-    let (l, r) = col(cw, dpi);
-    let cols = grid_cols((r - l) * 96 / dpi.max(1));
-    let rows_n = VIEWS.len().div_ceil(cols) as i32;
-    (CARD_TOP + rows_n * CARD_H + (rows_n - 1) * CARD_GAP + 28 - ch_l).max(0)
-}
-
-pub(crate) fn card_at(cw: i32, dpi: i32, scroll: i32, x: i32, y: i32) -> Option<usize> {
-    if y < HEAD * dpi / 96 {
-        return None;
-    }
-    (0..VIEWS.len()).find(|&i| {
-        let r = card_rect(i, cw, dpi, scroll * dpi / 96);
-        x >= r.left && x < r.right && y >= r.top && y < r.bottom
-    })
-}
-
 /// The cards as text: title, line below, glyph, colour (0x00BBGGRR).
 pub(crate) fn card_texts() -> Vec<(String, String, &'static str, u32)> {
     VIEWS.iter().map(|&v| { let (glyph, color, title, sub) = card_meta(v); (title, sub, glyph, color) }).collect()
@@ -180,56 +138,3 @@ pub(crate) fn click_card(idx: usize) -> bool {
     true
 }
 
-pub(crate) unsafe fn paint_home(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32, scroll: i32, ink: &mut Ink) {
-    let p = |v: i32| v * a.dpi / 96;
-    let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let sub_fg = mix(t.dim, t.fg, 0.25);
-    let badge_sz = p(40);
-    for (i, &v) in VIEWS.iter().enumerate() {
-        let r = card_rect(i, cw, a.dpi, scroll);
-        if r.bottom < p(HEAD) || r.top > ch {
-            continue;
-        }
-        let (glyph, color, title, sub) = card_meta(v);
-        let hot = a.hover == Some(i);
-        let bt = r.top + (r.bottom - r.top - badge_sz) / 2;
-        let badge = RECT { left: r.left + p(16), top: bt, right: r.left + p(16) + badge_sz, bottom: bt + badge_sz };
-        let tint = if t.square { t.accent } else if t.light { color } else { mix(color, rgb(255, 255, 255), 0.15) };
-        let tx = badge.right + p(14);
-        let right_edge = r.right - p(30);
-        let pill = (v == SerenebarView::Island).then(|| {
-            let (on, label) = island_pill();
-            let pw = unsafe { text_width(mem, a.fonts[3], label) } + p(16);
-            let pr = RECT { left: (right_edge - pw).max(tx), top: r.top + p(16), right: right_edge, bottom: r.top + p(36) };
-            (on, label, pr)
-        });
-        unsafe {
-            glass::with_canvas(mem, |g| {
-                glass::card(g, r, t, rd(28));
-                if hot { glass::chosen(g, r, t, rd(28)); }
-                glass::fill_rounded_on(g, badge, tint, if t.square { 1.0 } else { 0.85 }, rd(18));
-                if v == SerenebarView::Island {
-                    let (cx, cy) = ((badge.left + badge.right) / 2, (badge.top + badge.bottom) / 2);
-                    let cap = RECT { left: cx - p(11), top: cy - p(4), right: cx + p(11), bottom: cy + p(5) };
-                    glass::fill_rounded_on(g, cap, rgb(255, 255, 255), 1.0, rd(9));
-                    let lens = RECT { left: cx + p(4), top: cy - p(2), right: cx + p(8), bottom: cy + p(2) };
-                    glass::fill_rounded_on(g, lens, tint, 0.9, rd(4));
-                }
-                if let Some((on, _, pr)) = &pill {
-                    let (bg, alpha) = if *on { (serene_common::style::GOOD, 0.18) } else { (t.fg, 0.10) };
-                    glass::fill_rounded_on(g, *pr, bg, alpha, rd(20));
-                }
-            });
-            if !glyph.is_empty() {
-                ink.icon(19.0, glyph, badge, rgb(255, 255, 255), DT_CENTER);
-            }
-            if let Some((on, label, pr)) = &pill {
-                ink.body(12.0, label, *pr, if *on { crate::sidebar::good(t) } else { t.dim }, DT_CENTER);
-            }
-            let title_right = pill.as_ref().map_or(right_edge, |(_, _, pr)| (pr.left - p(8)).max(tx));
-            ink.icon(12.0, "\u{E76C}", RECT { left: r.right - p(26), top: r.top, right: r.right - p(12), bottom: r.bottom }, if hot { t.accent } else { mix(t.dim, t.fg, 0.35) }, DT_CENTER);
-            ink.bold(14.0, &title, RECT { left: tx, top: r.top + p(15), right: title_right, bottom: r.top + p(37) }, t.fg, DT_LEFT);
-            ink.body(12.0, &sub, RECT { left: tx, top: r.top + p(40), right: right_edge, bottom: r.bottom - p(12) }, sub_fg, DT_LEFT | DT_WORDBREAK);
-        }
-    }
-}

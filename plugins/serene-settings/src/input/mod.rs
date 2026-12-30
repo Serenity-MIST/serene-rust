@@ -21,30 +21,9 @@ pub(super) fn row_at_scrolled(a: &App, cw: i32, x: i32, y: i32) -> Option<usize>
     row_at(rows, y, p(ROWS_TOP), p(a.scroll), &p)
 }
 
-pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
+pub(super) fn click(x: i32, y: i32, cw: i32) -> Option<Act> {
     APP.with_borrow(|a| {
         let p = |v: i32| (v as f64 * (a.dpi as f64 / 96.0)) as i32;
-        if x < p(SIDE) {
-            return sidebar::at(a, x, y, ch).map(Act::Nav);
-        }
-        if chrome::on_track(a, cw, x, y) && view_max(a, cw, ch) > 0 {
-            return Some(Act::Track(y));
-        }
-        if a.home {
-            return overview::at(a, cw, x, y).map(|(i, part, r)| Act::Part(i, part, r));
-        }
-        if show_back(a) {
-            let b = back_rect(cw, a.dpi);
-            if x >= b.left && x < b.right && y >= b.top && y < b.bottom {
-                return Some(Act::Home);
-            }
-        }
-        if a.page == SECURITY_PAGE && security::is_home() {
-            return security::card_at(cw, a.dpi, a.scroll, x, y).map(Act::SecCard);
-        }
-        if a.page == SERENEBAR_PAGE && serenebar_opts::is_home() {
-            return serenebar_opts::card_at(cw, a.dpi, a.scroll, x, y).map(Act::SerenebarCard);
-        }
         let rows = &a.pages.get(a.page)?.rows;
         let idx = row_at_scrolled(a, cw, x, y)?;
         let row = match rows.get(idx)? {
@@ -52,19 +31,11 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             r => r,
         };
         match row {
-            Row::Cycle(_, _, op) if listed(*op) => {
-                let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll));
-                Some(Act::Pick(*op, idx, RECT { left, top, right: right - p(12), bottom: top + p(row_height(row)) - p(8) }))
-            }
+            Row::Cycle(_, _, op) if listed(*op) => None, // the window shows the list: `labels::choices`
             Row::Cycle(_, _, op) => Some(Act::Do(*op)),
-            Row::Slider(_, src, ..) => {
-                let (l, r) = track(cw, a.dpi);
-                (x >= l - p(12) && x <= r + p(12)).then_some(Act::Slide(*src, x))
-            }
             Row::Item(_, _, Cmd::BtDevice(id)) if x >= col(cw, a.dpi).1 - p(18 + SIDE_BTN + 6) => Some(Act::Cmd(Cmd::BtRemove(id.clone()))),
             Row::Item(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Arrange(_) => Some(Act::Arr(x, y)),
-            Row::Styles(k) => Some(Act::Gallery(x, *k)),
             Row::Walls(line, half) => {
                 let (l, r) = col(cw, a.dpi);
                 let c = look::column(x, l, r, live::PER_LINE)?;
@@ -72,7 +43,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
                 let bin = live::in_own(&v.path) && live::remove_hit(a, cw, idx - *half as usize, c, x, y);
                 Some(Act::Cmd(if bin { Cmd::RemoveVideo(v.path.clone()) } else { Cmd::Video(v.clone()) }))
             }
-            Row::Swatches(_) => Some(Act::Swatch(x)),
+            Row::Swatches(_) => Some(Act::Swatch),
             Row::Preview(_) => None,
             Row::BarPosition(_) => Some(Act::BarPos(x)),
             Row::PowerOrder => Some(Act::PowerPill(x)),
@@ -87,7 +58,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Optional(cmd, ..) => Some(Act::Cmd(cmd.clone())),
             Row::Adapter(ad, _) => Some(Act::Adapter(ad.name.clone())),
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
-            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
+            Row::Slider(..) | Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
         }
     })
 }
@@ -106,18 +77,12 @@ pub(super) unsafe fn finish_confirm(hwnd: HWND, keep: bool) {
             }
             _ => display::revert(),
         }
-        InvalidateRect(hwnd, null(), 0);
     }
 }
 
 /// The rows that act on a click (the others open a list, see `choose`).
 pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
     match op {
-        Op::MiniButton => mini::toggle_button(),
-        Op::Gallery => look::gallery(None),
-        // Outside Normal the theme picker is unavailable. Lead straight to the matching style.
-        Op::Appearance(look::Appearance::Theme) => look::gallery(Some(true)),
-        Op::Appearance(setting) => setting.apply(None),
         Op::Files(opt) => files_opts::apply(opt, None),
         Op::Mute => audio::set_mute(false, !audio::muted(false).unwrap_or(false)),
         Op::MicMute => audio::set_mute(true, !audio::muted(true).unwrap_or(false)),
@@ -208,27 +173,14 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
             let on = !serene_common::style::accent_follows_wallpaper();
             if let Err(e) = serene_common::style::try_set_accent_follows_wallpaper(on) { note(e.to_string()); }
         }
-        
-        Op::Aurora => {
-            if let Err(e) = glass::set_aurora_enabled(!glass::aurora_enabled()) {
-                note(e.to_string());
-            } else {
-                unsafe { frame(_hwnd) };
-            }
-        }
         Op::StartList | Op::StartGroups => startmenu_rows::toggle(op, _hwnd),
         _ => {}
     }
 }
 
-/// Asks the window (from any thread) to read the page again, and the overview with it.
+/// Asks the window (from any thread) to read the page again.
 pub(super) fn ping() {
     unsafe { PostMessageW(MAIN.load(std::sync::atomic::Ordering::Relaxed) as HWND, WM_REFRESH, 0, 0) };
-}
-
-/// The same without the overview, for what comes many times and does not show there (a device found nearby).
-pub(super) fn ping_page() {
-    unsafe { PostMessageW(MAIN.load(std::sync::atomic::Ordering::Relaxed) as HWND, WM_REFRESH, 1, 0) };
 }
 
 /// Shows `s` in the bottom bar and reads the page again (from any thread).
@@ -245,7 +197,7 @@ mod nav;
 
 pub(super) use commands::{run_cmd, sync_ui_font_row};
 pub(super) use nav::{
-    clamp_scroll, close_subview, go_home, goes_back, fill, goto, net_arrived, refresh_page, start_drag, view_max,
+    close_subview, fill, goto, net_arrived, refresh_page,
 };
 
 #[cfg(test)]

@@ -91,39 +91,6 @@ pub(crate) fn click_row(x: i32, right: i32, dpi: i32, cat_idx: u8, is_first: boo
     true
 }
 
-pub(crate) unsafe fn paint_row(dc: HDC, ink: &mut Ink, r: RECT, cat_idx: u8, sep: bool, is_first: bool, t: &Theme, dpi: i32) {
-    let Some(&item) = bm::CATALOG.get(cat_idx as usize) else { return };
-    let p = |v: i32| v * dpi / 96;
-    let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let inner = RECT { left: r.left + p(18), right: r.right - p(18), ..r };
-    let first_chip = chip_rect(0, inner.right, r, dpi);
-    let pill_bg = if t.light { mix(t.card, t.fg, 0.08) } else { mix(t.card, t.fg, 0.13) };
-    let pill_bd = mix(t.fg, t.card, 0.68);
-    let glyphs = ["\u{E74A}", "\u{E74B}", "\u{E738}", "\u{E711}"];
-    unsafe {
-        glass::with_canvas(dc, |g| {
-            if sep {
-                glass::fill_rounded_on(g, RECT { top: r.top, bottom: r.top + p(2), ..inner }, t.accent, 0.62, rd(2));
-            }
-            for k in 0..4 {
-                let cr = chip_rect(k, inner.right, r, dpi);
-                let active = k == 2 && sep;
-                let off = k == 2 && is_first;
-                let bd = if active { t.accent } else if k == 3 { mix(pill_bd, st::BAD, 0.35) } else { pill_bd };
-                let bg = if active { mix(pill_bg, t.accent, 0.28) } else { pill_bg };
-                glass::fill_rounded_on(g, cr, bd, if off { 0.22 } else if active { 0.9 } else { 0.55 }, rd(12));
-                glass::fill_rounded_on(g, RECT { left: cr.left + 1, top: cr.top + 1, right: cr.right - 1, bottom: cr.bottom - 1 }, bg, if off { 0.45 } else { 0.96 }, rd(10));
-            }
-        });
-        ink.body(14.0, &bm::label(item, st::bar_opacity()), RECT { left: inner.left, right: (first_chip.left - p(12)).max(inner.left), ..r }, t.fg, DT_LEFT);
-        for (k, g) in glyphs.iter().enumerate() {
-            let cr = chip_rect(k, inner.right, r, dpi);
-            let fg = if k == 2 && is_first { mix(t.dim, t.card, 0.45) } else if k == 2 && sep { t.accent } else if k == 3 { st::BAD } else { t.fg };
-            ink.icon(11.0, g, cr, fg, DT_CENTER);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

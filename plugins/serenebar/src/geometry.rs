@@ -3,14 +3,14 @@
 
 use super::*;
 
-/// A corner radius in logical px, 0 in the square styles.
+/// A corner radius in logical px.
 pub(super) fn rr(v: i32) -> i32 {
     sc(v)
 }
 
-/// The bar sits at the top of the screen (by position setting, or the tiling style with no position chosen).
+/// The bar sits at the top of the screen (the position setting).
 pub(super) fn at_top() -> bool {
-    !vert() && (i18n::style::side() == i18n::style::Side::Top || (i18n::style::tiling_top() && !dock()))
+    i18n::style::side() == i18n::style::Side::Top
 }
 
 /// The bar stands on the left or right edge of the screen (its "width" is bar_h(), it spans the screen height).
@@ -18,29 +18,18 @@ pub(super) fn vert() -> bool {
     matches!(i18n::style::side(), i18n::style::Side::Left | i18n::style::Side::Right)
 }
 
-/// Whether the bottom-edge bar uses the floating layout: always for Dock and the macOS style, with the floating dock
-/// option on (the bar then floats over windows that keep the whole screen), or otherwise only when autohide and the
-/// option are on.
-pub(super) fn floats(s: Style, side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
+/// Whether the bottom-edge bar floats: with the floating dock option on (the bar then floats over windows that keep the
+/// whole screen), or when autohide and the floating option are on.
+pub(super) fn floats(side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
     side == i18n::style::Side::Bottom && (float_dock || (autohide && enabled))
 }
 
 pub(super) fn floating_bar() -> bool {
-    floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
+    floats(i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
 }
 
-/// The floating dock (a pill in the middle of the bottom edge); the macOS style is a dock too.
-pub(super) fn dock() -> bool {
-    floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
-}
-/// The macOS style.
-pub(super) fn mac() -> bool {
-    style() == Style::Mac
-}
-/// The macOS dock: a glass shelf as wide as its icons, magnifying under the pointer.
-pub(super) fn mac_dock() -> bool {
-    mac() && dock()
-}
+/// The floating dock: a pill in the middle of the bottom edge.
+pub(super) fn dock() -> bool { floating_bar() }
 
 /// Screen x of a side bar's current left edge, slid away by the show/hide animation.
 pub(super) unsafe fn bar_x() -> i32 {
@@ -111,8 +100,7 @@ pub(super) unsafe fn fit_content_w() -> Option<i32> {
         + if start_left { compact_w + gap } else { 0 }
         + if gear_on_bar() { sc(GEAR_X.1 + 6) } else { 0 };
     let right = sc(6) + clock_w() + sc(4) + sc(32) * power_keys().len() as i32
-        + sc(4) + sys_w() + widgets::width() + argus::width() + sc(24) * tray_count() as i32 + sc(16)
-        + sc(i32::from(false) * showdesk_w()); // the strip is right of the clock (buttons.rs layout)
+        + sc(4) + sys_w() + widgets::width() + argus::width() + sc(24) * tray_count() as i32 + sc(16);
     Some(fit::content_width(compact_n, labeled_n, gap, compact_w, label_max, left, right))
 }
 
@@ -233,7 +221,7 @@ pub(super) fn clock_cell_w(tw: i32, dw: i32) -> i32 {
     (tw.max(dw) + 2 * sc(CLOCK_PAD)).max(sc(CLOCK_MIN))
 }
 
-/// Screen y of the bar's top edge when it is in place (bottom of its monitor, or its top in the tiling style).
+/// Screen y of the bar's top edge when it is in place (bottom of its monitor).
 pub(super) unsafe fn bar_top() -> i32 {
     if at_top() { barmon::top() } else { barmon::top() + barmon::height() - bar_h() - dock_gap() }
 }

@@ -1,6 +1,6 @@
 //! UI, sans, and icon font selection and private font loading.
 use super::{Cached, broadcast, data_dir, font_probe::{font_family_installed, invalidate_probes}, write_file_in};
-use std::{io, path::{Path, PathBuf}, sync::atomic::Ordering::Relaxed};
+use std::{io, path::{Path, PathBuf}};
 
 fn font_file(name: &str) -> bool {
     std::env::var_os("WINDIR").is_some_and(|w| PathBuf::from(w).join("Fonts").join(name).is_file())

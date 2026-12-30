@@ -97,40 +97,6 @@ pub(super) unsafe fn round_fill(g: *mut GpGraphics, r: RECT, rad: f32, color: u3
     }
 }
 
-unsafe fn round_grad_v(g: *mut GpGraphics, r: RECT, rad: f32, top: u32, a_top: u8, bot: u32, a_bot: u8) {
-    let (x, y, w, h) = (r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32);
-    if w <= 0.0 || h <= 0.0 { return; }
-    unsafe {
-        let mut br = null_mut::<GpLineGradient>();
-        let (p0, p1) = (PointF { X: x, Y: y }, PointF { X: x, Y: y + h });
-        if GdipCreateLineBrush(&p0, &p1, argb_u8(top, a_top), argb_u8(bot, a_bot), WrapModeTileFlipXY, &mut br) != 0 || br.is_null() {
-            return;
-        }
-        if rad <= 0.5 {
-            GdipFillRectangle(g, br as *mut GpBrush, x, y, w, h);
-        } else {
-            let path = round_path(x, y, w, h, rad);
-            GdipFillPath(g, br as *mut GpBrush, path);
-            GdipDeletePath(path);
-        }
-        GdipDeleteBrush(br as *mut GpBrush);
-    }
-}
-
-unsafe fn round_stroke(g: *mut GpGraphics, r: RECT, rad: f32, color: u32, alpha: u8, width: f32) {
-    let (w, h) = ((r.right - r.left) as f32 - width, (r.bottom - r.top) as f32 - width);
-    if w <= 0.0 || h <= 0.0 { return; }
-    unsafe {
-        let mut pen = null_mut::<GpPen>();
-        if GdipCreatePen1(argb_u8(color, alpha), width, UnitPixel, &mut pen) != 0 || pen.is_null() { return; }
-        let half = width * 0.5;
-        let path = round_path(r.left as f32 + half, r.top as f32 + half, w, h, (rad - half).max(0.0));
-        GdipDrawPath(g, pen, path);
-        GdipDeletePath(path);
-        GdipDeletePen(pen);
-    }
-}
-
 pub(super) unsafe fn round_box(g: *mut GpGraphics, r: RECT, rad: f32, fill: u32, border: u32) {
     unsafe {
         round_fill(g, r, rad, border, 255);
@@ -225,7 +191,6 @@ pub(super) unsafe fn paint_dialog_surface(
         draw_txt(dc, &spec.heading, lo.heading, dpi, 18, 600, ui_face(), c.text, DT_LEFT | DT_WORDBREAK);
         draw_txt(dc, &spec.body, lo.body, dpi, 13, 400, ui_face(), c.text, DT_LEFT | DT_WORDBREAK);
         if let Some(card_r) = lo.card {
-            let rad = p(12) as f32;
             round_box(g, to_rect(card_r), p(10) as f32, c.card, c.line);
             let dot_col = if spec.icon_tone == Tone::Accent { c.dim } else { tint };
             for (line, lr) in spec.bullets.iter().zip(&lo.bullets) {

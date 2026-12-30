@@ -36,7 +36,7 @@ fn detach_active() -> HWND {
 pub(super) fn close_with(glass: bool, motion_enabled: bool) {
     let h = detach_active();
     if FLY.get().is_none() { unsafe { crate::notify_ui::flush_pending(); } }
-    let fade = should_fade_out(false, motion_enabled);
+    let fade = motion_enabled;
     if h.is_null() {
         if !fade { unsafe { kill_ghost() }; }
         return;
@@ -60,14 +60,10 @@ pub(super) fn close_with(glass: bool, motion_enabled: bool) {
             KillTimer(h, 1); KillTimer(h, 2); KillTimer(h, 6); KillTimer(h, RECLAIM_TIMER);
             serene_common::frames::next(h, 3);
         } else {
-            DestroyWindow(h); // glass (Oxid) and reduced-motion flyouts have no fade-out
+            DestroyWindow(h); // without animations there is no fade-out
         }
     }
 }
-
-/// Glass (Oxid) flyouts never fade in or out, so closing destroys them immediately instead of
-/// keeping a ghost window alive until a `DwmFlush`-paced timer arrives.
-pub(super) fn should_fade_out(glass: bool, motion_enabled: bool) -> bool { motion_enabled }
 
 /// Detaches the current flyout for seamless replacement without destroying it yet, keeping foreground ownership on this thread.
 pub(super) fn detach_for_replace() -> HWND {
@@ -269,14 +265,3 @@ pub fn preview_start(mut catalog: Option<std::thread::JoinHandle<()>>) {
     open_panel(Kind::Start, catalog);
 }
 
-/// Window region for the Win7 Start panel: rounded corners on the screen side, square corners where it sits on the bar.
-pub(super) unsafe fn start_region(w: i32, h: i32) -> HRGN {
-    let rad = rr(12).max(2);
-    let round = CreateRoundRectRgn(0, 0, w + 1, h + 1, rad * 2, rad * 2);
-    let square = if at_top() { CreateRectRgn(0, 0, w + 1, rad) } else { CreateRectRgn(0, h - rad, w + 1, h + 1) };
-    let out = CreateRectRgn(0, 0, 0, 0);
-    CombineRgn(out, round, square, RGN_OR);
-    DeleteObject(round);
-    DeleteObject(square);
-    out
-}

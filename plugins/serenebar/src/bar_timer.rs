@@ -3,46 +3,11 @@
 
 use super::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct StyleTransition {
-    pub(crate) style_changed: bool,
-    pub(crate) stop_liquid_all: bool,
-    pub(crate) stop_liquid_gpu: bool,
-    pub(crate) release_mac: bool,
-}
-
-/// Decides which Oxid/Liquid resources to tear down when `(style, glass_cfg.liquid)` changes.
-pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i18n::style::Style, bool)) -> StyleTransition {
-    let Some((old_style, old_liquid)) = prev else {
-        return StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false };
-    };
-    let style_changed = old_style != cur.0;
-    let left_glass = false;
-    let turned_off_liquid = cur.0.glass() && old_liquid && !cur.1;
-    StyleTransition {
-        style_changed,
-        stop_liquid_all: false,
-        stop_liquid_gpu: turned_off_liquid,
-        release_mac: false,
-    }
-}
-
-thread_local! {
-    static LAST_STYLE: Cell<Option<(i18n::style::Style, bool)>> = const { Cell::new(None) };
-}
-
-/// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
-pub(crate) unsafe fn cleanup_inactive_style() {
-}
-
-/// Applies a full style transition (from a broadcast or a direct `style.txt` edit on disk).
+/// Everything is drawn again: light or dark, the accent or a font changed.
 pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
-    let cur = (style(), i18n::style::glass_cfg().liquid);
-    LAST_STYLE.set(Some(cur));
     serene_common::dwrite::invalidate_formats();
     icon_contrast::clear_cache();
     tray_grid::invalidate();
-    cleanup_inactive_style();
     clear_clock_prefs();
     reload_icons();
     relook(true);
@@ -52,25 +17,6 @@ pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     notify_ui::on_theme_changed();
     if !hwnd.is_null() {
         InvalidateRect(hwnd, null(), 0);
-    }
-}
-
-/// Detects direct edits to `style.txt` or `glass.txt` that arrived without `SereneStyleChanged`.
-unsafe fn poll_style_change(hwnd: HWND) {
-    let cur = (style(), i18n::style::glass_cfg().liquid);
-    let tr = style_transition(LAST_STYLE.get(), cur);
-    if LAST_STYLE.get().is_none() {
-        LAST_STYLE.set(Some(cur));
-        return;
-    }
-    if tr.style_changed {
-        apply_style_change(hwnd);
-    } else if tr.stop_liquid_gpu {
-        LAST_STYLE.set(Some(cur));
-        InvalidateRect(hwnd, null(), 0);
-        second::invalidate();
-    } else {
-        LAST_STYLE.set(Some(cur));
     }
 }
 
@@ -213,7 +159,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             repaint_if_changed(hwnd, false);
         }
         _ => {
-            poll_style_change(hwnd); // catches direct style.txt / glass.txt edits without broadcast
             second::follow_hidden(); // a display taken off or put back on the list in serene-settings
             outside_click::sweep(); // expire a swallowed outside-click whose button-up was lost
             fly::sweep_ghost(); // destroy any closing flyout whose fade timer stalled
@@ -230,7 +175,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             if wp == 1 { keep_maximized_clear_of_bar(GetForegroundWindow()); }
             if !fly::any_open() { notify_ui::flush_pending(); }
             refresh_status();
-            note_front();
             argus::poll(hwnd); // an Argus readings strip is taken over, followed, or given back here
             if widgets::poll() {
                 if HOT.get() == CPU_METER && IsWindowVisible(TIPWND.get()) != 0 {
@@ -254,50 +198,6 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use i18n::style::Style;
-
-    #[test]
-    fn style_transition_tears_down_oxid_and_liquid_resources_cleanly() {
-        // First observation seeds state without triggering a style reload or teardown.
-        assert_eq!(
-            style_transition(None, (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Steady state triggers nothing.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        assert_eq!(
-            style_transition(Some((Style::Normal, false)), (Style::Normal, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Switching Oxid -> Normal releases all liquid glass buffers, GPU worker, and Oxid dock/shelf caches.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Normal, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: true, stop_liquid_gpu: false, release_mac: true }
-        );
-        // Re-entering Oxid triggers style change without tearing down glass.
-        assert_eq!(
-            style_transition(Some((Style::Normal, true)), (Style::Mac, true)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Disabling liquid glass while staying in Oxid stops only the GPU worker.
-        assert_eq!(
-            style_transition(Some((Style::Mac, true)), (Style::Mac, false)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: true, release_mac: false }
-        );
-        // Re-enabling liquid glass while in Oxid requires no teardown.
-        assert_eq!(
-            style_transition(Some((Style::Mac, false)), (Style::Mac, true)),
-            StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-        // Switching between non-glass styles reloads the style without touching Oxid teardown.
-        assert_eq!(
-            style_transition(Some((Style::Normal, false)), (Style::Win11Dark, false)),
-            StyleTransition { style_changed: true, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false }
-        );
-    }
 
     #[test]
     fn overdue_slide_does_not_defer_status_or_window_ticks() {

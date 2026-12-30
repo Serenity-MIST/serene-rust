@@ -1,109 +1,7 @@
-//! serene-settings: drawing the window: colours, shapes, text and where things are.
+//! Where the rows of a page are in the hidden window, what its prompt asks, and the pictures of the wallpapers.
 //! (split out of main.rs; shares its items through `super::*`).
 
 use super::*;
-
-/// `a` -> `b` by `t` (0..1), per channel.
-pub(super) fn mix(a: u32, b: u32, t: f32) -> u32 {
-    let ch = |s: u32| ((a >> s & 255) as f32 * (1.0 - t) + (b >> s & 255) as f32 * t) as u32;
-    ch(0) | ch(8) << 8 | ch(16) << 16
-}
-
-/// The colours of the shared Serene style, derived once per paint.
-#[derive(Clone, Copy)]
-pub(crate) struct Theme {
-    pub(crate) bg: u32,
-    pub(crate) card: u32,
-    pub(crate) sep: u32,
-    pub(crate) hover: u32,
-    pub(crate) accent: u32,
-    pub(crate) fg: u32,
-    pub(crate) dim: u32,
-    pub(crate) off: u32,
-    pub(crate) square: bool,
-    pub(crate) glass: bool, // translucent cards over the aurora, see glass.rs
-    pub(crate) light: bool,
-    pub(crate) themed: bool,
-    pub(crate) good: u32,
-    pub(crate) online: Option<u32>,
-    pub(crate) warn: u32,
-    pub(crate) bad: u32,
-    pub(crate) on_accent: u32,
-}
-
-pub(super) fn theme_for(p: &serene_common::style::Pal, s: serene_common::style::Style, custom_bg: Option<u32>, aurora_on: bool, card: u32) -> Theme {
-    use serene_common::style as st;
-    let (good, warn, bad) = (st::GOOD, st::WARN, st::BAD);
-    let (glass, light, white) = (glass::use_aurora(s, aurora_on), s.light(), rgb(255, 255, 255));
-    if !glass {
-        let bg = glass::solid_base_color(p.bg, custom_bg);
-        let up = |t: f32| mix(bg, p.text, t);
-        return Theme { bg, card, sep: up(0.1), hover: mix(card, p.text, 0.045), accent: p.accent, fg: p.text, dim: p.dim, off: up(0.2), square: false, glass, light, themed: false, online: None, good, warn, bad, on_accent: white };
-    }
-    // the slate of the glass, unless the user picked a background; the solid colours stand in where nothing shines through
-    let bg = glass::solid_base_color(if light { rgb(220, 228, 242) } else { rgb(34, 40, 58) }, custom_bg);
-    let card = mix(bg, white, if light { 0.72 } else { 0.10 });
-    let accent = if light { p.accent } else { mix(p.accent, white, 0.42) };
-    Theme { bg, card, sep: mix(card, p.text, 0.14), hover: mix(card, p.text, 0.08), accent, fg: p.text, dim: mix(bg, p.text, 0.66), off: mix(card, p.text, 0.22), square: false, glass, light, themed: false, online: None, good, warn, bad, on_accent: white }
-}
-
-pub(super) fn theme() -> Theme {
-    use serene_common::style as st;
-    let s = st::style();
-    if let Some(at) = st::atmos::current() {
-        let p = at.pal;
-        return Theme {
-            themed: true, online: Some(at.online), good: at.good, warn: at.warn, bad: at.bad, on_accent: p.bg,
-            bg: p.bg, card: at.surface, sep: p.line, hover: p.hover, accent: p.accent,
-            fg: p.text, dim: p.dim, off: mix(p.bg, p.text, 0.24), square: false, glass: false, light: false,
-        };
-    }
-    theme_for(st::pal(), s, st::custom_colors().map(|c| c[0]), glass::aurora_enabled(), st::card())
-}
-
-/// Fills `r`; `d` is the corner diameter (0 = square corners). Rounded shapes go through GDI+ for smooth edges;
-/// a GDI+ graphics per call keeps the order with the GDI text in between and follows the DC's clip.
-pub(super) unsafe fn shape(dc: HDC, r: RECT, color: u32, d: i32) {
-    unsafe {
-        if d <= 0 {
-            let b = CreateSolidBrush(color);
-            FillRect(dc, &r, b);
-            DeleteObject(b as _);
-        } else {
-            glass::with_canvas(dc, |g| glass::fill_rounded_on(g, r, color, 1.0, d));
-        }
-    }
-}
-
-pub(super) unsafe fn text(dc: HDC, font: isize, s: &str, r: RECT, color: u32, flags: u32) {
-    unsafe {
-        SelectObject(dc, font as _);
-        SetBkMode(dc, TRANSPARENT as _);
-        serene_common::dwrite::draw_text(dc, s, r, color, flags | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
-    }
-}
-
-/// Draws a row label, optionally stacked with a muted subtitle inside `ROW_H`.
-pub(super) fn row_label(ink: &mut Ink, label: &str, hint: Option<&str>, r: RECT, lr: RECT, fg: u32, dim: u32, p: &dyn Fn(i32) -> i32) {
-    if let Some(h) = hint.filter(|s| !s.is_empty()) {
-        ink.body(14.5, label, RECT { top: r.top + p(7), bottom: r.top + p(29), ..lr }, fg, DT_LEFT);
-        ink.body(12.0, h, RECT { top: r.top + p(27), bottom: r.bottom - p(7), ..lr }, dim, DT_LEFT);
-    } else {
-        ink.body(14.5, label, lr, fg, DT_LEFT);
-    }
-}
-
-/// Width of one line of `s` in `font` (device px).
-pub(super) unsafe fn text_width(dc: HDC, font: isize, s: &str) -> i32 {
-    unsafe {
-        SelectObject(dc, font as _);
-        serene_common::dwrite::measure_text(dc, s, 0, DT_SINGLELINE | DT_NOPREFIX).0
-    }
-}
-
-pub(crate) fn inset(r: RECT, n: i32) -> RECT {
-    RECT { left: r.left + n, top: r.top + n, right: r.right - n, bottom: r.bottom - n }
-}
 
 /// Left and right edge of the content column (device px): at most `COL_MAX` wide, centred in the space beside the sidebar.
 pub(super) fn col(cw: i32, dpi: i32) -> (i32, i32) {
@@ -112,61 +10,6 @@ pub(super) fn col(cw: i32, dpi: i32) -> (i32, i32) {
     let w = (avail - p(48)).min(p(COL_MAX)).max(avail.min(p(200)));
     let l = p(SIDE) + (avail - w) / 2;
     (l, l + w)
-}
-
-/// The rows include a margin for antialiasing. The damage also covers both positions of the thumb.
-#[derive(Clone, Copy)]
-struct ScrollArea {
-    rows: RECT,
-    damage: RECT,
-}
-
-impl ScrollArea {
-    fn new(cw: i32, ch: i32, dpi: i32) -> Option<Self> {
-        let p = |v| v * dpi / 96;
-        let (left, right) = col(cw, dpi);
-        if left <= p(SIDE + 8) || right > cw - p(16) || ch <= p(HEAD) { return None; }
-        let rows = RECT { left: left - p(8), top: p(HEAD), right: right + p(8), bottom: ch };
-        Some(Self { rows, damage: RECT { right: cw, ..rows } })
-    }
-
-    unsafe fn clip(self, mem: HDC) -> bool {
-        let r = self.damage;
-        unsafe { IntersectClipRect(mem, r.left, r.top, r.right, r.bottom) > 1 }
-    }
-
-    unsafe fn invalidate(hwnd: HWND, band: Option<Self>) {
-        unsafe { InvalidateRect(hwnd, band.as_ref().map_or(null(), |b| &b.damage), 0); }
-    }
-
-    fn matches(self, rc: RECT, update: RECT) -> bool {
-        let r = self.damage;
-        (r.left, r.top, r.right, r.bottom) == (update.left, update.top, update.right, update.bottom)
-            && (r.right, r.bottom) == (rc.right, rc.bottom)
-    }
-}
-
-/// Return to the compact list or the parent of a nested page.
-pub(super) fn show_back(a: &App) -> bool {
-    !a.home && (mini::back() || (a.page == SECURITY_PAGE && !security::is_home()) || (a.page == SERENEBAR_PAGE && !serenebar_opts::is_home()))
-}
-
-pub(super) fn back_rect(cw: i32, dpi: i32) -> RECT {
-    let p = |v: i32| v * dpi / 96;
-    let l = col(cw, dpi).0;
-    RECT { left: l - p(4), top: p(30), right: l + p(32), bottom: p(66) }
-}
-
-/// Left and right end of a row's slider for a client width `cw`.
-pub(super) fn track(cw: i32, dpi: i32) -> (i32, i32) {
-    let p = |v: i32| v * dpi / 96;
-    let (l, r) = col(cw, dpi);
-    (r - p(24) - p(240).min((r - l) / 2), r - p(24))
-}
-
-/// The volume (0..=1) a click or drag at `x` means.
-pub(super) fn slider_value(x: i32, l: i32, r: i32) -> f32 {
-    (((x - l) as f32 / (r - l).max(1) as f32).clamp(0.0, 1.0) * 100.0).round() / 100.0
 }
 
 /// Fits the displays into `bx`, with room around them to drag a display to the other side.
@@ -190,110 +33,38 @@ pub(super) fn arr_box(a: &App, cw: i32) -> Option<RECT> {
     Some(RECT { left: cl + p(16), top: top + p(10), right: cr - p(16), bottom: top + p(ROW_H * 4) - p(10) })
 }
 
-fn window_alpha(themed: bool, transparency: u8) -> u8 {
-    if !themed { return 255; }
-    let percent = transparency.min(serene_common::style::atmos::MAX_TRANSPARENCY);
-    (255 * (100 - u32::from(percent)) / 100) as u8
+/// Under a video whose bin was clicked once.
+pub(crate) fn again() -> &'static str {
+    t!("Нажмите ещё раз", "Click again", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", cs: "Klikněte znovu", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", ko: "다시 클릭", uk: "Натисніть ще раз", pl: "Kliknij ponownie")
 }
 
-/// Dark or light borders, the border's colour and round corners (Windows 11; older Windows ignores the calls).
-pub(super) fn frame_color(t:&Theme) -> u32 {
-    mix(t.bg,t.fg,if t.light {0.2} else {0.32})
-}
-
-pub(super) unsafe fn frame(hwnd: HWND) {
-    use windows_sys::Win32::Graphics::Dwm::*;
-    let t = theme();
-    let compact = mini::active();
-    let set = |attr: i32, v: u32| unsafe { DwmSetWindowAttribute(hwnd,attr as u32,&v as *const u32 as _,4) };
-    set(DWMWA_USE_IMMERSIVE_DARK_MODE,!t.light as u32);
-    // DWM draws its own smaller corners outside our shaped popup. Only the
-    // normal window should have a non-client border and compositor rounding.
-    set(DWMWA_BORDER_COLOR,if compact { DWMWA_COLOR_NONE } else { if t.themed { t.sep } else { frame_color(&t) } });
-    let corner = if compact || t.square { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
-    set(DWMWA_WINDOW_CORNER_PREFERENCE,corner as u32);
-    // The Settings window starts opaque. Remove layering again when the preset is disabled.
-    let alpha = window_alpha(t.themed, serene_common::style::atmos::config().transparency);
-    unsafe {
-        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-        let opaque = ex & !WS_EX_LAYERED;
-        let next = if alpha < 255 { opaque | WS_EX_LAYERED } else { opaque };
-        if ex != next { SetWindowLongW(hwnd, GWL_EXSTYLE, next as i32); }
-        if alpha < 255 && SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA) == 0 {
-            SetWindowLongW(hwnd, GWL_EXSTYLE, opaque as i32);
-        }
+/// What the bottom bar asks for.
+pub(crate) fn prompt_label(pr: &Prompt) -> String {
+    match pr {
+        Prompt::HotName => t!("Имя сети точки доступа (до 32 байт)", "Hotspot network name (up to 32 bytes)", ja: "ホットスポットのネットワーク名 (32 バイトまで)", pt: "Nome da rede do hotspot (até 32 bytes)", zh: "热点网络名称（最多 32 字节）", es: "Nombre de red del punto de acceso (hasta 32 bytes)", de: "Netzwerkname des Hotspots (bis zu 32 Byte)", fr: "Nom du réseau du point d’accès (32 octets maximum)", tr: "Erişim noktası ağ adı (en fazla 32 bayt)", tw: "熱點網路名稱（最多 32 位元組）", uk: "Назва мережі точки доступу (до 32 байтів)", ar: "اسم شبكة نقطة الاتصال (حتى 32 بايت)", pl: "Nazwa sieci hotspotu (do 32 bajtów)").into(),
+        Prompt::HotPass => t!("Новый пароль точки доступа (8–63 символа, латиница)", "New hotspot password (8–63 ASCII characters)", ja: "ホットスポットの新しいパスワード (ASCII 8 ～ 63 文字)", pt: "Nova senha do hotspot (8–63 caracteres ASCII)", zh: "新的热点密码（8–63 个 ASCII 字符）", es: "Nueva contraseña del punto de acceso (8–63 caracteres ASCII)", de: "Neues Hotspot-Kennwort (8–63 ASCII-Zeichen)", fr: "Nouveau mot de passe du point d’accès (8 à 63 caractères ASCII)", tr: "Yeni erişim noktası parolası (8-63 ASCII karakter)", tw: "新熱點密碼（8–63 個 ASCII 字元）", uk: "Новий пароль точки доступу (8–63 символи, латиниця)", ar: "كلمة مرور نقطة اتصال جديدة (8–63 حرف ASCII)", pl: "Nowe hasło hotspotu (8–63 znaki ASCII)").into(),
+        Prompt::NightSchedule => t!("Ночной свет: время ЧЧ:ММ-ЧЧ:ММ (пусто: выкл.)", "Night light times: HH:MM-HH:MM (empty: off)", ja: "夜間モード: 時刻 HH:MM-HH:MM (空欄でオフ)", pt: "Luz noturna: horários HH:MM-HH:MM (vazio: desligado)", zh: "夜间模式：时间 HH:MM-HH:MM（留空：关闭）", cs: "Noční světlo: časy HH:MM-HH:MM (prázdné: vypnuto)", es: "Luz nocturna: horas HH:MM-HH:MM (vacío: desactivado)", de: "Nachtlicht: Zeiten HH:MM-HH:MM (leer: aus)", fr: "Éclairage nocturne : heures HH:MM-HH:MM (vide : désactivé)", tr: "Gece ışığı: saatler SS:DD-SS:DD (boş: kapalı)", tw: "夜間光線：時間 HH:MM-HH:MM（留空：關閉）", ko: "야간 모드: 시각 HH:MM-HH:MM (비움: 끔)", uk: "Нічне світло: час ГГ:ХХ-ГГ:ХХ (порожньо: вимк.)", ar: "أوقات الإضاءة الليلية: HH:MM-HH:MM (فارغ: إيقاف)", pl: "Godziny trybu nocnego: GG:MM-GG:MM (puste: wyłączone)").into(),
+        Prompt::Ssid => t!("Имя скрытой сети", "Hidden network name", ja: "非表示のネットワーク名", pt: "Nome da rede oculta", zh: "隐藏网络名称", es: "Nombre de la red oculta", de: "Name des ausgeblendeten Netzwerks", fr: "Nom du réseau masqué", tr: "Gizli ağ adı", tw: "隱藏網路名稱", uk: "Назва прихованої мережі", ar: "اسم شبكة مخفي", pl: "Nazwa ukrytej sieci").into(),
+        Prompt::Proxy(false) => t!("Прокси: адрес:порт (пусто: убрать)", "Proxy: host:port (empty: remove)", ja: "プロキシ: ホスト:ポート (空欄で削除)", pt: "Proxy: host:porta (vazio: remover)", zh: "代理：主机:端口（留空：移除）", es: "Proxy: host:puerto (vacío: quitar)", de: "Proxy: Host:Port (leer: entfernen)", fr: "Proxy : hôte :port (vide : supprimer)", tr: "Proxy: sunucu:port (boş bırak: kaldır)", tw: "Proxy：主機:連接埠（留空：移除）", uk: "Проксі: адреса:порт (порожньо: прибрати)", ar: "الوكيل: host:port (فارغ: إزالة)", pl: "Proxy: host:port (puste: usuń)").into(),
+        Prompt::Proxy(true) => t!("Адрес скрипта PAC (пусто: убрать)", "PAC script address (empty: remove)", ja: "PAC スクリプトのアドレス (空欄で削除)", pt: "Endereço do script PAC (vazio: remover)", zh: "PAC 脚本地址（留空：移除）", es: "Dirección del script PAC (vacío: quitar)", de: "Adresse des PAC-Skripts (leer: entfernen)", fr: "Adresse du script PAC (vide : supprimer)", tr: "PAC betiği adresi (boş bırak: kaldır)", tw: "PAC 指令碼位址（留空：移除）", uk: "Адреса скрипту PAC (порожньо: прибрати)", ar: "عنوان برنامج PAC النصي (فارغ: إزالة)", pl: "Adres skryptu PAC (puste: usuń)").into(),
+        Prompt::Dns(_) => t!("DNS: основной, запасной (пусто: DHCP)", "DNS: primary, secondary (empty: DHCP)", ar: "DNS: الأساسي، الثانوي (فارغ: DHCP)", ja: "DNS: 優先、代替 (空欄: DHCP)", pt: "DNS: primário, secundário (vazio: DHCP)", zh: "DNS：首选、备用（留空：DHCP）", cs: "DNS: primární, sekundární (prázdné: DHCP)", es: "DNS: primario, secundario (vacío: DHCP)", de: "DNS: primär, sekundär (leer: DHCP)", fr: "DNS\u{00a0}: primaire, secondaire (vide\u{00a0}: DHCP)", tr: "DNS: birincil, ikincil (boş: DHCP)", tw: "DNS：主要、次要（留空：DHCP）", ko: "DNS: 기본, 보조 (비움: DHCP)", uk: "DNS: основний, запасний (порожньо: DHCP)", pl: "DNS: podstawowy, zapasowy (puste: DHCP)").into(),
+        Prompt::Ipv4(_) => t!("IPv4/префикс, шлюз (связь прервётся на 1-2 с)", "IPv4/prefix, gateway (drops connection for 1-2 s)", ar: "IPv4/البادئة، البوابة (ينقطع الاتصال 1-2 ث)", ja: "IPv4/プレフィックス、ゲートウェイ (1-2秒切断されます)", pt: "IPv4/prefixo, gateway (a conexão cai por 1-2 s)", zh: "IPv4/前缀，网关（应用时会短暂断网 1-2 秒）", cs: "IPv4/prefix, brána (připojení se na 1-2 s přeruší)", es: "IPv4/prefijo, puerta de enlace (se corta 1-2 s)", de: "IPv4/Präfix, Gateway (Verbindung bricht 1-2 s ab)", fr: "IPv4/préfixe, passerelle (coupure de 1-2 s)", tr: "IPv4/önek, ağ geçidi (bağlantı 1-2 sn kesilir)", tw: "IPv4/首碼，閘道（套用時會短暫斷線 1-2 秒）", ko: "IPv4/접두사, 게이트웨이 (1-2초간 연결이 끊깁니다)", uk: "IPv4/префікс, шлюз (зв'язок перерветься на 1-2 с)", pl: "IPv4/prefiks, brama (połączenie przerwie się na 1-2 s)").into(),
+        Prompt::EapUser(n) => tf!("Имя пользователя для «{}» (домен\\имя)", "User name for \"{}\" (domain\\name)", ja: "「{}」のユーザー名 (ドメイン\\名前)", pt: "Nome de usuário para \"{}\" (domínio\\nome)", zh: "“{}”的用户名（域\\用户名）", es: "Nombre de usuario para «{}» (dominio\\nombre)", de: "Benutzername für „{}“ (Domäne\\Name)", fr: "Nom d’utilisateur pour « {} » (domain\\name)", tr: "\"{}\" için kullanıcı adı (etki alanı\\ad)", tw: "「{}」的使用者名稱（網域\\名稱）", uk: "Ім'я користувача для «{}» (домен\\ім'я)", ar: "اسم المستخدم لـ\"{}\" (domain\\name)", pl: "Nazwa użytkownika dla „{}” (domena\\nazwa)", n.ssid),
+        Prompt::EapPass(n, _) => tf!("Пароль «{}»", "Password for \"{}\"", ja: "「{}」のパスワード", pt: "Senha de \"{}\"", zh: "“{}”的密码", es: "Contraseña para «{}»", de: "Kennwort für „{}“", fr: "Mot de passe pour « {} »", tr: "\"{}\" için parola", tw: "「{}」的密碼", uk: "Пароль «{}»", ar: "كلمة المرور لـ\"{}\"", pl: "Hasło do „{}”", n.ssid),
+        Prompt::Key(n, true) => tf!("Пароль «{}» (пусто: открытая)", "Password for \"{}\" (empty: open)", ja: "「{}」のパスワード (空欄: オープン)", pt: "Senha de \"{}\" (vazio: aberta)", zh: "“{}”的密码（留空：开放网络）", es: "Contraseña para «{}» (vacía: red abierta)", de: "Kennwort für „{}“ (leer: offen)", fr: "Mot de passe pour « {} » (vide : réseau ouvert)", tr: "\"{}\" için parola (boş bırakın: açık ağ)", tw: "「{}」的密碼（留空：開放式網路）", uk: "Пароль «{}» (порожньо: відкрита)", ar: "كلمة المرور لـ\"{}\" (فارغ: مفتوحة)", pl: "Hasło do „{}” (puste: sieć otwarta)", n.ssid),
+        Prompt::Key(n, false) => tf!("Пароль «{}»", "Password for \"{}\"", ja: "「{}」のパスワード", pt: "Senha de \"{}\"", zh: "“{}”的密码", es: "Contraseña para «{}»", de: "Kennwort für „{}“", fr: "Mot de passe pour « {} »", tr: "\"{}\" için parola", tw: "「{}」的密碼", uk: "Пароль «{}»", ar: "كلمة المرور لـ\"{}\"", pl: "Hasło do „{}”", n.ssid),
     }
 }
 
-/// (Re)creates the fonts when the style's face (Segoe UI Variable / Consolas) differs from the one in use.
-/// 0 body, 1 page title, 2 icons, 3 small text, 4 section headers, 5 small icons, 6 caption buttons.
-pub(super) fn refresh_fonts() {
-    thread_local! {
-        static LAST_FACE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
-    }
-    let mono = false;
-    let face = serene_common::style::ui_face();
-    APP.with_borrow_mut(|a| {
-        let same_face = LAST_FACE.with_borrow(|f| f.as_str() == face);
-        if a.fonts[0] != 0 && a.mono == mono && same_face && a.fonts_dpi == a.dpi {
-            return;
-        }
-        let font = |h: f32, w: i32, face: &str| unsafe { CreateFontW(-((h * a.dpi as f32 / 96.0).round() as i32), 0, 0, 0, w, 0, 0, 0, 1, 0, 0, 5, 0, wide(face).as_ptr()) as isize };
-        let icons = serene_common::style::icon_face();
-        let new = [font(14.5, 400, face), font(25.0, 600, face), font(16.0, 400, icons), font(12.0, 400, face), font(14.5, 600, face), font(13.0, 400, icons), font(10.0, 400, icons)];
-        for f in a.fonts.into_iter().filter(|&f| f != 0) {
-            unsafe { DeleteObject(f as _) };
-        }
-        (a.fonts, a.mono) = (new, mono);
-        a.fonts_dpi = a.dpi;
-        LAST_FACE.with_borrow_mut(|f| {
-            f.clear();
-            f.push_str(face);
-        });
-    });
-}
-
-/// The floating bar at the bottom of the content column and, inside it, the text field of a prompt (device px).
-pub(super) fn bar(cw: i32, ch: i32, dpi: i32) -> (RECT, RECT) {
-    let p = |v: i32| v * dpi / 96;
-    let (cl, cr) = col(cw, dpi);
-    let w = (cr - cl).min(p(620));
-    let l = cl + (cr - cl - w) / 2;
-    let r = RECT { left: l, top: ch - p(78), right: l + w, bottom: ch - p(24) };
-    let e = RECT { left: r.left + w * 11 / 20, top: r.top + p(12), right: r.right - p(12), bottom: r.bottom - p(12) };
-    (r, e)
-}
 mod cache;
-mod ink;
-mod menu_ui;
-mod paint;
-mod popups;
-mod rows;
 mod values;
-mod video;
 
-pub(super) use cache::clear_caches;
 pub(super) use cache::scaled_wallpaper;
-pub(super) use ink::Ink;
-pub(super) use menu_ui::{menu_row, paint_detail, paint_item};
-pub(super) use popups::prompt_label;
-pub(super) use rows::paint_rows;
-pub(super) use paint::{invalidate_sidebar, invalidate_scroll, paint, prepare_large};
 pub(super) use values::stale;
-pub(super) use video::again;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn transparency_is_opt_in_and_never_hides_the_window() {
-        assert_eq!(window_alpha(false, 35), 255);
-        assert_eq!(window_alpha(true, 0), 255);
-        assert_eq!(window_alpha(true, 20), 204);
-        assert_eq!(window_alpha(true, 35), 165);
-        assert_eq!(window_alpha(true, 255), 165);
-    }
 
     #[test]
     fn the_content_column_stays_beside_the_sidebar_at_every_scale() {
@@ -301,8 +72,6 @@ mod tests {
             for w in [680, 940, 1010, 2200] {
                 let (l, r) = col(w * dpi / 96, dpi);
                 assert!(l >= SIDE * dpi / 96 && r <= w * dpi / 96 && r > l && r - l <= COL_MAX * dpi / 96);
-                let (tl, tr) = track(w * dpi / 96, dpi);
-                assert!(l < tl && tl < tr && tr < r);
             }
         }
     }

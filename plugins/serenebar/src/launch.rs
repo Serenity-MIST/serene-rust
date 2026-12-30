@@ -123,10 +123,15 @@ pub(super) unsafe fn start_menu(cx: i32) {
 pub(crate) fn winserene_settings() -> Option<PathBuf> {
     std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"serene-settings\serene-settings.exe")).filter(|p| p.is_file())
 }
-/// Redirects "Bar settings" to Serene Settings' Serenebar page when installed; falls back to the built-in window.
+/// Where Serene Settings can be downloaded: this computer has the bar without it.
+pub(crate) unsafe fn settings_page() {
+    open(&wide(&format!("{}/latest", i18n::install::RELEASE_BASE)));
+}
+
+/// The bar's page of Serene Settings, or without it the page to get it from.
 pub(crate) unsafe fn open_bar_settings() {
     if !winserene_settings().is_some_and(|exe| serene_common::launch::executable_args(&exe, &["serenebar"])) {
-        bar_settings();
+        settings_page();
     }
 }
 

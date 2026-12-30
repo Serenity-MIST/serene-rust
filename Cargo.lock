@@ -2913,7 +2913,6 @@ dependencies = [
 name = "serene-settings"
 version = "0.0.0"
 dependencies = [
- "embed-resource",
  "serene-common",
  "serene-picker",
  "windows 0.62.2",

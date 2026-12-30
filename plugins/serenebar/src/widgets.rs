@@ -224,10 +224,10 @@ pub(crate) fn width() -> i32 {
 }
 
 pub(crate) unsafe fn paint(dc: HDC, x0: i32, top: i32, bot: i32, alpha: u8) {
-    if !vert() { paint_for(dc, x0, top, bot, false, alpha); }
+    if !vert() { paint_for(dc, x0, top, bot, alpha); }
 }
 
-pub(crate) unsafe fn paint_for(dc: HDC, x0: i32, top: i32, bot: i32, glass: bool, alpha: u8) {
+pub(crate) unsafe fn paint_for(dc: HDC, x0: i32, top: i32, bot: i32, alpha: u8) {
     let meter = meter_width();
     if meter > 0 { paint_meter(dc, x0, (top + bot) / 2, meter); }
     let t = texts();

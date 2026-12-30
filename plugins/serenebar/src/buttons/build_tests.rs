@@ -55,7 +55,6 @@ fn file_manager_never_combine_keeps_one_button_per_window() {
         }
         // Directly initialize test-process settings; never read or change the user's settings.
         assert!(crate::options::OPT_VALS.set(std::array::from_fn(|_| AtomicU32::new(0))).is_ok());
-        i18n::style::set_own_style(i18n::style::OwnStyle::Fixed(Style::Win11Light));
         file_manager::set_replacement(Some(target));
         let pin_icon = LoadIconW(null_mut(), IDI_APPLICATION);
         assert!(!pin_icon.is_null());

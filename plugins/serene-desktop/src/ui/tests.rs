@@ -770,15 +770,12 @@ mod tip_tests {
         0.2126 * lin(c & 0xFF) + 0.7152 * lin((c >> 8) & 0xFF) + 0.0722 * lin((c >> 16) & 0xFF)
     }
 
-    /// The tooltip paints its label with `pal().text` on `pal().bg`. That pair must stay legible in every style,
+    /// The tooltip paints its label with `pal().text` on `pal().bg`. That pair must stay legible in both,
     /// otherwise a fix for one theme (e.g. forcing white for dark mode) would break the light ones.
     #[test]
-    fn tooltip_label_contrasts_with_its_background_in_every_theme() {
-        use serene_common::style::{PALS, MAC_LIGHT};
-        let mut palettes: Vec<(String, u32, u32)> = PALS.iter().enumerate()
-            .map(|(i, p)| (format!("PALS[{i}]"), p.bg, p.text)).collect();
-        palettes.push(("MAC_LIGHT".into(), MAC_LIGHT.bg, MAC_LIGHT.text));
-        for (name, bg, text) in palettes {
+    fn tooltip_label_contrasts_with_its_background_light_and_dark() {
+        use serene_common::style::{DARK, LIGHT};
+        for (name, bg, text) in [("dark", DARK.bg, DARK.text), ("light", LIGHT.bg, LIGHT.text)] {
             let (a, b) = (luminance(bg), luminance(text));
             let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
             assert!(ratio >= 4.5, "{name}: tooltip text {text:#08X} on {bg:#08X} has only {ratio:.2}:1 contrast");

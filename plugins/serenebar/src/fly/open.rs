@@ -63,7 +63,6 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         PASS.set(None);
         NOTE.set(String::new());
         CONFIRM.set(-1);
-        POWER_MENU.set(false);
         close_start_letters();
         OVER.set(None);
         if k == Kind::Cal {
@@ -158,7 +157,6 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 let br = map_coord(sys_bx + sys_bw, sys_mon[0], sys_mon[2], ml, mr);
                 let bw = (br - bx).max(1);
                 let menu_x = map_coord(MENU_X.get(), sys_mon[0], sys_mon[2], ml, mr) - w / 2;
-                // Win7 Start hugs the screen's left edge; the other flyouts keep their 8 px air.
                 ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, sc(8))
             };
             // min/max, not clamp: a page taller than the screen (the bar page at 150 %) made clamp panic and the menu never
@@ -224,7 +222,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             enqueue_missing_icons();
             T0.set(now_ms()); // start the fade with the complete list
         }
-        if k == Kind::Start || k == Kind::Tools {
+        if k == Kind::Start {
             // The fade changes only opacity and position. Draw Start before it begins.
             // Glass: a layered window gets no paint message for being shown, so every panel but Start stayed empty
             // until its once-a-second refresh came round: up to a second of nothing after the click.

@@ -154,18 +154,15 @@ pub(super) fn forget() {
 
 mod cards;
 mod defender;
-mod icons;
 mod ops;
-mod paint;
 mod rows;
 mod status;
 mod title_fit;
 mod wmi;
 
-pub(super) use cards::{all_good, card_texts, card_at, card_count, card_rect, click_card, home_max_scroll, stale};
+pub(super) use cards::{all_good, card_texts, click_card, stale};
 pub(super) use defender::{add_exclusion, defender, open_uri, remove_exclusion, restore, toggle, toggle_defender};
 pub(super) use ops::run_cli;
-pub(super) use paint::{paint_home, subtitle};
 pub(super) use rows::{on_label, rows};
 pub(super) use status::{edge_smartscreen_on, pua_on};
 

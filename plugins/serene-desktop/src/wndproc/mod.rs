@@ -34,7 +34,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             && serene_common::style::refresh_light();
         if style_changed || windows_changed {
             // the serenebar switched the Serene style or UI font: take it now (the desktop's list keeps its see-through colours)
-            if style_changed { ownstyle::load(); serene_common::style::reload(); }
+            if style_changed { serene_common::style::reload(); }
             menu::invalidate();
             if desk() {
                 ui::dark_mode();

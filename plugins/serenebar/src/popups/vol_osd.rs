@@ -140,7 +140,6 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
     TIP_OSD.set(Some(kind));
     set_tip_transparent(tw, true);
     SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(16), rr(16)), 1);
-    mac_glass(tw);
     let bar = BAR.load(Relaxed) as HWND;
     let at_bottom_bar = !vert() && !at_top();
     let bar_visible = !FULLSCREEN.load(Relaxed)

@@ -1,33 +1,20 @@
-//! Personalization: the Serene look (a gallery of styles, own colours, the bar) over the files in %ProgramData%\Serene
-//! that every Serene program reads. The bar creates most of them elevated; it lets users write them (serenebar/src/shared.rs),
+//! Personalization: the accent colour and the bar, over the files in %ProgramData%\Serene that every Serene program reads. The bar creates most of them elevated; it lets users write them (serenebar/src/shared.rs),
 //! an older bar does not, and then a change is refused with a note.
 use super::*;
-use serene_common::style::{self as st, ALL, AUTOHIDES, CORNERS, ICON_SIZES, OPACITIES, SIDES};
+use serene_common::style::{self as st, AUTOHIDES, ICON_SIZES, OPACITIES, SIDES};
 
-mod appearance;
-pub(crate) mod colors;
-pub(crate) use appearance::{Appearance, appearance_rows};
-
-/// The gallery: GALLERY_COLS cards a line, each line two rows tall.
-pub(super) const GALLERY_COLS: usize = 4;
-pub(super) const GALLERY_SLOTS: u8 = (ALL.len().div_ceil(GALLERY_COLS) * 2) as u8;
-pub(super) const SWATCHES: usize = 8;
-/// The looks offered for serenetools: the bar's, or light / dark with Windows' apps.
-const TOOLS_STYLES: [st::OwnStyle; 2] = [st::OwnStyle::Bar, st::OwnStyle::Windows];
+/// The circles in a row of colours: the accent alone.
+pub(super) const SWATCHES: usize = 1;
 
 fn write_denied_note() {
     note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач Serene.", "This setting cannot be written yet: update and restart the Serene taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام Serene وأعد تشغيله.", ja: "この設定はまだ書き込めません。Serene タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra Serene.", zh: "暂时无法写入：请更新并重启 Serene 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de Serene.", de: "Noch nicht speicherbar: Serene-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre Serene.", tr: "Henüz yazılamıyor: Serene çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 Serene 工作列。", ko: "아직 쓸 수 없습니다. Serene 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань Serene.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań Serene.").to_string());
-}
-
-fn aurora_switch() -> Option<bool> {
-    true.then(glass::aurora_enabled)
 }
 
 fn terminal_switch() -> Option<bool> {
     Some(serene_common::terminal::enabled())
 }
 
-/// The Aurora backdrop toggle, icon variant, corner and serenetools theme rows on Personalization (`Op::Aurora`, `Op::Look(7..=10)`).
+/// Where the accent comes from, the terminal and the icons of the programs (`Op::Look(7)`, `Op::Look(10)`).
 pub(super) fn personal_rows() -> Vec<Row> {
     fn row(label: &str, value: fn() -> String, id: u8) -> Row {
         Row::Cycle(label.into(), value, Op::Look(id))
@@ -43,14 +30,6 @@ pub(super) fn personal_rows() -> Vec<Row> {
         ),
         Row::Hint(
             Box::new(Row::Switch(
-                t!("Фон «Аврора»", "Aurora background", ja: "オーロラ背景", pt: "Fundo Aurora", zh: "极光背景", cs: "Pozadí Aurora", es: "Fondo Aurora", de: "Aurora-Hintergrund", fr: "Arrière-plan Aurora", tr: "Aurora arka planı", tw: "極光背景", ko: "오로라 배경", uk: "Тло «Аврора»", pl: "Tło „Zorza”").into(),
-                aurora_switch,
-                Op::Aurora,
-            )),
-            t!("Отключите для сплошного цвета фона из «Своих цветов» или темы", "Turn off for a solid background from Your colors or the theme", ja: "オフにするとカスタム カラーまたはテーマの単色背景になります", pt: "Desative para usar a cor sólida de Suas cores ou do tema", zh: "关闭以使用“自定义颜色”或主题的纯色背景", cs: "Vypnutím použijete plnou barvu pozadí z Vašich barev nebo motivu", es: "Desactívalo para usar un color sólido de Tus colores o del tema", de: "Ausschalten für einen einfarbigen Hintergrund aus Eigene Farben oder dem Design", fr: "Désactivez pour un fond uni issu de Vos couleurs ou du thème", tr: "Renkleriniz veya temadan düz bir arka plan için kapatın", tw: "關閉以使用「自訂色彩」或佈景主題的純色背景", ko: "끄면 사용자 색상 또는 테마의 단색 배경을 사용합니다", uk: "Вимкніть для суцільного кольору тла з «Власних кольорів» або теми", pl: "Wyłącz, aby używać jednolitego tła z Twoich kolorów lub motywu").into(),
-        ),
-        Row::Hint(
-            Box::new(Row::Switch(
                 t!("Терминал в стиле Serene", "Serene look in Terminal", ar: "مظهر Serene في الطرفية", ja: "ターミナルを Serene 風に", pt: "Visual Serene no Terminal", zh: "终端使用 Serene 外观", cs: "Vzhled Serene v Terminálu", es: "Estilo Serene en Terminal", de: "Serene-Look im Terminal", fr: "Style Serene dans le Terminal", tr: "Terminalde Serene görünümü", tw: "終端機使用 Serene 外觀", ko: "터미널에 Serene 모양 적용", uk: "Термінал у стилі Serene", pl: "Wygląd Serene w Terminalu").into(),
                 terminal_switch,
                 Op::Terminal,
@@ -60,10 +39,6 @@ pub(super) fn personal_rows() -> Vec<Row> {
         rows::hinted(row(t!("Значки программ", "App icons", ar: "أيقونات التطبيقات", ja: "アプリのアイコン", pt: "Ícones dos aplicativos", zh: "应用图标", es: "Iconos de las apps", de: "App-Symbole", fr: "Icônes des applications", tr: "Uygulama simgeleri", tw: "應用程式圖示", ko: "앱 아이콘", uk: "Значки програм", pl: "Ikony aplikacji"), value::<7>, 7),
             t!("Стиль значков Serene на панели задач и в окнах программ", "Icon style used across Serene tools and the taskbar", ar: "نمط الأيقونات المستخدم في أدوات Serene وشريط المهام", ja: "Serene ツールとタスクバーで使用するアイコンのスタイル", pt: "Estilo dos ícones usados nas ferramentas Serene e na barra de tarefas", zh: "Serene 工具和任务栏使用的图标样式", es: "Estilo de iconos usado en las herramientas de Serene y la barra de tareas", de: "Symbolstil für Serene-Tools und die Taskleiste", fr: "Style d’icônes utilisé dans les outils Serene et la barre des tâches", tr: "Serene araçlarında ve görev çubuğunda kullanılan simge stili", tw: "Serene 工具與工作列所使用的圖示樣式", ko: "Serene 도구 및 작업 표시줄에 사용되는 아이콘 스타일", uk: "Стиль значків Serene на панелі завдань і в інструментах", pl: "Styl ikon używany w narzędziach Serene i na pasku zadań")),
         row(t!("Значок Serene Files", "Serene Files icon", ar: "أيقونة Serene Files", ja: "Serene Files のアイコン", pt: "Ícone do Serene Files", zh: "Serene Files 图标", es: "Icono de Serene Files", de: "Rust-Explorer-Symbol", fr: "Icône de Serene Files", tr: "Serene Files simgesi", tw: "Serene Files 圖示", ko: "Serene Files 아이콘", uk: "Значок Serene Files", pl: "Ikona Serene Filesa"), value::<10>, 10),
-        rows::hinted(row(t!("Углы", "Corners", ar: "الزوايا", ja: "角の形", pt: "Cantos", zh: "边角", es: "Esquinas", de: "Ecken", fr: "Coins", tr: "Köşeler", tw: "邊角", ko: "모서리", uk: "Кути", pl: "Narożniki"), value::<8>, 8),
-            t!("Скругление углов панели задач, меню и окон Serene", "Corner rounding for the taskbar, popups, and Serene windows", ar: "تدوير الزوايا لشريط المهام والقوائم المنبثقة ونوافذ Serene", ja: "タスクバー、ポップアップ、Serene ウィンドウの角の丸み", pt: "Arredondamento dos cantos da barra de tarefas, popups e janelas Serene", zh: "任务栏、弹出菜单和 Serene 窗口的边角圆度", es: "Redondeo de esquinas para la barra de tareas, menús y ventanas de Serene", de: "Eckenrundung für Taskleiste, Popups und Serene-Fenster", fr: "Arrondi des coins pour la barre des tâches, les menus et les fenêtres Serene", tr: "Görev çubuğu, açılır menüler ve Serene pencereleri için köşe yuvarlama", tw: "工作列、快顯功能表與 Serene 視窗的邊角圓度", ko: "작업 표시줄, 팝업 및 Serene 창의 모서리 둥글기", uk: "Заокруглення кутів панелі завдань, спливних меню та вікон Serene", pl: "Zaokrąglenie narożników paska zadań, wyskakujących menu i okien Serene")),
-        rows::hinted(row(t!("Тема Блокнота и других инструментов", "Theme of Notepad and the other tools", ar: "سمة المفكرة والأدوات الأخرى", ja: "メモ帳などのツールのテーマ", pt: "Tema do Bloco de Notas e das outras ferramentas", zh: "记事本等工具的主题", es: "Tema del Bloc de notas y las demás herramientas", de: "Design des Editors und der anderen Tools", fr: "Thème du Bloc-notes et des autres outils", tr: "Not Defteri ve diğer araçların teması", tw: "記事本等工具的佈景主題", ko: "메모장 및 기타 도구의 테마", uk: "Тема Блокнота та інших інструментів", pl: "Motyw Notatnika i innych narzędzi"), value::<9>, 9),
-            t!("Повторять стиль панели Serene или следовать светлой/тёмной теме Windows", "Match the Serene bar style or follow Windows light/dark app theme", ar: "يطابق نمط شريط Serene أو يتبع سمة تطبيقات Windows الفاتحة/الداكنة", ja: "Serene バーのスタイルに合わせるか、Windows のライト/ダーク設定に従います", pt: "Seguir o estilo da barra Serene ou o tema claro/escuro do Windows", zh: "匹配 Serene 任务栏风格，或跟随 Windows 浅色/深色应用主题", es: "Coincidir con el estilo de la barra Serene o seguir el tema claro/oscuro de Windows", de: "An den Serene-Leistenstil anpassen oder dem hellen/dunklen Windows-Design folgen", fr: "Suivre le style de la barre Serene ou le thème clair/sombre de Windows", tr: "Serene çubuk stiline uyar veya Windows açık/koyu uygulama temasını izler", tw: "套用 Serene 工作列風格，或跟隨 Windows 淺色/深色應用程式佈景主題", ko: "Serene 바 스타일에 맞추거나 Windows 밝은/어두운 앱 테마를 따릅니다", uk: "Повторювати стиль панелі Serene або слідувати світлій/темній темі Windows", pl: "Dopasuj do stylu paska Serene lub użyj jasnego/ciemnego motywu Windows")),
     ]
 }
 
@@ -71,7 +46,7 @@ pub(super) fn serenebar_hwnd() -> HWND {
     unsafe { FindWindowW(wide("serenebar").as_ptr(), wide("serenebar").as_ptr()) }
 }
 
-/// Core taskbar rows: shared %ProgramData%\Serene settings (`Op::Look(0..=6)`) and opaque-on-maximized (`Op::BarFlag(109)`).
+/// Core taskbar rows: shared %ProgramData%\Serene settings (`Op::Look(0..=6)`).
 pub(super) fn serenebar_core_rows() -> Vec<Row> {
     fn row(label: &str, value: fn() -> String, id: u8) -> Row {
         Row::Cycle(label.into(), value, Op::Look(id))
@@ -88,7 +63,7 @@ pub(super) fn serenebar_core_rows() -> Vec<Row> {
         hinted(row(t!("Размер значков", "Icon size", ar: "حجم الأيقونة", ja: "アイコンのサイズ", pt: "Tamanho dos ícones", zh: "图标大小", es: "Tamaño de los iconos", de: "Symbolgröße", fr: "Taille des icônes", tr: "Simge boyutu", tw: "圖示大小", ko: "아이콘 크기", uk: "Розмір значків", pl: "Rozmiar ikon"), value::<3>, 3),
             t!("Масштабирует все значки панели в процентах", "Scales all bar icons as a percentage", ar: "يغيّر حجم جميع أيقونات الشريط بنسبة مئوية", zh: "按百分比缩放任务栏中的所有图标", tw: "依百分比縮放工作列中的所有圖示", es: "Escala todos los iconos de la barra en porcentaje", ja: "バー上のすべてのアイコンを倍率で調整します", pt: "Dimensiona todos os ícones da barra em porcentagem", uk: "Масштабує всі значки панелі у відсотках", fr: "Agrandit ou réduit toutes les icônes de la barre, en pourcentage", de: "Skaliert alle Symbole der Leiste in Prozent", tr: "Çubuktaki tüm simgeleri yüzde olarak ölçekler", pl: "Skaluje procentowo wszystkie ikony paska")),
         row(t!("Непрозрачность панели", "Bar opacity", ar: "عتامة الشريط", ja: "バーの不透明度", pt: "Opacidade da barra", zh: "任务栏不透明度", es: "Opacidad de la barra", de: "Deckkraft der Leiste", fr: "Opacité de la barre", tr: "Çubuk opaklığı", tw: "工作列不透明度", ko: "작업 표시줄 불투명도", uk: "Непрозорість панелі", pl: "Krycie paska"), value::<4>, 4),
-        hinted(Row::Switch(t!("Непрозрачная панель при развёрнутом окне", "Opaque when a window is maximized", ar: "معتمة عند تكبير نافذة", ja: "ウィンドウ最大化時は不透明にする", pt: "Opaca com janela maximizada", zh: "窗口最大化时不透明", cs: "Neprůhledná při maximalizovaném okně", es: "Opaca al maximizar una ventana", de: "Deckend bei maximiertem Fenster", fr: "Opaque lorsqu’une fenêtre est agrandie", tr: "Pencere ekranı kapladığında opak", tw: "視窗最大化時不透明", ko: "창이 최대화되면 불투명하게", uk: "Непрозора панель при розгорнутому вікні", pl: "Nieprzezroczysty przy zmaksymalizowanym oknie").into(), serenebar_opts::flag_fn::<109>, Op::BarFlag(109)), t!("Панель становится полностью непрозрачной, пока на её мониторе развёрнуто окно", "Turns the bar fully opaque while a window is maximized on its monitor", ar: "يجعل الشريط معتمًا بالكامل عند تكبير نافذة على شاشته", ja: "そのモニターでウィンドウが最大化されている間、バーを完全に不透明にします", pt: "Torna a barra totalmente opaca enquanto uma janela estiver maximizada no monitor", zh: "当该显示器上有窗口最大化时，任务栏变为完全不透明", cs: "Při maximalizovaném okně na daném monitoru je panel zcela neprůhledný", es: "Hace la barra totalmente opaca mientras haya una ventana maximizada en ese monitor", de: "Macht die Leiste vollständig deckend, solange auf diesem Monitor ein Fenster maximiert ist", fr: "Rend la barre totalement opaque tant qu’une fenêtre est agrandie sur cet écran", tr: "Bu ekranda bir pencere ekranı kapladığında çubuğu tamamen opak yapar", tw: "當該顯示器上有視窗最大化時，工作列變為完全不透明", ko: "해당 모니터에서 창이 최대화되어 있는 동안 작업 표시줄을 완전히 불투명하게 표시합니다", uk: "Робить панель повністю непрозорою, доки на її моніторі розгорнуте вікно", pl: "Czyni pasek w pełni nieprzezroczystym, gdy na tym monitorze jest zmaksymalizowane okno")),
+
         hinted(Row::Switch(t!("Скрыть линию перед областью уведомлений", "Hide the line before the tray", ar: "إخفاء الخط قبل علبة النظام", ja: "トレイの前の線を隠す", pt: "Ocultar a linha antes da bandeja", zh: "隐藏托盘前的分隔线", cs: "Skrýt čáru před oznamovací oblastí", es: "Ocultar la línea antes de la bandeja", de: "Linie vor dem Infobereich ausblenden", fr: "Masquer le trait avant la zone de notification", tr: "Tepsiden önceki çizgiyi gizle", tw: "隱藏系統匣前的分隔線", ko: "트레이 앞의 선 숨기기", uk: "Приховати лінію перед областю сповіщень", pl: "Ukryj linię przed zasobnikiem").into(), serenebar_opts::flag_fn::<110>, Op::BarFlag(110)), t!("Убирает тонкую линию между кнопками программ и значками в трее", "Removes the thin line between the app buttons and the tray icons", ar: "يزيل الخط الرفيع بين أزرار التطبيقات وأيقونات علبة النظام", ja: "アプリのボタンとトレイ アイコンの間の細い線を消します", pt: "Remove a linha fina entre os botões dos aplicativos e os ícones da bandeja", zh: "移除应用按钮与托盘图标之间的细线", cs: "Odstraní tenkou čáru mezi tlačítky aplikací a ikonami v oznamovací oblasti", es: "Quita la línea fina entre los botones de las apps y los iconos de la bandeja", de: "Entfernt die feine Linie zwischen den App-Schaltflächen und den Symbolen im Infobereich", fr: "Retire le trait fin entre les boutons des applications et les icônes de la zone de notification", tr: "Uygulama düğmeleri ile tepsi simgeleri arasındaki ince çizgiyi kaldırır", tw: "移除應用程式按鈕與系統匣圖示之間的細線", ko: "앱 버튼과 트레이 아이콘 사이의 가는 선을 없앱니다", uk: "Прибирає тонку лінію між кнопками програм і значками в треї", pl: "Usuwa cienką linię między przyciskami aplikacji a ikonami w zasobniku")),
         row(t!("Кнопки программ", "App buttons", ar: "أزرار التطبيقات", ja: "アプリのボタン", pt: "Botões dos aplicativos", zh: "应用按钮", es: "Botones de las apps", de: "App-Schaltflächen", fr: "Boutons des applications", tr: "Uygulama düğmeleri", tw: "應用程式按鈕", ko: "앱 버튼", uk: "Кнопки програм", pl: "Przyciski aplikacji"), value::<5>, 5),
         row(t!("Кнопка Пуск", "Start button", ar: "زر ابدأ", ja: "スタート ボタン", pt: "Botão Iniciar", zh: "开始按钮", es: "Botón Inicio", de: "Start-Schaltfläche", fr: "Bouton Démarrer", tr: "Başlat düğmesi", tw: "「開始」按鈕", ko: "시작 버튼", uk: "Кнопка «Пуск»", pl: "Przycisk Start"), value::<6>, 6),
@@ -111,7 +86,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Сверху", "Top", ar: "الأعلى", ja: "上", pt: "Em cima", zh: "顶部", es: "Arriba", de: "Oben", fr: "Haut", tr: "Üst", tw: "頂端", ko: "위", uk: "Зверху", pl: "Góra").into(),
             t!("Слева", "Left", ar: "اليسار", ja: "左", pt: "Esquerda", zh: "左侧", es: "Izquierda", de: "Links", fr: "Gauche", tr: "Sol", tw: "左側", ko: "왼쪽", uk: "Ліворуч", pl: "Lewo").into(),
             t!("Справа", "Right", ar: "اليمين", ja: "右", pt: "Direita", zh: "右侧", es: "Derecha", de: "Rechts", fr: "Droite", tr: "Sağ", tw: "右側", ko: "오른쪽", uk: "Праворуч", pl: "Prawo").into(),
-        ], SIDES.iter().position(|&s| s == if st::tiling_top() { st::Side::Top } else { st::side() })),
+        ], SIDES.iter().position(|&s| s == st::side())),
         1 => (vec![off(), t!("Под окном", "Under windows", ar: "أسفل النوافذ", ja: "重なる時", pt: "Sob janelas", zh: "被遮挡时", es: "Bajo ventanas", de: "Unter Fenstern", fr: "Sous fenêtre", tr: "Pencerede", tw: "被遮擋時", ko: "창에 가릴 때", uk: "Під вікном", pl: "Pod oknami").into(), always()], AUTOHIDES.iter().position(|&h| h == st::autohide_mode())),
         2 => (vec![
             t!("Очень маленькая", "Very small", ar: "صغير جدًا", ja: "極小", pt: "Muito pequena", zh: "极小", es: "Muy pequeña", de: "Sehr klein", fr: "Très petit", tr: "Çok küçük", tw: "極小", ko: "아주 작게", uk: "Дуже мала", pl: "Bardzo mały").into(),
@@ -132,15 +107,6 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Синяя папка", "Blue folder", ar: "مجلد أزرق", ja: "青いフォルダー", pt: "Pasta azul", zh: "蓝色文件夹", es: "Carpeta azul", de: "Blauer Ordner", fr: "Dossier bleu", tr: "Mavi klasör", tw: "藍色資料夾", ko: "파란 폴더", uk: "Синя тека", pl: "Niebieski folder").into(),
             t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into(),
         ], Some(serene_common::icons::explorer_look() as usize)),
-        8 => (vec![
-            t!("Как в стиле", "As in the style", ar: "كما في النمط", ja: "スタイルに合わせる", pt: "Conforme o estilo", zh: "跟随风格", es: "Según el estilo", de: "Wie im Stil", fr: "Selon le style", tr: "Stile göre", tw: "依風格", ko: "스타일에 따름", uk: "Як у стилі", pl: "Jak w stylu").into(),
-            t!("Скруглённые", "Rounded", ar: "مستديرة", ja: "丸い", pt: "Arredondados", zh: "圆角", es: "Redondeadas", de: "Abgerundet", fr: "Arrondis", tr: "Yuvarlak", tw: "圓角", ko: "둥글게", uk: "Заокруглені", pl: "Zaokrąglone").into(),
-            t!("Прямые", "Square", ar: "مربعة", ja: "四角い", pt: "Retos", zh: "直角", es: "Rectas", de: "Eckig", fr: "Droits", tr: "Köşeli", tw: "直角", ko: "각지게", uk: "Прямі", pl: "Proste").into(),
-        ], CORNERS.iter().position(|&c| c == st::corners())),
-        9 => (vec![
-            t!("Как у панели", "Same as the bar", ar: "مثل الشريط", ja: "バーと同じ", pt: "Igual à barra", zh: "与任务栏相同", es: "Igual que la barra", de: "Wie die Leiste", fr: "Comme la barre", tr: "Çubukla aynı", tw: "與工作列相同", ko: "작업 표시줄과 동일", uk: "Як у панелі", pl: "Taki sam jak pasek").into(),
-            t!("Как у приложений Windows (светлая или тёмная)", "Like Windows apps (light or dark)", ar: "مثل تطبيقات Windows (فاتحة أو داكنة)", ja: "Windows のアプリ モードに合わせる (ライト / ダーク)", pt: "Como os aplicativos do Windows (claro ou escuro)", zh: "跟随 Windows 应用模式（浅色或深色）", es: "Como las aplicaciones de Windows (claro u oscuro)", de: "Wie Windows-Apps (hell oder dunkel)", fr: "Comme les applications Windows (clair ou sombre)", tr: "Windows uygulamaları gibi (açık veya koyu)", tw: "跟隨 Windows 應用程式模式（淺色或深色）", ko: "Windows 앱 모드에 맞춤(밝게 또는 어둡게)", uk: "Як у програм Windows (світла або темна)", pl: "Jak aplikacje Windows (jasny lub ciemny)").into(),
-        ], TOOLS_STYLES.iter().position(|&s| s == st::tools_style())),
         _ => (vec![t!("Вместе с программами", "With the apps", ar: "مع التطبيقات", ja: "アプリと一緒", pt: "Com os aplicativos", zh: "与应用在一起", es: "Con las apps", de: "Bei den Apps", fr: "Avec les applications", tr: "Uygulamalarla", tw: "與應用程式一起", ko: "앱과 함께", uk: "Разом із програмами", pl: "Razem z aplikacjami").into(), t!("В самом углу", "In the corner", ar: "في الزاوية", ja: "隅に配置", pt: "No canto", zh: "放在角落", es: "En la esquina", de: "In der Ecke", fr: "Dans le coin", tr: "Köşede", tw: "放在角落", ko: "모서리", uk: "У самому кутку", pl: "W narożniku").into()], Some(st::start_left() as usize)),
     }
 }
@@ -156,8 +122,6 @@ pub(super) fn choose(id: u8, i: usize) {
         6 => st::try_set_start_left(i == 1),
         7 => serene_common::icons::try_set_variant(i as u8),
         10 => serene_common::icons::try_set_explorer_look(i as u8),
-        8 => CORNERS.get(i).copied().map_or(Ok(()), st::try_set_corners),
-        9 => TOOLS_STYLES.get(i).copied().map_or(Ok(()), st::try_set_tools_style),
         _ => return,
     };
     if res.is_err() {
@@ -172,134 +136,36 @@ pub(super) fn column(x: i32, left: i32, right: i32, n: usize) -> Option<usize> {
     (x >= left && x < right).then(|| ((x - left) as i64 * n as i64 / (right - left) as i64) as usize)
 }
 
-// Keep the cards in the same row model as scrolling, search and hit testing.
-// The first slot's presence is the only expansion state.
-fn set_gallery(rows: &mut Vec<Row>, show: Option<bool>) -> Option<usize> {
-    let i = rows.iter().position(|row| matches!(row, Row::Cycle(_, _, Op::Gallery)))?;
-    let start = i + 1;
-    let slots = rows[start..].iter().take_while(|r| matches!(r, Row::Styles(_))).count();
-    let expand = show.unwrap_or(slots == 0);
-    if expand && slots == 0 {
-        rows.splice(start..start, (0..GALLERY_SLOTS).map(Row::Styles));
-    } else if !expand && slots > 0 {
-        rows.drain(start..start + slots);
-    }
-    Some(i)
-}
-
-pub(super) fn gallery(show: Option<bool>) {
-    APP.with_borrow_mut(|a| {
-        let Some(page) = a.pages.get_mut(a.page) else { return };
-        let Some(i) = set_gallery(&mut page.rows, show) else { return };
-        // A card can be selected after scrolling past the launcher. Keep the theme above it visible.
-        a.scroll = a.scroll.min(i.saturating_sub(1) as i32 * ROW_H);
-        (a.hover, a.keyed, a.found, a.armed) = (None, None, None, None);
-    });
-    fx::FX.with_borrow_mut(|f| f.jump());
-}
-
-/// A click on the gallery's row `slot`.
-pub(super) fn pick_style(x: i32, left: i32, right: i32, slot: u8) {
-    let card = column(x, left, right, GALLERY_COLS).map(|c| slot as usize / 2 * GALLERY_COLS + c);
-    if let Some(&s) = card.and_then(|i| ALL.get(i)) {
-        if st::try_set_style(s).is_err() {
-            write_denied_note();
-        } else {
-            gallery(Some(false));
-        }
-    }
-}
-
-/// A click on a colour circle: Windows' colour dialog, starting at the colour shown.
-pub(super) unsafe fn pick_color(hwnd: HWND, x: i32, left: i32, right: i32) {
-    let Some(i) = column(x, left, right, SWATCHES) else { return };
-    if appearance::colors_locked() { return; }
+/// A click on the accent's circle: Windows' colour dialog, starting at the colour shown.
+pub(super) unsafe fn pick_color(hwnd: HWND) {
     if !st::is_writable("colors.txt") {
         write_denied_note();
         return;
     }
-    if sys::pick_color(hwnd, shown()[i]).is_some_and(|c| st::try_set_custom_color(i, Some(c)).is_err()) {
+    if sys::pick_color(hwnd, st::shared_accent()).is_some_and(|c| st::try_set_custom_accent(Some(c)).is_err()) {
         write_denied_note();
     }
 }
 
-pub(super) fn reset_colors() {
-    if appearance::colors_locked() { return; }
-    if st::try_reset_custom().is_err() {
+pub(super) fn reset_accent() {
+    if st::try_set_custom_accent(None).is_err() {
         write_denied_note();
     }
 }
 
-fn shown() -> [u32; SWATCHES] {
-    let p = st::shared_pal();
-    [p.bg, p.line, p.hover, p.active, p.accent, p.text, p.dim, st::icon_ink()]
+/// The accent, its name, and whether it is the user's own.
+pub(super) fn circles() -> Vec<(u32, &'static str, bool)> {
+    vec![(st::shared_accent(), t!("Акцент", "Accent", ar: "لون التمييز", ja: "アクセント", pt: "Destaque", zh: "强调色", es: "Énfasis", de: "Akzent", fr: "Accent", tr: "Vurgu", tw: "強調色", ko: "강조색", uk: "Акцент", pl: "Akcent"), st::custom_accent().is_some())]
 }
 
-fn color_name(i: usize) -> &'static str {
-    match i {
-        0 => t!("Фон", "Background", ar: "الخلفية", ja: "背景", pt: "Fundo", zh: "背景", es: "Fondo", de: "Hintergrund", fr: "Arrière-plan", tr: "Arka plan", tw: "背景", ko: "배경", uk: "Тло", pl: "Tło"),
-        1 => t!("Линии", "Lines", ar: "خطوط", ja: "線", pt: "Linhas", zh: "线条", es: "Líneas", de: "Linien", fr: "Lignes", tr: "Çizgiler", tw: "線條", ko: "선", uk: "Лінії", pl: "Linie"),
-        2 => t!("Наведение", "Hover", ar: "عند التمرير", ja: "ホバー", pt: "Passar o mouse", zh: "悬停", es: "Al pasar", fr: "Survol", tr: "Üzerinde", tw: "滑鼠停留時", ko: "마우스 오버", uk: "Наведення", de: "Darüberfahren", pl: "Najechanie"),
-        3 => t!("Нажатие", "Pressed", ar: "مضغوط", ja: "押下", pt: "Pressionado", zh: "按下", es: "Presionado", de: "Gedrückt", fr: "Enfoncé", tr: "Basılı", tw: "按下", ko: "눌림", uk: "Натискання", pl: "Naciśnięcie"),
-        4 => t!("Акцент", "Accent", ar: "لون التمييز", ja: "アクセント", pt: "Destaque", zh: "强调色", es: "Énfasis", de: "Akzent", fr: "Accent", tr: "Vurgu", tw: "強調色", ko: "강조색", uk: "Акцент", pl: "Akcent"),
-        5 => t!("Текст", "Text", ar: "النص", ja: "テキスト", pt: "Texto", zh: "文本", es: "Texto", fr: "Texte", tr: "Metin", tw: "文字", ko: "텍스트", uk: "Текст", de: "Text", pl: "Tekst"),
-        6 => t!("Подписи", "Captions", ar: "التسميات", ja: "補助テキスト", pt: "Legendas", zh: "次要文本", es: "Secundario", de: "Nebentext", fr: "Secondaire", tr: "İkincil", tw: "次要文字", ko: "보조 텍스트", uk: "Підписи", pl: "Podpisy"),
-        _ => t!("Значки", "Icons", ar: "الأيقونات", ja: "アイコン", pt: "Ícones", zh: "图标", cs: "Ikony", es: "Iconos", de: "Symbole", fr: "Icônes", tr: "Simgeler", tw: "圖示", ko: "아이콘", uk: "Значки", pl: "Ikony"),
-    }
-}
-
-/// One card of the gallery in `r`: a little screen in the style's own colours, its name under it, a ring around the current one.
-pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, dpi: i32) {
-    let Some(&s) = ALL.get(i) else { return };
-    let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let pal = st::base_pal(s);
-    let corner = |v: i32| (p(v) * 2);
-    let inset = |r: RECT, d: i32| RECT { left: r.left + d, top: r.top + d, right: r.right - d, bottom: r.bottom - d };
-    let view = RECT { left: r.left + p(8), top: r.top + p(8), right: r.right - p(8), bottom: r.top + p(76) };
-    unsafe {
-        if s == st::bar_style() {
-            draw::shape(dc, inset(view, -p(3)), t.accent, corner(11));
-            draw::shape(dc, inset(view, -p(1)), t.card, corner(9));
-        }
-        draw::shape(dc, view, pal.bg, corner(8));
-        let line = |top: i32, w: i32, h: i32, c: u32| draw::shape(dc, RECT { left: view.left + p(10), top: view.top + p(top), right: view.left + p(10) + w, bottom: view.top + p(top + h) }, c, corner(2));
-        let w = view.right - view.left - p(20);
-        line(10, w * 2 / 3, 6, pal.text);
-        line(22, w / 2, 4, pal.dim);
-        line(33, w, 8, pal.hover);
-        // the bar at the bottom with its buttons
-        let bar = RECT { left: view.left + p(5), top: view.bottom - p(17), right: view.right - p(5), bottom: view.bottom - p(5) };
-        draw::shape(dc, bar, pal.active, corner(5));
-        for (k, c) in [pal.accent, pal.text, pal.dim, pal.line].into_iter().enumerate() {
-            let x = (bar.left + bar.right) / 2 - p(22) + p(12) * k as i32;
-            draw::shape(dc, RECT { left: x, top: bar.top + p(3), right: x + p(7), bottom: bar.bottom - p(2) }, c, corner(3));
-        }
-        let name = RECT { left: r.left, top: view.bottom + p(4), right: r.right, bottom: r.bottom };
-        ink.body(12.0, s.title(), name, if s == st::bar_style() { t.fg } else { t.dim }, DT_CENTER);
-    }
-}
-
-/// The colour circles, a ring around the user's own ones.
-pub(super) unsafe fn swatches(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
-    let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let step = (r.right - r.left) / SWATCHES as i32;
-    for (i, (c, name, mine)) in circles().into_iter().enumerate() {
-        let cx = r.left + step * i as i32 + step / 2;
-        let dot = |d: i32| RECT { left: cx - p(d), top: r.top + p(36 - d), right: cx + p(d), bottom: r.top + p(36 + d) };
-        unsafe {
-            draw::shape(dc, dot(21), if mine { t.accent } else { t.sep }, p(42));
-            draw::shape(dc, dot(19), t.card, p(38));
-            draw::shape(dc, dot(16), c, p(32));
-            ink.body(12.0, name, RECT { left: cx - step / 2, top: r.top + p(64), right: cx + step / 2, bottom: r.top + p(90) }, t.dim, DT_CENTER);
-        }
-    }
-}
-
-/// The circles in their order: colour, name, and whether it is the user's own.
-pub(super) fn circles() -> [(u32, &'static str, bool); SWATCHES] {
-    let mine = st::shared_colors().filter(|_| true).unwrap_or([u32::MAX; SWATCHES]);
-    let shown = shown();
-    std::array::from_fn(|i| (shown[i], color_name(i), mine[i] != u32::MAX))
+/// The accent colour on Personalization.
+pub(super) fn accent_rows() -> Vec<Row> {
+    vec![
+        Row::Header(circles()[0].1.into()),
+        Row::Swatches(0),
+        Row::Swatches(1),
+        Row::Item(t!("Акцент Serene", "Serene's accent", ar: "لون Serene", ja: "Serene のアクセント", pt: "Destaque do Serene", zh: "Serene 的强调色", cs: "Zvýraznění Serene", es: "Énfasis de Serene", de: "Akzent von Serene", fr: "Accent de Serene", tr: "Serene vurgusu", tw: "Serene 的強調色", ko: "Serene 강조색", uk: "Акцент Serene", pl: "Akcent Serene").into(), t!("Вернуть", "Reset", ar: "إعادة تعيين", ja: "リセット", pt: "Restaurar", zh: "重置", cs: "Obnovit", es: "Restablecer", de: "Zurücksetzen", fr: "Réinitialiser", tr: "Sıfırla", tw: "重設", ko: "초기화", uk: "Скинути", pl: "Przywróć").into(), Cmd::ResetAccent),
+    ]
 }
 
 #[cfg(test)]
@@ -307,41 +173,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gallery_starts_folded_opens_once_and_preserves_surrounding_controls() {
-        let mut rows = appearance_rows();
-        rows.push(Row::Swatches(0));
-        rows.extend(personal_rows());
-        let folded = rows.len();
-        assert!(!rows.iter().any(|r| matches!(r, Row::Styles(_))));
-        let at = set_gallery(&mut rows, None).unwrap();
-        set_gallery(&mut rows, Some(true));
-        assert_eq!(rows.len(), folded + GALLERY_SLOTS as usize);
-        for slot in 0..GALLERY_SLOTS {
-            assert!(matches!(rows[at + 1 + slot as usize], Row::Styles(i) if i == slot));
-        }
-        set_gallery(&mut rows, None);
-        set_gallery(&mut rows, Some(false));
-        assert_eq!(rows.len(), folded);
-        assert!(matches!(rows[at - 1], Row::Cycle(_, _, Op::Appearance(Appearance::Theme))));
-        assert!(matches!(rows[at + 1], Row::Switch(_, _, Op::Appearance(Appearance::Landscape))));
-        assert!(rows.iter().any(|r| matches!(r, Row::Swatches(0))));
-        assert!(rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(7))))));
-    }
-
-    #[test]
-    fn columns_and_gallery() {
+    fn columns() {
         assert_eq!(column(0, 0, 400, 4), Some(0));
         assert_eq!(column(399, 0, 400, 4), Some(3));
         assert_eq!(column(400, 0, 400, 4), None);
-        assert!(GALLERY_SLOTS as usize / 2 * GALLERY_COLS >= ALL.len());
-        const { assert!(st::PALS.len() == ALL.len()) };
-        assert_eq!(choices(9).0.len(), TOOLS_STYLES.len());
     }
 
     #[test]
-    fn personal_rows_includes_aurora_switch() {
-        let rows = personal_rows();
-        assert!(rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Aurora)))));
-        assert!(rows.iter().any(|r| find::label(r) == Some("Фон «Аврора»")));
+    fn the_accent_is_the_only_colour_to_pick() {
+        assert_eq!(circles().len(), SWATCHES);
+        assert_eq!(accent_rows().iter().filter(|r| matches!(r, Row::Swatches(_))).count(), 2);
     }
 }

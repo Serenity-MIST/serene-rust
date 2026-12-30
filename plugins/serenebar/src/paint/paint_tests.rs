@@ -138,7 +138,6 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
     unsafe {
         use super::icons::fill;
         use super::surface::{back_buffer, background, composite_pixel};
-        use crate::i18n::style::{OwnStyle, Style, set_own_style};
         use crate::{GdiplusStartup, GdiplusStartupInput, NONE, RECT, bar_fonts, layout, paint_power, pal, power_keys, sc};
         use windows_sys::Win32::Graphics::Gdi::{GdiFlush, SetBkMode, TRANSPARENT};
 
@@ -157,9 +156,9 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
         let _pm = serene_common::dwrite::premultiplied_scope(true);
         SetBkMode(dc, TRANSPARENT as i32);
 
-        for style in [Style::Win11Light, Style::Win11Dark, Style::Normal] {
-            set_own_style(OwnStyle::Fixed(style));
-            // The hover drawn for the previous style fades out over time: without this its rest looks like a pill.
+        for style in ["light", "dark"] {
+            let _ground = crate::i18n::style::on_ground(style == "light");
+            // The hover drawn for the previous one fades out over time: without this its rest looks like a pill.
             crate::HV.with_borrow_mut(|m| m.clear());
             let f_glyph = bar_fonts()[2];
             let prev = SelectObject(dc, f_glyph);
@@ -188,12 +187,12 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
                 for (x, y) in corners {
                     let idx = (y * w + x) as usize;
                     assert_eq!(composite_pixel(bg[idx], px[idx], alpha), expected_bg,
-                        "style={style:?} resting power corner ({x},{y}) painted raw=0x{:08X}", px[idx]);
+                        "{style}: resting power corner ({x},{y}) painted raw=0x{:08X}", px[idx]);
                 }
                 let drawn = (span_rect.top..span_rect.bottom)
                     .flat_map(|y| (span_rect.left..span_rect.right).map(move |x| (y * w + x) as usize))
                     .filter(|&i| px[i] != bg[i]).count();
-                assert!(drawn > 0, "style={style:?} power button glyphs should still be drawn");
+                assert!(drawn > 0, "{style}: power button glyphs should still be drawn");
             }
 
             // Hovering one power button highlights only its cell; the neighbouring resting cell keeps the translucent bar.
@@ -206,7 +205,7 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
             let expected_bg = composite_pixel(bg[0], bg[0], alpha);
             let second_corner = (4 * w + l.power.0 + sc(32)) as usize;
             assert_eq!(composite_pixel(bg[second_corner], px[second_corner], alpha), expected_bg,
-                "style={style:?} non-hovered power button should keep translucent background");
+                "{style}: non-hovered power button should keep translucent background");
 
             SelectObject(dc, prev);
         }
@@ -218,12 +217,12 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
 }
 
 #[test]
-fn widget_pills_respect_bar_opacity_and_glass() {
+fn widget_pills_respect_bar_opacity() {
     const CHILD: &str = "SERENE_WIDGET_OPACITY_TEST_CHILD";
     if std::env::var_os(CHILD).is_none() {
         let profile = std::env::temp_dir().join(format!("serene-widget-opacity-{}", std::process::id()));
         let result = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "paint::paint_tests::widget_pills_respect_bar_opacity_and_glass", "--nocapture"])
+            .args(["--exact", "paint::paint_tests::widget_pills_respect_bar_opacity", "--nocapture"])
             .env(CHILD, "1").env("APPDATA", &profile).env_remove("SERENE_STYLE").output().unwrap();
         let _ = std::fs::remove_dir_all(&profile);
         assert!(result.status.success() && String::from_utf8_lossy(&result.stdout).contains("1 passed"),
@@ -233,15 +232,14 @@ fn widget_pills_respect_bar_opacity_and_glass() {
     unsafe {
         use super::icons::fill;
         use super::surface::{back_buffer, background, composite_pixel};
-        use crate::i18n::style::{OwnStyle, Style, set_own_style};
-        use crate::{GdiplusStartup, GdiplusStartupInput, Opt, RECT, liquid, opt_vals, pal, sc, widgets};
+        use crate::{GdiplusStartup, GdiplusStartupInput, Opt, RECT, opt_vals, pal, sc, widgets};
         use std::sync::atomic::Ordering::Relaxed;
         use windows_sys::Win32::Graphics::Gdi::{GdiFlush, SetBkMode, TRANSPARENT};
 
         let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, std::mem::zeroed());
         inp.GdiplusVersion = 1;
         assert_eq!(GdiplusStartup(&mut tok, &inp, null_mut()), 0);
-        set_own_style(OwnStyle::Fixed(Style::Win11Light));
+        let _ground = crate::i18n::style::on_ground(true);
 
         opt_vals()[Opt::CpuWidget as usize].store(1, Relaxed);
         widgets::poll();
@@ -261,7 +259,7 @@ fn widget_pills_respect_bar_opacity_and_glass() {
         let mut bg = Vec::new();
         background(bits, w, h, &mut bg);
         let _pm = serene_common::dwrite::premultiplied_scope(true);
-        widgets::paint_for(dc, 8, 4, 44, false, 128);
+        widgets::paint_for(dc, 8, 4, 44, 128);
         GdiFlush();
         let px = std::slice::from_raw_parts(bits, (w * h) as usize);
         let corner = (8 * w + 8 + sc(4) + 2) as usize;
@@ -276,23 +274,11 @@ fn widget_pills_respect_bar_opacity_and_glass() {
         fill(dc, cr, pal().bg, 0);
         let mut bg_opaque = Vec::new();
         background(bits, w, h, &mut bg_opaque);
-        widgets::paint_for(dc, 8, 4, 44, false, 255);
+        widgets::paint_for(dc, 8, 4, 44, 255);
         GdiFlush();
         let px_opaque = std::slice::from_raw_parts(bits, (w * h) as usize);
         let pill_inside = (12 * w + 8 + sc(4) + 3) as usize;
         assert_ne!(px_opaque[pill_inside], bg_opaque[pill_inside], "opaque bar widget should keep its pill backdrop");
-
-        // Oxid glass dock: soft translucent wash lets the underlying glass tint show through instead of a solid pill.
-        set_own_style(OwnStyle::Fixed(Style::Mac));
-        let glass_base = 0xFF20_60A0u32;
-        std::slice::from_raw_parts_mut(bits, (w * h) as usize).fill(glass_base);
-        widgets::paint_for(dc, 8, 4, 44, true, 255);
-        GdiFlush();
-        let px_glass = std::slice::from_raw_parts(bits, (w * h) as usize);
-        let wash_px = px_glass[pill_inside];
-        assert_ne!(wash_px, glass_base, "glass widget should draw a soft wash");
-        let (r, g, b) = (wash_px >> 16 & 255, wash_px >> 8 & 255, wash_px & 255);
-        assert!(b > g + 20 && g > r + 20, "glass widget wash must preserve underlying glass tint, got 0x{wash_px:08X}");
 
         SelectObject(dc, old);
         DeleteObject(bmp);

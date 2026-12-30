@@ -1,13 +1,11 @@
-//! Match Explorer's desktop menu without changing the style of other flyouts.
+//! The bar's own menu: a symbol before each row, like the desktop's menu.
 use super::*;
-use serene_common::{barmenu::Item, style::{OwnStyle, Pal}};
+use serene_common::barmenu::Item;
 
 thread_local! { pub(super) static LOOK: Cell<Option<Look>> = const { Cell::new(None) }; }
 
 #[derive(Clone, Copy)]
 pub(in crate::fly) struct Look {
-    style: Style,
-    colors: Pal,
     glyphs: [&'static str; crate::barmenu::CATALOG.len() + 1],
 }
 
@@ -32,7 +30,6 @@ fn glyph(item: Option<Item>) -> &'static str {
         Some(DiskCleaner) => "\u{EDA2}",
         Some(Hardware) => "\u{E88E}",
         Some(Opacity) => "\u{E790}",
-        Some(Oxid) => "\u{E7F8}",
         Some(Purge) => "\u{E74D}",
         Some(CloseBar) => "\u{E711}",
     }
@@ -40,26 +37,9 @@ fn glyph(item: Option<Item>) -> &'static str {
 
 impl Look {
     pub(super) fn load(ids: &[Option<Item>]) -> Self {
-        let file = crate::appdata_file(r"Serene\folder-style.txt");
-        // An elevated bar reads this user preference only as a short style name.
-        use std::io::Read;
-        let mut saved = String::new();
-        if let Ok(f) = std::fs::File::open(file) { let _ = f.take(64).read_to_string(&mut saved); }
-        let own = if std::env::var_os("SERENE_STYLE").is_some() { OwnStyle::Bar } else { OwnStyle::parse(&saved) };
-        let (style, colors) = match own {
-            OwnStyle::Bar => (style(), *pal()),
-            _ => {
-                let selected = match own {
-                    OwnStyle::Fixed(s) => s,
-                    _ if crate::quick::windows_light()[0] => Style::Win11Light,
-                    _ => Style::Win11Dark,
-                };
-                (selected, *serene_common::style::base_pal(selected))
-            }
-        };
         let mut glyphs = [""; crate::barmenu::CATALOG.len() + 1];
         for (slot, id) in glyphs.iter_mut().zip(ids) { *slot = glyph(*id); }
-        Self { style, colors, glyphs }
+        Self { glyphs }
     }
 
     pub(in crate::fly) fn diameter(self, dip: i32) -> i32 {
@@ -68,10 +48,8 @@ impl Look {
 
     pub(in crate::fly) unsafe fn paint(self, canvas: &mut crate::surface::Surface, cr: RECT) {
         let dc = canvas.dc;
-        let p = self.colors;
-        let face = if self.style == style() || serene_common::style::custom_ui_font().is_some() { ui_face() }
-            else { serene_common::style::sans_face() };
-        let label = canvas.font(face, sc(14), 400);
+        let p = *pal();
+        let label = canvas.font(ui_face(), sc(14), 400);
         let symbol = canvas.font(serene_common::style::icon_face(), sc(15), 400);
         SetBkMode(dc, TRANSPARENT as i32);
         fill(dc, cr, p.bg, 0);

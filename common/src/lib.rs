@@ -90,7 +90,6 @@ pub mod tweaks;
 pub mod usage;
 pub mod utf16;
 pub mod svc;
-pub mod vulkan;
 pub mod wallpaper;
 pub mod window_list;
 

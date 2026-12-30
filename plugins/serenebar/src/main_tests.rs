@@ -4,31 +4,31 @@ use super::*;
 
 #[cfg(test)]
 mod floating_bar_tests {
-    use crate::{i18n::style::Side, Style};
+    use crate::i18n::style::Side;
 
     #[test]
     fn floating_bar_is_gated_by_autohide_and_bottom_edge() {
-        assert!(super::floats(Style::Dock, Side::Bottom, false, false, false));
-        assert!(super::floats(Style::Mac, Side::Bottom, false, false, false));
-        assert!(!super::floats(Style::Dock, Side::Top, true, true, false));
-        assert!(!super::floats(Style::Normal, Side::Bottom, false, true, false));
-        assert!(!super::floats(Style::Normal, Side::Bottom, true, false, false));
-        assert!(super::floats(Style::Normal, Side::Bottom, true, true, false));
-        assert!(super::floats(Style::Tiling, Side::Bottom, true, true, false));
-        assert!(!super::floats(Style::Normal, Side::Top, true, true, false));
-        assert!(!super::floats(Style::Normal, Side::Left, true, true, false));
-        assert!(!super::floats(Style::Normal, Side::Right, true, true, false));
+        assert!(super::floats(Side::Bottom, false, false, false));
+        assert!(super::floats(Side::Bottom, false, false, false));
+        assert!(!super::floats(Side::Top, true, true, false));
+        assert!(!super::floats(Side::Bottom, false, true, false));
+        assert!(!super::floats(Side::Bottom, true, false, false));
+        assert!(super::floats(Side::Bottom, true, true, false));
+        assert!(super::floats(Side::Bottom, true, true, false));
+        assert!(!super::floats(Side::Top, true, true, false));
+        assert!(!super::floats(Side::Left, true, true, false));
+        assert!(!super::floats(Side::Right, true, true, false));
     }
 
     #[test]
     fn the_floating_dock_option_floats_over_full_screen_windows() {
         // the separate option floats the bar without auto-hide: windows keep the whole screen, the bar lies over them
-        assert!(super::floats(Style::Normal, Side::Bottom, false, false, true));
-        assert!(super::floats(Style::Tiling, Side::Bottom, true, false, true));
+        assert!(super::floats(Side::Bottom, false, false, true));
+        assert!(super::floats(Side::Bottom, true, false, true));
         // sides other than the bottom edge never float, with or without the option
-        assert!(!super::floats(Style::Normal, Side::Top, false, false, true));
-        assert!(!super::floats(Style::Normal, Side::Left, false, false, true));
-        assert!(!super::floats(Style::Normal, Side::Right, false, false, true));
+        assert!(!super::floats(Side::Top, false, false, true));
+        assert!(!super::floats(Side::Left, false, false, true));
+        assert!(!super::floats(Side::Right, false, false, true));
     }
 }
 
@@ -512,9 +512,6 @@ mod bar_tests {
     #[test]
     fn system_group_is_as_wide_as_it_draws() {
         use crate::*;
-        if mac_dock() {
-            return; // this PC runs the Oxid dock, which lays the group out by its symbols' ink (art::status)
-        }
         set_opt(Opt::NoLang, 0);
         set_opt(Opt::NoNet, 0);
         set_opt(Opt::NoSound, 0);

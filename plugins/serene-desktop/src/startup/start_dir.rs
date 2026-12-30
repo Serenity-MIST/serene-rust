@@ -12,7 +12,7 @@ use windows::{
 
 pub(crate) const DEFAULT_DIR: &str = r"C:\";
 
-// Keep completely disjoint from bg_menu direct IDs (1..=69), viewmode (50..=56), ownstyle (70..=82),
+// Keep completely disjoint from bg_menu direct IDs (1..=69), viewmode (50..=56),
 // layouts (90..=91, 1000..), app_menu (100..), and newfile (4998..).
 pub(crate) const FIRST: usize = 900;
 pub(crate) const DEFAULT_C: usize = FIRST;
@@ -357,11 +357,10 @@ mod tests {
     fn menu_ids_do_not_overlap_any_existing_bg_menu_ranges() {
         let ours = FIRST..=LAST;
         assert_eq!(ours.clone().count(), 5);
-        // bg_menu direct items (including PR #2922's 67), viewmode, ownstyle, layouts, app_menu, newfile
+        // bg_menu direct items (including PR #2922's 67), viewmode, layouts, app_menu, newfile
         let taken: &[std::ops::RangeInclusive<usize>] = &[
             1..=69,
             viewmode::FIRST..=viewmode::CHECKS,
-            ownstyle::FIRST..=ownstyle::LAST,
             90..=91,
             100..=500,
             1000..=4997,

@@ -1,6 +1,6 @@
 //! Desktop background right-click menu.
 use crate::*;
-use super::{names, desktop_label_size, desktop_scale, icons_hidden, set_desktop_label_size, set_desktop_scale, set_icons_hidden, toggle_bin_hidden, desktop_menu_theme, DESKTOP_SIZES, LABEL_SIZES};
+use super::{names, desktop_label_size, desktop_scale, icons_hidden, set_desktop_label_size, set_desktop_scale, set_icons_hidden, toggle_bin_hidden, DESKTOP_SIZES, LABEL_SIZES};
 
 /// "Show the full Windows menu on right-click" replaces Serene's background menu with Windows'
 /// on the desktop (#2584) and on right-clicked real folders (#2882); the 3-lines toolbar button
@@ -50,7 +50,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         match menu::track(h, menu) as usize {
             0 => {}
             1 => { ui::nav_refresh(); reload_kept(h); }
-            id if (ownstyle::FIRST..=ownstyle::LAST).contains(&id) => ownstyle::pick(h, id),
             id if (start_dir::FIRST..=start_dir::LAST).contains(&id) => start_dir::pick(h, id, &dir),
             id => viewmode::pick(h, id),
         }
@@ -177,12 +176,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         menu::item(view, 70, "\u{E74D}", ask_delete::permanent_default_label(), ask_delete::permanent_default_yes());
         menu::item(view, viewmode::ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
         menu::item(view, viewmode::SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
-        menu::item(view, 44, "\u{E790}", t!("Стиль Serene для меню значков", "Use Serene theme for icon menus", ar: "استخدام سمة Serene لقوائم الرموز",
-            ja: "アイコンのメニューに Serene テーマを使う", pt: "Usar o tema Serene nos menus dos ícones",
-            zh: "图标右键菜单使用 Serene 主题", es: "Usar el tema de Serene para los menús de iconos",
-            de: "Serene-Design für Symbolmenüs verwenden", fr: "Utiliser le thème Serene pour les menus d’icônes",
-            tr: "Simge menüleri için Serene temasını kullan", tw: "圖示選單使用 Serene 佈景主題",
-            ko: "아이콘 메뉴에 Serene 테마 사용", uk: "Стиль Serene для меню значків", pl: "Używaj motywu Serene w menu ikon"), desktop_menu_theme().exists());
         let program = folder_program();
         menu::item(view, 64, "\u{E8B7}", &folder_program_label(program.as_deref()), program.is_some());
         menu::item(view, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
@@ -233,9 +226,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
 56 => { fences::create(h, Some(at)); return; } // a new fence next to the pointer
         _ if (viewmode::FIRST..=date_format::LAST).contains(&(id as usize)) => return viewmode::pick(h, id as usize),
         _ if (selmenu::ALL..=selmenu::INVERT).contains(&(id as usize)) => return selmenu::pick(id as usize),
-        _ if (ownstyle::FIRST..=ownstyle::LAST).contains(&(id as usize)) => return ownstyle::pick(h, id as usize),
         _ if (start_dir::FIRST..=start_dir::LAST).contains(&(id as usize)) => return start_dir::pick(h, id as usize, &dir),
-        44 => return flip_marker(&desktop_menu_theme()),
         49 => return flip_marker(&zip_default_marker()),
         63 => return ask_delete::flip(),
         70 => return ask_delete::flip_permanent_default(),
@@ -336,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn bg_menu_ids_are_disjoint_from_viewmode_and_ownstyle() {
+    fn bg_menu_ids_are_disjoint_from_viewmode() {
         let bg_ids: &[usize] = &[
             1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
             20, 21, 22, 23, 30, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44,
@@ -344,11 +335,8 @@ mod tests {
         ];
         for &id in bg_ids {
             assert!(!(viewmode::FIRST..=date_format::LAST).contains(&id), "bg_menu id {id} collides with viewmode");
-            assert!(!(ownstyle::FIRST..=ownstyle::LAST).contains(&id), "bg_menu id {id} collides with ownstyle");
         }
         assert!((viewmode::FIRST..=date_format::LAST).contains(&viewmode::ICONS_ONLY));
-        assert!(!(ownstyle::FIRST..=ownstyle::LAST).contains(&viewmode::ICONS_ONLY));
         assert!((viewmode::FIRST..=date_format::LAST).contains(&viewmode::SHORTCUT_ARROWS));
-        assert!(!(ownstyle::FIRST..=ownstyle::LAST).contains(&viewmode::SHORTCUT_ARROWS));
     }
 }

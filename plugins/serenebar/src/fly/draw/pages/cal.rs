@@ -39,8 +39,8 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
             }
         }
         SelectObject(dc, f_glyph);
-        text(dc, "\u{E70E}", rm(CAL_W - 84, cy + 10, CAL_W - 52, cy + 42), icon_ink(), DT_CENTER);
-        text(dc, "\u{E70D}", rm(CAL_W - 48, cy + 10, CAL_W - 16, cy + 42), icon_ink(), DT_CENTER);
+        text(dc, "\u{E70E}", rm(CAL_W - 84, cy + 10, CAL_W - 52, cy + 42), pal().text, DT_CENTER);
+        text(dc, "\u{E70D}", rm(CAL_W - 48, cy + 10, CAL_W - 16, cy + 42), pal().text, DT_CENTER);
         SelectObject(dc, f_small);
         let picked = pick_day();
         if SELDAY.get().0 != 0 && (picked.0, picked.1) == (y, m) {
@@ -135,10 +135,6 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                     g(Act::NoteOpen(n.id), rect, card, mix(card, pal().text, 0.06), sc(10));
                     SelectObject(dc, f_label);
                     let title = RECT { left: sc(24), top: rect.top + sc(6), right: sc(w - 56), bottom: rect.top + sc(24) };
-                    if let Some(t) = i18n::style::atmos::current() {
-                        let tab = RECT { left: rect.left + sc(2), right: rect.left + sc(5), top: title.top, bottom: title.bottom };
-                        fill(dc, tab, t.pal.accent, sc(2));
-                    }
                     let when = crate::notif_when::label(n.at);
                     SelectObject(dc, f_small);
                     let when_w = if when.is_empty() { 0 } else { serene_common::dwrite::measure_text(dc, &when, title.right - title.left, 0).0 };

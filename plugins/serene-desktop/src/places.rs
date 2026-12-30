@@ -152,8 +152,8 @@ pub(super) fn with_restoring_place<R>(f: impl FnOnce() -> R) -> R {
 
 /// The bar's actual edge wins over a stale work area left by its previous position.
 /// A bar temporarily slid offscreen for a fullscreen window still reserves its thickness.
-pub(super) fn bar_strips(side: serene_common::style::Side, theme: serene_common::style::Style, autohide: bool, b: RECT, sh: i32) -> (i32, i32) {
-    use serene_common::style::{Side, Style};
+pub(super) fn bar_strips(side: serene_common::style::Side, autohide: bool, b: RECT, sh: i32) -> (i32, i32) {
+    use serene_common::style::Side;
     if autohide { return (0, 0); }
     let thick = b.bottom - b.top;
     let valid_thick = thick > 0 && thick <= (sh / 4).max(1);
@@ -187,13 +187,12 @@ pub(super) fn work_strips() -> (i32, i32) {
     let fallback = (r.top.clamp(0, (sh / 4).max(0)), (sh - r.bottom).clamp(0, (sh / 4).max(0)));
     let bar = unsafe { FindWindowW(w("serenebar").as_ptr(), ptr::null()) };
     if bar.is_null() { return fallback; }
-    use serene_common::style::{self, Side, Style};
+    use serene_common::style::{self, Side};
     let mut b: RECT = unsafe { std::mem::zeroed() };
     if unsafe { GetWindowRect(bar, &mut b) } == 0 { return fallback; }
-    let (side, theme) = (if style::tiling_top() { Side::Top } else { style::side() }, style::bar_style());
-    let floats = false;
+    let side = style::side();
     let autohide = style::autohide();
-    let bar_s = bar_strips(side, theme, autohide, b, sh);
+    let bar_s = bar_strips(side, autohide, b, sh);
     if bar_s == (0, 0) && !autohide {
         if side == Side::Top {
             return (fallback.0, 0);
@@ -241,6 +240,5 @@ pub(super) fn desk_bottom() -> i32 {
     let (top, reserved) = work_strips();
     if reserved > 0 { return reserved + ui::sc(4); }
     if top > 0 { return 0; } // a top bar leaves the bottom edge available for desktop icons
-    let bar_up = unsafe { !FindWindowW(w("serenebar").as_ptr(), ptr::null()).is_null() };
     ui::sc(8)
 }

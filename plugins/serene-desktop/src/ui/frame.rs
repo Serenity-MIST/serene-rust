@@ -9,7 +9,7 @@ pub fn dark_title(h: HWND) {
     unsafe {
         let set = |attr: u32, v: i32| { DwmSetWindowAttribute(h, attr, &v as *const _ as _, 4); };
         serene_common::style::set_dark_title_bar(h, !serene_common::style::light()); // immersive dark mode, except on the light style
-        set(33, 2); // round corners, square in the terminal and tiling styles
+        set(33, 2); // round corners
         set(35, pal().bg as i32); // caption
         set(36, pal().text as i32); // caption text
         set(34, pal().line as i32); // border

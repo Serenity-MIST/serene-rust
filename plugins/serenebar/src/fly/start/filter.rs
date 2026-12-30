@@ -3,10 +3,6 @@
 use super::*;
 use serene_common::apps::{Query, score_query};
 use super::catalog::grouped;
-use super::favorites::pin_alive;
-use super::layout::pick_recent;
-use super::favorites::pin_name;
-use super::layout::BORN;
 use super::pins_io::same_start_app;
 
 const WINDOWS_RECENT_MAX: usize = 6;
@@ -63,10 +59,10 @@ pub(super) fn select_windows_recent(history: &[String], eligible: impl Fn(&str) 
 /// Prepend Recent to the visible list while keeping All complete, so all row actions share the same indices.
 fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
     if crate::start_recent_layout() == crate::StartRecentLayout::Off || !QUERY.with_borrow(|q| q.is_empty()) {
-        return (all, Seg { at: 0, n: 0, new: 0 });
+        return (all, Seg { at: 0, n: 0 });
     }
     if WINDOWS_RECENT.with_borrow(Vec::is_empty) {
-        return (all, Seg { at: 0, n: 0, new: 0 });
+        return (all, Seg { at: 0, n: 0 });
     }
     let pinned_key = |p: &str| {
         if let Some(name) = crate::fly::resolve_uwp_pin_name(p) {
@@ -88,16 +84,15 @@ fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
                 && !pins.iter().any(|(p, n)| p == path || n == &app.lower)
         })
     }));
-    let seg = Seg { at: 0, n: head.len(), new: 0 };
+    let seg = Seg { at: 0, n: head.len() };
     head.extend(all);
     (head, seg)
 }
 
 pub(in crate::fly) fn filtered() -> Vec<usize> {
-    let (mut all, mut seg) = filtered_all();
-    (all, seg) = windows_recent(all);
+    let (all, seg) = windows_recent(filtered_all());
     SEG.set(seg);
-    return all;
+    all
 }
 
 /// Pins from outside the catalog must still be searchable by the label shown on their tile.
@@ -120,12 +115,9 @@ fn sync_search_pins(apps: &mut Vec<AppEntry>, pins: &[String]) -> bool {
 }
 
 /// The list as Serene shows it: what matches the typed text, or the pinned apps and then the rest.
-fn filtered_all() -> (Vec<usize>, Seg) {
-    let cfg = i18n::style::glass_cfg();
-    let start_mac = false;
-    let recent = 0;
-    let mut key = (QUERY_GEN.get(), APPS_GEN.load(Acquire), PINNED_GEN.get(), OPEN_GROUP_GEN.get(), crate::RECENT_GEN.load(Relaxed) << 9 | (recent as u64) << 2 | (false as u64) << 1 | cfg.favorites as u64, crate::start_prefs::generation());
-    if let Some(cached) = FILTER_CACHE.with_borrow(|c| c.as_ref().filter(|(k, ..)| *k == key).map(|(_, v, seg)| (v.clone(), *seg))) {
+fn filtered_all() -> Vec<usize> {
+    let mut key = (QUERY_GEN.get(), APPS_GEN.load(Acquire), PINNED_GEN.get(), OPEN_GROUP_GEN.get(), crate::start_prefs::generation());
+    if let Some(cached) = FILTER_CACHE.with_borrow(|c| c.as_ref().filter(|(k, _)| *k == key).map(|(_, v)| v.clone())) {
         return cached;
     }
     let q = QUERY.with_borrow(|q| q.trim().to_lowercase());
@@ -137,47 +129,46 @@ fn filtered_all() -> (Vec<usize>, Seg) {
             let paths = lock_pins().all_paths().into_iter().map(str::to_string).collect::<Vec<_>>();
             paths.into_iter().filter(|p| pin_alive(p)).collect()
         };
-        // Do this before favorites() records catalog indices, and before the search walks the catalog.
+        // Do this before the search walks the catalog.
         if sync_search_pins(&mut lock_apps(), &search_pins) {
             key.1 = APPS_GEN.fetch_add(1, Release).wrapping_add(1);
         }
         SEARCH_PIN_CHECKED.set((!q.is_empty()).then(|| (key.1, key.2, std::time::Instant::now())));
     }
-    // the tiles over the list are not recent apps a second time (asked for before APPS is held: it takes it too)
-    let tiles = if recent > 0 && q.is_empty() && cfg.favorites { favorites() } else { vec![] };
-    let mut seg = Seg { at: 0, n: 0, new: 0 };
     let mut apps = lock_apps();
     let res: Vec<usize> = if q.is_empty() {
-        // Windows Start renders pinned apps in its dedicated Pinned grid above All; macOS/Oxid Start keeps them at the top of the list.
-        let v: Vec<usize> = Vec::new();
         let keys: Vec<(Option<&str>, Option<&str>)> = apps.iter().map(|a| (a.group.as_deref(), a.path_str.strip_prefix(GROUP))).collect();
-        let mut v = v;
-        if recent > 0 {
-            // the macOS style: the recent apps lead the list, after what is pinned
-            let taken: Vec<&str> = v.iter().chain(&tiles).filter_map(|&i| apps.get(i).map(|a| a.lower.as_str())).collect();
-            let born = BORN.lock().unwrap();
-            let known: Vec<(usize, u64, u64, u32)> = apps
-                .iter()
-                .enumerate()
-                .filter(|(_, a)| !a.is_group && !taken.contains(&a.lower.as_str()))
-                .map(|(i, a)| {
-                    let name = if a.is_store { a.lower.clone() } else { std::path::Path::new(&a.path_str).file_stem().unwrap_or_default().to_string_lossy().to_lowercase() };
-                    (i, born.as_ref().and_then(|b| b.get(&a.path_str)).copied().unwrap_or(0), crate::last_used(&name), crate::uses(&name))
-                })
-                .collect();
-            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-            let (first, new) = pick_recent(&known, now, recent);
-            seg = Seg { at: v.len(), n: first.len(), new };
-            v.extend(first);
-        }
-        let first = v.len();
-        // the programs only a search found are no part of the list, unless pinned
-        grouped(&keys, v, &lock_open_group()).into_iter().enumerate().filter(|&(n, i)| n < first || !apps[i].loose).map(|(_, i)| i).collect()
+        // the programs only a search found are no part of the list
+        grouped(&keys, Vec::new(), &lock_open_group()).into_iter().filter(|&i| !apps[i].loose).collect()
     } else {
         serene_common::usage::with(|used| search(&apps, &q, |name| used.get(name).copied().unwrap_or(0)))
     };
-    FILTER_CACHE.set(Some((key, res.clone(), seg)));
-    (res, seg)
+    FILTER_CACHE.set(Some((key, res.clone())));
+    res
+}
+
+/// What a pinned file is called: a program by the name it goes by (its Start menu name, else what the file says of
+/// itself), anything else by its file name.
+pub(super) fn pin_name(p: &str) -> String {
+    if let Some(name) = crate::fly::resolve_uwp_pin_name(p) {
+        return name;
+    }
+    let stem = std::path::Path::new(p).file_stem().unwrap_or_default().to_string_lossy().to_string();
+    let plain: String = stem.chars().take(1).flat_map(char::to_uppercase).chain(stem.chars().skip(1)).collect();
+    if !p.to_lowercase().ends_with(".exe") {
+        return serene_common::tables::start_name(&plain).to_owned();
+    }
+    let exe = p.to_lowercase();
+    let known = unsafe { crate::art::real_name(&exe, null_mut(), "") };
+    let known = if known.is_empty() { unsafe { crate::art::app_name(&exe) } } else { known };
+    // a file that only says its own name as it is spelled on disk ("chatgpt") reads better with a capital
+    if known.is_empty() || known == stem { plain } else { known }
+}
+
+/// A pin that still leads somewhere: a store app, or a file that is there. A shortcut pinned from the dock is gone
+/// once it is unpinned there, and its tile would be a name without an icon that opens nothing.
+pub(super) fn pin_alive(p: &str) -> bool {
+    p.starts_with("shell:") || std::path::Path::new(p).exists()
 }
 
 /// The entries that `q` (lower case, not empty) finds, best first. `uses`: the launches of an app by its lower-case name.
@@ -235,36 +226,6 @@ pub(in crate::fly) fn arrow_row(chosen: Option<usize>, down: bool, step: usize, 
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(in crate::fly) enum EnterHover {
-    App(usize),
-    Favorite(usize),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(in crate::fly) enum EnterTarget {
-    Row(usize),
-    Favorite(usize),
-}
-
-/// Enter follows a live hover when the pointer is inside Start, then the selected row; favorites are the untouched default.
-#[cfg_attr(not(test), allow(dead_code))]
-pub(in crate::fly) fn enter_choice(pointer_inside: bool, hover: Option<EnterHover>, chosen: bool, selected: usize, first_favorite: Option<usize>) -> EnterTarget {
-    if pointer_inside {
-        match hover {
-            Some(EnterHover::App(i)) => return EnterTarget::Row(i),
-            Some(EnterHover::Favorite(i)) => return EnterTarget::Favorite(i),
-            None => {}
-        }
-    }
-    if !chosen {
-        if let Some(i) = first_favorite {
-            return EnterTarget::Favorite(i);
-        }
-    }
-    EnterTarget::Row(selected)
-}
-
 #[cfg(test)]
 mod pinned_search_tests {
     use super::*;
@@ -311,7 +272,6 @@ mod pinned_search_tests {
             assert!(output.status.success(), "{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
             return;
         }
-        assert!(!crate::start_mac(), "fresh isolated profile should use the normal Start style");
         let dir = std::env::temp_dir().join(format!("wr-pin-search-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let path = dir.join("Pinned Demo App.lnk");

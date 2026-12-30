@@ -2,14 +2,14 @@
 
 use super::*;
 
-pub(super) fn slide_pick(k: Kind, mac: bool, a: Act, last: i32, x: i32, rect: RECT) -> (i32, Option<i32>) {
-    let span = slider_span(k, mac, rect);
+pub(super) fn slide_pick(a: Act, last: i32, x: i32, rect: RECT) -> (i32, Option<i32>) {
+    let span = slider_span(rect);
     if a == Act::VolSlide { crate::slider::volume_at(last, x, span) } else { crate::slider::brightness_at(last, x, span) }
 }
 
-pub(super) unsafe fn slide(k: Kind, a: Act, x: i32, rect: RECT) -> bool {
+pub(super) unsafe fn slide(a: Act, x: i32, rect: RECT) -> bool {
     let last = if a == Act::VolSlide { crate::slider::shown_volume(VOL.get()) } else { BRIGHT.get() };
-    let (v, write) = slide_pick(k, false, a, last, x, rect);
+    let (v, write) = slide_pick(a, last, x, rect);
     if a != Act::VolSlide {
         BRIGHT.set(v);
     }
@@ -21,23 +21,11 @@ pub(super) unsafe fn slide(k: Kind, a: Act, x: i32, rect: RECT) -> bool {
     false
 }
 
-// Keep plain and elevated Enter on the same result, including the initial favourites view.
+/// What Enter opens, plain or elevated: the row under the pointer, else the one the keyboard is on.
 pub(super) fn enter_target(hw: HWND) -> Act {
-    // Plain and elevated Enter share the same live hover / keyboard / default target.
-    let (pointer_inside, act) = unsafe { pointer_target(hw) };
-    let first_favorite = if QUERY.with_borrow(|q| q.is_empty()) && fav_on() {
-        favorites().first().copied()
-    } else {
-        None
-    };
-    let hover = act.and_then(|act| match act {
-        Act::App(i) => Some(EnterHover::App(i)),
-        Act::Fav(i) => Some(EnterHover::Favorite(i)),
-        _ => None,
-    });
-    match enter_choice(pointer_inside, hover, CHOSEN.get(), SEL.get(), first_favorite) {
-        EnterTarget::Row(i) => Act::App(i),
-        EnterTarget::Favorite(i) => Act::Fav(i),
+    match unsafe { pointer_target(hw) } {
+        (true, Some(Act::App(i))) => Act::App(i),
+        _ => Act::App(SEL.get()),
     }
 }
 
@@ -284,19 +272,11 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             }
         }
         Act::MenuBack => run_menu_back(),
-        Act::Tool(key) => {
-            close_now();
-            crate::click(key, true, false);
-        }
         Act::Settings(u) => {
             open(&wide(u));
             close();
         }
         Act::Keyboard => touch_keyboard(), // the panel stays open: the keys go to its search field
-        Act::Link(i) => {
-            link_go(i as usize);
-            close();
-        }
         Act::Store => {
             if open_store() {
                 close();

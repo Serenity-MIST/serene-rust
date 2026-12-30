@@ -161,7 +161,6 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     let over = crate::barmon::with_others(|others| {
         primary_over_edge(second::current_edge(), crate::barmon::rect(), others, bar_h(), dock_gap(), crate::edge::edge_px(), BAR_P.get() > 0.0, (pt.x, pt.y))
     });
-    let mac_cov = false;
     let keep = primary_keep_open(pt, over);
     let hides = match i18n::style::autohide_mode() {
         i18n::style::AutoHide::Always => true,

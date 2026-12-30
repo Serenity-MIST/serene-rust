@@ -202,13 +202,13 @@ pub(super) fn fit_rect(sw: i32, sh: i32, dw: i32, dh: i32) -> (i32, i32, i32, i3
 }
 
 pub(super) unsafe fn draw_thumb(dc: HDC, r: RECT, hb: Option<HBITMAP>, video: bool, theme: &CardTheme, scale: f32) {
-    let d = if theme.square { 0.5 } else { 14.0 * scale };
+    let d = 14.0 * scale;
     island_rrect(dc, r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32, d, argb(theme.hover, 255));
     let mut drew = false;
     if let Some(hb) = hb {
         let mut bm: BITMAP = zeroed();
         if GetObjectW(hb as _, size_of::<BITMAP>() as i32, &mut bm as *mut _ as *mut _) > 0 && bm.bmWidth > 0 && bm.bmHeight > 0 {
-            let rad = if theme.square { 0 } else { (14.0 * scale).round() as i32 };
+            let rad = (14.0 * scale).round() as i32;
             let rgn = CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + 1, rad, rad);
             let saved = SaveDC(dc);
             SelectClipRgn(dc, rgn);

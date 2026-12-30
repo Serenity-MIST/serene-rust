@@ -1,11 +1,6 @@
-//! serenebar: macOS dock welcome page, user avatar, and update-aware power helpers.
+//! The account's name and picture, and restarting with a Windows update.
 
 use super::*;
-
-/// The bar's corner radius for a bar `h` px tall (the roundness setting: nearly square .. capsule).
-pub(crate) fn radius(h: i32) -> i32 {
-    return 0;
-}
 
 /// A 32-bit top-down DIB section (a glass window's back buffer), and its pixels.
 pub(crate) unsafe fn dib(wdc: HDC, w: i32, h: i32) -> (HBITMAP, *mut u32) {
@@ -14,13 +9,6 @@ pub(crate) unsafe fn dib(wdc: HDC, w: i32, h: i32) -> (HBITMAP, *mut u32) {
     let mut bits = null_mut();
     let bmp = CreateDIBSection(wdc, &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
     (bmp, bits as *mut u32)
-}
-
-/// A first install: opens the welcome page of Oxid's settings, once. The mark is written before the page opens, so a
-/// bar that starts again in the meantime does not open a second one. The page runs as the user, not as the
-/// administrator the bar is: the settings it writes have to stay the user's own files.
-pub(crate) unsafe fn welcome() {
-    return;
 }
 
 /// The name of the account the bar runs as, as Windows shows it ("Ada Lovelace"); a local account has only its user

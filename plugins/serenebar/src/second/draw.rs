@@ -13,6 +13,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
         EndPaint(hwnd, &ps);
         return;
     }
+    let _ground = crate::paint::atmosphere::ground();
     let alpha = bar_alpha();
     let per_pixel = alpha < 255;
     let dib = per_pixel || crate::dim::enabled();

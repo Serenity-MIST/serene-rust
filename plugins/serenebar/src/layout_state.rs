@@ -198,7 +198,6 @@ pub(crate) unsafe fn tip_cx(l: &Layout, h: i32) -> i32 {
     (if vert() { crate::barmon::top() } else { bar_x_w().0 }) + match h {
         GEAR => l.gear_x + sc(GEAR_X.1 / 2),
         TRASH => l.lead_pos(h).unwrap_or(l.x0) + l.bw / 2,
-        TOOLS => l.lead_pos(h).unwrap_or(l.x0) + l.bw / 2,
         
         BELL => art::bell_x(l) + art::bell_w() / 2,
         SEARCH | TASKVIEW => l.lead_pos(h).unwrap_or(l.x0) + l.bw / 2,

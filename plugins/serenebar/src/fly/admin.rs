@@ -179,12 +179,11 @@ pub(crate) fn start_admin_key(msg: &MSG) -> bool {
     let held = |key: u16| unsafe { GetKeyState(key as i32) < 0 };
     if !chord(held(VK_CONTROL), held(VK_SHIFT), [VK_MENU, VK_LWIN, VK_RWIN].into_iter().any(held)) { return false; }
     if msg.lParam & (1 << 30) != 0 { return true; }
-    // outside the macOS layout plain Enter starts the keyboard selection, which counts the pins first, whatever is hovered
+    // plain Enter starts the keyboard selection, which counts the pins first, whatever is hovered
     let pins = visible_pin_count(QUERY.with_borrow(|q| q.is_empty()));
     let covered = (OPEN_PIN_GROUP.get().is_some() || asks_power());
     let target = Act::App(SEL.get());
     let index = match target {
-        Act::Fav(ai) => Some(ai),
         Act::App(i) => match start_row(i, pins, covered) {
             Some(StartRow::Pin(i)) => {
                 let pin = lock_pins().items.get(i).cloned();

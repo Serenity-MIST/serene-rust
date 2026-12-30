@@ -166,7 +166,7 @@ pub(super) unsafe fn at_bar(bar: HWND, f: impl FnOnce(RECT)) {
     SetThreadDpiAwarenessContext(ctx);
 }
 
-/// The left edge of the panel `k`, `w` wide, over another monitor's bar from `left` to `right`. The Oxid dock and a bar with
+/// The left edge of the panel `k`, `w` wide, over another monitor's bar from `left` to `right`. The floating dock and a bar with
 /// its buttons at the left begin with Start (`start_left`): its panel opens over the button, not in the middle.
 #[cfg(test)]
 pub(super) fn over_bar_x(k: Kind, (left, right): (i32, i32), w: i32, start_left: bool, margin: i32) -> i32 {
@@ -260,7 +260,7 @@ pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 }
 
 
-/// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end, as it always is on the Oxid dock.
+/// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end.
 pub(super) fn opens_at_left(k: Kind) -> bool {
     i18n::style::start_left() || i18n::style::align_left()
 }
@@ -268,8 +268,8 @@ pub(super) fn opens_at_left(k: Kind) -> bool {
 pub(super) fn flyout_x(k: Kind, w: i32, sw: i32, bar_x: i32, bar_w: i32, start_left: bool, menu_x: i32, margin: i32) -> i32 {
     let hi = sw - w - margin;
     let raw = match k {
-        Kind::Start | Kind::Tools if start_left => bar_x,
-        Kind::Start | Kind::Tools => bar_x + (bar_w - w) / 2,
+        Kind::Start if start_left => bar_x,
+        Kind::Start => bar_x + (bar_w - w) / 2,
         Kind::Menu => menu_x,
         Kind::Quick | Kind::Volume | Kind::Wifi | Kind::Bt | Kind::Mixer | Kind::Cal => bar_x + bar_w - w,
     };

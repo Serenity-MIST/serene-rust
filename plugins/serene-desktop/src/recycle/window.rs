@@ -30,7 +30,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         && serene_common::style::refresh_light();
     if style_changed || windows_changed {
         // the serenebar switched the Serene style: new colours and fonts now, like the file manager
-        if style_changed { crate::ownstyle::load(); serene_common::style::reload(); }
+        if style_changed { serene_common::style::reload(); }
         crate::menu::invalidate();
         relook(h);
         return 0;

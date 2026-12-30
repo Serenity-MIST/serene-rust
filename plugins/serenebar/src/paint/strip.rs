@@ -6,14 +6,13 @@ use super::surface::{bg_layer, composite_pixel};
 thread_local! {
     // Both horizontal layouts reserve Argus after the widgets.
     static SLOT: Cell<(i32, i32, i32)> = const { Cell::new((0, 0, 0)) }; // left, right, inset
-    // Key of the style, palette, opacity and geometry rendered in the last full frame.
+    // Key of the palette, opacity and geometry rendered in the last full frame.
     static FRAME_KEY: Cell<u64> = const { Cell::new(0) };
 }
 
 fn frame_key(cr: RECT, alpha: u8) -> u64 {
     let p = pal();
-    let s = style();
-    super::surface::key_of((cr.right, cr.bottom, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, s.light(), format!("{s:?}"), [p.bg, p.text, p.line, p.accent, p.hover], SCALE.get().to_bits(), crate::opt(Opt::FlatBar) != 0, alpha))
+    super::surface::key_of((cr.right, cr.bottom, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, light(), [p.bg, p.text, p.line, p.accent, p.hover], SCALE.get().to_bits(), crate::opt(Opt::FlatBar) != 0, alpha))
 }
 
 pub(super) unsafe fn note_frame(cr: RECT, alpha: u8) {

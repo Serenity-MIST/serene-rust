@@ -10,19 +10,9 @@ pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, 
         let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
         // No resting pill: every other bar button stays clear at rest, so translucent bars never show an opaque backdrop or dark AA corners (#2637).
         glow(dc, k, hot == k, rc, pal().bg, mix(pal().hover, pal().accent, 0.35), sc(8));
-        text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, icon_ink(), DT_CENTER);
+        text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, pal().text, DT_CENTER);
     }
     SelectObject(dc, f_glyph);
-}
-
-/// The tools in the Win7 dropdown, in order: the ones switched on in the settings (Search, Task View, Recycle Bin, gear).
-pub(crate) fn tools_keys() -> Vec<i32> {
-    let mut v = Vec::new();
-    if opt(Opt::NoSearch) == 0 { v.push(SEARCH); }
-    if opt(Opt::NoTaskView) == 0 { v.push(TASKVIEW); }
-    if opt(Opt::RecycleBin) != 0 { v.push(TRASH); }
-    if opt(Opt::NoGear) == 0 { v.push(GEAR); }
-    v
 }
 
 /// The buttons that share the row with Start and the apps, without the hidden ones (#277).
@@ -30,7 +20,7 @@ pub(crate) fn lead_keys() -> &'static [i32] {
     lead_row(search_slots(), opt(Opt::NoTaskView) == 0, opt(Opt::RecycleBin) != 0)
 }
 
-/// The slots Search takes in a row of buttons: the wide field takes four (#228); Windows 7 has no wide field.
+/// The slots Search takes in a row of buttons: the wide field takes four (#228).
 pub(crate) fn search_slots() -> usize {
     match opt(Opt::NoSearch) {
         0 if opt(Opt::SearchPill) != 0 && !vert() => 4,
@@ -76,7 +66,7 @@ unsafe fn symbol_font(px: i32, fallback: HFONT) -> HFONT {
 /// The `glyph` of a one-slot button in `cell`, over its highlight.
 pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_glyph: HFONT) {
     SelectObject(dc, navigation_font(cell, f_glyph));
-    text(dc, glyph, cell, if hot { icon_ink() } else { mix(pal().dim, icon_ink(), 0.5) }, DT_CENTER);
+    text(dc, glyph, cell, if hot { pal().text } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
     SelectObject(dc, f_glyph);
 }
 
@@ -109,7 +99,7 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
         glow(dc, TOOLS, hot == TOOLS || open, rc, mix(pal().bg, pal().hover, 0.5), pal().hover, sc(8));
         let turn = hv(900_001, open);
         let deg = if at_top() { 180.0 } else { 0.0 } + 180.0 * turn;
-        let ink = mix(mix(pal().dim, icon_ink(), 0.6), pal().accent, turn);
+        let ink = mix(mix(pal().dim, pal().text, 0.6), pal().accent, turn);
         chevron(dc, (rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2, icon_sc(5), deg, ink);
         SelectObject(dc, f_glyph);
     }

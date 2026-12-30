@@ -1,6 +1,6 @@
 //! Shared UI row, command, action, prompt, and geometry types for serene-settings.
 
-use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, wifi, wu};
+use crate::{audio, bright, ext, live, menu, net, power, wifi, wu};
 use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
@@ -34,9 +34,9 @@ pub(crate) enum Row {
     Detail(menu::Detail),
     /// An optional Windows update, or all of them (command, title, picked): its switch picks it for "Install selected".
     Optional(Cmd, String, bool),
-    /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
-    Styles(u8), Walls(Vec<live::Video>, u8), // Walls: a line of wallpaper thumbnails, in two rows like Styles
-    /// The colour circles, over two rows.
+    /// A line of wallpaper thumbnails, over two rows.
+    Walls(Vec<live::Video>, u8),
+    /// The circle of the accent colour, over two rows.
     Swatches(u8),
     /// One of the four slots of the wallpaper's picture, drawn like `Arrange`.
     Preview(u8),
@@ -64,16 +64,7 @@ impl Dial {
             Dial::Sound(src) => audio::set_volume(src, v),
             Dial::Bright => bright::set(v),
         }
-        if self == Dial::Sound(audio::Src::Out) {
-            overview::set_volume(v);
-        }
     }
-}
-/// A slider being dragged and the ends of its bar (device px).
-pub(crate) struct Drag {
-    pub(crate) dial: Dial,
-    pub(crate) l: i32,
-    pub(crate) r: i32,
 }
 
 /// How a `Row::State` shows its value: good (green with a check), needs setup (accent), or not installed / inactive (dim).
@@ -120,12 +111,9 @@ pub(crate) enum Op {
     HotName, // asks for the hotspot's network name
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every Serene program
-    MiniButton,
-    Look(u8), Aurora, Terminal, // Serene look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the Serene look in Windows Terminal
-    Appearance(crate::look::Appearance),
+    Look(u8), Terminal, // Serene look settings (look.rs), the Serene look in Windows Terminal
     /// An option of the file manager.
     Files(crate::files_opts::Opt),
-    Gallery, // show or hide the standard Serene styles below this row
     BarOpt(u8), // a %APPDATA% choice of serenebar, see serenebar_opts
     BarFlag(u8), StartList, StartGroups, // serenebar flag; Start list and letter groups
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
@@ -202,7 +190,7 @@ pub(crate) enum Cmd {
     AddVideo,
     /// Removes one of the user's own videos after a second click on its trash button.
     RemoveVideo(String),
-    ResetColors,
+    ResetAccent,
     OpenPage(usize),
     BarAction(u8),
     UiFont,
@@ -242,18 +230,6 @@ pub(crate) struct ArrDrag {
     pub(crate) grab: (i32, i32), // pointer minus the display's corner
     pub(crate) cur: (i32, i32),  // where the corner is now
     pub(crate) moved: bool,
-}
-
-/// A drop-down list under a row: the values to choose from, the current one, and its animation.
-pub(crate) struct Pick {
-    pub(crate) op: Op,
-    pub(crate) row: usize, // the row (or part of the overview) it belongs to
-    pub(crate) at: RECT, // where that is (device px)
-    pub(crate) items: Vec<String>,
-    pub(crate) cur: Option<usize>,
-    pub(crate) hover: Option<usize>,
-    pub(crate) top: usize, // first visible item when the list is longer than PICK_MAX
-    pub(crate) t0: std::time::Instant,
 }
 
 pub(crate) enum Prompt {
@@ -299,21 +275,12 @@ pub(crate) enum Act {
     Menu(String, bool),
     /// Opens or closes the details of a right-click menu handler.
     MenuToggle(String),
-    Home,
-    Nav(sidebar::Nav),
-    Part(usize, overview::Part, RECT),
-    Track(i32),
     Flip(&'static str, &'static str, u32),
     Do(Op),
-    Pick(Op, usize, RECT), // open the list of values of the row at this index and place
-    Slide(Dial, i32),
     Cmd(Cmd),
     Arr(i32, i32),
-    Gallery(i32, u8), // x and the gallery row
-    Swatch(i32),
+    Swatch,
     Wifi(wifi::Net),
     Adapter(String),
-    SecCard(usize),
-    SerenebarCard(usize),
     BarPos(i32), PowerPill(i32), BarMenuChip(u8, bool, i32),
 }

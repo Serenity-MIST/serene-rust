@@ -20,7 +20,7 @@ pub(crate) fn pick_position(x: i32, left: i32, right: i32, dpi: i32) {
 /// Where the taskbar is: bottom, top, left, right.
 pub(crate) fn current() -> usize {
     [st::Side::Bottom, st::Side::Top, st::Side::Left, st::Side::Right]
-        .iter().position(|&s| s == if st::tiling_top() { st::Side::Top } else { st::side() }).unwrap_or(0)
+        .iter().position(|&s| s == st::side()).unwrap_or(0)
 }
 
 pub(crate) fn names() -> [&'static str; 4] {
@@ -37,51 +37,6 @@ pub(crate) fn middle(i: usize, wide: i32) -> i32 { let (a, b) = pos_card_x(i, 0,
 
 /// The same of a power button.
 pub(crate) fn pill_middle(i: usize, wide: i32) -> i32 { let r = power_pill_rect(i, wide - 18, RECT { left: 0, top: 0, right: 0, bottom: ROW_H }, 96); (r.left + r.right) / 2 }
-
-pub(crate) unsafe fn paint_position(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
-    let p = |v: i32| v * dpi / 96;
-    let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let (cur, names) = (current(), names());
-    let scr_bg = if t.light { mix(t.bg, rgb(255, 255, 255), 0.7) } else { rgb(8, 10, 14) };
-    let strip_col = if t.light { mix(t.bg, t.fg, 0.14) } else { rgb(36, 40, 48) };
-    let dot_col = if t.light { mix(t.fg, t.card, 0.35) } else { rgb(175, 182, 196) };
-    let idle_bd = mix(t.fg, t.card, 0.72);
-    for (i, &name) in names.iter().enumerate() {
-        let (x0, x1) = pos_card_x(i, r.left, r.right, dpi);
-        let mon = RECT { left: x0, top: r.top + p(12), right: x1, bottom: r.top + p(76) };
-        let sel = i == cur;
-        let b = p(if sel { 2 } else { 1 });
-        let inner = RECT { left: mon.left + b, top: mon.top + b, right: mon.right - b, bottom: mon.bottom - b };
-        let (bar, horiz) = match i {
-            0 => (RECT { top: inner.bottom - p(12), ..inner }, true),
-            1 => (RECT { bottom: inner.top + p(12), ..inner }, true),
-            2 => (RECT { right: inner.left + p(13), ..inner }, false),
-            _ => (RECT { left: inner.right - p(13), ..inner }, false),
-        };
-        unsafe {
-            glass::with_canvas(dc, |g| {
-                glass::fill_rounded_on(g, mon, if sel { t.accent } else { idle_bd }, 1.0, rd(14));
-                glass::fill_rounded_on(g, inner, scr_bg, 1.0, rd(11));
-                glass::fill_rounded_on(g, bar, strip_col, 0.96, rd(6));
-                let (d, gap) = (p(4), p(3));
-                let span = d * 5 + gap * 4;
-                for k in 0..5 {
-                    let dot = if horiz {
-                        let dx = (bar.left + bar.right - span) / 2 + k * (d + gap);
-                        let dy = (bar.top + bar.bottom - d) / 2;
-                        RECT { left: dx, top: dy, right: dx + d, bottom: dy + d }
-                    } else {
-                        let dx = (bar.left + bar.right - d) / 2;
-                        let dy = (bar.top + bar.bottom - span) / 2 + k * (d + gap);
-                        RECT { left: dx, top: dy, right: dx + d, bottom: dy + d }
-                    };
-                    glass::fill_rounded_on(g, dot, dot_col, 0.92, rd(d));
-                }
-            });
-            ink.body(12.5, name, RECT { left: x0, top: mon.bottom + p(4), right: x1, bottom: r.bottom - p(4) }, if sel { t.fg } else { t.dim }, DT_CENTER);
-        }
-    }
-}
 
 /// 0 Restart, 1 Hibernate, 2 Shut down, by the number the bar reads (`pill_keys` in serenebar's power/actions.rs).
 pub(super) const POWER_ORDERS: [[u8; 3]; 6] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0], [2, 0, 1]];
@@ -127,47 +82,6 @@ fn power_labels() -> [&'static str; 3] {
 pub(crate) fn power_names() -> [&'static str; 3] {
     let names = power_labels();
     POWER_ORDERS[super::read_opt("serenebar-power-order.txt").min(5) as usize].map(|i| names[i as usize])
-}
-
-pub(crate) unsafe fn paint_power_order(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
-    let p = |v: i32| v * dpi / 96;
-    let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let inner = RECT { left: r.left + p(18), right: r.right - p(18), ..r };
-    let first_pr = power_pill_rect(0, inner.right, r, dpi);
-    let lr = RECT { left: inner.left, right: (first_pr.left - p(10)).max(inner.left), ..inner };
-    let title = power_title();
-    let hint = t!("Нажмите кнопку, чтобы сдвинуть", "Click a button to move it right", zh: "点击按钮向右移动", tw: "按一下按鈕向右移動", es: "Clic para mover a la derecha", ja: "クリックで右へ移動", pt: "Clique para mover à direita", uk: "Натисніть, щоб зсунути праворуч", ar: "انقر على زر لنقله إلى اليمين", fr: "Cliquez sur un bouton pour le déplacer à droite", de: "Klicken Sie auf eine Schaltfläche, um sie nach rechts zu verschieben", tr: "Sağa taşımak için bir düğmeye tıklayın", pl: "Kliknij przycisk, aby przesunąć go w prawo");
-    let seq = POWER_ORDERS[super::read_opt("serenebar-power-order.txt").min(5) as usize];
-    let faces = ["\u{E777}", "\u{E823}", "\u{E7E8}"];
-    let labels = power_labels();
-    let pill_bg = if t.light { mix(t.card, t.fg, 0.08) } else { mix(t.card, t.fg, 0.12) };
-    let pill_bd = mix(t.fg, t.card, 0.65);
-    let (pw, gap) = (p(96), p(8));
-    let start = inner.right - (pw * 3 + gap * 2);
-    let mut items: Vec<(u8, f32, bool, RECT)> = (0..3u8).map(|id| {
-        let target = seq.iter().position(|&x| x == id).unwrap_or(0) as f32;
-        let cur = fx::FX.with_borrow_mut(|f| f.preview(8 + id as usize, target, 18.0));
-        let left = start + (cur * (pw + gap) as f32).round() as i32;
-        let moving = (cur - target).abs() > 0.02;
-        (id, cur, moving, RECT { left, top: r.top + p(10), right: left + pw, bottom: r.bottom - p(10) })
-    }).collect();
-    // Draw moving pills last so a sliding pill passes in front cleanly.
-    items.sort_by_key(|x| x.2);
-    unsafe {
-        draw::row_label(ink, title, Some(hint), r, lr, t.fg, t.dim, &p);
-        glass::with_canvas(dc, |g| {
-            for &(_, _, moving, pr) in &items {
-                let bd = if moving { mix(pill_bd, t.accent, 0.65) } else { pill_bd };
-                glass::fill_rounded_on(g, pr, bd, if moving { 0.85 } else { 0.55 }, rd(14));
-                glass::fill_rounded_on(g, RECT { left: pr.left + 1, top: pr.top + 1, right: pr.right - 1, bottom: pr.bottom - 1 }, pill_bg, 0.96, rd(12));
-            }
-        });
-        for (id, _, _, pr) in items {
-            let (glyph, lbl) = (faces[id as usize], labels[id as usize]);
-            ink.icon(11.5, glyph, RECT { left: pr.left + p(8), right: pr.left + p(24), ..pr }, if id == 2 { serene_common::style::BAD } else { t.accent }, DT_CENTER);
-            ink.body(12.0, lbl, RECT { left: pr.left + p(25), right: pr.right - p(6), ..pr }, t.fg, DT_LEFT);
-        }
-    }
 }
 
 #[cfg(test)]

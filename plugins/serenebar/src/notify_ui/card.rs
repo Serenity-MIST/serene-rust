@@ -89,7 +89,7 @@ unsafe fn draw_badge(dc: HDC, glyph: BadgeGlyph, badge: RECT, tint: u32, theme: 
     let mix = serene_common::style::mix;
     let b_alpha = if theme.light { 0.14 } else { 0.22 };
     let bx = (badge.right - badge.left) as f32;
-    island_rrect(dc, badge.left as f32, badge.top as f32, bx, bx, if theme.square { 0.5 } else { 14.0 * scale }, argb(mix(theme.bg, tint, b_alpha), 255));
+    island_rrect(dc, badge.left as f32, badge.top as f32, bx, bx, 14.0 * scale, argb(mix(theme.bg, tint, b_alpha), 255));
     let gp = s(7, scale);
     draw_glyph(dc, glyph, RECT { left: badge.left + gp, top: badge.top + gp, right: badge.right - gp, bottom: badge.bottom - gp }, tint);
 }
@@ -153,7 +153,7 @@ pub(super) unsafe fn draw_card_content(dib: &mut Dib, item: &RenderCard<'_>, the
     let m = item.measure;
     let pad_x = s(PAD_X, scale);
     let pad_top = s(PAD_TOP, scale);
-    let d_pill = if theme.square { 0.5 } else { 14.0 * scale };
+    let d_pill = 14.0 * scale;
     let mix = serene_common::style::mix;
     let soft_line = if theme.light { mix(theme.bg, theme.line, 0.42) } else { mix(theme.bg, theme.line, 0.56) };
     let translucent = theme.opacity < 75;
@@ -218,7 +218,7 @@ pub(super) unsafe fn draw_card_content(dib: &mut Dib, item: &RenderCard<'_>, the
         let tr = RECT { left: tr_abs[0], top: tr_abs[1], right: tr_abs[2], bottom: tr_abs[3] };
         let video = matches!(card.source, ToastSource::ScreenshotSaved { video: true, .. });
         draw_thumb(dib.dc, tr, item.thumb, video, theme, scale);
-        stamp_rrect_alpha(dib, tr, if theme.square { 0.25 } else { 7.0 * scale });
+        stamp_rrect_alpha(dib, tr, 7.0 * scale);
         if !card.body.is_empty() {
             SelectObject(dib.dc, fonts.body);
             let by = tr.top + (((tr.bottom - tr.top) - m.body_h) / 2).max(0);

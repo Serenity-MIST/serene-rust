@@ -26,10 +26,8 @@ pub(super) struct CardCacheKey {
     on_accent: u32,
     text: u32,
     dim: u32,
-    square: bool,
     light: bool,
     opacity: u8,
-    glows: Option<[u32; 3]>,
     title: String,
     body: String,
     app: String,
@@ -54,7 +52,7 @@ impl CardCacheKey {
             hot: item.hot, pressed: item.pressed, expanded: c.expanded, copied, has_bmp, video,
             thumb: item.thumb.map_or(0, |h| h as usize), icon: item.app_icon.map_or(0, |h| h as usize),
             bg: theme.bg, line: theme.line, hover: theme.hover, accent: theme.accent, on_accent: theme.on_accent,
-            text: theme.text, dim: theme.dim, square: theme.square, light: theme.light, opacity: theme.opacity, glows: theme.glows,
+            text: theme.text, dim: theme.dim, light: theme.light, opacity: theme.opacity,
             title: c.title.clone(), body: c.body.clone(), app: c.app.clone(), time: c.time.clone(),
             feedback: c.feedback.clone(),
         }
@@ -69,7 +67,7 @@ impl CardCacheKey {
             && self.thumb == item.thumb.map_or(0, |h| h as usize) && self.icon == item.app_icon.map_or(0, |h| h as usize)
             && self.bg == theme.bg && self.line == theme.line && self.hover == theme.hover && self.accent == theme.accent
             && self.on_accent == theme.on_accent && self.text == theme.text && self.dim == theme.dim
-            && self.square == theme.square && self.light == theme.light && self.opacity == theme.opacity && self.glows == theme.glows
+            && self.light == theme.light && self.opacity == theme.opacity
             && self.title == c.title && self.body == c.body && self.app == c.app && self.time == c.time
     }
 }

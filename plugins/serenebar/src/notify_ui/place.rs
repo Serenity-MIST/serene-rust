@@ -18,8 +18,8 @@ pub(crate) fn notify_side_from_opt(v: u32) -> NotifySide {
     if v == 1 { NotifySide::Left } else { NotifySide::Right }
 }
 
-pub(crate) fn mode_for(mac_dock: bool, dock: bool, fit_content: bool, float_dock: bool) -> PresentMode {
-    if mac_dock || dock || fit_content || float_dock { PresentMode::Floating } else { PresentMode::Standard }
+pub(crate) fn mode_for(dock: bool, fit_content: bool, float_dock: bool) -> PresentMode {
+    if dock || fit_content || float_dock { PresentMode::Floating } else { PresentMode::Standard }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -32,7 +32,6 @@ pub(crate) struct AnchorInput {
     pub(crate) mode: PresentMode,
     pub(crate) side: NotifySide,
     pub(crate) scale: f32,
-    pub(crate) square: bool,
     pub(crate) dock_r: f32,
 }
 
@@ -116,7 +115,7 @@ pub(crate) fn fit_active_with_leaving(work: [i32; 4], items: &[(i32, bool)], sca
 }
 
 /// Computes how many leading cards fit in `work` using cumulative measured heights (no leaving cards).
-#[cfg(any(test, feature = "notify-preview"))]
+#[cfg(test)]
 pub(crate) fn fit_visible_count(work: [i32; 4], heights: &[i32], scale: f32, has_overflow: bool) -> usize {
     let items: Vec<(i32, bool)> = heights.iter().map(|&h| (h, false)).collect();
     fit_active_with_leaving(work, &items, scale, has_overflow)
@@ -199,7 +198,7 @@ pub(crate) fn stack_rects(input: &AnchorInput, heights: &[i32], overflow: usize)
     let w = card_width(work[2] - work[0], scale);
     let chip_h = if overflow > 0 { s(CHIP_H, scale) } else { 0 };
     let chip_gap = s(CHIP_GAP, scale);
-    let target_r = if input.square { 0.0 } else { 14.0 * scale };
+    let target_r = 14.0 * scale;
     let plan = plan_layout(input, w, margin, gap);
 
     let mut cards = Vec::with_capacity(heights.len());
@@ -224,15 +223,15 @@ pub(crate) fn stack_rects(input: &AnchorInput, heights: &[i32], overflow: usize)
             let right_side = input.side == NotifySide::Right;
             let sw = (24.0 * scale).max(14.0);
             let sh = plan.dock_h.max(24.0 * scale).min(h as f32);
-            let sr = if input.square { 0.0 } else { sh * 0.5 };
+            let sr = sh * 0.5;
             let sy = if plan.upward { (top + h) as f32 - sh } else { top as f32 };
             let sx = if right_side { plan.dock_edge_x } else { plan.dock_edge_x - sw };
-            let bridge = (idx == 0).then_some(DockBridge { edge_x: plan.dock_edge_x, cy: sy + sh * 0.5, dock_h: sh, dock_r: if input.square { 0.0 } else { input.dock_r.min(sh * 0.5) }, right_side });
+            let bridge = (idx == 0).then_some(DockBridge { edge_x: plan.dock_edge_x, cy: sy + sh * 0.5, dock_h: sh, dock_r: input.dock_r.min(sh * 0.5), right_side });
             (CardShape { x: sx, y: sy, w: sw, h: sh, r: sr }, bridge)
         } else {
             let sw = (108.0 * scale).min((w as f32).max(56.0 * scale));
             let sh = (16.0 * scale).max(10.0);
-            let sr = if input.square { 0.0 } else { sh * 0.5 };
+            let sr = sh * 0.5;
             let sx = match input.edge {
                 BarEdge::Bottom | BarEdge::Top if input.side == NotifySide::Right => (plan.target_x + w) as f32 - sw,
                 BarEdge::Bottom | BarEdge::Top => plan.target_x as f32,

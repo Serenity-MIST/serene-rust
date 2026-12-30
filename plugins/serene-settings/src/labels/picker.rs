@@ -5,7 +5,6 @@ use crate::*;
 
 /// Rows whose value is picked from a list (the others act on a click). Screen modes need a second screen.
 pub(crate) fn listed(op: Op) -> bool {
-    if let Op::Appearance(setting) = op { return setting.listed(); }
     matches!(op, Op::Files(files_opts::Opt::Choice(_)) | Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset | Op::IpMode)
         || (matches!(op, Op::Topology) && display::connected() > 1)
 }
@@ -15,7 +14,6 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
     let list = match op {
         Op::UiLang => (LANGS.iter().map(|l| l.name().to_string()).collect(), LANGS.iter().position(|l| *l == lang!())),
         Op::Look(id) => look::choices(id),
-        Op::Appearance(setting) => return setting.choices(),
         Op::Files(opt) => return files_opts::choices(opt),
         Op::BarOpt(id) => serenebar_opts::choices(id),
         Op::PictureScreen => backdrop::choices(),
@@ -63,7 +61,6 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
 
 /// Applies entry `i` of `choices(op)`. Display modes are temporary until confirmed (the 15 s countdown in the bottom bar).
 pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
-    if let Op::Appearance(setting) = op { return setting.apply(Some(i)); }
     if let Op::Files(opt) = op { return files_opts::apply(opt, Some(i)); }
     let confirm = || unsafe {
         APP.with_borrow_mut(|a| a.pending = CONFIRM_SECS);
@@ -161,33 +158,3 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
     }
 }
 
-pub(crate) unsafe fn open_pick(hwnd: HWND, op: Op, row: usize, at: RECT) {
-    let Some((items, cur)) = choices(op) else { return };
-    let top = cur.unwrap_or(0).saturating_sub(PICK_MAX / 2).min(items.len().saturating_sub(PICK_MAX));
-    APP.with_borrow_mut(|a| a.pick = Some(Pick { op, row, at, items, cur, hover: cur, top, t0: std::time::Instant::now() }));
-    unsafe { SetFocus(hwnd) }; // its keys go to the list, not to a search field
-    if serene_common::motion::enabled() {
-        unsafe { SetTimer(hwnd, 4, frame::frame_interval_ms(frame::display_refresh_hz(hwnd)), None) };
-    }
-}
-
-/// Where the open list sits (device px), how many items show, and whether it opens downward from its row.
-pub(crate) fn pick_geom(a: &App, cw: i32, ch: i32) -> Option<(RECT, usize, bool)> {
-    let pk = a.pick.as_ref()?;
-    let p = |v: i32| (v as f64 * (a.dpi as f64 / 96.0)) as i32;
-    let n = pk.items.len().min(PICK_MAX);
-    let at = pk.at;
-    let (w, h) = ((at.right - at.left).clamp(p(200).min(cw), p(330)), p(12 + PICK_ROW * n as i32));
-    let left = at.right - w;
-    let down = at.bottom + h + p(12) <= ch || at.top - h < p(12);
-    let top = if down { at.bottom + p(4) } else { at.top - h - p(4) };
-    Some((RECT { left, top, right: left + w, bottom: top + h }, n, down))
-}
-
-/// The list item under (x, y), as an index into its items.
-pub(crate) fn pick_item(a: &App, cw: i32, ch: i32, x: i32, y: i32) -> Option<usize> {
-    let (r, n, _) = pick_geom(a, cw, ch)?;
-    let row = a.dpi * PICK_ROW / 96;
-    let pad = a.dpi * 6 / 96;
-    (x >= r.left && x < r.right && y >= r.top + pad && y < r.top + pad + row * n as i32).then(|| a.pick.as_ref().unwrap().top + ((y - r.top - pad) / row) as usize)
-}

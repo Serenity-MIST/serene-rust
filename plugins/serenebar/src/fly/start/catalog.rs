@@ -1,7 +1,6 @@
 //! Windows Tools grouping, AppsFolder resolution, and catalog sorting.
 
 use super::*;
-use super::layout::born_of;
 use super::loader::Apartment;
 
 pub(super) fn replaced_by_serenetools(path: &str) -> bool {
@@ -135,14 +134,13 @@ pub(super) fn program(path: &str, link: Option<&(String, bool)>) -> String {
     if file.ends_with(".exe") && !["explorer.exe", "rundll32.exe", "mmc.exe", "control.exe"].contains(&file) { target } else { String::new() }
 }
 
-// Resolve package dates and shortcut aliases while the Start Menu folders are still being read.
-pub(super) fn catalog() -> Vec<(String, String, Option<String>, u64)> {
+// Resolve shortcut aliases while the Start Menu folders are still being read.
+pub(super) fn catalog() -> Vec<(String, String, Option<String>)> {
     let _com = Apartment::new();
     let mut roots = Default::default();
     apps_folder().into_iter().map(|(name, id)| {
         let target = folder_target(&id, &mut roots);
-        let time = if id.contains('!') { born_of(&format!(r"shell:AppsFolder\{id}")) } else { 0 };
-        (name, id, target, time)
+        (name, id, target)
     }).collect()
 }
 

@@ -95,7 +95,6 @@ pub(crate) fn choose_app() -> bool {
     unsafe {
         ui::init_scale();
         ui::gdiplus_start();
-        ownstyle::load();
         ui::dark_mode();
         appchooser::choose(ptr::null_mut(), &file);
     }

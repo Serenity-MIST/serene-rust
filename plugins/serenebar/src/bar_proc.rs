@@ -9,17 +9,12 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     if serene_common::startmenu::is_changed_message(msg) { fly::start_preferences_changed(); return 0; }
     if msg == i18n::shortcuts::msg() {
         i18n::shortcuts::reload(); // the shortcut settings changed: the keyboard hook reads the cached table
-        settings::invalidate();
         hist::invalidate();
         return 0;
     }
     if msg != 0 && msg == serene_common::quiet::msg() {
         quiet::reload(); // the notification centre turned "Do not disturb"
         notify_ui::on_quiet_changed();
-        return 0;
-    }
-    if msg != 0 && msg == i18n::style::bar_settings_msg() {
-        bar_settings();
         return 0;
     }
     if msg == WM_SETTINGCHANGE {
@@ -94,7 +89,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         }
         return 0;
     }
-    if msg != 0 && msg == OPEN_BAR_SETTINGS_MSG.get() { settings::bar_settings(); return 0; }
+    if msg != 0 && msg == OPEN_BAR_SETTINGS_MSG.get() { open_bar_settings(); return 0; }
     if msg != 0 && msg == RELOAD_OPTS_MSG.get() { reload_bar_opts(hwnd, wp); return 0; }
     match msg {
         WM_INPUT => {
@@ -301,6 +296,6 @@ unsafe fn reload_bar_opts(hwnd: HWND, hint: usize) {
     if hint == 1 { island::preview_size(next[Opt::IslandAlertSize as usize]); } else { island::update(); }
     if diff(Opt::NeverCombine) || diff(Opt::SideTitles) || diff(Opt::AppIconPx) || diff(Opt::JoinCopies) { refresh_buttons(); }
     if diff(Opt::NotifySide) || diff(Opt::NoToasts) || diff(Opt::FloatDock) { notify_ui::on_theme_changed(); }
-    sync_glass_diffs(&old, &next); second::invalidate();
+    second::invalidate();
     if second::follow_settings() | clock_changed | moved || old != next { relook(true); }
 }

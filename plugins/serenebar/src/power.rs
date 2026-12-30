@@ -14,7 +14,7 @@ pub(crate) use actions::{power_keys, power_name, hibernate_glyph, power_shown, s
 pub(crate) use actions::power_question;
 pub(crate) use close::{close_bar};
 pub(crate) use dialog::{Button, ask_choice, confirm};
-pub(crate) use paint::{paint_power, tools_keys, lead_icon, lead_keys, paint_lead, search_field, search_slots, SEARCH_GLYPH};
+pub(crate) use paint::{paint_power, lead_icon, lead_keys, paint_lead, search_field, search_slots, SEARCH_GLYPH};
 #[cfg(test)]
 use actions::{pill_keys};
 #[cfg(test)]

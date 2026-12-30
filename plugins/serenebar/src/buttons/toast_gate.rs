@@ -69,11 +69,6 @@ pub(crate) fn should_pop_toasts(
     }
 }
 
-/// Pure gating: poll WinRT notifications (and run the DB watcher) whenever Serene pops banners or Oxid's bell is on.
-pub(crate) fn should_poll_notifs(pop: bool, mac_bell: bool) -> bool {
-    pop || mac_bell
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,7 +108,6 @@ mod tests {
     fn notification_gating_respects_explorer_native_toast_host_and_mode() {
         // Auto mode, Explorer absent and no native toast host: Serene pops and polls.
         assert!(should_pop_toasts(false, false, false, false, ToastMode::Auto));
-        assert!(should_poll_notifs(true, false));
         // Auto mode, Explorer launched temporarily as helper (hidden tray, non-shell, no native host): Serene still pops.
         assert!(should_pop_toasts(true, false, false, false, ToastMode::Auto));
         // Auto mode, Explorer visible OR acting as Windows shell (even with hidden tray): avoid duplicate banners.
@@ -122,8 +116,6 @@ mod tests {
         assert!(!should_pop_toasts(true, false, true, false, ToastMode::Auto));
         // Auto mode, serene-session replaces Explorer but Windows 11 native toast host is active (#4154): suppress duplicate.
         assert!(!should_pop_toasts(false, false, false, true, ToastMode::Auto));
-        assert!(!should_poll_notifs(false, false));
-        assert!(should_poll_notifs(false, true)); // Oxid bell still counts
         // Off mode suppresses pops regardless of Explorer or native host state.
         assert!(!should_pop_toasts(false, false, false, false, ToastMode::Off));
         assert!(!should_pop_toasts(true, false, false, false, ToastMode::Off));

@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn file_order_wins_and_minus_hides() {
         let v = of("bars\ncascade\n-close\nstacked\n");
-        assert_eq!(items(&v), vec![BarSettings, Cascade, Stacked, TaskMgr, QuickSettings, WinSettings, Personalization, DiskCleaner, Hardware, Oxid, Purge]);
+        assert_eq!(items(&v), vec![BarSettings, Cascade, Stacked, TaskMgr, QuickSettings, WinSettings, Personalization, DiskCleaner, Hardware, Purge]);
     }
 
     #[test]
@@ -100,12 +100,11 @@ mod tests {
 
     #[test]
     fn round_trip_keeps_the_dividers_and_the_hidden() {
-        let v = of("-oxid\nlock\n---\nbars\n");
-        assert!(!items(&v).contains(&Oxid));
+        let v = of("-purge\nlock\n---\nbars\n");
         let text = serialize(&v);
         assert_eq!(parse(&text), v);
         assert!(text.starts_with("lock\n---\nbars\n"));
-        assert!(text.contains("-oxid\n"));
+        assert!(text.contains("-purge\n"));
         assert_eq!(text.lines().last(), Some("-close"));
         // an item the file never mentions stands last, shown (a version that adds one puts it on the menu)
         let mut v = of("lock\n");
@@ -120,7 +119,7 @@ mod tests {
         assert_eq!(s[0], (Lock, false));
         assert_eq!(s[1], (BarSettings, true));
         // a divider above an item that is not on this bar goes with it, the next one keeps its own
-        let s = shown(&of("lock\n---\noxid\n---\nbars\n"), |i| i != Oxid);
+        let s = shown(&of("lock\n---\npurge\n---\nbars\n"), |i| i != Purge);
         assert_eq!(s[0], (Lock, false));
         assert_eq!(s[1], (BarSettings, true));
         assert_eq!(s[2], (TaskMgr, false));

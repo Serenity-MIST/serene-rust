@@ -6,7 +6,7 @@ use super::anim::ShapeFrame;
 use super::icons::{argb, clear_all_label, island_rrect, island_rrect_stroke, more_label};
 use super::liquid::{CapPose, sd_from_q};
 use super::cache::{RenderScratch, SCRATCH};
-use super::liquid_draw::{ThemeColors, eval_glow_rgb, lerp_ch, lerp_rgb, over_pixel, premul_pixel, rasterize_liquid_card, rgb_of, scale_premul, sdf_shadow_from_d_inv};
+use super::liquid_draw::{ThemeColors, lerp_ch, lerp_rgb, over_pixel, premul_pixel, rasterize_liquid_card, rgb_of, scale_premul, sdf_shadow_from_d_inv};
 #[cfg(test)]
 pub(crate) use super::liquid_draw::sdf_shadow_alpha;
 use super::measure::CardMeasure;
@@ -25,33 +25,26 @@ pub(crate) struct CardTheme {
     pub(crate) good: u32,
     pub(crate) warn: u32,
     pub(crate) bad: u32,
-    pub(crate) square: bool,
-    pub(crate) glass: bool,
     pub(crate) light: bool,
     pub(crate) opacity: u8,
-    pub(crate) glows: Option<[u32; 3]>,
 }
 
 impl CardTheme {
     pub(crate) fn live() -> Self {
-        let (p, is_mac, st) = (pal(), false, style());
-        let mac_dark = is_mac && !i18n::style::mac_light();
+        let p = pal();
         Self {
-            bg: if mac_dark { rgb(22, 22, 26) } else { p.bg },
-            line: if mac_dark { rgb(72, 72, 80) } else { p.line },
-            hover: if mac_dark { rgb(44, 44, 52) } else { p.hover },
+            bg: p.bg,
+            line: p.line,
+            hover: p.hover,
             accent: p.accent,
             on_accent: on_accent(),
-            text: if mac_dark { rgb(246, 246, 250) } else { p.text },
-            dim: if mac_dark { rgb(164, 164, 174) } else { p.dim },
+            text: p.text,
+            dim: p.dim,
             good: serene_common::style::GOOD,
             warn: serene_common::style::WARN,
             bad: serene_common::style::BAD,
-            square: false,
-            glass: is_mac,
-            light: if is_mac { i18n::style::mac_light() } else { st.light() },
-            opacity: if is_mac { 92 } else { i18n::style::bar_opacity() },
-            glows: if is_mac { None } else { st.glows() },
+            light: light(),
+            opacity: i18n::style::bar_opacity(),
         }
     }
 }
@@ -127,10 +120,10 @@ pub(crate) unsafe fn with_stack_rgba<R>(theme: &CardTheme, scale: f32, items: &[
         for item in items.iter().rev() {
             let (sf, op) = (item.frame.shape, item.frame.opacity);
             if op <= 0.01 || sf.w < 2.0 || sf.h < 2.0 { continue; }
-            let r_corner = if theme.square { 0.25 } else { sf.r.min(sf.w * 0.5).min(sf.h * 0.5) };
+            let r_corner = sf.r.min(sf.w * 0.5).min(sf.h * 0.5);
             let pad = (tc.sh_reach + 6.0 * scale).ceil() as i32;
             let (tw, th) = ((item.target[2] - item.target[0]).max(1), (item.target[3] - item.target[1]).max(1));
-            let rim_w = if theme.square { 1.0 } else { 1.0_f32.max(scale * 0.85) };
+            let rim_w = 1.0_f32.max(scale * 0.85);
             let content_px = if item.frame.content_alpha > 0.01 {
                 RenderScratch::cached_card(&mut sc.cards, screen, item, theme, fonts, scale, tw, th)
             } else { None };
@@ -165,10 +158,7 @@ pub(crate) unsafe fn with_stack_rgba<R>(theme: &CardTheme, scale: f32, items: &[
                     let m = (mask_px[idx] >> 8) & 255;
                     if m == 0 { continue; }
                     let inn = ((inner_px[idx] >> 8) & 255) as i32;
-                    let mut surf_rgb = match tc.glows {
-                        Some(gl) => eval_glow_rgb(tc.bg_rgb, gl, ((sx as f32 - rx) * inv_sf_w).clamp(0.0, 1.0), v_norm, sf.w, sf.h),
-                        None => tc.bg_rgb,
-                    };
+                    let mut surf_rgb = tc.bg_rgb;
                     let rim_k = (m as i32 - inn).clamp(0, 255);
                     if rim_k > 0 {
                         let rk = rim_k * 255 / m as i32;
@@ -193,7 +183,7 @@ pub(crate) unsafe fn with_stack_rgba<R>(theme: &CardTheme, scale: f32, items: &[
             let (cw, ch) = ((chip_r[2] - chip_r[0]).max(2), (chip_r[3] - chip_r[1]).max(2));
             let spad = (tc.sh_reach * 0.65).ceil() as i32;
             let (sx0, sy0, sx1, sy1) = ((chip_r[0] - bounds[0] - spad).max(0), (chip_r[1] - bounds[1] - spad).max(0), (chip_r[2] - bounds[0] + spad).min(bw), (chip_r[3] - bounds[1] + spad).min(bh));
-            let cr_c = if theme.square { 0.25 } else { 9.0 * scale };
+            let cr_c = 9.0 * scale;
             let c_reach = tc.sh_reach * 0.65;
             draw_shadow_rrect(out, bw, bh, sx0, sy0, (sx1 - sx0).max(1), (sy1 - sy0).max(1), (chip_r[0] - bounds[0] - sx0) as f32 + cw as f32 * 0.5, (chip_r[1] - bounds[1] - sy0) as f32 + ch as f32 * 0.5 + tc.sh_dy * 0.6, cw as f32 * 0.5, ch as f32 * 0.5, cr_c, c_reach, 1.0 / c_reach, 1.0 / (c_reach * 0.24).max(1.0), tc.sh_strength * 0.72, tc.card_a < 235.0, tc.sh_dy * 0.6);
             if let (Some(mdib), Some(cdib)) = (RenderScratch::ensure_dib(&mut sc.mask_dib, screen, cw, ch), RenderScratch::ensure_dib(&mut sc.inner_dib, screen, cw, ch)) {
@@ -238,7 +228,3 @@ pub(crate) unsafe fn with_stack_rgba<R>(theme: &CardTheme, scale: f32, items: &[
     Some(res)
 }
 
-#[cfg(feature = "notify-preview")]
-pub(crate) unsafe fn render_stack_rgba(theme: &CardTheme, scale: f32, items: &[RenderCard<'_>], chip: Option<([i32; 4], [i32; 4], usize, bool)>, bounds: [i32; 4]) -> Option<(Vec<u32>, i32, i32)> {
-    with_stack_rgba(theme, scale, items, chip, bounds, |px, w, h| (px.to_vec(), w, h))
-}

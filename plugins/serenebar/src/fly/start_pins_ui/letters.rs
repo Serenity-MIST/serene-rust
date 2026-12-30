@@ -315,9 +315,6 @@ mod tests {
 
     #[test]
     fn start_rects_emit_clickable_headers_and_letter_grid_jump_and_dismissal() {
-        if crate::mac() || crate::win7() {
-            return;
-        }
         struct Restore {
             apps: Vec<AppEntry>,
             pins: crate::start_pins::PinLayout,

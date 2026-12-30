@@ -126,18 +126,18 @@ mod tests {
 
     #[test]
     fn desktop_follows_the_bars_current_edge() {
-        use serene_common::style::{Side, Style};
+        use serene_common::style::Side;
         let top = super::RECT { left: 0, top: 0, right: 1920, bottom: 34 };
         let top_hidden = super::RECT { left: 0, top: -34, right: 1920, bottom: 0 };
         let bottom = super::RECT { left: 0, top: 1046, right: 1920, bottom: 1080 };
         let bottom_hidden = super::RECT { left: 0, top: 1080, right: 1920, bottom: 1114 };
-        assert_eq!(super::bar_strips(Side::Top, Style::Normal, false, top, 1080), (34, 0));
-        assert_eq!(super::bar_strips(Side::Top, Style::Normal, false, top_hidden, 1080), (34, 0));
-        assert_eq!(super::bar_strips(Side::Bottom, Style::Normal, false, bottom, 1080), (0, 34));
-        assert_eq!(super::bar_strips(Side::Bottom, Style::Normal, false, bottom_hidden, 1080), (0, 34));
-        assert_eq!(super::bar_strips(Side::Top, Style::Tiling, false, top, 1080), (34, 0));
-        assert_eq!(super::bar_strips(Side::Bottom, Style::Tiling, false, bottom, 1080), (0, 34));
-        assert_eq!(super::bar_strips(Side::Top, Style::Normal, true, top, 1080), (0, 0));
+        assert_eq!(super::bar_strips(Side::Top, false, top, 1080), (34, 0));
+        assert_eq!(super::bar_strips(Side::Top, false, top_hidden, 1080), (34, 0));
+        assert_eq!(super::bar_strips(Side::Bottom, false, bottom, 1080), (0, 34));
+        assert_eq!(super::bar_strips(Side::Bottom, false, bottom_hidden, 1080), (0, 34));
+        assert_eq!(super::bar_strips(Side::Top, false, top, 1080), (34, 0));
+        assert_eq!(super::bar_strips(Side::Bottom, false, bottom, 1080), (0, 34));
+        assert_eq!(super::bar_strips(Side::Top, true, top, 1080), (0, 0));
 
         // Side bar strips (visible, mid-slide, fullscreen-slid-off, autohide, and secondary monitors).
         let left = super::RECT { left: 0, top: 0, right: 90, bottom: 2160 };

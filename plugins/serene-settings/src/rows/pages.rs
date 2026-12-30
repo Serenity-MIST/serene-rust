@@ -179,13 +179,10 @@ pub(crate) fn page_visible(page: usize) -> bool {
 
 pub(super) fn personalization_rows() -> Vec<Row> {
     let head = |s: &str| Row::Header(s.into());
-    let mut rows = look::appearance_rows();
-    rows.extend(look::colors::rows());
+    let mut rows = look::accent_rows();
     rows.push(head(t!("Панель и рабочий стол Serene", "Serene bar & desktop", ar: "شريط وسطح مكتب Serene", ja: "Serene バーとデスクトップ", pt: "Barra e área de trabalho do Serene", zh: "Serene 任务栏与桌面", cs: "Lišta a plocha Serene", es: "Barra y escritorio de Serene", de: "Serene-Leiste & Desktop", fr: "Barre et bureau Serene", tr: "Serene çubuğu ve masaüstü", tw: "Serene 工作列與桌面", ko: "Serene 표시줄 및 바탕 화면", uk: "Панель і робочий стіл Serene", pl: "Pasek i pulpit Serene")));
     rows.extend(look::personal_rows());
     rows.push(serenebar_opts::tiler::row());
-    rows.push(hinted(Row::Switch(t!("Кнопка «Мини» (Ctrl+M)", "Show Mini button (Ctrl+M)", ar: "إظهار زر العرض المصغّر (Ctrl+M)", ja: "ミニボタンを表示 (Ctrl+M)", pt: "Mostrar botão Mini (Ctrl+M)", zh: "显示迷你按钮 (Ctrl+M)", cs: "Zobrazit tlačítko Mini (Ctrl+M)", es: "Mostrar botón Mini (Ctrl+M)", de: "Mini-Schaltfläche anzeigen (Strg+M)", fr: "Afficher le bouton Mini (Ctrl+M)", tr: "Mini düğmesini göster (Ctrl+M)", tw: "顯示迷你按鈕 (Ctrl+M)", ko: "미니 버튼 표시 (Ctrl+M)", uk: "Кнопка «Міні» (Ctrl+M)", pl: "Pokazuj przycisk Mini (Ctrl+M)").into(), || Some(crate::mini::button_visible()), Op::MiniButton),
-                    t!("Показывает кнопку компактного окна настроек в заголовке", "Shows the compact Mini window toggle in the title bar", ar: "يعرض زر التبديل إلى النافذة المصغرة في شريط العنوان", ja: "タイトルバーにコンパクトなミニウィンドウ切替ボタンを表示します", pt: "Mostra o botão da janela compacta Mini na barra de título", zh: "在标题栏显示紧凑迷你窗口切换按钮", es: "Muestra el botón de la ventana compacta Mini en la barra de título", de: "Zeigt die Schaltfläche für das kompakte Mini-Fenster in der Titelleiste", fr: "Affiche le bouton de fenêtre compacte Mini dans la barre de titre", tr: "Başlık çubuğunda kompakt Mini pencere düğmesini gösterir", tw: "在標題列顯示精簡迷你視窗切換按鈕", ko: "제목 표시줄에 컴팩트 미니 창 전환 버튼을 표시합니다", uk: "Показує кнопку компактного вікна налаштувань у заголовку", pl: "Pokazuje przycisk kompaktowego okna Mini na pasku tytułu")));
     rows.extend(startmenu_rows::rows());
     crate::deskicon_rows::append(&mut rows); // desktop icons controlled by Windows' desktop icon settings
     rows.extend([

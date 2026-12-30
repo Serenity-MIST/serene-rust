@@ -22,34 +22,6 @@ thread_local! {
     pub(super) static SEEN: std::cell::RefCell<Vec<isize>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// Windows 7 labels a button with the app's name (which the taskbar groups by), not one window's title. A pinned
-/// button carries its name even before it runs.
-unsafe fn win7_label(pin: Option<usize>, w: HWND) -> String {
-    if let Some(p) = pin {
-        let (target, aumid, doc_stem) = PINS.with_borrow(|pins| pins.get(p).map(|p| {
-            let stem = if !p.file_manager && pinmatch::pin_document(&p.target, &p.args).is_some() {
-                std::path::Path::new(&wstr_of(&p.lnk)).file_stem().unwrap_or_default().to_string_lossy().into_owned()
-            } else { String::new() };
-            (p.target.clone(), p.aumid.clone(), stem)
-        }).unwrap_or_default());
-        if !doc_stem.is_empty() { return doc_stem; }
-        if !target.is_empty() { return art::app_name(&target); }
-        let name = art::real_name("", null_mut(), &aumid);
-        if !name.is_empty() { return name; }
-    }
-    if w.is_null() {
-        return String::new();
-    }
-    let exe = exe_of(w);
-    let id = win_meta(w).0;
-    let name = art::real_name(&exe, w, &id);
-    if !name.is_empty() {
-        name
-    } else {
-        win_title(w)
-    }
-}
-
 pub(super) fn note_seen(seen: &mut Vec<isize>, wins: &[isize]) {
     // z-order, top first: the oldest is usually at the bottom
     super::order::refresh(seen, wins, wins.iter().rev());

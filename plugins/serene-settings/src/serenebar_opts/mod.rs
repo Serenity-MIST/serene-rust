@@ -11,7 +11,7 @@ pub(crate) mod tiler;
 pub(crate) mod sections;
 mod sections_more;
 
-pub(crate) use cards::{card_texts, card_at, card_count, card_rect, click_card, close_view, go_cards, home_max_scroll, is_home, open_view, page_title, paint_home, refresh_index, subtitle, with_index};
+pub(crate) use cards::{card_texts, click_card, close_view, go_cards, is_home, open_view, page_title, refresh_index, with_index};
 
 /// Toggle descriptors for `Op::BarFlag(id)`: `(file, inverted)`.
 /// Special IDs handled explicitly: 0 (Island), 1 (IslandHud), 47 (PrtScRegion), 49/50 (ShotClip/File), 53..=57 (clock).
@@ -80,7 +80,6 @@ const FLAGS: &[(usize, &str, bool)] = &[
     (98, "serenebar-no-bar-hibernate.txt", true),
     (99, "serenebar-join-copies.txt", false), // 90..=96 are the Start power buttons, 97 the tiler
     (102, "serenebar-cal-jump.txt", true), (108, "serenebar-no-aot-border.txt", true), // on: the months glide; accent border on always-on-top windows
-    (109, "serenebar-opaque-maximized.txt", false), // 1: bar turns 100% opaque while a window is maximized on its monitor (#4153)
     (110, "serenebar-no-tray-line.txt", false), // 1: no hairline between the app buttons and the tray side
 ];
 fn appdata_dir() -> Option<PathBuf> {
@@ -641,20 +640,6 @@ mod tests {
         assert_eq!(read_opt_in(&dir, "serenebar-widget-vram.txt"), None);
         assert!(!dir.join("serenebar-widget-vram.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn opaque_maximized_flag_is_unique_defaults_off_and_exposed_on_taskbar_page() {
-        let mut seen = std::collections::HashSet::new();
-        for &(id, _, _) in FLAGS {
-            assert!(seen.insert(id), "duplicate flag id {id}");
-        }
-        assert!(FLAGS.contains(&(109, "serenebar-opaque-maximized.txt", false)));
-        assert!(!(START_POWER_FLAG_BASE..=96).contains(&109));
-        assert_ne!(109, tiler::FLAG);
-        assert!(editors::extra_flag_state(109).is_none());
-        let taskbar = sections::rows_for(cards::SerenebarView::Taskbar);
-        assert!(taskbar.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::BarFlag(109))))));
     }
 
     #[test]

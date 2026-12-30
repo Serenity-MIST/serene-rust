@@ -1,33 +1,5 @@
-//! What the older drawing code paints for the other window, and the programs' icons.
+//! Clicks in a drawing, the programs' icons and the wallpapers as pixels.
 use super::*;
-
-/// Draws the picture that starts at `row`, `scale` 1.0 at 100 %.
-pub fn picture(row: usize, scale: f32) -> Option<Picture> {
-    let dpi = (96.0 * scale).round() as i32;
-    let before = APP.with_borrow(|a| a.dpi);
-    let used = |dpi: i32| {
-        APP.with_borrow_mut(|a| a.dpi = dpi);
-        refresh_fonts();
-    };
-    used(dpi);
-    let pic = APP.with_borrow(|a| {
-        let rows = &a.pages.get(a.page)?.rows;
-        let n = picture_rows(rows, row).max(1);
-        let p = |v: i32| v * dpi / 96;
-        let (l, r) = col(p(WIDE), dpi);
-        let top = p(ROWS_TOP + row_top(rows, row));
-        let high = p(rows[row..row + n].iter().map(row_height).sum());
-        let t = theme();
-        paint_alpha(p(WIDE), high, l..r, t.card, |dc| unsafe {
-            let view = RECT { left: 0, top: 0, right: p(WIDE), bottom: high };
-            let mut ink = Ink::new(view, 1.0);
-            paint_rows(dc, a, t, view, top, None, &mut ink);
-            ink.flush(dc, view, a);
-        })
-    });
-    used(before);
-    pic
-}
 
 /// A click in the picture at `x`, `y`, as parts of its width and height.
 pub fn press_picture(row: usize, x: f32, y: f32, event: Mouse) {
@@ -69,12 +41,21 @@ pub(super) fn of_file(file: Option<&std::path::Path>, w: i32, h: i32) -> Option<
     Some(Picture { wide: w as u32, high: h as u32, bgra })
 }
 
+/// A 32-bit picture in memory (top row first) and its pixels.
+unsafe fn dib(like: HDC, w: i32, h: i32) -> Option<(HBITMAP, *mut u32)> {
+    let mut bi: BITMAPINFO = std::mem::zeroed();
+    bi.bmiHeader = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, ..std::mem::zeroed() };
+    let mut bits = null_mut();
+    let bmp = CreateDIBSection(like, &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+    (!bmp.is_null()).then_some((bmp, bits as *mut u32))
+}
+
 /// What `draw` paints on a ground of `ground` (0x00BBGGRR), as pixels.
 fn dib_of(w: i32, h: i32, ground: u32, draw: impl FnOnce(HDC)) -> Option<Vec<u8>> {
     unsafe {
         let screen = GetDC(null_mut());
         let mem = CreateCompatibleDC(screen);
-        let made = glass::dib(screen, w.max(1), h.max(1));
+        let made = dib(screen, w.max(1), h.max(1));
         ReleaseDC(null_mut(), screen);
         let Some((bmp, bits)) = made else { DeleteDC(mem); return None };
         let old = SelectObject(mem, bmp as _);
@@ -101,19 +82,6 @@ fn cut_out(black: &[u8], white: &[u8]) -> Vec<u8> {
         out.extend([full(b[0]), full(b[1]), full(b[2]), a]);
     }
     out
-}
-
-/// The columns `cut` of `draw` on the colour of a card, which becomes transparent where nothing else was painted.
-fn paint_alpha(w: i32, h: i32, cut: std::ops::Range<i32>, card: u32, draw: impl FnOnce(HDC)) -> Option<Picture> {
-    let px = dib_of(w, h, card, draw)?;
-    let ground = [(card >> 16) as u8, (card >> 8) as u8, card as u8];
-    let mut bgra = Vec::with_capacity(((cut.end - cut.start) * h * 4) as usize);
-    for line in px.chunks_exact(w as usize * 4) {
-        for p in line[cut.start as usize * 4..cut.end as usize * 4].as_chunks::<4>().0 {
-            bgra.extend(if [p[0], p[1], p[2]] == ground { [0; 4] } else { [p[0], p[1], p[2], 255] });
-        }
-    }
-    Some(Picture { wide: (cut.end - cut.start) as u32, high: h as u32, bgra })
 }
 
 #[cfg(test)]

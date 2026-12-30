@@ -63,12 +63,11 @@ const TRUSTED_MS_SIGNERS: [&str; 5] = [
 ];
 
 /// Относительные пути собственных программ Serene внутри защищённой папки `%ProgramFiles%`.
-const SERENE_EXES: [&str; 23] = [
+const SERENE_EXES: [&str; 22] = [
     r"serene\serene.exe",
     r"serene\serene updater.exe",
     r"serenebar\serenebar.exe",
     r"serenebar\serenekeys.exe",
-    r"serenebar\oxid-settings.exe",
     r"serenebar\rusty-lyrics.exe",
     r"serene-desktop\serene-desktop.exe",
     r"serene-desktop\serene-session.exe",

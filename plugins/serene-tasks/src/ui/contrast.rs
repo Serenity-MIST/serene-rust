@@ -43,7 +43,7 @@ mod tests {
         for dark in [true, false] {
             let th = theme(dark);
             // the titles over busy columns: the plain secondary colour is lost there
-            assert!(th.dim.contrast(heat(&th, 65.0, 100.0)) < 2.5);
+            assert!(th.dim.contrast(heat(&th, 65.0, 100.0)) < MIN_CONTRAST);
             let mut backs = vec![th.bg, th.hover, th.sel];
             for load in 0..=100 {
                 let h = heat(&th, load as f64, 100.0);

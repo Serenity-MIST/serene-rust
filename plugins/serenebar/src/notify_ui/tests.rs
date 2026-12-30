@@ -32,16 +32,15 @@ fn anchor_side(mode: PresentMode, edge: BarEdge, side: NotifySide, scale: f32, b
         BarEdge::Left => ([60, 0, 1920, 1080], [0, 0, 56, 1080]),
         BarEdge::Right => ([0, 0, 1860, 1080], [1864, 0, 1920, 1080]),
     };
-    AnchorInput { mon, work, bar, bar_visible, edge, mode, side, scale, square: false, dock_r: 28.0 * scale }
+    AnchorInput { mon, work, bar, bar_visible, edge, mode, side, scale, dock_r: 28.0 * scale }
 }
 
 #[test]
 fn mode_for_selects_standard_only_for_plain_full_bar() {
-    assert_eq!(mode_for(false, false, false, false), PresentMode::Standard);
-    assert_eq!(mode_for(true, false, false, false), PresentMode::Floating);
-    assert_eq!(mode_for(false, true, false, false), PresentMode::Floating);
-    assert_eq!(mode_for(false, false, true, false), PresentMode::Floating);
-    assert_eq!(mode_for(false, false, false, true), PresentMode::Floating);
+    assert_eq!(mode_for(false, false, false), PresentMode::Standard);
+    assert_eq!(mode_for(true, false, false), PresentMode::Floating);
+    assert_eq!(mode_for(false, true, false), PresentMode::Floating);
+    assert_eq!(mode_for(false, false, true), PresentMode::Floating);
 }
 
 #[test]
@@ -83,7 +82,7 @@ fn standard_mode_honors_left_and_right_across_edges_multimon_and_dpi() {
         let mon = [-2560, -200, 0, 1240];
         let work = [-2560, -200, 0, 1240 - s(48, scale)];
         for side in [NotifySide::Left, NotifySide::Right] {
-            let inp = AnchorInput { mon, work, bar: [-2560, work[3], 0, 1240], bar_visible: true, edge: BarEdge::Bottom, mode: PresentMode::Standard, side, scale, square: false, dock_r: 0.0 };
+            let inp = AnchorInput { mon, work, bar: [-2560, work[3], 0, 1240], bar_visible: true, edge: BarEdge::Bottom, mode: PresentMode::Standard, side, scale, dock_r: 0.0 };
             let lay = stack_rects(&inp, &[s(96, scale)], 0);
             assert!(lay.bounds[0] >= mon[0] && lay.bounds[2] <= mon[2], "stays on negative-origin monitor at {scale}");
             assert!(lay.bounds[1] >= mon[1] && lay.bounds[3] <= mon[3]);
@@ -185,7 +184,7 @@ fn long_dock_falls_back_above_endpoint_and_stays_inside_monitor() {
         mode: PresentMode::Floating,
         side: NotifySide::Right,
         scale: 1.5, // mixed-DPI secondary monitor
-        square: false,
+       
         dock_r: 28.0,
     };
     let lay = stack_rects(&long_dock, &[168], 0);
@@ -673,87 +672,9 @@ fn leaving_cards_reserve_stack_height_to_prevent_overlap_during_promotion() {
     // Once the leaving card finishes exiting, active (140 px) + pending (150 px) + gap (10 px) = 300 px <= 382 px fit cleanly.
     let after_exit = [(140, false), (150, false)];
     assert_eq!(fit_active_with_leaving(work, &after_exit, 1.0, false), 2);
-    let inp = AnchorInput { mon: [0, 0, 1280, 450], work, bar: [340, 410, 940, 446], bar_visible: true, edge: BarEdge::Bottom, mode: PresentMode::Floating, side: NotifySide::Right, scale: 1.0, square: false, dock_r: 18.0 };
+    let inp = AnchorInput { mon: [0, 0, 1280, 450], work, bar: [340, 410, 940, 446], bar_visible: true, edge: BarEdge::Bottom, mode: PresentMode::Floating, side: NotifySide::Right, scale: 1.0, dock_r: 18.0 };
     let lay = stack_rects(&inp, &[140, 150], 0);
     assert!(lay.cards[1].target[3] <= lay.cards[0].target[1], "zero overlap after promotion");
-}
-
-#[cfg(feature = "notify-preview")]
-#[test]
-fn preview_tracks_pending_uids_promotes_by_measured_height_prunes_stale_and_handles_body_clicks() {
-    use super::measure::fallback_measure;
-    use super::preview_export::{body_click_dismisses, promote_fitting_in, prune_stale};
-    use std::collections::HashMap;
-
-    let work = [0, 0, 1280, 460]; // tight height forcing pending queue for mixed heights
-    let mut q = NotifyQueue::new();
-    let mut measures = HashMap::new();
-    let mut anims = HashMap::new();
-    let t0 = Instant::now();
-
-    // Push 6 simultaneous mixed-height cards (more than MAX_VISIBLE = 4).
-    let heights = [120, 160, 110, 180, 140, 90];
-    let mut uids = Vec::new();
-    for (i, &h) in heights.iter().enumerate() {
-        let src = if i == 1 {
-            ToastSource::ScreenshotAuto { capture_id: 99, copied: true, w: 1920, h: 1080, has_bmp: true }
-        } else {
-            ToastSource::App { notif_id: i as u32, aumid: "Discord!App".into() }
-        };
-        let c = ToastCard::new(src, "Discord".into(), format!("Note {i}"), "body".into(), "12:00".into(), DEFAULT_TIMEOUT_MS);
-        let mut m = fallback_measure(&c, 364, 1.0);
-        m.height = h;
-        let evicted = q.push(c, MAX_VISIBLE);
-        let uid = q.last_uid();
-        uids.push(uid);
-        measures.insert(uid, m);
-        prune_stale(&mut measures, &mut anims, &evicted);
-    }
-    // Cards 5 and 6 entered pending, yet their measurements must map to their OWN uids (never visible.first()).
-    assert_eq!(q.visible.len(), 4);
-    assert_eq!(q.pending.len(), 2);
-    assert_eq!(measures[&uids[4]].height, 140);
-    assert_eq!(measures[&uids[5]].height, 90);
-    assert_eq!(measures[&uids[0]].height, 120);
-
-    // Populate anims for visible cards and simulate body clicks (without launching apps).
-    for c in &q.visible {
-        let shp = super::anim::CardShape { x: 0.0, y: 0.0, w: 364.0, h: 120.0, r: 14.0 };
-        anims.insert(c.uid, CardAnim::spawn(t0, shp, shp, (0.0, 1.0), true, true));
-    }
-    assert!(body_click_dismisses(&ToastSource::App { notif_id: 1, aumid: "Discord!App".into() }));
-    assert!(body_click_dismisses(&ToastSource::ScreenshotAuto { capture_id: 1, copied: true, w: 100, h: 100, has_bmp: true }));
-    assert!(!body_click_dismisses(&ToastSource::ScreenshotAuto { capture_id: 2, copied: false, w: 100, h: 100, has_bmp: false }));
-    assert!(body_click_dismisses(&ToastSource::ScreenshotSaved { path: PathBuf::from("a.png"), size: "1 MB".into(), video: false }));
-    assert!(!body_click_dismisses(&ToastSource::Reminder));
-
-    // Rebalance for tight work height and verify excess cards move to pending without losing measurements.
-    let items_h: Vec<(i32, bool)> = q.visible.iter().map(|c| (measures[&c.uid].height, c.leaving)).collect();
-    let demoted = q.rebalance_visible(fit_active_with_leaving(work, &items_h, 1.0, q.overflow_count() > 0));
-    prune_stale(&mut measures, &mut anims, &demoted);
-    assert!(q.visible.len() < 4 && !q.pending.is_empty());
-
-    // Dismiss visible cards, wait for exit completion, verify stale entries pruned & pending cards promoted.
-    let first_vis = q.visible[0].uid;
-    assert!(q.begin_dismiss(first_vis));
-    let removed = q.remove_finished(|_, _| true, 0);
-    assert_eq!(removed.len(), 1);
-    prune_stale(&mut measures, &mut anims, &removed);
-    assert!(!measures.contains_key(&first_vis));
-    assert!(!anims.contains_key(&first_vis));
-    promote_fitting_in(&mut q, &measures, work, 1.0);
-    assert!(!q.visible.is_empty());
-    let still_active: Vec<i32> = q.visible.iter().map(|c| measures[&c.uid].height).collect();
-    let total_h: i32 = still_active.iter().sum::<i32>() + (still_active.len().saturating_sub(1) as i32) * 10;
-    assert!(total_h <= (work[3] - work[1]) - 28, "promoted stack ({total_h}) must fit work height");
-
-    // Repeated preview Clear All leaves zero stale measurements or animations after exit.
-    let dropped = q.dismiss_all();
-    prune_stale(&mut measures, &mut anims, &dropped);
-    let gone = q.remove_finished(|_, _| true, 0);
-    prune_stale(&mut measures, &mut anims, &gone);
-    assert!(q.visible.is_empty() && q.pending.is_empty());
-    assert!(measures.is_empty() && anims.is_empty());
 }
 
 #[test]
@@ -882,9 +803,9 @@ fn unified_action_margin_button_metrics_and_timestamp_spacing_across_providers()
 }
 
 #[test]
-fn lagoon_40_theme_has_no_opacity_clamp_and_applies_glow_tint() {
+fn a_see_through_theme_has_no_opacity_clamp() {
     use super::draw::CardTheme;
-    use super::liquid_draw::{ThemeColors, eval_glow_rgb, rgb_of};
+    use super::liquid_draw::{ThemeColors};
     use serene_common::style::rgb;
 
     let mut th = CardTheme {
@@ -892,17 +813,12 @@ fn lagoon_40_theme_has_no_opacity_clamp_and_applies_glow_tint() {
         accent: rgb(45, 212, 191), on_accent: rgb(6, 30, 34), text: rgb(226, 250, 247),
         dim: rgb(128, 176, 178), good: serene_common::style::GOOD,
         warn: serene_common::style::WARN, bad: serene_common::style::BAD,
-        square: false, glass: false, light: false, opacity: 40,
-        glows: serene_common::style::Style::Lagoon.glows(),
+        light: false, opacity: 40,
     };
     let tc = ThemeColors::from_theme(&th, 1.0);
     assert_eq!(tc.surf_a.round() as u8, 102); // exact parity with bar_alpha_of(40) == 102 (no .max(78) clamp)
     assert!((160.0..180.0).contains(&tc.card_a), "card_a={} stays translucent below V5.3 .max(78)", tc.card_a);
     assert_eq!(tc.mask_boost, 0.0, "no alpha=255 border_hide arc seam on translucent dock");
-    let base = rgb_of(th.bg);
-    let corner_glow = eval_glow_rgb(base, tc.glows.unwrap(), 0.05, 0.0, 364.0, 100.0);
-    assert_ne!(corner_glow, base, "Lagoon glow tint should brighten corner surface");
-    assert!(((corner_glow >> 8) & 255) > ((base >> 8) & 255)); // turquoise green shift
     th.opacity = 15;
     assert_eq!(ThemeColors::from_theme(&th, 1.0).surf_a.round() as u8, 38); // no .clamp(40, 100)
     th.opacity = 97;

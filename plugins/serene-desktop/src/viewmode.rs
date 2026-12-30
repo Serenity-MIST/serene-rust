@@ -6,8 +6,8 @@ use super::*;
 pub(super) const SMALL: i32 = 16;
 /// Saved size sentinel for "List" view (`l` in folders.txt): never collides with `THUMB_SIZES`.
 pub(super) const LIST_SIZE: i32 = 0;
-/// Menu ids: `FIRST + i` is `VIEWS[i]`, then List, Details and the View toggles (kept strictly below `ownstyle::FIRST`
-/// and disjoint from `desktop/menu.rs`'s 1..=99 ids; `FIRST..=date_format::LAST` covers the View commands).
+/// Menu ids: `FIRST + i` is `VIEWS[i]`, then List, Details and the View toggles (disjoint
+/// from `desktop/menu.rs`'s 1..=99 ids; `FIRST..=date_format::LAST` covers the View commands).
 pub(super) const FIRST: usize = 200;
 pub(super) const LIST: usize = FIRST + VIEWS.len();
 pub(super) const DETAILS: usize = LIST + 1;
@@ -91,7 +91,6 @@ pub(super) unsafe fn append(m: HMENU) {
         menu::item(m, ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
         menu::item(m, SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
         date_format::append(m);
-        ownstyle::append(m);
     }
 }
 
@@ -135,7 +134,7 @@ pub(super) fn drop_down(h: HWND) {
         append(m);
         menu::track_at(h, m, ui::view_menu_anchor())
     };
-    if id as usize >= ownstyle::FIRST { ownstyle::pick(h, id as usize) } else if id > 0 { pick(h, id as usize); }
+    if id > 0 { pick(h, id as usize); }
 }
 
 #[cfg(test)]
@@ -150,12 +149,11 @@ mod tests {
     }
 
     #[test]
-    fn view_menu_ids_are_covered_and_disjoint_from_ownstyle() {
+    fn view_menu_ids_are_covered() {
         let range = FIRST..=CHECKS;
         for id in [FIRST, LIST, DETAILS, APPLY_ALL, COMPACT_VIEW, ZEBRA_ROWS, SMOOTH_SCROLL, NAV_ICONS, FIT_COLUMNS, TYPE_BADGES, ICONS_ONLY, SHORTCUT_ARROWS, CHECKS] {
             assert!(range.contains(&id), "{id} must stay inside FIRST..=CHECKS");
         }
-        const { assert!(CHECKS < ownstyle::FIRST, "View menu ids must stay below ownstyle::FIRST") };
         const { assert!(FIRST >= 100, "View menu ids must not collide with folder menu ids 1..=99") };
     }
 }

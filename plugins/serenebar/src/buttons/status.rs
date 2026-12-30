@@ -143,9 +143,8 @@ pub(crate) fn refresh_status() {
             hide_taskbar_if_shown();
         }
         let pop = should_pop_toasts(up, tray_vis, shell_exp, native_host, toast_mode_from_opt(opt(Opt::NoToasts)));
-        let mac_bell = false;
         notif::set_pop_allowed(pop);
-        if should_poll_notifs(pop, false) {
+        if pop {
             notif_watch::ensure_started();
             if n % 4 == 1 {
                 notif::poll(pop);

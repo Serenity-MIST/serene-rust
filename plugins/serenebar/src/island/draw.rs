@@ -11,12 +11,11 @@ pub(crate) fn encode_island_opacity(pct: Option<u8>) -> u32 {
     pct.map_or(0, |v| v.min(100) as u32 + 1)
 }
 /// Resolves Dynamic Island opacity (`0..=100`) from taskbar opacity and `Opt::IslandOpacity`.
-/// Unset (`0`) keeps the legacy behavior: follows `bar_opacity` (floored at 40% so a clear bar does not hide
-/// the island), or 100% in the macOS/Oxid style. Explicit values (`1..=101`) apply verbatim in every style.
-pub(crate) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32, is_mac: bool) -> u8 {
+/// Unset (`0`) follows `bar_opacity` (floored at 40% so a clear bar does not hide the island).
+/// Explicit values (`1..=101`) apply verbatim.
+pub(crate) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32) -> u8 {
     match decode_island_opacity(island_opt) {
         Some(explicit) => explicit,
-        None if is_mac => 100,
         None => bar_opacity.clamp(40, 100),
     }
 }
@@ -85,7 +84,7 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
     let inset = sc(1).max(1) as f32;
     let (iy, ih) = if notch() { (0.0, h as f32 - inset) } else { (inset, h as f32 - 2.0 * inset) };
     gp_rounded(dc, inset, iy, w as f32 - 2.0 * inset, ih, (radius - 2.0 * inset).max(1.0), notch(), 0xFF00_0000 | dib(bg));
-    let see = resolve_island_opacity(i18n::style::bar_opacity(), crate::opt(Opt::IslandOpacity), false);
+    let see = resolve_island_opacity(i18n::style::bar_opacity(), crate::opt(Opt::IslandOpacity));
     let bg_a = opacity_to_alpha(see);
     let interactive = ST.with_borrow(|s| !s.through);
     let eff_bg_a = if interactive { bg_a.max(1) } else { bg_a };

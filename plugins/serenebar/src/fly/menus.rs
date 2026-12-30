@@ -192,8 +192,6 @@ pub(crate) fn bar_menu_label(i: crate::barmenu::Item, op: u8) -> String {
 pub(crate) fn available(i: crate::barmenu::Item) -> bool {
     use crate::barmenu::Item as B;
     match i {
-        // Oxid's own settings (a program next to the bar), an item of the same menu on the macOS style
-        B::Oxid => false,
         B::Purge => crate::purge_installed(),
         B::Opacity => true,
         B::QuickSettings => crate::opt(Opt::NoNet) != 0 && crate::opt(Opt::NoSound) != 0,
@@ -282,12 +280,6 @@ pub fn context_menu(x: i32) {
                 let next = steps.iter().position(|&v| v == op).map_or(0, |k| (k + 1) % steps.len());
                 i18n::style::set_bar_opacity(steps[next]);
                 crate::settings::relook(false);
-            }
-            Some(B::Oxid) => {
-                let glass = std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).filter(|p| p.exists());
-                if let Some(exe) = glass.as_ref() {
-                    let _ = serene_common::launch::executable_args(exe, &[]); // as the session user when the bar runs elevated
-                }
             }
             Some(B::Purge) => crate::open_purge(),
             Some(B::CloseBar) => crate::close_bar(), // quits the bar, brings the Windows taskbar back

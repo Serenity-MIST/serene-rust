@@ -26,22 +26,7 @@ pub struct Thumb {
     pub bin: Option<bool>,
 }
 
-/// A look of the suite, by the colours a small screen of it is drawn with (0x00BBGGRR).
-#[derive(Clone, PartialEq, Debug)]
-pub struct Look {
-    pub name: &'static str,
-    pub chosen: bool,
-    pub square: bool,
-    pub ground: u32,
-    pub text: u32,
-    pub dim: u32,
-    pub bar: u32,
-    pub accent: u32,
-}
-
 pub enum Drawn {
-    /// One line of looks and how many fit in one.
-    Looks(Vec<Look>, usize),
     /// Bottom, top, left, right: the names, and where the taskbar is.
     Positions([&'static str; 4], usize),
     /// Restart, hibernate and shut down in their order; a click on one moves it on.
@@ -60,14 +45,14 @@ pub enum Drawn {
 /// The width of the drawing in the hidden window at 100 %.
 fn wide_of() -> i32 { let (l, r) = col(WIDE, 96); r - l }
 
-/// What the picture that starts at `row` is made of. None: only [`picture`] can show it.
+/// What the picture that starts at `row` is made of.
 pub fn drawn(row: usize) -> Option<Drawn> {
     APP.with_borrow(|a| Some(match a.pages.get(a.page)?.rows.get(row)? {
         Row::Arrange(0) => {
             let half = wide_of() / 2 - 16;
             Drawn::Displays(displays(&a.layout, a.arr.as_ref().map(|d| (d.idx, d.cur)), display::selected_index(), RECT { left: -half, top: 10 - ROW_H * 2, right: half, bottom: ROW_H * 2 - 10 }))
         }
-        Row::Swatches(0) => Drawn::Circles(look::circles().to_vec()),
+        Row::Swatches(0) => Drawn::Circles(look::circles()),
         Row::Walls(line, 0) => {
             let playing = serene_common::live_wallpaper::Live::load();
             Drawn::Thumbs(line.iter().map(|v| {
@@ -79,14 +64,6 @@ pub fn drawn(row: usize) -> Option<Drawn> {
             let (file, when) = backdrop::shown(&serene_common::live_wallpaper::Live::load());
             let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
             Drawn::Desktop(file, when, w as f32 / h.max(1) as f32)
-        }
-        Row::Styles(k) if k % 2 == 0 => {
-            let from = *k as usize / 2 * look::GALLERY_COLS;
-            let now = serene_common::style::bar_style();
-            Drawn::Looks(serene_common::style::ALL.iter().skip(from).take(look::GALLERY_COLS).map(|&s| {
-                let p = serene_common::style::base_pal(s);
-                Look { name: s.title(), chosen: s == now, square: false, ground: p.bg, text: p.text, dim: p.dim, bar: p.active, accent: p.accent }
-            }).collect(), look::GALLERY_COLS)
         }
         Row::BarPosition(0) => Drawn::Positions(position_ui::names(), position_ui::current()),
         Row::PowerOrder => Drawn::Power(position_ui::power_title(), position_ui::power_names()),
@@ -125,9 +102,6 @@ pub fn press_thumb(row: usize, i: usize, bin: bool) {
     let r = if bin { live::trash(view, 96) } else { RECT { bottom: view.bottom + 16, ..view } };
     click(row, (r.left + r.right) as f32 / 2.0 / wide_of() as f32, (r.top + r.bottom) as f32 / 2.0 / (ROW_H * 2) as f32);
 }
-
-/// A click on the look `i` of a line of them.
-pub fn press_look(row: usize, i: usize) { click(row, (i as f32 + 0.5) / look::GALLERY_COLS as f32, 0.3) }
 
 /// A click on one of the four places of the taskbar.
 pub fn press_position(row: usize, i: usize) { click(row, position_ui::middle(i, wide_of()) as f32 / wide_of() as f32, 0.3) }

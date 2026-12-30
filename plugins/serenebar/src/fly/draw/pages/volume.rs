@@ -61,7 +61,7 @@ pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: 
     // Mute speaker button
     g(Act::Mute, RECT { top: mute_rc.top + sc(2), bottom: mute_rc.bottom - sc(2), ..mute_rc }, pal().bg, mix(card, pal().text, 0.08), sc(36));
     SelectObject(dc, f_glyph);
-    crate::status::themes::control(dc, if muted || vol == 0 { "\u{E74F}" } else { "\u{E767}" }, mute_rc, if muted { BAD } else { mix(pal().dim, icon_ink(), 0.5) }, DT_CENTER);
+    crate::status::themes::control(dc, if muted || vol == 0 { "\u{E74F}" } else { "\u{E767}" }, mute_rc, if muted { BAD } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
 
     // Interactive volume track + percentage readout
     track(dc, vol_rc, vpct as f32 / 100.0);

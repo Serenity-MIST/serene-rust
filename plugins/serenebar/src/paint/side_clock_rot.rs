@@ -53,7 +53,7 @@ pub(super) unsafe fn rot_clock_h() -> i32 {
     if line.is_empty() {
         return sc(vert_clock_height(false, 100));
     }
-    let key = (line.clone(), SCALE.get().to_bits(), opt(Opt::FontPct), style().name(), ui_face());
+    let key = (line.clone(), SCALE.get().to_bits(), opt(Opt::FontPct), ui_face());
     if let Some(h) = ROT_H.with_borrow(|r| r.as_ref().filter(|(k, _)| *k == key).map(|(_, h)| *h)) {
         return h;
     }

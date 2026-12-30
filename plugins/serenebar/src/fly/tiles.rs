@@ -15,7 +15,6 @@ pub(super) fn size(k: Kind) -> (i32, i32) {
         Kind::Mixer => mixer::mixer_size(),
         Kind::Start => (start_w(), start_h()),
         Kind::Menu => (mw(), menu_rows().1),
-        Kind::Tools => crate::fly::draw::tools_size(),
     }
 }
 
@@ -120,7 +119,7 @@ pub(super) fn slot_size(p: usize) -> (i32, i32) {
     (TILE_W, TILE_H)
 }
 
-/// Non-Oxid tile sub-rectangles at logical top-left `(l, t)`: icon badge, corner button and VPN quit cross.
+/// Tile sub-rectangles at logical top-left `(l, t)`: icon badge, corner button and VPN quit cross.
 pub(super) fn tile_badge_rect(l: i32, t: i32) -> RECT { r(l + 10, t + 10, l + 44, t + 44) }
 pub(super) fn tile_more_rect(l: i32, t: i32) -> RECT { r(l + 66, t + 8, l + 96, t + 38) }
 pub(super) fn tile_vpn_quit_rect(l: i32, t: i32) -> RECT { r(l + 44, t + 12, l + 66, t + 34) }
@@ -176,27 +175,16 @@ pub(super) fn moved(mut o: [u8; TILES as usize], tile: u8, onto: u8) -> [u8; TIL
     o
 }
 
-thread_local! {
-    static ORDER_OXID: Cell<Option<bool>> = const { Cell::new(None) };
-}
-
 pub(super) fn order() -> [u8; TILES as usize] {
-    let oxid = false;
-    if ORDER_OXID.get() == Some(false) {
-        if let Some(o) = ORDER.get() {
-            return o;
-        }
-    }
+    if let Some(o) = ORDER.get() { return o; }
     let saved = std::fs::read_to_string(order_file()).unwrap_or_default();
     let o = parse_order(&saved);
     ORDER.set(Some(o));
-    ORDER_OXID.set(Some(false));
     o
 }
 
 pub(super) fn set_order(o: [u8; TILES as usize]) {
     ORDER.set(Some(o));
-    ORDER_OXID.set(Some(false));
     let f = order_file();
     let _ = f.parent().map(std::fs::create_dir_all);
     let _ = serene_common::files::save(f, o.map(|i| i.to_string()).join(" "));

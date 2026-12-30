@@ -27,7 +27,7 @@ pub use bar::{
 pub use dwm::{dark_title_bar_attr, set_dark_title_bar};
 pub use font_probe::icon_face_for;
 pub use fonts::{custom_ui_font, icon_face, sans_face, set_custom_ui_font, system_font_substitute, ui_face};
-pub use light::{light, refresh_light};
+pub use light::{Ground, light, on_ground, refresh_light};
 pub use menus::{
     MENU_CORNER_D, MENU_GLYPH_PX, MENU_HOVER_R, MENU_ICON_PX, MENU_ICON_SLOT, MENU_INNER_PAD,
     MENU_OUTER_MARGIN, MENU_RIGHT_SLOT, MENU_ROW_H, MENU_SEP_H, MENU_SEP_INSET, MenuMetrics,
@@ -92,18 +92,12 @@ pub fn msg() -> u32 {
     }
 }
 
-/// The message that opens the bar's settings window, for Serene Settings (#2177). 0 when Windows gave none.
-pub fn bar_settings_msg() -> u32 {
-    static M: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-    *M.get_or_init(|| unsafe { RegisterWindowMessageW("SereneBarSettings\0".encode_utf16().collect::<Vec<u16>>().as_ptr()) })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use super::fonts::{message_face, parse_font_substitute, set_custom_ui_font_in};
     use super::bar::valid_icon_size;
-    use super::storage::{is_writable_in, keep_tmp_on_replace_error, split_atomic_target, write_file_in};
+    use super::storage::{is_writable_in, keep_tmp_on_replace_error, split_atomic_target};
     use std::path::Path;
 
     #[test]

@@ -51,7 +51,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
             let br = r(l, t, ri, b);
             g(Act::WifiBack, br, card, mix(card, pal().text, 0.1), sc(32));
             SelectObject(dc, f_glyph);
-            text(dc, "\u{E72B}", br, icon_ink(), DT_CENTER);
+            text(dc, "\u{E72B}", br, pal().text, DT_CENTER);
         }
         SelectObject(dc, f_title);
         text(dc, "Wi‑Fi", r(hdr.title[0], hdr.title[1], hdr.title[2], hdr.title[3]), pal().text, DT_LEFT);
@@ -69,7 +69,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
                 BUSY.set(true);
             } else {
                 SelectObject(dc, f_glyph);
-                text(dc, "\u{E72C}", b, icon_ink(), DT_CENTER);
+                text(dc, "\u{E72C}", b, pal().text, DT_CENTER);
             }
         }
         // switch: the track fades to the accent, a white knob glides across

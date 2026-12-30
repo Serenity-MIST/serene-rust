@@ -75,7 +75,7 @@ impl Grid {
     }
 }
 
-/// Active for every Serene theme except the Oxid dock (which keeps `art::status()`).
+/// The places of the system group.
 pub(crate) fn active() -> bool {
     true
 }

@@ -1,5 +1,4 @@
 use super::*;
-use super::favorites::favorites_lead;
 use super::layout::search_visible;
 
 #[test]
@@ -40,25 +39,11 @@ fn hidden_search_returns_for_typing_and_ime() {
 }
 
 #[test]
-fn kbd_button_visibility_and_search_row_symmetry() {
-    assert!(!kbd_button_visible(0, true));
-    assert!(kbd_button_visible(0, false));
-    assert!(kbd_button_visible(1, true));
-    assert!(kbd_button_visible(1, false));
-    assert!(!kbd_button_visible(2, true));
-    assert!(!kbd_button_visible(2, false));
+fn a_virtual_keyboard_is_not_a_physical_one() {
     assert!(is_physical_kbd_name(r"\\?\HID#VID_046D&PID_C31C#7&1234#{884b96c3-56ef-11d1-bc8c-00a0c91405dd}"));
     assert!(!is_physical_kbd_name(r"\\?\ROOT#TabTip#0000"));
     assert!(!is_physical_kbd_name(r"\\?\ROOT#VirtualKeyboard#0000"));
     assert!(!is_physical_kbd_name(""));
-    let (mag, fld, kbd) = mac_search_rects(500, true);
-    let kbd = kbd.unwrap();
-    assert_eq!(mag[0], 500 - kbd[2]); // matching left and right outer gutters
-    assert!(fld[2] < kbd[0]); // no overlap between field and button
-    assert_eq!(fld[0] - mag[2], kbd[0] - fld[2]); // matching inner gaps
-    let (mag_h, fld_h, kbd_h) = mac_search_rects(500, false);
-    assert!(kbd_h.is_none());
-    assert_eq!(mag_h[0], 500 - fld_h[2]); // field expands to the shared right gutter
 }
 
 #[test]
@@ -131,27 +116,6 @@ mod navigation_tests {
         assert_eq!(arrow_row(Some(1), false, 2, 5), 0);
     }
 
-    #[test]
-    fn favourites_lead_only_until_selection_or_search() {
-        assert!(favorites_lead(true, true, false));
-        assert!(!favorites_lead(true, true, true));
-        assert!(!favorites_lead(false, true, false));
-        assert!(!favorites_lead(true, false, false));
-    }
-
-    #[test]
-    fn enter_prefers_hover_over_default_or_keyboard_selection() {
-        assert_eq!(enter_choice(true, Some(EnterHover::App(3)), false, 0, Some(8)), EnterTarget::Row(3));
-        assert_eq!(enter_choice(true, Some(EnterHover::Favorite(4)), true, 2, None), EnterTarget::Favorite(4));
-        assert_eq!(enter_choice(false, Some(EnterHover::App(3)), false, 2, Some(8)), EnterTarget::Favorite(8));
-    }
-
-    #[test]
-    fn enter_uses_keyboard_selection_before_default_favorite() {
-        assert_eq!(enter_choice(false, None, true, 2, Some(8)), EnterTarget::Row(2));
-        assert_eq!(enter_choice(false, None, false, 0, Some(8)), EnterTarget::Favorite(8));
-        assert_eq!(enter_choice(false, None, false, 0, None), EnterTarget::Row(0));
-    }
 }
 
 #[cfg(test)]

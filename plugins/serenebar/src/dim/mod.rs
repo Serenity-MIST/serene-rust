@@ -62,7 +62,7 @@ unsafe fn own_ui_foreground() -> bool {
     // Bar Settings: the dimming stays visible while it is adjusted. A pinned snip can keep the focus for hours.
     let mut cls = [0u16; 64];
     let n = GetClassNameW(fg, cls.as_mut_ptr(), cls.len() as i32).max(0) as usize;
-    !matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "SereneBarSettings" | "SereneSnipPin")
+    !matches!(String::from_utf16_lossy(&cls[..n]).as_str(), "SereneSnipPin")
 }
 
 unsafe fn global_reveal() -> bool {

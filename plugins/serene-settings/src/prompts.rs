@@ -30,18 +30,12 @@ pub(super) unsafe fn open_prompt(hwnd: HWND, pr: Prompt) {
             Prompt::HotPass => 63,
             _ => 128,
         };
-        let mut rc: RECT = std::mem::zeroed();
-        GetClientRect(hwnd, &mut rc);
-        let (dpi, font) = APP.with_borrow(|a| (a.dpi, a.fonts[0]));
-        let (_, e) = bar(rc.right, rc.bottom, dpi);
         let style = WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32 | if key { ES_PASSWORD as u32 } else { 0 };
-        let ed = CreateWindowExW(0, wide("EDIT").as_ptr(), null(), style, e.left, e.top, e.right - e.left, e.bottom - e.top, hwnd, null_mut(), GetModuleHandleW(null()), null());
+        let ed = CreateWindowExW(0, wide("EDIT").as_ptr(), null(), style, 0, 0, 400, 30, hwnd, null_mut(), GetModuleHandleW(null()), null());
         if ed.is_null() {
             return;
         }
-        SendMessageW(ed, WM_SETFONT, font as usize, 0);
         SendMessageW(ed, EM_LIMITTEXT, limit, 0);
-        SendMessageW(ed, EM_SETMARGINS, 3, (6 * dpi / 96 * 0x10001) as isize); // left and right
         if let Prompt::Dns(prefill) | Prompt::Ipv4(prefill) = &pr {
             if !prefill.is_empty() {
                 SetWindowTextW(ed, wide(prefill).as_ptr());
@@ -51,7 +45,6 @@ pub(super) unsafe fn open_prompt(hwnd: HWND, pr: Prompt) {
         EDIT_PROC.store(SetWindowLongPtrW(ed, GWLP_WNDPROC, edit_proc as *const () as isize), std::sync::atomic::Ordering::Relaxed);
         SetFocus(ed);
         APP.with_borrow_mut(|a| (a.prompt, a.edit, a.msg) = (Some(pr), ed as isize, None));
-        InvalidateRect(hwnd, null(), 0);
     }
 }
 
@@ -189,7 +182,6 @@ pub(super) unsafe fn submit_prompt(hwnd: HWND) {
             None => {}
         }
         s.as_bytes_mut().fill(0);
-        InvalidateRect(hwnd, null(), 0);
     }
 }
 
@@ -222,7 +214,7 @@ pub(super) unsafe fn wifi_menu(hwnd: HWND, x: i32, y: i32) {
         let mut rc: RECT = std::mem::zeroed();
         GetClientRect(hwnd, &mut rc);
         let device = APP.with_borrow(|a| {
-            (!a.home).then(|| row_at_scrolled(a, rc.right, x, y)).flatten().and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
+            row_at_scrolled(a, rc.right, x, y).and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
                 Row::Item(name, _, Cmd::BtDevice(id)) => Some((name.clone(), id.clone())),
                 _ => None,
             })
@@ -251,7 +243,7 @@ pub(super) unsafe fn wifi_menu(hwnd: HWND, x: i32, y: i32) {
             return;
         }
         let hit = APP.with_borrow(|a| {
-            (!a.home).then(|| row_at_scrolled(a, rc.right, x, y)).flatten().and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
+            row_at_scrolled(a, rc.right, x, y).and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
                 Row::Wifi(n, _) if n.profile.is_some() => Some(n.clone()),
                 _ => None,
             })
@@ -274,6 +266,5 @@ pub(super) unsafe fn wifi_menu(hwnd: HWND, x: i32, y: i32) {
             _ => return,
         }
         SetTimer(hwnd, 2, 1500, None);
-        InvalidateRect(hwnd, null(), 0);
     }
 }

@@ -23,7 +23,7 @@ use std::{
 #[macro_use]
 extern crate serene_common;
 use serene_common as i18n;
-use serene_common::style::{Style, card, icon_ink, on_accent, pal, rgb, light, ui_face};
+use serene_common::style::{card, on_accent, pal, rgb, light, ui_face};
 mod app_icon; // the app-icon size rule, pure so it can be tested on any host
 mod clip;
 mod rec; // screen recording into an MP4 file
@@ -235,13 +235,6 @@ fn main() {
     serene_common::launch::only_starts();
     serene_common::launch::trust_env();
     serene_common::crash::log_panics("serenebar");
-    #[cfg(feature = "notify-preview")]
-    if std::env::args().nth(1).is_some_and(|a| a == "--notify-preview" || a == "--export-v4" || a == "--export-v5" || a == "--bench-v5")
-        || std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase().contains("notify-preview"))).unwrap_or(false)
-    {
-        notify_ui::preview::run();
-        return;
-    }
     if std::env::args().len() == 1 && serene_common::launch::leave_job() {
         return; // the bar of an account without admin rights, from its logon task
     }

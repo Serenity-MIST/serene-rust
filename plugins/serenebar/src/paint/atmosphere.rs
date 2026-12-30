@@ -4,6 +4,13 @@ use super::*;
 /// The background's alpha for the chosen opacity. The bar must keep receiving clicks even when its background is transparent.
 pub(super) fn bar_alpha() -> u8 { super::surface::bar_alpha_of(i18n::style::bar_opacity()) }
 
+/// Draws for the ground the bar lies on: with little of its own background that is the wallpaper, whichever mode Windows is in.
+pub(crate) fn ground() -> i18n::style::Ground {
+    let own = i18n::style::bar_opacity() >= 55;
+    let wall = if own { None } else { crate::wall_accent::brightness(i18n::style::side()) };
+    i18n::style::on_ground(wall.map_or_else(light, |b| b > 150))
+}
+
 // Flyouts already fade the whole window. Keep the existing opening and closing
 // curve and cap only its endpoint, even with Windows animations off.
 pub(crate) fn fade(progress: f32) -> u8 {
