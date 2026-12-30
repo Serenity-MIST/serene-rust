@@ -62,7 +62,9 @@ tab 1; shot 6-home-later
 word=$(dav "$at/_serene/helper" | sed 's/.*"word":"\([0-9a-f]*\)".*/\1/')
 adb shell "(CLASSPATH=\$(pm path $pkg | sed 's/^package://') setsid app_process / $pkg.Shell $word > /data/local/tmp/serene.log 2>&1 &)"
 until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; adb shell cat /data/local/tmp/serene.log | tail -5
-tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell input text copiedbyhand; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
+# keys are lost while the keyboard opens: again until Android shows its box about a copied text, and only until then
+copied() { for _ in 1 2 3 4 5; do sleep 2; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell dumpsys window windows | grep -q ClipboardOverlay && return; done; echo 'Android shows no copied text'; }
+tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell input text copiedbyhand; copied; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
 own tell '{"t":"clip","text":"from the computer"}' > /dev/null; sleep 3; ! said 'clip from the computer'; expect 'what came from the computer is not sent back' $?
 adb shell input keyevent 4
 
