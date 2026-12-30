@@ -212,10 +212,12 @@ private fun MainActivity.Missing() {
     val files = !App.mayReadFiles(this)
     val sleeps = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
     val notices = BuildConfig.NOTICES && !hearsNotices()
-    if (files || sleeps || notices) Group("Finish setting up") {
+    val stops = Debugging.mayTurnOn(this) && Debugging.endsWithWifi(this)
+    if (files || sleeps || notices || stops) Group("Finish setting up") {
         if (files) Line(Icons.folder, "Open this phone's files on the PC", "Without it the phone does not show in Serene Files.", Hue.orange, { files() }) { Allow { files() } }
         if (sleeps) Line(Icons.moon, "Stay connected with the screen off", "Otherwise Android cuts the connection.", Hue.purple, { askBattery() }) { Allow { askBattery() } }
         if (notices) Line(Icons.bell, "Messages and calls on the PC", "You can answer them there.", Hue.red, { askNotices() }) { Allow { askNotices() } }
+        KeepOn()
     }
 }
 

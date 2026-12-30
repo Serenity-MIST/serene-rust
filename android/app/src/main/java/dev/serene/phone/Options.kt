@@ -3,6 +3,7 @@ package dev.serene.phone
 import android.app.NotificationManager
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,11 +46,9 @@ internal fun MainActivity.Options(mute: () -> Unit, back: () -> Unit) = Over("Se
             val turn = { on: Boolean -> photos = on; p.edit().putBoolean("photos", on).putLong("photos-since", System.currentTimeMillis() / 1000).apply() }
             Line(Icons.image, "Copy new photos to the PC", if (photos) "Into Pictures › Phone, screenshots too." else "The PC shows them anyway, without a copy.", Hue.purple, { turn(!photos) }) { Switch(photos, turn) }
             // optional, once: Android lets no app read the clipboard by itself, but a helper started over wireless debugging may
-            Line(Icons.paste, "Copied text goes to the PC by itself", if (Helper.running) "Copy anything here, paste it there." else if (Debugging.mayTurnOn(this@Options)) "Stopped with the Wi-Fi. Tap to start it again." else "Tap to set it up once, together with your PC.", Hue.blue,
+            Line(Icons.paste, "Copied text goes to the PC by itself", if (Helper.running) "Copy anything here, paste it there." else if (Debugging.mayTurnOn(this@Options)) "It starts by itself. Tap to start it now." else "Tap to set it up once, together with your PC.", Hue.blue,
                 if (Helper.running) null else { { setUpHelper() } }) { if (Helper.running) Done() else Opens() }
-            // the owner's to decide: it is Android's own switch, for cables too
-            if (Debugging.mayTurnOn(this@Options) && Debugging.endsWithWifi(this@Options)) Line(Icons.wifi, "Keep it on without Wi-Fi", "Android stops it each time the Wi-Fi goes, unless you switch on USB debugging. Tap to open that page.", Hue.grey,
-                { try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Opens() }
+            KeepOn()
             if (hearsNotices()) {
                 val n = Muted.all(this@Options).size
                 Line(Icons.bell, "Notifications on the PC", if (n == 0) "From every app" else if (n == 1) "From every app but one" else "From every app but $n", Hue.red, mute) { Opens() }
@@ -60,8 +59,8 @@ internal fun MainActivity.Options(mute: () -> Unit, back: () -> Unit) = Over("Se
         Group("At your desk") {
             val beside = p.getString(HomeWifi.KEY, "").orEmpty()
             Line(Icons.wifi, "Wi-Fi beside your PC", if (beside.isEmpty()) "Choose one. This phone goes back to it by itself while its Bluetooth is connected to your PC."
-                else if (!HomeWifi.mayAskBluetooth(this@Options)) "$beside. Tap: it needs to know about Bluetooth." else if (!Helper.running) "$beside. Stopped. Tap to start it again."
-                else if (Debugging.endsWithWifi(this@Options)) "$beside. It needs USB debugging: see \"Keep it on without Wi-Fi\" above."
+                else if (!HomeWifi.mayAskBluetooth(this@Options)) "$beside. Tap: it needs to know about Bluetooth." else if (!Helper.running) "$beside. It starts by itself. Tap to start it now."
+                else if (Debugging.endsWithWifi(this@Options)) "$beside. One tap is missing: see \"Keep Serene's helper on\" above."
                 else if (HomeWifi.besideComputer(this@Options)) "$beside. Bluetooth is connected to your PC now." else "$beside, while Bluetooth is connected to your PC.", Hue.green,
                 { chooseWifi() }) { if (beside.isNotEmpty() && Helper.running) Done() else Opens() }
             networks?.let { ChooseWifi(it, beside) }
@@ -75,6 +74,17 @@ internal fun MainActivity.Options(mute: () -> Unit, back: () -> Unit) = Over("Se
         }
         Spacer(Modifier.navigationBarsPadding().padding(8.dp))
     }
+}
+
+/** Once, and it is the owner's to decide, for the switch is Android's and for cables, too. */
+@Composable
+internal fun MainActivity.KeepOn() {
+    allowed
+    if (!Debugging.mayTurnOn(this) || !Debugging.endsWithWifi(this)) return
+    var ask by remember { mutableStateOf(false) }
+    Line(Icons.paste, "Keep Serene's helper on", "Android stops it each time the Wi-Fi goes: copied text, and the way back to your Wi-Fi. One tap, once.", Hue.blue, { ask = true }) { Button({ ask = true }, contentPadding = PaddingValues(horizontal = 16.dp)) { Text("Keep on", fontSize = 14.sp) } }
+    if (ask) AlertDialog({ ask = false }, { TextButton({ ask = false; if (Debugging.keepOn(this)) allowed++ else try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }) { Text("Switch on") } }, dismissButton = { TextButton({ ask = false }) { Text("Cancel") } },
+        title = { Text("Switch on USB debugging?") }, text = { Text("With it Android leaves the helper alone, and you see no more \"Wireless debugging\" when the Wi-Fi comes back. A PC on a cable can then control this phone, but only one you allow on the phone's screen. You can switch it off in Developer options.") })
 }
 
 /** This app's version, a look for a newer one, and what the newest brought. */

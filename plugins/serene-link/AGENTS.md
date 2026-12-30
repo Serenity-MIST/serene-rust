@@ -21,9 +21,9 @@ The owner's phone as a part of the shell, in the home network only: no account, 
   clipboard helper (`win/helper.rs`, `Shell.kt`). A build without the files works, but has no helper.
 - A file for the phone goes straight there: Serene Files asks for a pass (`arke-platform` `suite_phone::send_file`, `suite_put`) and sends it itself.
 - "Wi-Fi beside your PC" (`HomeWifi.kt`): only the clipboard helper may change the Wi-Fi, so it works while that runs. Android ends the
-  helper with wireless debugging, each time the Wi-Fi goes, unless USB debugging is on (`Debugging.endsWithWifi`; the owner's to switch,
-  never ours). Each start shows a notification of Android, so `keep` in `helper.rs` starts it by itself only once per restart of the phone
-  and per app version. Apps that stay on the phone: `Muted.kt`.
+  helper with wireless debugging, each time the Wi-Fi goes, unless USB debugging is on (`KeepOn` in `Options.kt` asks
+  the owner once; never switch it on unasked). Each start shows a notification of Android, so `keep` in `helper.rs` starts it by itself at once only for a new
+  start of the phone or a new app, else every three hours at most. Apps that stay on the phone: `Muted.kt`.
 - The app's screens: `Home.kt` (welcome, tabs, first page), `Options.kt` (settings, updates), `Files.kt`, `Remote.kt`, `Muted.kt`; colours and
   building blocks in `Look.kt`, `Icons.kt`, `Sea.kt`. `scripts/try-phone.sh` taps their texts: change both.
 - The app has two forms: `standard`, and `full` with a notification listener (messages, calls), which Google Play would not take.

@@ -8,6 +8,8 @@ use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::DwmSetWindowAttribute, G
 
 /// The app on the phone; its helper is started as a program of its own (`Shell.kt`).
 const APP: &str = "dev.serene.phone";
+/// How long a helper that ended stays away when nothing else changed.
+const AGAIN: Duration = Duration::from_secs(3 * 3600);
 const WIDE: i32 = 440;
 const TALL: i32 = 300;
 
@@ -81,9 +83,9 @@ fn start_helper(tools: &Path, at: &str) -> bool {
     (0..20).any(|_| { std::thread::sleep(Duration::from_millis(500)); helper_runs().is_some_and(|h| h.0) })
 }
 
-/// The phone is there: its helper is started when it is not running, once after each restart of the phone and each new app, without a window
-/// and without a question. Not more often: Android ends wireless debugging, and the helper with it, each time the Wi-Fi goes, and tells the
-/// owner of each connection with a notification that looks like a message. After that the app's settings start it again with a tap.
+/// The phone is there: its helper is started when it is not running, without a window and without a question: at once after each restart of the
+/// phone, each new app and when its owner lets it stay on, else some hours after the last time. Not more often: without USB debugging Android
+/// ends the helper each time the Wi-Fi goes, and tells the owner of each start with a notification that looks like a message.
 pub fn keep(online: bool) {
     static WAS: AtomicBool = AtomicBool::new(false);
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -99,7 +101,8 @@ pub fn keep(online: bool) {
             std::thread::sleep(Duration::from_secs(wait));
             let Some(ip) = link().and_then(|l| l.phone.at()).map(|a| a.ip()) else { return };
             let Some((running, _, boot)) = helper_runs() else { continue };
-            if running || !ours && std::fs::read_to_string(&tried).is_ok_and(|t| t == boot) { return; }
+            let lately = || std::fs::metadata(&tried).and_then(|m| m.modified()).is_ok_and(|m| m.elapsed().is_ok_and(|e| e < AGAIN));
+            if running || !ours && lately() && std::fs::read_to_string(&tried).is_ok_and(|t| t == boot) { return; }
             // without the note it would come back again and again
             if !ours && std::fs::write(&tried, &boot).is_err() { return; }
             ours = true;

@@ -18,11 +18,17 @@ object Debugging {
     /** The computer was allowed it once, over this very debugging: from then on it is switched on without anybody, the phone locked or not. */
     fun mayTurnOn(c: Context) = c.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-    /** This start of the phone and this app: the computer starts the helper by itself once for each. */
-    fun boot(c: Context) = "${Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, 0)} ${BuildConfig.VERSION_NAME}"
+    /** This start of the phone and this app: the computer starts the helper by itself at once for each new one, else hours later. */
+    fun boot(c: Context) = "${Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, 0)} ${BuildConfig.VERSION_NAME} ${if (endsWithWifi(c)) "" else "stays"}"
 
     /** Without USB debugging Android ends the helper together with wireless debugging, each time the Wi-Fi goes. */
     fun endsWithWifi(c: Context) = Settings.Global.getInt(c.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0
+
+    /** The owner said yes. False: Android did not let us. */
+    fun keepOn(c: Context): Boolean {
+        try { Settings.Global.putInt(c.contentResolver, Settings.Global.ADB_ENABLED, 1) } catch (e: SecurityException) { App.log("debugging: $e") }
+        return !endsWithWifi(c)
+    }
 
     fun turnOn(c: Context) {
         if (!mayTurnOn(c) || Settings.Global.getInt(c.contentResolver, "adb_wifi_enabled", 0) == 1) return
