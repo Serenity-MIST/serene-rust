@@ -46,7 +46,11 @@ there() { [[ $(own tell '{"t":"clip","text":"https://example.com/page"}') == 200
 [[ $(own ring '{}') == 200 ]] && until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Here I am"'; expect 'the phone rings when it is looked for' $?
 adb shell am start -n $pkg/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'a shared text'" > /dev/null; until_ 15 said 'clip a shared text'; expect 'a shared text is on the clipboard of the computer' $?
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push "$shots/2-home.png" /sdcard/DCIM/Camera/IMG_1.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/IMG_1.png > /dev/null
-until_ 30 test -s "$w/pc/Photos/IMG_1.png"; expect 'a new photo is on the computer' $?
+sleep 8; ! test -e "$w/pc/Photos/IMG_1.png"; expect 'a new photo stays on the phone' $?
+until_ 60 grep -q '/DCIM/Camera/IMG_1.png' "$w/pc/link/phone-files.txt"; expect 'and is in the list the computer keeps' $?
+dav -o "$w/small.jpg" "$at/_serene/thumb?p=%2FDCIM%2FCamera%2FIMG_1.png"; [[ $(head -c 2 "$w/small.jpg" | od -An -tx1 | tr -d ' ') == ffd8 ]]; expect 'with a small picture of it' $?
+# the app was ended, by its owner or by Android
+adb shell am force-stop $pkg; sleep 2; adb shell am start -n $pkg/.MainActivity > /dev/null; until_ 40 there; expect 'it connects again after it was ended' $?
 
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 170)); sleep 3; }
 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 2

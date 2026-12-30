@@ -80,14 +80,14 @@ class LinkService : Service() {
         when (i?.action) {
             STOP_RING -> ring(false)
             OPEN -> i.getStringExtra("address")?.let { startActivity(view(it)) }
-            else -> { startServer(); events?.takeIf { i?.action == AGAIN }?.close(); wake.offer(Unit) }
+            else -> { startServer(); if (i?.action == AGAIN) hangUp(); wake.offer(Unit) }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
-        events?.close()
+        hangUp()
         wake.offer(Unit)
         server?.stop()
         ring(false)
@@ -108,10 +108,13 @@ class LinkService : Service() {
         try { server = Server(this, Tree.of(this), { Computer.paired(this)?.print }, ::asked).also { it.start() } } catch (e: IOException) { App.log("server: $e") }
     }
 
+    /** Ends the connection that stays; `stay` makes a new one. The goodbye goes over the network, for which Android ends an app that says it on its main thread. */
+    private fun hangUp() { val old = events ?: return; thread(name = "hang up") { try { old.close() } catch (e: Exception) { App.log("hang up: $e") } } }
+
     /** The computer wants something of this phone, which stays awake for it. `knock`: it has no connection, whatever this phone believes. */
     private fun asked(knock: Boolean) {
         stayAwake(60_000)
-        if (knock) events?.close()
+        if (knock) hangUp()
         if (knock || events == null) wake.offer(Unit)
     }
 
@@ -131,7 +134,7 @@ class LinkService : Service() {
 
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) { wifi = true; stayAwake(20_000); wake.offer(Unit) }
-        override fun onLost(n: Network) { if (!App.prefs(this@LinkService).getBoolean("any-network", false)) wifi = false; events?.close() }
+        override fun onLost(n: Network) { if (!App.prefs(this@LinkService).getBoolean("any-network", false)) wifi = false; hangUp() }
     }
 
     // ---- the connection that stays
