@@ -29,6 +29,9 @@ pub fn save_password(password: &str) {
     unsafe { CredWriteW(&c, 0) };
 }
 
+/// With the phone the password goes too; the next one gets it again.
+pub fn drop_password() { unsafe { windows_sys::Win32::Security::Credentials::CredDeleteW(wide(&format!("Serene Files:http://{USER}@127.0.0.1:{LOCAL_PORT}")).as_ptr(), CRED_TYPE_GENERIC, 0) }; }
+
 impl Windows { pub fn new() -> Self { Self { name: std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into()) } } }
 
 impl Computer for Windows {
@@ -102,6 +105,7 @@ impl Computer for Windows {
     }
 
     fn unpaired(&self) {
+        drop_password();
         super::STAYS.store(false, std::sync::atomic::Ordering::SeqCst);
         on_window(super::code_closed);
     }

@@ -29,6 +29,7 @@ the file manager, Settings, Task Manager and search. One installer puts them all
 | **File Explorer** | Serene Files: tabs, split view, quick look, tags, workspaces and search over the whole PC. |
 | **Settings** | Plain and searchable, white or black with Windows. |
 | **Task Manager** | Processes, performance, start-up apps and services, with a memory and processor heat map. |
+| **Phone Link** | Your Android phone under This PC like a USB stick, the PC's folders on the phone, one clipboard, and the phone as a touchpad and remote. At home only: no account, no server. |
 
 You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on again one by one in Settings.
 

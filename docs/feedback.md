@@ -113,7 +113,7 @@ devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
       [ichor](https://github.com/terror/ichor). To compare with V8 itself when step 3 comes.
       To decide with the owner: how much from scratch. Encryption, picture and film formats come from proven libraries in any case.
       Films with copy protection and banking stay in the usual browser.
-- [ ] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
+- [x] For 0.1.4: the owner's devices as a part of the shell, not an outside app with a window of its own. TwinDesk's way of connecting, inside
       our parts: a phone stands under This PC in Serene Files, "Send to" in the file menu, its battery and notifications in the panels,
       a copied text on both, pairing in Settings. Over Wi-Fi it has to feel like a USB stick: open the phone, go to any folder, copy and
       paste both ways, without a "send" step first (a place in `files/crates/remote`, beside phones over USB). It comes back by
@@ -124,14 +124,14 @@ devices in the hive; 0.1.5 Serene Music in the hive; 0.2.0 a browser of our own.
       the app itself (files, clipboard, notifications), then wireless debugging for screen and apps.
       Only at home, on the own Wi-Fi (the owner, 2026-12-29): no account, no server, nothing from outside. Whatever needs that is out.
       All wanted by the owner:
-      - [ ] one search over PC and phone
-      - [ ] new photos and screenshots there at once
-      - [ ] a call makes the music quieter and shows on the PC; answer a message from the PC
-      - [ ] the phone as touchpad and remote: volume, pause, sleep
-      - [ ] "carry on here": the page or video that is open on the other one
-      - [ ] quiet on one is quiet on both, in a game too
-      - [ ] the Serene app on the phone takes the accent of the wallpaper
-      - [ ] "find my phone" in the panel
+      - [x] one search over PC and phone
+      - [x] new photos and screenshots there at once
+      - [x] a call makes the music quieter and shows on the PC; answer a message from the PC
+      - [x] the phone as touchpad and remote: volume, pause, sleep
+      - [x] "carry on here": the page or video that is open on the other one
+      - [x] quiet on one is quiet on both, in a game too
+      - [x] the Serene app on the phone takes the accent of the wallpaper
+      - [x] "find my phone" in the panel
       - [ ] with 0.1.5: music that moves between PC and phone at the same second
       The TV: much later, 0.2.0 or 0.3.0.
 
