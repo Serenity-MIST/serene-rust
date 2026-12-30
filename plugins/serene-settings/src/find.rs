@@ -187,12 +187,10 @@ mod tests {
     #[test]
     fn enhancements_are_searchable_without_opening_the_card() {
         let v = pages();
-        let hits = hits_with(&v, "f1", |_| true);
-        assert!(hits.iter().any(|h| h.page == SERENEBAR_PAGE && h.section == serenebar_opts::enhancements::title()));
         assert!(hits_with(&v, "f1", |i| i != SERENEBAR_PAGE).is_empty());
-        let sources = hits_with(&v, "Everything", |i| i == SERENEBAR_PAGE);
-        assert_eq!(sources.len(), 2);
-        for hit in sources {
+        let hits: Vec<Hit> = hits_with(&v, "f1", |_| true).into_iter().filter(|h| h.section == serenebar_opts::enhancements::title()).collect();
+        assert!(!hits.is_empty() && hits.iter().all(|h| h.page == SERENEBAR_PAGE));
+        for hit in hits {
             serenebar_opts::open_view(&hit.section);
             assert!(place(&serenebar_opts::rows(), &hit.section, &hit.name).is_some());
             serenebar_opts::close_view();

@@ -53,7 +53,7 @@ dav -o "$w/small.jpg" "$at/_serene/thumb?p=%2FDCIM%2FCamera%2FIMG_1.png"; [[ $(h
 adb shell am force-stop $pkg; sleep 2; adb shell am start -n $pkg/.MainActivity > /dev/null; until_ 40 there; expect 'it connects again after it was ended' $?
 
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 170)); sleep 3; }
-adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 2
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10 # Android's own box about a copied text lies over the tabs for a few seconds
 tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; shot 4-folder
 tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
 said 'input m '; expect 'and says how far' $?

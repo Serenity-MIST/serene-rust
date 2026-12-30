@@ -511,15 +511,16 @@ mod tests {
     #[test]
     fn island_opacity_choice_id_is_unique_round_trips_and_resets() {
         let (labels, _) = choices(31);
-        assert_eq!(labels, ["Как у панели", "100 %", "85 %", "70 %", "55 %", "40 %", "0 %"]);
+        assert_eq!(labels, ["Как у панели", "0 %", "40 %", "55 %", "70 %", "85 %"]);
         let island_rows = sections::rows_for(cards::SerenebarView::Island);
         assert!(island_rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::BarOpt(31))))));
         assert!(include_str!("editors.rs").contains("\"serenebar-island-opacity.txt\""));
 
         // Pure encoding, index mapping, and independent resolution.
         assert_eq!(editors::island_opacity_index(0), Some(0));
-        assert_eq!(editors::island_opacity_index(101), Some(1));
-        assert_eq!(editors::island_opacity_index(1), Some(6));
+        assert_eq!(editors::island_opacity_index(101), None); // solid is not offered
+        assert_eq!(editors::island_opacity_index(86), Some(5));
+        assert_eq!(editors::island_opacity_index(1), Some(1));
         assert_eq!(editors::island_opacity_index(51), None); // custom 50%
 
         // File persistence round-trip (0 deletes file, non-zero writes).

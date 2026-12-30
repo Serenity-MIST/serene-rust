@@ -111,10 +111,10 @@ object Computer {
         if (u.scheme != "serene" || u.host != "pair") throw IOException("This is not the code of a Serene computer.")
         fun q(n: String) = u.getQueryParameter(n) ?: throw IOException("This code is not whole.")
         val p = Paired(q("f"), q("n"), q("h"), q("p").toInt())
-        // a phone that joins the Wi-Fi this moment needs a few seconds
-        var tries = 0
+        // a phone that joins the Wi-Fi this moment needs a while
+        val until = System.currentTimeMillis() + 20_000
         var pc: Connection? = null
-        while (pc == null) try { pc = open(p.host, p.port, p.print) } catch (e: IOException) { if (++tries == 4) throw e; Thread.sleep(2000) }
+        while (pc == null) try { pc = open(p.host, p.port, p.print) } catch (e: IOException) { if (System.currentTimeMillis() > until) throw e; Thread.sleep(2000) }
         pc.use {
             it.call("POST /pair", JSONObject().put("secret", q("s")).put("name", phoneName(c)))
         }
