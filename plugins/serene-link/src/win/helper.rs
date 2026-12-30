@@ -64,15 +64,16 @@ fn connect() {
     step(Step::Done(t!("Скопируйте что-нибудь на телефоне: оно сразу появится здесь. После перезапуска телефона всё включится само.", "Copy something on the phone: it is here at once. After the phone restarts it comes back by itself.").into()));
 }
 
-fn helper_runs() -> Option<(bool, String)> {
+/// Whether it runs, its word, and which start of the phone and which app this is. None: the phone did not answer.
+fn helper_runs() -> Option<(bool, String, String)> {
     let v = link().and_then(|l| serene_link::tunnel::phone(l, "/_serene/helper"))?;
     let word = v["word"].as_str().filter(|w| w.len() == 48 && w.bytes().all(|b| b.is_ascii_hexdigit()))?;
-    Some((v["running"].as_bool()?, word.into()))
+    Some((v["running"].as_bool()?, word.into(), v["boot"].as_str().unwrap_or_default().into()))
 }
 
 /// Starts the app's helper with the rights of Android's shell, and allows the app to switch wireless debugging on by itself next time.
 fn start_helper(tools: &Path, at: &str) -> bool {
-    let Some((running, word)) = helper_runs() else { return false };
+    let Some((running, word, _)) = helper_runs() else { return false };
     if let Some(l) = link() { l.phone.tell("helper", serde_json::json!({ "on": true })); }
     if running { return true; }
     let line = format!("pm grant {APP} android.permission.WRITE_SECURE_SETTINGS; (CLASSPATH=$(pm path {APP} | sed 's/^package://') setsid app_process / {APP}.Shell {word} >/dev/null 2>&1 &)");
@@ -80,8 +81,9 @@ fn start_helper(tools: &Path, at: &str) -> bool {
     (0..20).any(|_| { std::thread::sleep(Duration::from_millis(500)); helper_runs().is_some_and(|h| h.0) })
 }
 
-/// The phone is there: its helper is started again when it is not running, which it is not after a restart of the phone. Without a window
-/// and without a question; what is missing is tried again some minutes later.
+/// The phone is there: its helper is started when it is not running, once after each restart of the phone and each new app, without a window
+/// and without a question. Not more often: Android ends wireless debugging, and the helper with it, each time the Wi-Fi goes, and tells the
+/// owner of each connection with a notification that looks like a message. After that the app's settings start it again with a tap.
 pub fn keep(online: bool) {
     static WAS: AtomicBool = AtomicBool::new(false);
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -91,16 +93,23 @@ pub fn keep(online: bool) {
     NEXT.store(now + 600, SeqCst);
     work(move || {
         let Some(tools) = adb::tools() else { return };
+        let tried = super::folder().join("helper-tried.txt");
+        let mut ours = false;
         for wait in [3, 10, 30] {
             std::thread::sleep(Duration::from_secs(wait));
             let Some(ip) = link().and_then(|l| l.phone.at()).map(|a| a.ip()) else { return };
-            if helper_runs().is_some_and(|h| h.0) { return; }
+            let Some((running, _, boot)) = helper_runs() else { continue };
+            if running || !ours && std::fs::read_to_string(&tried).is_ok_and(|t| t == boot) { return; }
+            // without the note it would come back again and again
+            if !ours && std::fs::write(&tried, &boot).is_err() { return; }
+            ours = true;
             let port = ports().0;
             let at = format!("{ip}:{port}");
-            let on = port != 0 && adb::run(&tools, &["connect", &at], Duration::from_secs(12)).contains("connected to") && start_helper(&tools, &at);
+            let there = port != 0 && adb::run(&tools, &["connect", &at], Duration::from_secs(12)).contains("connected to");
+            let on = there && start_helper(&tools, &at);
             adb::run(&tools, &["kill-server"], Duration::from_secs(5));
             serene_common::story::tell("phone link", if on { "the phone's helper was started" } else { "the phone's helper could not be started" });
-            if on { return; }
+            if there { return; }
         }
     });
 }

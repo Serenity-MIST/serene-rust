@@ -75,7 +75,7 @@ tab 1; shot 6-home-later
 # the helper with the rights of Android's shell, as the computer starts it over wireless debugging: a text copied in an app is there by itself
 word=$(dav "$at/_serene/helper" | sed 's/.*"word":"\([0-9a-f]*\)".*/\1/')
 adb shell "(CLASSPATH=\$(pm path $pkg | sed 's/^package://') setsid app_process / $pkg.Shell $word > /data/local/tmp/serene.log 2>&1 &)"
-until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; adb shell cat /data/local/tmp/serene.log | tail -5
+until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; dav "$at/_serene/helper" | grep -q '"boot":"[0-9]* [0-9.]*'; expect 'the app says which start of the phone this is' $?; adb shell cat /data/local/tmp/serene.log | tail -5
 # keys are lost while the keyboard opens: again until Android shows its box about a copied text, and only until then
 copied() { for _ in 1 2 3 4 5; do sleep 2; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell dumpsys window windows | grep -q ClipboardOverlay && return; done; echo 'Android shows no copied text'; }
 tab 3; tap 'Type on the PC'; adb shell input text copiedbyhand; copied; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied

@@ -18,6 +18,12 @@ object Debugging {
     /** The computer was allowed it once, over this very debugging: from then on it is switched on without anybody, the phone locked or not. */
     fun mayTurnOn(c: Context) = c.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** This start of the phone and this app: the computer starts the helper by itself once for each. */
+    fun boot(c: Context) = "${Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, 0)} ${BuildConfig.VERSION_NAME}"
+
+    /** Without USB debugging Android ends the helper together with wireless debugging, each time the Wi-Fi goes. */
+    fun endsWithWifi(c: Context) = Settings.Global.getInt(c.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0
+
     fun turnOn(c: Context) {
         if (!mayTurnOn(c) || Settings.Global.getInt(c.contentResolver, "adb_wifi_enabled", 0) == 1) return
         try { Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); App.log("debugging: on"); Thread.sleep(1500) } catch (e: SecurityException) { App.log("debugging: $e") }

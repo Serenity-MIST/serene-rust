@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
 
     /** Asks the helper for the networks this phone knows. The helper is the clipboard's, too: without it it is set up first. */
     internal fun chooseWifi() {
-        if (!Helper.running) return if (Debugging.mayTurnOn(this)) say(this, "Your PC has to be there. Try again when it says Connected") else setUpHelper()
+        if (!Helper.running) return if (Debugging.mayTurnOn(this) && !Now.online) say(this, "Your PC has to be there. Try again when it says Connected") else setUpHelper()
         if (!HomeWifi.mayAskBluetooth(this)) return askBluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT)
         thread {
             val a = Helper.ask("wifi")
@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         thread {
             try { Computer.call(app, "POST /do", JSONObject().put("what", "helper")) } catch (_: Exception) { return@thread say(app, "The PC is not reachable right now") }
-            say(app, "Go on at your PC: it shows the steps")
+            say(app, if (Debugging.mayTurnOn(app)) "Starting it" else "Go on at your PC: it shows the steps")
             if (!Debugging.mayTurnOn(app)) runOnUiThread { try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }
         }
     }

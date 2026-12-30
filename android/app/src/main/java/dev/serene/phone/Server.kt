@@ -108,7 +108,7 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         skip(h, input)
         if (h.path == "/_serene/search") return reply(output, 200, search(h.query("q") ?: "").toString().toByteArray(), "application/json")
         if (h.path == "/_serene/log") return reply(output, 200, App.readLogs(c).toByteArray(), "text/plain; charset=utf-8")
-        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).put("boot", Debugging.boot(c)).toString().toByteArray(), "application/json")
         if (h.path == "/_serene/debugging" && h.query("on") != null) Debugging.turnOn(c)
         if (h.path == "/_serene/debugging") return reply(output, 200, Debugging.look(c).toString().toByteArray(), "application/json")
         if (h.path == "/_serene/index") return Index.text(c, tree, h.query("was")).let { if (it == null) reply(output, 204) else reply(output, 200, it, "text/plain; charset=utf-8") }

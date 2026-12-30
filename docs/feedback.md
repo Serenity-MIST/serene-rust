@@ -156,6 +156,8 @@ Ideas of 2026-12-30, with what the owner said. No version set yet but for the fi
 - [x] **For 0.1.6: a copy to a phone that is away waits, and says so** (from the owner's logs, 2026-12-30). The phone's connection broke and was back
       52 s later; a paste in between failed after 17 s with "name taken" (`remote_shell.rs`: `found_at` did not get an answer, which counts
       as "something is there"), though the name was free.
+- [x] **For 0.1.6: no "Wireless debugging" notification each time the Wi-Fi is back** (the owner, 2026-12-30). Android ends the clipboard
+  helper when the Wi-Fi goes, and the PC started it again each time. Now once per restart of the phone or new app, else with a tap in the app.
 - [x] **For 0.1.6, from the owner (2026-12-30), started:**
       - [x] The app brings the phone back to a chosen Wi-Fi (the 5 GHz access point of their room) by itself while its Bluetooth is connected to
             the laptop: Samsung does not go back to it after the router was restarted.

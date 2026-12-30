@@ -10,6 +10,8 @@ Serene Files is one button there, no longer two.
 - Settings behind the gear on the first page: the app's version, a look for a newer one and what it brought, and everything it does with your PC.
 - What plays on the PC, with sound, is on the first page. The touchpad has keys for the PC below it.
 - Wi-Fi beside your PC: choose one, and the phone goes back to it by itself while its Bluetooth is connected to the PC.
+  It needs USB debugging switched on in the phone's developer options: without it Android ends this part of Serene when the Wi-Fi goes.
+- No more "Wireless debugging" notifications every time the Wi-Fi comes back: Serene uses it once after the phone restarts or the app is new.
 - Notifications on the PC: choose which apps show there (`Serene-full.apk`).
 
 **Files for the phone**
