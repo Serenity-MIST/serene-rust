@@ -45,4 +45,8 @@ pub trait Computer: Send + Sync + 'static {
     fn search(&self, words: &str) -> Vec<std::path::PathBuf>;
     /// A page or video from the phone, to go on with here.
     fn open(&self, address: &str);
+    /// Something a program of ours asks for that is not the phone's (`tunnel`): show the code, hide it.
+    fn asked(&self, _what: &str, _v: &serde_json::Value) -> bool { false }
+    /// The phone is not ours any more, or not yet.
+    fn unpaired(&self) {}
 }

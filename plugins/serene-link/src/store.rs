@@ -16,7 +16,7 @@ pub fn print_of(cert: &[u8]) -> String {
 /// `n` bytes nobody can guess, in hex.
 pub fn secret(n: usize) -> String {
     let mut b = vec![0u8; n];
-    rustls::crypto::ring::default_provider().secure_random.fill(&mut b).expect("random numbers");
+    crate::tls::provider().secure_random.fill(&mut b).expect("random numbers");
     b.iter().map(|b| format!("{b:02x}")).collect()
 }
 

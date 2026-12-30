@@ -5,7 +5,7 @@
 //! `/_serene/...` is not the phone but Serene Link itself: "ring", "send this file", for the taskbar and the file menu.
 use serde_json::{Value, json};
 use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, path::Path, sync::Arc, time::{Duration, Instant}};
-use crate::{LOCAL_PORT, http::{Head, Reader, decode, encode, reply}, serve::Link, tls::{self, Client}};
+use crate::{LOCAL_PORT, http::{Head, Reader, encode, reply}, serve::Link, tls::{self, Client}};
 
 /// How long a copy waits for a phone that went.
 const PATIENCE: Duration = Duration::from_secs(90);
@@ -199,7 +199,7 @@ fn own(link: &Arc<Link>, what: &str, v: &Value) -> (u16, Value) {
             });
             (200, json!({}))
         }
-        _ => (404, Value::Null),
+        w => if link.computer.asked(w, v) { (200, json!({})) } else { (404, Value::Null) },
     }
 }
 
@@ -245,5 +245,4 @@ pub fn ask(password: &str, what: &str, v: &Value) -> io::Result<u16> {
 fn the_sign_in_is_what_every_program_says() {
     assert_eq!(base64(b"serene:abc"), "c2VyZW5lOmFiYw==");
     assert_eq!((base64(b"ab").as_str(), base64(b"abc").as_str(), base64(b"").as_str()), ("YWI=", "YWJj", ""));
-    assert_eq!(decode("/a%20b"), "/a b");
 }

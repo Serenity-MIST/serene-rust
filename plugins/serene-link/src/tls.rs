@@ -11,6 +11,11 @@ use std::{io, net::{SocketAddr, TcpStream}, sync::Arc, time::Duration};
 
 use crate::store::{Store, print_of};
 
+/// `ring` is called deprecated for having no keys that a quantum computer cannot break. These connections stay in a home, and the
+/// phone's side (Android's own TLS) has none either.
+#[allow(deprecated)]
+pub fn provider() -> CryptoProvider { ring::default_provider() }
+
 pub type Server = StreamOwned<ServerConnection, TcpStream>;
 pub type Client = StreamOwned<ClientConnection, TcpStream>;
 
@@ -19,7 +24,7 @@ pub type Client = StreamOwned<ClientConnection, TcpStream>;
 struct Known { provider: Arc<CryptoProvider>, only: Option<String> }
 
 impl Known {
-    fn new(only: Option<String>) -> Arc<Self> { Arc::new(Self { provider: Arc::new(ring::default_provider()), only }) }
+    fn new(only: Option<String>) -> Arc<Self> { Arc::new(Self { provider: Arc::new(provider()), only }) }
     fn check(&self, cert: &CertificateDer<'_>) -> Result<(), Error> {
         match &self.only {
             Some(p) if *p != print_of(cert) => Err(Error::General("another certificate than the paired one".into())),
@@ -53,7 +58,7 @@ fn own(store: &Store) -> (Vec<CertificateDer<'static>>, rustls::pki_types::Priva
 
 pub fn server(store: &Store) -> Result<Arc<ServerConfig>, Error> {
     let (cert, key) = own(store);
-    let c = ServerConfig::builder_with_provider(Arc::new(ring::default_provider())).with_protocol_versions(&[&rustls::version::TLS13])?
+    let c = ServerConfig::builder_with_provider(Arc::new(provider())).with_protocol_versions(&[&rustls::version::TLS13])?
         .with_client_cert_verifier(Known::new(None)).with_single_cert(cert, key)?;
     Ok(Arc::new(c))
 }
@@ -72,7 +77,7 @@ pub fn accept(config: &Arc<ServerConfig>, mut tcp: TcpStream) -> io::Result<(Ser
 /// Connects to the device with this certificate, and to no other.
 pub fn connect(store: &Store, to: SocketAddr, print: &str) -> io::Result<Client> {
     let (cert, key) = own(store);
-    let config = ClientConfig::builder_with_provider(Arc::new(ring::default_provider())).with_protocol_versions(&[&rustls::version::TLS13]).map_err(io::Error::other)?
+    let config = ClientConfig::builder_with_provider(Arc::new(provider())).with_protocol_versions(&[&rustls::version::TLS13]).map_err(io::Error::other)?
         .dangerous().with_custom_certificate_verifier(Known::new(Some(print.into()))).with_client_auth_cert(cert, key).map_err(io::Error::other)?;
     let mut tcp = TcpStream::connect_timeout(&to, Duration::from_secs(4))?;
     tcp.set_nodelay(true)?;

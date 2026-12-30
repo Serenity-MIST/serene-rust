@@ -70,8 +70,13 @@ impl Link {
     /// Forgets the phone and tells it so.
     pub fn unpair(&self) {
         self.phone.tell("unpaired", json!({}));
+        self.forget();
+    }
+
+    fn forget(&self) {
         let _ = self.store.pair(None);
         self.computer.phone_changed(&Default::default());
+        self.computer.unpaired();
     }
 
     /// The connection that stays: lines from here to the phone, until one of them is gone.
@@ -174,7 +179,7 @@ impl Link {
             ("POST", "/open") => { self.computer.open(text("address")?); json!({}) }
             ("POST", "/notice") => { self.computer.notice(v); json!({}) }
             ("POST", "/do") => { if !self.computer.act(text("what")?, &v["value"]) { return None; } json!({ "state": self.computer.state() }) }
-            ("POST", "/unpair") => { let _ = self.store.pair(None); self.computer.phone_changed(&Default::default()); json!({}) }
+            ("POST", "/unpair") => { self.forget(); json!({}) }
             _ => return None,
         })
     }
