@@ -4,6 +4,10 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -36,10 +40,18 @@ class App : Application() {
         n.createNotificationChannel(NotificationChannel(NEWS, "From the PC", NotificationManager.IMPORTANCE_DEFAULT))
         n.createNotificationChannel(NotificationChannel(RING, "Find my phone", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
         Now.paired = Computer.paired(this)
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
+            NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(n: Network) { home = n }
+                override fun onLost(n: Network) { if (home == n) home = null }
+            })
         prefs(this).getString("state", null)?.let { Now.state = JSONObject(it) } // its colours at once, before it is reached
     }
 
     companion object {
+        /** The Wi-Fi this phone is in. */
+        @Volatile var home: Network? = null
         const val LINK = "link"
         const val NEWS = "news"
         const val RING = "ring"

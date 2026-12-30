@@ -24,6 +24,7 @@ sleep 1; adb forward tcp:47812 tcp:47812 > /dev/null
 adb install -r "$apk" > /dev/null; expect 'the app installs' $?
 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 6; shot 1-welcome
 adb shell appops set $pkg MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$pkg > /dev/null; adb shell cmd notification allow_dnd $pkg
+until_ 90 adb shell ping -c 1 -W 1 10.0.2.2; expect "the phone's network is up" $?
 adb shell "am start -a android.intent.action.VIEW -d '$(cat "$w/pc/pair.txt")' $pkg" > /dev/null
 until_ 40 said 'online: true'; expect 'the phone pairs with the code and connects' $?
 until_ 15 said 'battery: Some('; expect 'it says how full its battery is' $?; sleep 2; shot 2-home

@@ -65,6 +65,8 @@ object Computer {
     private fun open(host: String, port: Int, print: String, wait: Int = 4000): Connection {
         val tcp = Socket()
         try {
+            // through the Wi-Fi, also while Android prefers the mobile network because the Wi-Fi has no internet
+            try { App.home?.bindSocket(tcp) } catch (_: IOException) {}
             tcp.tcpNoDelay = true
             tcp.connect(InetSocketAddress(host, port), wait)
             tcp.soTimeout = 15000
@@ -83,6 +85,7 @@ object Computer {
     /** "SERENE1 <print>" to everybody at home; only the computer that is meant answers. */
     private fun find(print: String): Pair<String, Int>? = try {
         DatagramSocket().use { s ->
+            try { App.home?.bindSocket(s) } catch (_: IOException) {}
             s.broadcast = true
             s.soTimeout = 500
             val ask = "SERENE1 ${print.take(32)}"
@@ -108,7 +111,11 @@ object Computer {
         if (u.scheme != "serene" || u.host != "pair") throw IOException("This is not the code of a Serene computer.")
         fun q(n: String) = u.getQueryParameter(n) ?: throw IOException("This code is not whole.")
         val p = Paired(q("f"), q("n"), q("h"), q("p").toInt())
-        open(p.host, p.port, p.print).use {
+        // a phone that joins the Wi-Fi this moment needs a few seconds
+        var tries = 0
+        var pc: Connection? = null
+        while (pc == null) try { pc = open(p.host, p.port, p.print) } catch (e: IOException) { if (++tries == 4) throw e; Thread.sleep(2000) }
+        pc.use {
             it.call("POST /pair", JSONObject().put("secret", q("s")).put("name", phoneName(c)))
         }
         remember(c, p)

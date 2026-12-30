@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 App.prefs(this).edit().putLong("photos-since", System.currentTimeMillis() / 1000).apply()
                 runOnUiThread { pairing = ""; Now.paired = p; LinkService.start(this, LinkService.AGAIN); permissions() }
             } catch (e: Refused) { runOnUiThread { pairing = "This code was used already. Close the window on the PC, open it again and scan the new code." } }
-            catch (e: Exception) { App.log("pair: $e"); runOnUiThread { pairing = "The PC could not be reached. Are both in the same Wi-Fi?\n${e.message ?: ""}" } }
+            catch (e: Exception) { App.log("pair: $e"); runOnUiThread { pairing = "The PC could not be reached. Are both in the same Wi-Fi, and is the window with the code still open?" } }
         }
     }
 
