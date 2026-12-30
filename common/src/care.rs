@@ -1,5 +1,7 @@
-//! What makes this PC slow or fills its disk: measured, weighed, and the part of it that can be put right without asking about files.
+//! What makes this PC slow or fills its disk: measured and weighed here, put right one by one in `fixed`.
 //! The page "PC care" of Settings shows it. `findings` holds the rules and needs no Windows call.
+pub mod fixed;
+
 use crate::{calm, eco, files, health, launch, power_mode, startup, storage};
 use std::{collections::{BTreeMap, HashSet}, path::PathBuf, thread, time::{Duration, Instant}};
 use windows_sys::Win32::{
@@ -42,6 +44,8 @@ pub struct Facts {
     pub temp: u64,
     pub downloads: u64,
     pub old_windows: bool,
+    /// What PC care changed and is still so.
+    pub fixed: Vec<fixed::Fix>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -60,15 +64,17 @@ pub enum Finding {
 }
 
 impl Finding {
-    /// Something `fix` does.
-    pub fn fixable(&self) -> bool { matches!(self, Finding::Busy { calm: true, .. } | Finding::Saving | Finding::Temp(_)) }
+    /// Something `fixed::fix` does.
+    pub fn fixable(&self) -> bool { matches!(self, Finding::Busy { calm: true, .. } | Finding::Saving) }
     pub fn about_disk(&self) -> bool { matches!(self, Finding::Full { .. } | Finding::Temp(_) | Finding::Downloads(_) | Finding::OldWindows) }
 }
 
 /// What of the facts is worth saying, the worst of each kind first.
 pub fn findings(f: &Facts) -> Vec<Finding> {
     let mut out = vec![];
-    let mut busy: Vec<&Program> = f.programs.iter().filter(|p| p.cpu >= BUSY).collect();
+    // one that steps back already takes only what nobody else wants
+    let calmed = |p: &Program| f.fixed.iter().any(|x| matches!(x, fixed::Fix::Calmed { name, .. } if name.eq_ignore_ascii_case(&p.name)));
+    let mut busy: Vec<&Program> = f.programs.iter().filter(|p| p.cpu >= BUSY && !calmed(p)).collect();
     busy.sort_by_key(|p| std::cmp::Reverse(p.cpu));
     out.extend(busy.into_iter().take(3).map(|p| Finding::Busy { name: p.name.clone(), percent: p.cpu, calm: !p.keep && !p.window }));
     if f.memory >= 85 {
@@ -97,14 +103,16 @@ fn keeps(name: &str) -> bool {
     n.starts_with("serene") || eco::KEEP.contains(&n.as_str()) || WINDOWS.contains(&n.as_str())
 }
 
+/// Without ".exe".
+fn bare(name: &str) -> &str { name.len().checked_sub(4).filter(|&n| name.is_char_boundary(n) && name[n..].eq_ignore_ascii_case(".exe")).map_or(name, |n| &name[..n]) }
+
 /// The processes at two moments, as programs: a browser is many processes. `whole`: the time all cores had between them, in 100 ns.
 fn programs(before: &[health::Process], now: &[health::Process], windows: &HashSet<u32>, whole: u64) -> Vec<Program> {
     let mut all: BTreeMap<String, (Program, u64)> = BTreeMap::new();
     for p in now.iter().filter(|p| p.pid != 0) {
         let used = before.iter().find(|b| b.pid == p.pid && b.name == p.name).map_or(0, |b| p.cpu.saturating_sub(b.cpu));
         let (one, cpu) = all.entry(p.name.to_lowercase()).or_insert_with(|| {
-            let bare = if p.name.to_lowercase().ends_with(".exe") { &p.name[..p.name.len() - 4] } else { &p.name };
-            (Program { name: bare.into(), keep: keeps(&p.name), ..Default::default() }, 0)
+            (Program { name: bare(&p.name).into(), keep: keeps(&p.name), ..Default::default() }, 0)
         });
         *cpu += used;
         one.memory += p.memory;
@@ -134,7 +142,7 @@ pub fn look(quick: impl FnOnce(&Facts)) -> Facts {
         programs: programs(&before, &now, &windows, whole), memory, startup: startup::count(), days: unsafe { GetTickCount64() } / 86_400_000,
         saving: on_mains() && power_mode::chosen() == Some(power_mode::Mode::Efficiency),
         hard_disk: storage::probe_volume(drive).is_ok_and(|p| p.media == storage::MediaKind::Hdd),
-        free, total, old_windows: PathBuf::from(format!("{drive}:\\Windows.old")).is_dir(), ..Default::default()
+        free, total, old_windows: PathBuf::from(format!("{drive}:\\Windows.old")).is_dir(), fixed: fixed::list(), ..Default::default()
     };
     quick(&f);
     f.temp = files::dir_bytes(&std::env::temp_dir(), files::TEMP_AGE);
@@ -147,39 +155,6 @@ fn on_mains() -> bool {
     use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
     let mut s: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
     unsafe { GetSystemPowerStatus(&mut s) != 0 && s.ACLineStatus == 1 }
-}
-
-/// What `fix` did.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Fixed { pub freed: u64, pub calmed: usize, pub power: bool }
-
-/// Does what no one has to be asked for: old temporary files go, busy background programs step back until they are started again,
-/// and the power mode is Balanced instead of saving. Files of the user's own are never touched.
-pub fn fix(found: &[Finding]) -> Fixed {
-    let mut done = Fixed::default();
-    let busy: HashSet<String> = found.iter().filter_map(|f| if let Finding::Busy { name, calm: true, .. } = f { Some(name.to_lowercase()) } else { None }).collect();
-    if !busy.is_empty() {
-        let windows = calm::windows();
-        let all: Vec<(u32, String)> = health::processes().into_iter().map(|p| (p.pid, p.name.to_lowercase())).collect();
-        for name in &busy {
-            let of: Vec<u32> = all.iter().filter(|(_, n)| n.trim_end_matches(".exe") == name).map(|p| p.0).collect();
-            // somebody opened its window since
-            if keeps(name) || of.iter().any(|p| windows.contains_key(p)) { continue; }
-            done.calmed += usize::from(of.into_iter().filter(|&p| step_back(p)).count() > 0);
-        }
-    }
-    if found.contains(&Finding::Saving) { done.power = power_mode::set(power_mode::Mode::Balanced); }
-    if found.iter().any(|f| matches!(f, Finding::Temp(_))) { done.freed = files::clean_dir(&std::env::temp_dir(), files::TEMP_AGE).0; }
-    done
-}
-
-fn step_back(pid: u32) -> bool {
-    let Some(h) = eco::open(pid) else { return false };
-    eco::throttle(h, true);
-    // below the others, not the last of all: what it does still ends
-    let ok = unsafe { GetPriorityClass(h) == IDLE_PRIORITY_CLASS || SetPriorityClass(h, BELOW_NORMAL_PRIORITY_CLASS) != 0 };
-    unsafe { CloseHandle(h) };
-    ok
 }
 
 #[cfg(test)]
@@ -204,6 +179,12 @@ mod tests {
         let busy = |name: &str, percent, calm| Finding::Busy { name: name.into(), percent, calm };
         assert_eq!(found, [busy("editor", 60, false), busy("updater", 30, true), busy("MsMpEng", 20, false)]);
         assert_eq!(found.iter().map(Finding::fixable).collect::<Vec<_>>(), [false, true, false]);
+    }
+
+    #[test]
+    fn a_program_that_steps_back_is_not_found_again() {
+        let fixed = vec![fixed::Fix::Calmed { name: "Updater".into(), was: vec![] }];
+        assert_eq!(findings(&Facts { programs: vec![program("updater", 90)], fixed, ..healthy() }), []);
     }
 
     #[test]

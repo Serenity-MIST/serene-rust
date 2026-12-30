@@ -141,7 +141,8 @@ Added by the owner on 2026-12-29:
 
 Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
-- [x] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
+- [x] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, each put right by itself, never all at once, and what was
+      changed is listed with Undo (the owner: "fix all" may break something nobody can find again). Parts of it are there
       (the Task Manager's Speed page and heat map, the disk cleaner).
 - [x] **For 0.1.6: the see-through taskbar is readable over any window** (the owner, 2026-12-30). With a white window behind the bar the
       clock, the tray and the apps' names can hardly be read: `atmosphere::ground()` looks only at the wallpaper. It stays see-through,
