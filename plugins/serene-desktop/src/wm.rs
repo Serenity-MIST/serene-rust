@@ -23,6 +23,7 @@ pub(crate) const WM_APPS: u32 = WM_APP + 31; // appchooser worker -> window: ful
 pub(crate) const WM_KEYSTEP: u32 = WM_APP + 32; // appchooser search field -> window: wp = virtual key
 pub(crate) const WM_LABEL_FULL: u32 = WM_APP + 40; // thumbnail rename box: wp = Box<(Vec<u16>, usize)> whole name + stem len
 pub(crate) const WM_DESTHUMB: u32 = WM_APP + 42; // desktop thumbnail worker -> UI: wp = Box<desk_thumbs::ThumbResult> (#1109)
+pub(crate) const WM_OWN_ICONS: u32 = WM_APP + 43; // own_icons.rs: icons of programs and shortcuts came
 pub(crate) const WM_LINK_MADE: u32 = WM_APP + 49; // worker of the New shortcut dialog -> dialog: wp = Box<Result<file, error text>>
 pub(crate) const WM_FENCE_PROBE: u32 = WM_APP + 51; // fence hang watchdog -> desktop: answer the liveness probe
 pub(crate) const WM_FENCE_RENAME: u32 = WM_APP + 52; // fence menu -> fence: open the inline sheet-name box
@@ -123,6 +124,7 @@ mod tests {
             ("WM_KEYSTEP", WM_KEYSTEP),
             ("WM_LABEL_FULL", WM_LABEL_FULL),
             ("WM_DESTHUMB", WM_DESTHUMB),
+            ("WM_OWN_ICONS", WM_OWN_ICONS),
             ("WM_FENCE_PROBE", WM_FENCE_PROBE),
             ("WM_FENCE_RENAME", WM_FENCE_RENAME),
             ("WM_FENCE_EDIT_KILL", WM_FENCE_EDIT_KILL),

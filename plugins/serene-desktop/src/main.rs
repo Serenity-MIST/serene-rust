@@ -35,7 +35,7 @@ mod menus;
 mod openwith; // "Open with…": Windows' picker, else our own list of the file type's programs (#667)
 mod appchooser; // the "Choose an app" window of "Open with…": every app that can open the file, a search field, "Browse…" last
 mod drop_effect;
-mod startup; mod names;
+mod startup; mod names; mod own_icons; // own_icons: the icons that need the disk, off the drawing thread
 mod edits;
 mod clipboard_file;
 mod clipcue; // the cue on files waiting on the clipboard: cut = dimmed icon, copy = outline (#681)

@@ -136,6 +136,11 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 }
                 0
             }
+            wm::WM_OWN_ICONS => {
+                desk_alpha::request_render(ST.with_borrow(|st| st.list));
+                fences::icons_came();
+                0
+            }
             WM_CONTEXTMENU => {
                 desk::context_menu(h, ST.with_borrow(|st| st.list), lp);
                 0

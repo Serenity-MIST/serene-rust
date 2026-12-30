@@ -27,8 +27,9 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                 if it.mask & LVIF_IMAGE != 0 {
                     let mut icon = r.icon;
                     if icon < 0 {
-                        icon = icon_of(&dir.join(&r.name), r.dir);
-                        store_row_icon(&dir, it.iItem as usize, &r.name, r.dir, icon);
+                        let ready;
+                        (icon, ready) = own_icons::one(dir.join(&r.name), r.dir);
+                        if ready { store_row_icon(&dir, it.iItem as usize, &r.name, r.dir, icon); }
                     }
                     it.iImage = desktop_icon(icon);
                 }

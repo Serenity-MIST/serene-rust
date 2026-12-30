@@ -11,19 +11,16 @@ struct RenderGuard;
 impl Drop for RenderGuard { fn drop(&mut self) { RENDERING.set(false); } }
 
 unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
-    // Snapshot without holding ST across icon_of: SHGetFileInfoW can pump COM messages on .lnk shortcuts (#722).
+    // Snapshot without holding ST across the icons: a Shell call can pump COM messages (#722).
     let Some((dir, mut rows_snap)) = ST.with(|c| {
         let Ok(st) = c.try_borrow() else { return None };
         let snap: Vec<(String, String, bool, i32)> = st.rows.iter().map(|r| (r.name.clone(), shown_name(&r.name), r.dir, r.icon)).collect();
         Some((st.dir.clone(), snap))
     }) else { RERENDER.set(true); return; };
+    let missing: Vec<usize> = (0..rows_snap.len()).filter(|&i| rows_snap[i].3 < 0).collect();
+    let files: Vec<_> = missing.iter().map(|&i| (dir.join(&rows_snap[i].0), rows_snap[i].2)).collect();
     let mut resolved = false;
-    for (raw_name, _, is_dir, icon) in &mut rows_snap {
-        if *icon < 0 {
-            *icon = crate::icon_of(&dir.join(raw_name.as_str()), *is_dir);
-            resolved = true;
-        }
-    }
+    for (&i, icon) in missing.iter().zip(crate::own_icons::of(&files)) { if let Some(icon) = icon { rows_snap[i].3 = icon; resolved = true; } }
     if resolved {
         let drifted = ST.with(|c| match c.try_borrow_mut() {
             Ok(mut st) if st.dir == dir => {
@@ -40,6 +37,8 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
         });
         if drifted { RERENDER.set(true); }
     }
+    // the rest comes with WM_OWN_ICONS: until then the icon of the type of file, which the rows do not remember
+    for (raw_name, _, is_dir, icon) in &mut rows_snap { if *icon < 0 { *icon = crate::general_icon(raw_name, *is_dir); } }
     let base = Metrics::of(list);
     let icon_px = base.icon_px;
     let count = (put(list, LVM_GETITEMCOUNT, 0, 0).max(0) as usize).min(rows_snap.len());
