@@ -19,6 +19,7 @@ pub mod barmenu;
 pub mod brightness;
 pub mod bt;
 pub mod calm;
+pub mod care;
 pub mod changes;
 pub mod crash;
 pub mod desktop;
@@ -89,6 +90,7 @@ pub mod usage;
 pub mod utf16;
 pub mod svc;
 pub mod wallpaper;
+pub mod when;
 pub mod window_list;
 
 pub use i18n::{Lang, lang, oem_to_utf8, reload_lang, set_lang};

@@ -209,18 +209,25 @@ object Computer {
 fun takePiece(to: File, offset: Long, length: Long, total: Long, free: Boolean, from: InputStream): File? {
     if (offset < 0 || length < 0 || offset + length > total) throw IOException("a piece outside the file")
     val part = File(to.parentFile, to.name + Computer.PART)
+    // a broken connection may still have some of the file to write when a new one goes on with it: only the last one writes
+    val me = Any()
+    writers[part.path] = me
+    fun mine() { if (writers[part.path] !== me) throw IOException("another connection goes on with it") }
     RandomAccessFile(part, "rw").use { f ->
-        if (f.length() < offset) throw IOException("a hole")
-        f.setLength(offset)
+        synchronized(writers) { mine(); if (f.length() < offset) { if (f.length() == 0L) part.delete(); throw IOException("a hole") }; f.setLength(offset) }
         f.seek(offset)
         Head.copy(from, object : OutputStream() {
-            override fun write(b: Int) = f.write(b)
-            override fun write(b: ByteArray, at: Int, n: Int) = f.write(b, at, n)
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+            override fun write(b: ByteArray, at: Int, n: Int) = synchronized(writers) { mine(); f.write(b, at, n) }
         }, length)
-        if (offset + length == total) f.fd.sync()
+        // now and then, so that the end does not wait for a whole film to get to the storage
+        if (offset + length == total || offset / SYNC != (offset + length) / SYNC) f.fd.sync()
     }
     if (offset + length < total) return null
     val name = if (free) Computer.free(to) else to
-    if (!part.renameTo(name)) throw IOException("cannot name the file")
+    synchronized(writers) { mine(); if (!part.renameTo(name)) throw IOException("cannot name the file"); writers.remove(part.path) }
     return name
 }
+
+private val writers = java.util.concurrent.ConcurrentHashMap<String, Any>()
+private const val SYNC = 64L shl 20

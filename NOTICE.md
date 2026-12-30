@@ -16,5 +16,6 @@ Third-party material inside them keeps its own licence: [files/THIRD_PARTY_NOTIC
 [files/THIRD_PARTY_LICENSES.md](files/THIRD_PARTY_LICENSES.md) and
 [plugins/serenebar/LICENSE-UNICODE](plugins/serenebar/LICENSE-UNICODE).
 
-Not part of the installer: to show a phone's screen, Serene Link downloads **scrcpy** (https://github.com/Genymobile/scrcpy,
-Apache-2.0, with its own copies of adb, FFmpeg and SDL) from its authors' releases when the owner asks for it.
+Serene Link carries **adb** (Android Debug Bridge, Copyright (C) The Android Open Source Project, Apache-2.0,
+https://android.googlesource.com/platform/packages/modules/adb), unchanged, as it is in the releases of scrcpy
+(https://github.com/Genymobile/scrcpy). It only starts the phone's clipboard helper, when the owner sets that up.

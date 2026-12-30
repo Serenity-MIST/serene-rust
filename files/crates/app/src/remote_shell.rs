@@ -163,6 +163,15 @@ fn upload_tree(
         // A folder link: skipped rather than followed (it may loop).
         return Ok(false);
     }
+    let to_phone = crate::suite_phone::put(local, url, sink.0, &mut |more| {
+        sink.add_bytes(more);
+        !sink.cancelled()
+    });
+    if let Some(sent) = to_phone {
+        sent?;
+        sink.item_done();
+        return Ok(true);
+    }
     let mut file = std::fs::File::open(local)?;
     let len = file.metadata()?.len();
     remotes.upload_file(local, url, &mut file, len, sink)?;
@@ -1583,6 +1592,7 @@ impl RemoteShell {
         // Names in the folders copies beside themselves go into, read once.
         let mut names: HashMap<String, HashSet<String>> = HashMap::new();
         for item in &items {
+            crate::suite_phone::wait([&*item.source, &*item.folder].into_iter(), progress);
             if sink.cancelled() {
                 return Err(RemoteError::Cancelled.into());
             }
@@ -1615,6 +1625,12 @@ impl RemoteShell {
             };
             let target = item.folder.join(&name);
             let found = self.found_at(&target);
+            // What couldn't be read is no name that is taken: the reason is why it couldn't.
+            if found == Some(Found::UNKNOWN)
+                && let Some(url) = remote(&target)
+            {
+                remotes.stat(&url)?;
+            }
             let replacing = item.landing == Landing::Replaces;
             let replaced: &[Seen] = if replacing { &op.replaced } else { &[] };
             if !self.may_write(replaced, &target, found.as_ref()) {

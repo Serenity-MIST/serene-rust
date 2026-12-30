@@ -18,6 +18,7 @@ pub mod serve;
 pub mod store;
 pub mod tls;
 pub mod tunnel;
+pub mod upload;
 
 /// The computer's port for the phone, the one it is looked for by, the phone's own, and the one on this computer for Serene Files.
 pub const PORT: u16 = 47810;

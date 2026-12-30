@@ -12,6 +12,7 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `lib.rs`, `types.rs`, `state.rs`, `wndproc.rs`, `events.rs` | what Settings reads and changes; its window is drawn by `files/crates/settings` |
 | `front.rs`, `front/` | the pages as that window asks for them |
 | `rows/` (`mod`, `app_meta`, `devices`, `system`, `pages`, `serene_updates`, `serene_apply`, `serene_channel`, `serene_channel_io`) | row builders for every page and Serene updater/developer-channel status, dialogs, and apply rows |
+| `rows/care.rs` | the page "PC care"; `serene_common::care` measures and weighs (`findings`, pure), `care::fixed` puts right one thing at a time and keeps the history with Undo that `rows/fixes.rs` shows (`%LOCALAPPDATA%\Serene\care.txt`); no "fix all", the owner does not want one |
 | `sidebar.rs`, `chrome.rs` | the sidebar with its search and badges; the window's own caption buttons and scroll thumb |
 | `draw/` (`mod`, `paint`, `ink`, `rows`, `values`, `popups`, `cache`, `video`) | colours (`theme`) and shapes, one frame, its texts, page rows, their cached values, bottom bar and open list, GDI caches |
 | `bright.rs` | brightness of the selected display (its own panel, or DDC/CI for a monitor on a cable) |

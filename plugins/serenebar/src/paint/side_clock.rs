@@ -253,7 +253,7 @@ pub(crate) unsafe fn paint_vert_clock(dc: HDC, cb: RECT, f_bold: HFONT, f_small:
     let end = if week.is_some() { cb.bottom - (cb.bottom - cb.top) / 3 } else { cb.bottom };
     let mid = (cb.top + end) / 2;
     let avail_w = (cb.right - cb.left).max(1);
-    let dim = mix(pal().dim, pal().text, 0.35);
+    let dim = cover::second_line();
     let prev = GetCurrentObject(dc, OBJ_FONT as u32);
 
     let (tm_s, tm_f) = fit_vert_line(dc, f_bold, &tm, None, avail_w);

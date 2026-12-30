@@ -160,6 +160,17 @@ foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health'
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
+# PC care with something to find: a program that keeps the processor busy without a window
+$busy = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', 'while (1) {}'
+Start-Process "$pf\serene-settings\serene-settings.exe" 'care'; Start-Sleep 14; Shot '05-settings-care'
+Expect 'the page PC care stays open while it measures' (Up serene-settings)
+# the first finding put right, then taken back; what else is found moves the rows, so this is only told
+$busy.Refresh(); $was = $busy.PriorityClass
+[K]::Click(600, 375); Start-Sleep 14; Shot '05-settings-care-fixed'; $busy.Refresh(); $slow = $busy.PriorityClass
+Start-Process "$pf\serene-settings\serene-settings.exe" 'fixes'; Start-Sleep 5; Shot '05-settings-fixes'
+[K]::Click(600, 190); Start-Sleep 8; Shot '05-settings-fixes-undone'; $busy.Refresh()
+"PC care: $was, put right $slow, undone $($busy.PriorityClass)"
+$busy | Stop-Process -Force; Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 

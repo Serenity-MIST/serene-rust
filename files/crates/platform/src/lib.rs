@@ -40,6 +40,7 @@ pub mod paths;
 pub mod shell_new;
 pub mod tag_mark;
 pub mod takeover;
+pub mod suite_put;
 pub mod terminal;
 pub mod tray;
 pub mod types;

@@ -28,6 +28,7 @@ pub(super) unsafe extern "system" fn snap_proc(_: windows_sys::Win32::UI::Access
         return;
     }
     snapview::stop(); // the preview goes before the snap
+    SetTimer(BAR.load(Relaxed) as HWND, 8, 60, None); // the window may lie under the bar now, or no longer
     tiler::released();
     if tiler::owns(w) && IsZoomed(w) == 0 {
         let r = frame(w);

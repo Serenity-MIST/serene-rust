@@ -183,6 +183,7 @@ pub(crate) unsafe fn load_pins() {
     }
     let shown = files.len();
     PINS.set(load_pin_files(files, replacement.as_deref(), suppressed));
+    if let Some(rx) = replacement.as_deref().filter(|_| !suppressed) { tidy_manager_files(rx); }
     story(&format!("read: {told}; Windows' list: {}; shown {} of {shown}", fav.len(), PINS.with_borrow(Vec::len)));
     // serenebar-taskband\pins.log: one line per pin, problems marked, so a blank icon or a dead pin shows up without looking at the bar
     let log: String = PINS.with_borrow(|p| p.iter().map(|x| format!("{}{} | {} {}\n", if x.icon.is_null() { "NO-ICON " } else { "" }, if !x.target.is_empty() && !std::path::Path::new(&x.target).exists() { "MISSING-TARGET" } else { "ok" }, x.target, x.args)).collect());
@@ -195,6 +196,34 @@ pub(crate) unsafe fn load_pins() {
         }
         let _ = std::fs::write(marker, "1");
     }
+}
+
+/// Of our own shortcuts to the file manager one is enough: every "pin" before 0.1.6 added "(2)", "(3)"... to them.
+unsafe fn tidy_manager_files(manager: &std::path::Path) {
+    let ours = manager_files(manager);
+    let shown = PINS.with_borrow(|p| p.iter().find(|p| p.file_manager).map(|p| PathBuf::from(wstr_of(&p.lnk))));
+    let more = surplus(ours, shown.as_deref());
+    if more.is_empty() || !real_dir(&pin_dir()) { return; }
+    story(&format!("more shortcuts to the file manager than one, taken away: {}", names(&more)));
+    for f in more { let _ = std::fs::remove_file(f); }
+}
+
+/// Those that may go: all but the one the bar shows, or but the first when it shows Windows' own.
+fn surplus(mut ours: Vec<PathBuf>, shown: Option<&std::path::Path>) -> Vec<PathBuf> {
+    ours.sort_by_key(|f| (f.as_os_str().len(), f.clone()));
+    if ours.is_empty() { return ours; }
+    let keep = shown.and_then(|s| ours.iter().position(|f| f == s)).unwrap_or(0);
+    ours.remove(keep);
+    ours
+}
+
+#[test]
+fn one_shortcut_to_the_file_manager_stays() {
+    let f = |n: &str| PathBuf::from(format!(r"C:\p\{n}.lnk"));
+    let ours = vec![f("Serene Files (2)"), f("Serene Files (5)"), f("Serene Files")];
+    assert_eq!(surplus(ours.clone(), Some(&f("Serene Files (5)"))), [f("Serene Files"), f("Serene Files (2)")]);
+    assert_eq!(surplus(ours, Some(std::path::Path::new(r"C:\windows\Serene Files.lnk"))), [f("Serene Files (2)"), f("Serene Files (5)")]);
+    assert!(surplus(vec![f("Serene Files")], None).is_empty());
 }
 
 pub(crate) unsafe fn load_pin_files(files: Vec<PathBuf>, replacement: Option<&std::path::Path>, mut manager_seen: bool) -> Vec<Pin> {

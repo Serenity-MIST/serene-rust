@@ -180,6 +180,8 @@ pub(crate) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<V
         SECURITY_PAGE => Some(security::rows()),
         SHORTCUTS_PAGE => Some(shortcuts_rows()),
         SERENE_UPDATE_PAGE => Some(windows_parts::page()),
+        CARE_PAGE => Some(care::rows()),
+        FIXES_PAGE => Some(fixes::rows()),
         _ => None,
     }
 }

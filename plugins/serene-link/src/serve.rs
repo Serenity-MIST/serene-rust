@@ -69,7 +69,7 @@ impl Link {
 
     /// Forgets the phone and tells it so.
     pub fn unpair(&self) {
-        self.phone.tell("unpaired", json!({}));
+        if self.phone.tell("unpaired", json!({})) { std::thread::sleep(Duration::from_millis(300)); } // it has to be on its way
         self.forget();
     }
 

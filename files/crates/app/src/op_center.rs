@@ -339,6 +339,7 @@ impl Job {
             || self.progress.verifying.load(Ordering::Relaxed)
             || self.progress.checking.load(Ordering::Relaxed)
             || self.progress.asking.load(Ordering::Relaxed)
+            || self.progress.phone_away.load(Ordering::Relaxed)
         {
             return None;
         }
@@ -501,6 +502,9 @@ impl Job {
             // for the user's choices about them.
             JobState::Running if self.progress.asking.load(Ordering::Relaxed) => {
                 t!("ops.state_asking").into_owned()
+            }
+            JobState::Running if self.progress.phone_away.load(Ordering::Relaxed) => {
+                t!("ops.state_phone_away").into_owned()
             }
             JobState::Running if self.progress.checking.load(Ordering::Relaxed) => {
                 t!("ops.state_checking").into_owned()

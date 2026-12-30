@@ -196,12 +196,10 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             let items = vec![
                 MItem::new(t!("Открыть файлы", "Open its files", de: "Dateien öffnen", fr: "Ouvrir ses fichiers", es: "Abrir sus archivos")),
                 MItem::new(t!("Найти телефон", "Find my phone", de: "Handy finden", fr: "Trouver mon téléphone", es: "Buscar mi teléfono")),
-                MItem::new(t!("Экран телефона", "Its screen on this PC", de: "Bildschirm hier zeigen", fr: "Son écran sur ce PC", es: "Su pantalla en este PC")),
             ];
             tile_menu(None, items, |i| match i {
                 0 => _ = serene_common::phone::open_files(),
-                1 => _ = serene_common::phone::ask(&["--ring"]),
-                _ => _ = serene_common::phone::ask(&["--screen"]),
+                _ => _ = serene_common::phone::ask(&["--ring"]),
             });
         }
         Act::NightMenu => {

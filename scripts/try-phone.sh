@@ -7,6 +7,19 @@ sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; export PATH="$sdk/platform-tools:$sdk/em
 expect() { if [[ $2 == 0 ]]; then echo "ok    $1"; else echo "FAIL  $1"; bad=1; fi; }
 shot() { adb exec-out screencap -p > "$shots/$1.png"; }
 until_() { local n=$1; shift; for ((i = 0; i < n; i++)); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+# taps what shows this text; fails when nothing does
+tap() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$w/ui.xml"
+    local p; p=$(python3 -I - "$w/ui.xml" "$1" << 'PY'
+import re, sys, xml.etree.ElementTree as t
+for n in t.parse(sys.argv[1]).iter('node'):
+    if sys.argv[2] in (n.get('text'), n.get('content-desc')):
+        a = list(map(int, re.findall(r'\d+', n.get('bounds')))); print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); break
+else: sys.exit(1)
+PY
+    ) || return 1
+    adb shell input tap $p; sleep 3
+}
 said() { grep -qF "$1" "$w/link.log"; }
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -16,7 +29,7 @@ export ANDROID_AVD_HOME="$w/avd"; mkdir -p "$w/avd" # its two tools look in diff
 echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force > "$w/avd.log" 2>&1 || tail -5 "$w/avd.log"
 emulator -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 3072 > "$w/emulator.log" 2>&1 &
 timeout 120 adb wait-for-device; until_ 200 sh -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]' || { echo "FAIL  the phone starts"; tail -20 "$w/emulator.log"; exit 1; }
-adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82
+adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0; adb shell input keyevent 82
 
 mkdir -p "$w/pc/Documents" "$w/pc/Pictures"; echo "hello from the computer" > "$w/pc/Documents/notes.txt"; head -c 40000000 /dev/urandom > "$w/big.bin"; cp "$w/big.bin" "$w/pc/Documents/film.bin"
 SERENE_LINK_PHONE=127.0.0.1:47812 "$link" "$w/pc" 10.0.2.2 > "$w/link.log" 2>&1 &
@@ -27,6 +40,7 @@ adb shell appops set $pkg MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant $pkg
 until_ 90 adb shell ping -c 1 -W 1 10.0.2.2; expect "the phone's network is up" $?
 adb shell "am start -a android.intent.action.VIEW -d '$(cat "$w/pc/pair.txt")' $pkg" > /dev/null
 until_ 40 said 'online: true'; expect 'the phone pairs with the code and connects' $?
+[[ $bad == 0 ]] || { shot 2-not-paired; tail -5 "$w/link.log"; adb logcat -d -s Serene:I AndroidRuntime:E ActivityManager:E | tail -60; exit 1; } # nothing after this can work
 until_ 15 said 'battery: Some('; expect 'it says how full its battery is' $?; sleep 2; shot 2-home
 
 at=http://127.0.0.1:47813; me="serene:$(cat "$w/pc/link/local.txt")"; dav() { curl -sS -u "$me" --max-time 150 "$@"; }
@@ -52,23 +66,31 @@ dav -o "$w/small.jpg" "$at/_serene/thumb?p=%2FDCIM%2FCamera%2FIMG_1.png"; [[ $(h
 # the app was ended, by its owner or by Android
 adb shell am force-stop $pkg; sleep 2; adb shell am start -n $pkg/.MainActivity > /dev/null; until_ 40 there; expect 'it connects again after it was ended' $?
 
-size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 170)); sleep 3; }
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); x=${size%x*}; y=${size#*x}; tab() { adb shell input tap $((x * (2 * $1 - 1) / 6)) $((y - 190)); sleep 3; }
 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10 # Android's own box about a copied text lies over the tabs for a few seconds
-tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; shot 4-folder
+tab 2; shot 3-files; tap Documents; shot 4-folder
 tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
 said 'input m '; expect 'and says how far' $?
 tab 1; shot 6-home-later
 # the helper with the rights of Android's shell, as the computer starts it over wireless debugging: a text copied in an app is there by itself
 word=$(dav "$at/_serene/helper" | sed 's/.*"word":"\([0-9a-f]*\)".*/\1/')
 adb shell "(CLASSPATH=\$(pm path $pkg | sed 's/^package://') setsid app_process / $pkg.Shell $word > /data/local/tmp/serene.log 2>&1 &)"
-until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; adb shell cat /data/local/tmp/serene.log | tail -5
+until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; dav "$at/_serene/helper" | grep -q '"boot":"[0-9]* [0-9.]*'; expect 'the app says which start of the phone this is' $?; adb shell cat /data/local/tmp/serene.log | tail -5
 # keys are lost while the keyboard opens: again until Android shows its box about a copied text, and only until then
 copied() { for _ in 1 2 3 4 5; do sleep 2; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell dumpsys window windows | grep -q ClipboardOverlay && return; done; echo 'Android shows no copied text'; }
-tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell input text copiedbyhand; copied; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
+tab 3; tap 'Type on the PC'; adb shell input text copiedbyhand; copied; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
 own tell '{"t":"clip","text":"from the computer"}' > /dev/null; sleep 3; ! said 'clip from the computer'; expect 'what came from the computer is not sent back' $?
 adb shell input keyevent 4
 
-# Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
+# the Wi-Fi for when the phone is beside the computer: the helper knows the networks and changes to one
+net=$(adb shell cmd wifi status | sed -n 's/^Wifi is connected to "\(.*\)".*/\1/p' | tr -d '\r' | head -1); echo "the emulator's Wi-Fi: '$net'"; adb shell cmd wifi list-networks; adb shell cmd wifi list-scan-results | head -5
+adb shell pm grant $pkg android.permission.BLUETOOTH_CONNECT; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+tab 1; tap Settings; expect 'the settings open from the first page' $?; shot 9-options; adb shell input swipe $((x / 2)) $((y * 3 / 4)) $((x / 2)) $((y / 4)) 300; sleep 2; shot 9-options-below
+tap 'Wi-Fi beside your PC'; sleep 2; shot 10-networks; tap "$net"; expect 'the app lists the networks the phone knows' $?; shot 11-chosen
+adb shell "CLASSPATH=\$(pm path $pkg | sed 's/^package://') app_process / $pkg.Shell wifi '$net'" | tee "$w/wifi.txt"; grep -q '"done":"changed"' "$w/wifi.txt"; expect 'the helper changes the Wi-Fi' $?
+until_ 40 sh -c "adb shell cmd wifi status | grep -q 'connected to \"$net\"'"; expect 'and the phone is in it' $?; until_ 60 there; expect 'and connects to the computer again' $?
+
+# Android's own debugging over the Wi-Fi, for the helper: the app finds its port
 adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
 
 # the app that also shows messages and calls
@@ -78,6 +100,9 @@ if [[ -f $full ]]; then
     adb shell cmd notification allow_listener $pkg/dev.serene.phone.Notices; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
     adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Dinner_at_eight tag1 text"; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
     shot 7-full
+    # the owner says that this app stays on the phone
+    tab 1; tap Settings; tap 'Notifications on the PC'; sleep 3; shot 12-apps; tap 'Shell'; sleep 1; shot 13-muted
+    adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Quiet_please tag2 text"; sleep 6; ! said 'Quiet_please'; expect 'an app that stays on the phone is not told' $?
 fi
 adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?
 exit $bad

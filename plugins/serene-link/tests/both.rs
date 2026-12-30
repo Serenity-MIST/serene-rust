@@ -63,11 +63,13 @@ fn phone(store: Arc<Store>, pc: String, data: Arc<Vec<u8>>, took: Arc<Mutex<Vec<
                         let b = r.all(n, 1 << 30).ok()?;
                         if at > 0 && breaks.swap(0, SeqCst) == 9 { return None; } // taken, but the PC never hears of it
                         let mut t = took.lock().unwrap();
+                        let first = t.is_empty();
+                        if t.len() < at { return None; } // a hole: the app does not take that either
                         t.truncate(at);
                         t.extend(b);
                         drop(t);
                         reply(&mut r.from, 201, "", b"").ok()?;
-                        if at == 0 { breaks.store(9, SeqCst); }
+                        if first { breaks.store(9, SeqCst); }
                     }
                     _ => { let n = h.length().unwrap_or(0); r.all(n, 1 << 20).ok()?; reply(&mut r.from, 207, "text/xml", h.first.as_bytes()).ok()?; }
                 }
@@ -142,6 +144,23 @@ fn a_phone_and_a_computer() {
     assert_eq!(ask("MOVE /DCIM/a.jpg", b""), (207, b"MOVE /DCIM/a.jpg HTTP/1.1".to_vec()));
     assert_eq!(ask("PUT /DCIM/c.jpg", &data).0, 201);
     assert!(*took.lock().unwrap() == **data, "whole, though the answer to a piece was lost");
+
+    // for Serene Files, which only says which file: it is told how far it is, also through a break
+    let (mine_, body) = (root.join("big.bin"), |f: &std::path::Path| json!({ "from": f, "to": "/DCIM/d e.bin" }).to_string());
+    fs::write(&mine_, &**data).unwrap();
+    took.lock().unwrap().clear();
+    let mut one = Reader::new(TcpStream::connect(("127.0.0.1", serene_link::LOCAL_PORT)).unwrap());
+    let mut say = |f: &std::path::Path| {
+        Head { first: "POST /_serene/put HTTP/1.1".into(), fields: vec![("Authorization".into(), tunnel::sign_in(&pc.password)), ("Content-Length".into(), body(f).len().to_string())] }.write(&mut one.from).unwrap();
+        one.from.write_all(body(f).as_bytes()).unwrap();
+        assert_eq!(one.head().unwrap().unwrap().status(), 200);
+        // a byte for each line, or no more comes
+        std::iter::from_fn(|| { let l = one.line().unwrap()?; if !l.starts_with('=') { one.from.write_all(b".").unwrap(); } Some(l) }).collect::<Vec<_>>()
+    };
+    let lines = say(&mine_);
+    assert!(*took.lock().unwrap() == **data && lines.last().unwrap() == "=201" && lines.iter().any(|l| l == "wait"), "{lines:?}");
+    let far: Vec<usize> = lines.iter().filter_map(|l| l.parse().ok()).collect();
+    assert!(far.is_sorted() && far.len() == 9 && *far.last().unwrap() == data.len(), "{far:?}");
 
     // the list of its files is asked for when it says that they changed, and goes with the phone
     let mut c = connect();

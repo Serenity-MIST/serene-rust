@@ -85,7 +85,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::CleanTemp => {
-                        ext::clean_temp(hwnd, || say(t!("Очистка…", "Cleaning…", ar: "جارٍ التنظيف…", ja: "クリーンアップ中…", pt: "Limpando…", zh: "正在清理…", es: "Limpiando…", de: "Bereinigung läuft …", fr: "Nettoyage…", tr: "Temizleniyor…", tw: "正在清理…", uk: "Очищення…", pl: "Czyszczenie…").into()), note);
+                        ext::clean_temp(hwnd, || say(t!("Очистка…", "Cleaning…", ar: "جارٍ التنظيف…", ja: "クリーンアップ中…", pt: "Limpando…", zh: "正在清理…", es: "Limpiando…", de: "Bereinigung läuft …", fr: "Nettoyage…", tr: "Temizleniyor…", tw: "正在清理…", uk: "Очищення…", pl: "Czyszczenie…").into()), |m| { rows::care::cleaned(&m); note(m); });
                     }
                     Cmd::ResetAccent => {
             look::reset_accent();
@@ -225,6 +225,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     }
                     Cmd::PickUpdate(id) => wu::pick(&id),
                     Cmd::PickAllUpdates => wu::pick_all(),
+                    Cmd::Care(what) => rows::care::run(hwnd, what),
                     Cmd::Phone(what) => rows::phone::run(what),
                     Cmd::RestartPart(i) => rows::health::restart(i),
                     Cmd::SaveLogs => {

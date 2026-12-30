@@ -12,7 +12,7 @@ thread_local! {
 
 fn frame_key(cr: RECT, alpha: u8) -> u64 {
     let p = pal();
-    super::surface::key_of((cr.right, cr.bottom, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, light(), [p.bg, p.text, p.line, p.accent, p.hover], SCALE.get().to_bits(), alpha))
+    super::surface::key_of((cr.right, cr.bottom, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, light(), [p.bg, p.text, p.line, p.accent, p.hover], SCALE.get().to_bits(), alpha, cover::strength(BAR.load(Relaxed) as HWND)))
 }
 
 pub(super) unsafe fn note_frame(cr: RECT, alpha: u8) {
@@ -73,6 +73,9 @@ pub(super) unsafe fn repaint(hwnd: HWND, wdc: HDC, dc: HDC, bits: *mut u32, cr: 
         let bg: Vec<_> = pixels().map(|p| { *p &= 0x00FF_FFFF; *p }).collect();
         draw();
         pixels().zip(bg).for_each(|(p, b)| *p = composite_pixel(b, *p, alpha));
+        let mut drawn: Vec<_> = pixels().map(|p| *p).collect();
+        halo::shade(&mut drawn, (right - left) as usize, alpha, sc(2) as usize, cover::strength(hwnd), !light());
+        pixels().zip(drawn).for_each(|(p, d)| *p = d);
     }
     let size = SIZE { cx: w, cy: h };
     let from = POINT { x: 0, y: 0 };

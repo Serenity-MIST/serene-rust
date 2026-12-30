@@ -86,7 +86,16 @@ pub(super) unsafe fn target(path: &str, installed: &std::path::Path) -> Option<T
     Target::directory(&expand_env(path))
 }
 
+/// Every window of the program that is the file manager now belongs to its pin, whatever app id it carries: an older pin has none or
+/// another one. Up to 0.1.5 only serene-desktop's folder windows did, and Serene Files got a second button beside its pin.
+fn is_replacement(exe: &str, installed: Option<&std::path::Path>) -> bool {
+    installed.is_some_and(|rx| !exe.is_empty() && rx.to_string_lossy().replace('/', "\\").to_lowercase() == exe.to_lowercase())
+}
+
 pub(super) unsafe fn window(w: HWND, exe: &str) -> bool {
+    if is_replacement(exe, INSTALLED.read().unwrap_or_else(|e| e.into_inner()).as_deref()) {
+        return true;
+    }
     if !std::path::Path::new(exe).file_name().is_some_and(|name| name.eq_ignore_ascii_case("serene-desktop.exe")) {
         return false;
     }
@@ -106,6 +115,15 @@ mod tests {
         sl.SetArguments(PCWSTR(wide(args).as_ptr())).unwrap();
         sl.cast::<IPersistFile>().unwrap().Save(PCWSTR(wide(&file.to_string_lossy()).as_ptr()), true).unwrap();
         file
+    }
+
+    #[test]
+    fn a_window_of_serene_files_belongs_to_the_file_managers_pin() {
+        let rx = std::path::Path::new(r"C:\Program Files\serene-files\serene-files.exe");
+        assert!(is_replacement(r"c:\program files\serene-files\serene-files.exe", Some(rx)));
+        for (exe, on) in [(r"d:\portable\serene-files.exe", Some(rx)), ("", Some(rx)), (r"c:\program files\serene-files\serene-files.exe", None)] {
+            assert!(!is_replacement(exe, on), "{exe}");
+        }
     }
 
     #[test]

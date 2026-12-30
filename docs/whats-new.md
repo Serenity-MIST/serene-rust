@@ -1,33 +1,33 @@
 Serene Shell: a taskbar with Start, a desktop, a file manager, Settings, a Task Manager and a search, in one installer.
 
-**One look.** Everything is Serene's own now, light or dark with Windows. The other themes, icon sets and old windows are gone, and with
-them the switch that brought the old solid taskbar back.
+**PC care**, new in Settings: what makes this PC slow or fills its disk, in plain words. You fix each
+thing by itself, and the new page "Recent fixes" shows day by day what was changed, with Undo beside it: a busy program that steps back, a power mode. Deleting old temporary
+files cannot be undone, so it asks first. Your own files are never touched.
 
-**The phone**
-- What you copy on the phone is on the PC, without a tap. For that the app has a step to set up Wireless debugging, once. Without it, one tap
-  sends it, as before.
-- Pictures and Videos also show the phone's folders, with small previews. Nothing is copied: a file is fetched when you open it. New photos
-  stay on the phone unless you ask for them in the app.
-- Gallery: every photo and video of the PC and the phone, the newest first.
-- The search finds the phone's files at once, also while it is away.
-- It stays connected better. Its files opened with "HTTP 503" when the phone had been asleep: now the PC wakes it up, and a folder that could
-  not be opened opens by itself when the phone is back. The app no longer stops when the connection is made anew.
-- Files dragged from the phone to the desktop copy in Serene's own window, and the desktop no longer stands still.
-- The app finds its own updates.
+**The taskbar** stays see-through and can be read over any window now, a white one too: the clock, the icons beside it and the apps' names.
+Serene Files is one button there, no longer two.
 
-**Notifications** stay in the list under the calendar until you clear them, the phone's too. Messages of the phone can be answered there.
-Cleared on the phone, they are gone here; cleared here, they stay on the phone.
+**The phone app looks new**
+- Settings behind the gear on the first page: the app's version, a look for a newer one and what it brought, and everything it does with your PC.
+- What plays on the PC, with sound, is on the first page. The touchpad has keys for the PC below it.
+- Wi-Fi beside your PC: choose one, and the phone goes back to it by itself while its Bluetooth is connected to the PC.
+- No more "Wireless debugging" notifications each time the Wi-Fi comes back. Tap "Keep on" once on the first page: from then on copied text
+  and the way back to your Wi-Fi go on by themselves. Android asks for USB debugging for that, and the app says what it means.
+- Notifications on the PC: choose which apps show there (`Serene-full.apk`).
+
+**Files for the phone**
+- Sending shows how far it is, how fast, and can be cancelled.
+- A file goes through one program instead of two, so the processor and memory have less to do.
+- When the phone is away the copy waits and goes on by itself. If it cannot, it says the real reason.
 
 **Also**
-- Folder sizes come at once, from the index. Settings shows how many files are indexed.
-- Serene Files stays pinned to the taskbar after a restart.
-- An update brings new parts along ("This part of Serene is not installed").
-- The desktop does not stand still any more shortly after the start.
-- "Save logs" takes the logs of every part, and the phone's.
+- Disconnecting the phone in Settings always works, also when the phone cannot be reached.
+- Copied text without a tap needs no download any more: all of it comes with Serene.
+- The phone's screen on the PC is gone. "Find my phone" stays.
 
-**The app, once more**: from this version on, all versions of it have the same signature. So uninstall the old one a last time, install this
-one and connect again: Settings › Phone. After that it updates itself. `Serene-full.apk` can do more: the phone's notifications on the PC,
-answers to messages from there, and music that gets quieter during a call. Android asks extra questions before it allows that.
+**After this update** open the app once while the phone is in your Wi-Fi, and restart the phone if copied text does not arrive by itself.
+There are two apps below: `Serene.apk`, and `Serene-full.apk` with the phone's notifications, answers and quieter music during a call. Take
+the one you have; the app also finds its updates by itself.
 
 **Install**: download `Serene.exe` below and run it. Uninstall other taskbar replacements first. Windows asks for administrator
 rights once, and may warn about an unknown publisher: the program is not signed yet.

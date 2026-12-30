@@ -4,6 +4,7 @@
 //! (`plugins/serene-link/src/tunnel.rs` in the shell's repository), the password for it is in the Credential Manager where a saved
 //! location's is, and its name and whether it is there stand in the registry.
 
+use crate::suite_put::{self, Step, base64};
 use arke_core::wide;
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
 use windows::core::PCWSTR;
@@ -125,6 +126,12 @@ pub fn small_picture(path: &str) -> std::io::Result<Option<Vec<u8>>> {
     Ok(found)
 }
 
+/// Sends the file `from` to `to`, a path on the phone, waiting for a phone that goes on the way; see [`suite_put::send`].
+pub fn send_file(from: &str, to: &str, go_on: &mut dyn FnMut(Step) -> bool) -> std::io::Result<Option<u16>> {
+    let password = std::fs::read_to_string(link_folder().join("local.txt"))?;
+    suite_put::send(([127, 0, 0, 1], 47813).into(), &password, from, to, go_on)
+}
+
 fn percent(text: &str) -> String {
     use std::fmt::Write as _;
     let mut out = String::with_capacity(text.len());
@@ -134,17 +141,6 @@ fn percent(text: &str) -> String {
         } else {
             let _ = write!(out, "%{b:02X}");
         }
-    }
-    out
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let digit = |n: u32, i: usize| char::from(A[(n >> (18 - 6 * i) & 63) as usize]);
-    let mut out = String::new();
-    for c in bytes.chunks(3) {
-        let n = u32::from(c[0]) << 16 | u32::from(*c.get(1).unwrap_or(&0)) << 8 | u32::from(*c.get(2).unwrap_or(&0));
-        out.extend((0..4).map(|i| if i <= c.len() { digit(n, i) } else { '=' }));
     }
     out
 }

@@ -144,6 +144,7 @@ pub(crate) const LANGS: [serene_common::Lang; 15] = [serene_common::Lang::En, se
 pub(crate) enum Cmd {
     Vpn(ext::Vpn),
     CleanTemp,
+    Care(crate::rows::care::Do),
     RestartPart(usize), // one of `health::PARTS`
     Phone(crate::rows::phone::Do),
     SaveLogs, // every log of Serene in one file on the desktop

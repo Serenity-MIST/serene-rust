@@ -3,7 +3,7 @@ use super::*;
 use serene_common::phone::{self, Phone, WANTS};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Do { Pair, Unpair, Files, Ring, Screen }
+pub(crate) enum Do { Pair, Unpair, Files, Ring }
 
 pub(super) fn title() -> &'static str {
     t!("Телефон", "Phone", ar: "الهاتف", ja: "スマートフォン", pt: "Celular", zh: "手机", cs: "Telefon", es: "Teléfono", de: "Handy", fr: "Téléphone", tr: "Telefon", tw: "手機", ko: "휴대폰", uk: "Телефон", pl: "Telefon")
@@ -31,7 +31,6 @@ fn rows_for(p: Option<Phone>) -> Vec<Row> {
         v.extend([
             act(t!("Открыть файлы телефона", "Open the phone's files", de: "Dateien des Handys öffnen", es: "Abrir los archivos del teléfono", fr: "Ouvrir les fichiers du téléphone"), Do::Files),
             hinted(act(t!("Найти телефон", "Find my phone", de: "Handy finden", es: "Buscar mi teléfono", fr: "Trouver mon téléphone"), Do::Ring), t!("Он звонит, даже если звук выключен", "It rings even when it is on silent", de: "Es klingelt, auch wenn es stumm ist", es: "Suena aunque esté en silencio", fr: "Il sonne même en silencieux")),
-            hinted(act(t!("Экран телефона здесь", "The phone's screen here", de: "Der Bildschirm des Handys hier", es: "La pantalla del teléfono aquí", fr: "L’écran du téléphone ici"), Do::Screen), t!("Через «Отладку по Wi-Fi» в настройках разработчика телефона", "Through “Wireless debugging” in the phone's developer options", de: "Über „Debugging über WLAN“ in den Entwickleroptionen des Handys", es: "Con la «Depuración inalámbrica» de las opciones de desarrollador", fr: "Avec le « Débogage sans fil » des options pour développeurs")),
         ]);
     }
     v.push(Row::Header(t!("Что идёт в обе стороны", "What goes both ways", de: "Was in beide Richtungen geht", es: "Lo que va en ambos sentidos", fr: "Ce qui va dans les deux sens").into()));
@@ -67,9 +66,9 @@ pub(crate) fn run(what: Do) {
     let done = match what {
         Do::Files => phone::open_files(),
         Do::Pair => phone::ask(&["--pair"]),
-        Do::Unpair => phone::ask(&["--unpair"]),
+        // never an error: a phone that is to go goes, also when that part is missing or does not start
+        Do::Unpair => phone::ask(&["--unpair"]) || phone::forget(),
         Do::Ring => phone::ask(&["--ring"]),
-        Do::Screen => phone::ask(&["--screen"]),
     };
     if !done { missing(); }
 }

@@ -4,8 +4,12 @@
 //! phone is in the home network, and comes back by itself.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
-use crate::shell::{Place, PlaceKind};
+use arke_core::remote::RemoteUrl;
+use arke_remote::RemoteError;
+
+use crate::shell::{OpProgress, Place, PlaceKind};
 
 /// Where Serene Link shows its storage (`common/src/phone.rs` in the shell).
 pub(crate) const FILES: &str = "http://serene@127.0.0.1:47813/";
@@ -72,23 +76,66 @@ fn connected() -> Option<String> {
     None
 }
 
-/// Copies these to the phone's Download folder. Serene Link does it, and says when it is done.
-pub(crate) fn send(targets: &[(PathBuf, bool)]) {
+/// How long a copy waits for a phone that went (`PATIENCE` in Serene Link).
+#[cfg(windows)]
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Waits for the phone when one of `paths` is on it and it is away; the copy's card says so. It goes on without it when it was cancelled
+/// or the phone stayed away: what comes next says why it failed. Background thread.
+pub(crate) fn wait<'a>(mut paths: impl Iterator<Item = &'a Path>, progress: &OpProgress) {
     #[cfg(windows)]
-    {
-        let Some(link) = std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"serenebar\serene-link.exe")) else {
-            return;
-        };
-        let started = std::process::Command::new(link)
-            .arg("--send")
-            .args(targets.iter().map(|t| &t.0))
-            .spawn();
-        if let Err(err) = started {
-            log::warn!("serene-link --send: {err}");
+    if paths.any(is_on_it) && !is_there() {
+        let begun = std::time::Instant::now();
+        progress.phone_away.store(true, Ordering::Relaxed);
+        while !is_there() && begun.elapsed() < PATIENCE && !progress.cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
         }
+        progress.phone_away.store(false, Ordering::Relaxed);
+        log::info!("waited {:?} for the phone, there: {}", begun.elapsed(), is_there());
     }
     #[cfg(not(windows))]
-    let _ = targets;
+    let _ = (paths.next(), progress);
+}
+
+/// Copies the file `from` to `url` when that is on the phone: Serene Link does it, and waits when the phone goes. `None`: it isn't.
+/// `step` is told of more bytes that are there, and says whether to go on. Background thread.
+pub(crate) fn put(from: &Path, url: &RemoteUrl, progress: &OpProgress, step: &mut dyn FnMut(u64) -> bool) -> Option<Result<(), RemoteError>> {
+    if !is_on_it(&url.to_path()) {
+        return None;
+    }
+    #[cfg(windows)]
+    {
+        use arke_platform::suite_put::Step;
+        let mut had = 0;
+        let sent = arke_platform::windows::suite_phone::send_file(&from.to_string_lossy(), &url.path, &mut |now| {
+            if now != Step::Still {
+                progress.phone_away.store(now == Step::Waiting, Ordering::Relaxed);
+            }
+            let there = if let Step::There(there) = now { there } else { had };
+            let more = there.saturating_sub(had);
+            had = had.max(there);
+            step(more)
+        });
+        progress.phone_away.store(false, Ordering::Relaxed);
+        Some(match sent {
+            Ok(None) => Err(RemoteError::Cancelled),
+            Ok(Some(200..300)) => Ok(()),
+            Ok(Some(403)) => Err(RemoteError::Denied),
+            Ok(Some(404 | 409)) => Err(RemoteError::NotFound),
+            Ok(Some(507)) => Err(RemoteError::NoSpace),
+            Ok(Some(503)) => Err(RemoteError::Away),
+            Ok(Some(status)) => Err(RemoteError::Server(format!("HTTP {status}"))),
+            Err(err) => {
+                log::warn!("a file for the phone: {err}");
+                Err(RemoteError::Away)
+            }
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (from, progress, step);
+        None
+    }
 }
 
 /// Lists the places again when the phone comes or goes.

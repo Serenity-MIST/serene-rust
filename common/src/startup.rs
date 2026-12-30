@@ -101,6 +101,20 @@ pub fn disabled_names(scope: Scope) -> HashSet<String> {
     parse_disabled(&crate::reg::values(&scope.approved_path()))
 }
 
+/// How many programs start with Windows.
+pub fn count() -> usize {
+    let runs = [Scope::HkcuRun, Scope::HklmRun, Scope::HklmRun32].into_iter().map(|s| {
+        let off = disabled_names(s);
+        s.run_path().map_or(0, |p| parse_run_values(&crate::reg::values(&p)).iter().filter(|(n, _)| !off.contains(&n.to_lowercase())).count())
+    });
+    let folders = [Scope::HkcuStartupFolder, Scope::HklmStartupFolder].into_iter().map(|s| {
+        let off = disabled_names(s);
+        let Some(files) = s.folder_path().and_then(|p| std::fs::read_dir(p).ok()) else { return 0 };
+        files.flatten().map(|f| f.file_name().to_string_lossy().to_lowercase()).filter(|n| n != "desktop.ini" && !off.contains(n)).count()
+    });
+    runs.chain(folders).sum::<usize>() + apps::tasks().iter().filter(|t| t.enabled).count()
+}
+
 pub fn set_approved(scope: Scope, name: &str, enabled: bool) -> Result<(), u32> {
     use windows_sys::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
     let mut ft = unsafe { std::mem::zeroed() };

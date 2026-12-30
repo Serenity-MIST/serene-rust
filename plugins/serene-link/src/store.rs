@@ -64,6 +64,7 @@ impl Store {
         if *now == phone { return Ok(()); }
         let file = self.dir.join("phone.json");
         if phone.as_ref().map(|p| &p.print) != now.as_ref().map(|p| &p.print) { let _ = fs::remove_file(self.dir.join(crate::index::FILE)); }
+        if phone.is_none() { *now = None; } // also when the file cannot be removed right now
         match &phone {
             Some(p) => write(&file, json!({ "name": p.name, "print": p.print, "address": p.address }).to_string().as_bytes())?,
             None => if let Err(e) = fs::remove_file(file) && e.kind() != io::ErrorKind::NotFound { return Err(e) },

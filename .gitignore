@@ -9,3 +9,4 @@ CLAUDE.md
 .agent-notes/
 __pycache__/
 *.pyc
+/plugins/serene-link/adb/

@@ -1,29 +1,32 @@
 package dev.serene.phone
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,19 +34,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.math.hypot
+import org.json.JSONObject
 
 /** The connection the moves go over, for as long as the screen shows. Moves that wait are added up: late ones help nobody. */
 private class Pad(c: android.content.Context) {
@@ -74,7 +78,7 @@ private class Pad(c: android.content.Context) {
     fun end() { on = false; runs.interrupt() }
 }
 
-private fun act(c: android.content.Context, what: String, value: Any? = null) {
+internal fun act(c: android.content.Context, what: String, value: Any? = null) {
     val app = c.applicationContext
     thread {
         try {
@@ -89,38 +93,36 @@ fun Remote() {
     val c = LocalContext.current
     val pad = remember { Pad(c.applicationContext) }
     DisposableEffect(Unit) { onDispose { pad.end() } }
-    val s = Now.state
     val colors = MaterialTheme.colorScheme
-    LaunchedEffect(Now.online) {
-        while (true) { // what plays may change meanwhile
-            try { val v = JSONObject(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Computer.call(c, "GET /state") }); Now.state = v } catch (_: IOException) {}
-            kotlinx.coroutines.delay(5000)
+    var known by remember { mutableStateOf(App.prefs(c).getBoolean("knows-pad", false)) } // how the fingers work is said until it was used
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp)) {
+        val dot = colors.onSurfaceVariant.copy(alpha = .22f)
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(32.dp)).background(colors.surfaceContainer).drawBehind {
+            val gap = 26.dp.toPx()
+            val (across, down) = Pair((size.width / gap).toInt(), (size.height / gap).toInt())
+            for (x in 0..<across) for (y in 0..<down) drawCircle(dot, 1.2.dp.toPx(), Offset((size.width - (across - 1) * gap) / 2 + x * gap, (size.height - (down - 1) * gap) / 2 + y * gap))
+        }.pointerInput(Unit) { touch { pad.send(it); if (!known) { known = true; App.prefs(c).edit().putBoolean("knows-pad", true).apply() } } }, Alignment.Center) {
+            androidx.compose.animation.AnimatedVisibility(!known, enter = fadeIn(), exit = fadeOut()) {
+                Column(Modifier.clip(round).background(colors.surfaceContainerHigh).padding(20.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                    Badge(Icons.mouse, colors.primary, 52)
+                    Text("Your PC's touchpad", color = colors.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Slide to move, tap to click\nTwo fingers scroll, or tap for the right button\nHold, then slide to drag", color = colors.onSurfaceVariant, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                }
+            }
         }
-    }
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().weight(1f).clip(round).background(colors.surfaceContainer).pointerInput(Unit) { touch(pad::send) }, Alignment.Center) {
-            Dim("Slide to move, tap to click\nTwo fingers: scroll, tap for the right button\nHold, then slide to drag")
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            for ((name, key) in listOf("Esc" to "esc", "Tab" to "tab", "Start" to "win", "←" to "left", "↑" to "up", "↓" to "down", "→" to "right"))
+                Box(Modifier.height(40.dp).widthIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(colors.surfaceContainerHigh).clickable { pad.send("k $key") }.padding(horizontal = 14.dp), Alignment.Center) {
+                    Text(name, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
         }
         var typed by remember { mutableStateOf("") }
-        OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Type on the PC") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { if (typed.isEmpty()) pad.send("k enter") else pad.send("t $typed"); typed = "" }),
-            trailingIcon = { Row { TextButton({ pad.send("k back") }) { Text("⌫", fontSize = 20.sp) }; TextButton({ pad.send("k enter") }) { Text("⏎", fontSize = 20.sp) } } })
-        Card(Modifier.fillMaxWidth()) {
-            val title = s.optString("title")
-            if (title.isNotEmpty()) Text(title + s.optString("artist").let { if (it.isEmpty()) "" else "  ·  $it" }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                IconButton({ act(c, "previous") }) { Icon(Icons.previous, "Previous") }
-                IconButton({ act(c, "play") }) { Icon(if (s.optBoolean("playing")) Icons.pause else Icons.play, "Play or pause", Modifier.size(32.dp), tint = colors.primary) }
-                IconButton({ act(c, "next") }) { Icon(Icons.next, "Next") }
-                IconButton({ act(c, "lock") }) { Icon(Icons.lock, "Lock the PC") }
-                IconButton({ act(c, "sleep"); say(c, "The PC goes to sleep") }) { Icon(Icons.moon, "Sleep") }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                var level by remember(s) { mutableStateOf(s.optInt("volume", 50).toFloat()) }
-                IconButton({ act(c, "mute") }) { Icon(Icons.volume, "Mute", tint = if (s.optBoolean("muted")) colors.onSurfaceVariant.copy(alpha = .4f) else colors.onSurface) }
-                Slider(level, { level = it }, Modifier.weight(1f), valueRange = 0f..100f, onValueChangeFinished = { act(c, "volume", level.toInt()) })
-            }
+        val enter = { if (typed.isEmpty()) pad.send("k enter") else pad.send("t $typed"); typed = "" }
+        Pill(typed, { typed = it }, "Type on the PC", send = enter) {
+            IconButton({ pad.send("k back") }) { Icon(Icons.rub, "Backspace", Modifier.size(22.dp), tint = colors.onSurface) }
+            IconButton(enter) { Icon(Icons.enter, "Enter", Modifier.size(22.dp), tint = colors.primary) }
         }
+        Playing()
     }
 }
 

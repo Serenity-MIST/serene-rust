@@ -108,7 +108,7 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         skip(h, input)
         if (h.path == "/_serene/search") return reply(output, 200, search(h.query("q") ?: "").toString().toByteArray(), "application/json")
         if (h.path == "/_serene/log") return reply(output, 200, App.readLogs(c).toByteArray(), "text/plain; charset=utf-8")
-        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).put("boot", Debugging.boot(c)).toString().toByteArray(), "application/json")
         if (h.path == "/_serene/debugging" && h.query("on") != null) Debugging.turnOn(c)
         if (h.path == "/_serene/debugging") return reply(output, 200, Debugging.look(c).toString().toByteArray(), "application/json")
         if (h.path == "/_serene/index") return Index.text(c, tree, h.query("was")).let { if (it == null) reply(output, 204) else reply(output, 200, it, "text/plain; charset=utf-8") }
@@ -176,11 +176,19 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         val offset = h["X-Serene-Offset"]?.toLongOrNull() ?: 0
         val total = h["X-Serene-Total"]?.toLongOrNull() ?: length
         // a last piece said twice, because the answer to the first was lost: it is here, and whole
-        if (offset > 0 && !File(f.parentFile, f.name + Computer.PART).exists() && f.length() == total) { skip(h, input); return reply(output, 201) }
+        if (offset > 0 && !File(f.parentFile, f.name + Computer.PART).exists() && (f.length() == total || whole[f.path] == total)) { skip(h, input); return reply(output, 201) }
+        if (offset == 0L) whole.remove(f.path)
         // a piece that fails ends the connection, for its rest is still on the way; the computer asks again
-        takePiece(f, offset, length, total, h["X-Serene-Free"] != null, input)?.let { scan(it) }
+        takePiece(f, offset, length, total, h["X-Serene-Free"] != null, input)?.let {
+            whole[f.path] = total
+            h["X-Serene-Modified"]?.toLongOrNull()?.let { t -> it.setLastModified(t * 1000) }
+            scan(it)
+        }
         reply(output, 201)
     }
+
+    /** What was taken whole, by the name it was sent under: it may have got another one. */
+    private val whole = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Names with all these words, the newest first. */
     private fun search(words: String): JSONArray {

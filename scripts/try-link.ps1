@@ -62,12 +62,17 @@ Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; St
 
 function Link-End {
     Search 'rome holiday'; Start-Sleep 3; Shot '30-phone-search'; Expect 'the search has the list of the phone' (Heard 'GET /_serene/index'); Away
-    Start-Process $link -ArgumentList '--screen' -Wait; Start-Sleep 2; Shot '30-phone-screen'
-    Expect "the window for the phone's screen opens" ([K]::FindWindow('SereneLinkScreen', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Chord(0x0D); Start-Sleep 25; Shot '30-phone-screen-next'
-    Expect 'the viewer is fetched and is the right one' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe -ErrorAction SilentlyContinue))
-    $help = & (Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe | Select-Object -First 1).FullName --help 2>&1 | Out-String; Expect 'it knows what we ask of it' ($help -like '*--serial*' -and $help -like '*--window-title*')
+    # what the clipboard helper needs came with Serene: no download
+    Start-Process $link -ArgumentList '--helper' -Wait; Start-Sleep 6; Shot '30-phone-helper'
+    Expect 'the window for the clipboard helper opens' ([K]::FindWindow('SereneLinkHelper', [NullString]::Value) -ne [IntPtr]::Zero)
+    $adb = "$env:LOCALAPPDATA\Serene\link\adb\adb.exe"; Expect 'adb is there without a download, and runs' ((Test-Path $adb) -and (& $adb version | Out-String) -like '*Android Debug Bridge*'); [K]::Chord(0x1B)
     Start-Process $link -ArgumentList '--unpair' -Wait; Start-Sleep 2
     Expect 'the phone is let go: it is told, and nothing of it is left' ((Heard '"unpaired"') -and -not (Test-Path $key))
+    # and when nobody answers: still no error, and it is forgotten
+    Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    Set-Content "$env:LOCALAPPDATA\Serene\link\phone.json" '{"name":"Old","print":"00","address":null}' -NoNewline; New-Item $key -Force | Out-Null; Set-ItemProperty $key Name 'Old'
+    Start-Process $link -ArgumentList '--unpair' -Wait
+    Expect 'a phone is let go also when Serene Link does not run' (-not (Test-Path $key) -and -not (Test-Path "$env:LOCALAPPDATA\Serene\link\phone.json"))
     Stop-Process $fake -Force -ErrorAction SilentlyContinue; Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
     Start-Process $link -ArgumentList '--pair'; Start-Sleep 3; Shot '30-phone-pair'
     Expect 'the code for a new phone is shown' ([K]::FindWindow('SereneLinkCode', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Close('Connect a phone'); Start-Sleep 3
