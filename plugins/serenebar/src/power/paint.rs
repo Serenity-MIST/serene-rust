@@ -4,18 +4,12 @@ pub(crate) const SEARCH_GLYPH: &str = "\u{E721}";
 
 /// Draws the power buttons; `cell(start, len)` is the button's rectangle along the bar.
 pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, cell: impl Fn(i32, i32) -> RECT) {
-    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, sc(32)), f_glyph) };
+    let button_font = navigation_font(cell(0, sc(32)), f_glyph);
     SelectObject(dc, button_font);
     for (i, &k) in power_keys().iter().enumerate() {
         let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
-        if style().glass() {
-            // the Oxid bar is glass: a solid pill hides the blur, so use the same soft hover wash as the other dock buttons (#1074)
-            let lit = hv(k, hot == k) * 0.1 + press_t(k) * 0.07;
-            crate::mac::wash(dc, rc, lit, sc(8));
-        } else {
-            // No resting pill: every other bar button stays clear at rest, so translucent bars never show an opaque backdrop or dark AA corners (#2637).
-            glow(dc, k, hot == k, rc, pal().bg, mix(pal().hover, pal().accent, 0.35), sc(8));
-        }
+        // No resting pill: every other bar button stays clear at rest, so translucent bars never show an opaque backdrop or dark AA corners (#2637).
+        glow(dc, k, hot == k, rc, pal().bg, mix(pal().hover, pal().accent, 0.35), sc(8));
         text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, icon_ink(), DT_CENTER);
     }
     SelectObject(dc, f_glyph);
@@ -33,20 +27,13 @@ pub(crate) fn tools_keys() -> Vec<i32> {
 
 /// The buttons that share the row with Start and the apps, without the hidden ones (#277).
 pub(crate) fn lead_keys() -> &'static [i32] {
-    if win7() {
-        // Windows 7: the tools sit behind one dropdown button next to Start; none of them takes a bar slot.
-        return if tools_keys().is_empty() { &[] } else { &[TOOLS] };
-    }
-    if mac_dock() {
-        return &[]; // shortcut: no Recycle Bin button in the Oxid dock either, it needs a tile of its own there
-    }
     lead_row(search_slots(), opt(Opt::NoTaskView) == 0, opt(Opt::RecycleBin) != 0)
 }
 
 /// The slots Search takes in a row of buttons: the wide field takes four (#228); Windows 7 has no wide field.
 pub(crate) fn search_slots() -> usize {
     match opt(Opt::NoSearch) {
-        0 if opt(Opt::SearchPill) != 0 && !vert() && !win7() => 4,
+        0 if opt(Opt::SearchPill) != 0 && !vert() => 4,
         0 => 1,
         _ => 0,
     }

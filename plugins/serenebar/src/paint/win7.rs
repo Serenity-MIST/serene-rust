@@ -4,11 +4,7 @@ use super::*;
 
 /// The Windows 7 look's bar background: Aero glass for the Win7 style, the flat dark surface for Win7 Dark.
 pub(crate) unsafe fn win7_layer(dc: HDC, cr: RECT) {
-    if win7_aero() {
-        aero_layer(dc, cr);
-    } else {
-        win7_dark_layer(dc, cr);
-    }
+    win7_dark_layer(dc, cr);
 }
 
 /// A vertical Windows 7 bar: the gradient running left to right, the hairline and the light catch on the screen side.

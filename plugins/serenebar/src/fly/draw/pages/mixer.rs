@@ -19,37 +19,23 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
     f_semi: HFONT,
     f_gs: HFONT,
 ) {
-    let glass = style().glass();
+    let glass = false;
     let card = card();
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| {
-        if glass {
-            if hot(a) {
-                crate::mac::wash(dc, rc, 0.16, rad / 2);
-            }
-        } else {
-            glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
-        }
+        glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
     };
     let draw_card = |rc: RECT, rad: i32| {
-        if glass {
-            crate::mac::wash(dc, rc, 0.09, rad / 2);
-        } else {
-            panel(dc, rc, card, edge(card), rad);
-        }
+        panel(dc, rc, card, edge(card), rad);
     };
-    let line_col = if glass { crate::mac::hair() } else { mix(card, pal().text, 0.08) };
+    let line_col = mix(card, pal().text, 0.08);
     let icon_dim = mix(pal().dim, pal().text, 0.5);
 
     // Header: accent-tinted icon tile on the left, centered title, and optional Back button on the right.
     let rs = rects(k);
     let badge = r(14, 12, 48, 46);
-    if glass {
-        crate::mac::wash(dc, badge, 0.14, sc(8));
-    } else {
-        fill(dc, badge, mix(pal().bg, pal().accent, 0.16), sc(10));
-    }
+    fill(dc, badge, mix(pal().bg, pal().accent, 0.16), sc(10));
     SelectObject(dc, f_glyph);
     let glyph = if serene_common::style::icon_face() == "Segoe Fluent Icons" { "\u{F4C3}" } else { "\u{E9E9}" };
     crate::status::themes::control(dc, glyph, badge, pal().accent, DT_CENTER);
@@ -186,9 +172,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
                     let icon_rc = r(26, rt + 8, 42, rt + 24);
                     let ic = icon_for(&app.exe);
                     if !ic.is_null() {
-                        if !glass || !crate::mac::draw_icon_temp(dc, ic, icon_rc.left as f32, icon_rc.top as f32, sc(16) as f32) {
-                            DrawIconEx(dc, icon_rc.left, icon_rc.top, ic, sc(16), sc(16), 0, null_mut(), DI_NORMAL);
-                        }
+                        DrawIconEx(dc, icon_rc.left, icon_rc.top, ic, sc(16), sc(16), 0, null_mut(), DI_NORMAL);
                     } else {
                         SelectObject(dc, f_gs);
                         let gch = if app.id == 0 { "\u{E7F3}" } else { "\u{E767}" };
@@ -219,7 +203,7 @@ pub(in crate::fly::draw) unsafe fn paint_mixer(
 
         // Subtle scrollbar thumb when the app list overflows the card.
         if let Some((tt, tb)) = scrollbar_thumb(scroll, m.content_h, m.apps_h, APPS_CARD_TOP + 8, m.apps_h - 16) {
-            let col = if glass { mix(pal().text, pal().dim, 0.5) } else { mix(card, pal().text, 0.25) };
+            let col = mix(card, pal().text, 0.25);
             fill(dc, r(w - 22, tt, w - 19, tb), col, sc(3));
         }
     }

@@ -14,30 +14,19 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     if cr.right <= 0 || h <= 0 { EndPaint(hwnd, &ps); return; }
     let alpha = bar_alpha_for(hwnd);
     let per_pixel = alpha < 255;
-    let dib = style().glass() || per_pixel || crate::dim::enabled();
+    let dib = per_pixel || crate::dim::enabled();
     let previous = FRAME.get().bmp;
     let (dc, bits) = FRAME.with(|slot| frame_buffer(slot, wdc, cr.right, h, dib));
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
     // Keep the other pixels and the animation timers from the last full frame.
-    if previous == FRAME.get().bmp && !vert() && layer_matches(hwnd, style().glass() || per_pixel) && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
+    if previous == FRAME.get().bmp && !vert() && layer_matches(hwnd, per_pixel) && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
     BUSY.set(false); super::strip::note_frame(cr, alpha);
-    if style().glass() && !bits.is_null() {
-        std::slice::from_raw_parts_mut(bits, (cr.right * h) as usize).fill(0);
-    }
-    let _frame = style().glass().then(|| liquid::frame(dc, bits, cr.right, h));
+    let _frame = false.then(|| liquid::frame(dc, bits, cr.right, h));
     let mut bg = Vec::new();
-    if style().glass() {
-        let _b = liquid::Span::new("  bar-base");
-        // the glass is made for where the bar stands, also while it slides in or out
-        liquid::home(mac_dock().then(|| (bar_x_w().0, bar_top())));
-        liquid::base(hwnd, bits, cr.right, h, mac::radius(h), liquid::Mat::Bar, true);
-        liquid::home(None);
-    } else {
-        // the background (gradient, facets, hairlines) is the same every frame: drawn once per size / style, then copied
-        BitBlt(dc, 0, 0, cr.right, h, bg_layer(wdc, cr), 0, 0, SRCCOPY);
-        if per_pixel { bg = take_background(bits, cr.right, h); }
-    }
-    let _pm = serene_common::dwrite::premultiplied_scope(!style().glass() && alpha < 255);
+    // the background (gradient, facets, hairlines) is the same every frame: drawn once per size / style, then copied
+    BitBlt(dc, 0, 0, cr.right, h, bg_layer(wdc, cr), 0, 0, SRCCOPY);
+    if per_pixel { bg = take_background(bits, cr.right, h); }
+    let _pm = serene_common::dwrite::premultiplied_scope(alpha < 255);
     SetBkMode(dc, TRANSPARENT as i32);
     let [f_txt, f_small, f_glyph, f_bold] = bar_fonts();
     let of = SelectObject(dc, f_txt);
@@ -46,15 +35,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
 
     if vert() {
         paint_vert(dc, cr, [f_txt, f_small, f_glyph, f_bold]);
-        break 'horiz;
-    }
-    if mac_dock() {
-        {
-            let _c = liquid::Span::new("  bar-content");
-            mac::paint(dc, cr, [f_txt, f_small, f_glyph, f_bold]);
-        }
-        let _w = liquid::Span::new("  bar-follow");
-        mac::follow_width(hwnd);
         break 'horiz;
     }
     serene_common::dwrite::begin_text_frame(dc, cr.right, h); // the dock and the vertical bar see to their own
@@ -69,7 +49,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     let hot = if dragging.is_some() { -1 } else { HOT.get() };
     let active_bg = mix(pal().active, pal().accent, 0.12); // the focused app's button: a hint of the accent, not plain grey
     let rad = bar_btn_rad();
-    let win98 = style() == i18n::style::Style::Win98;
+    let win98 = false;
     let mark_gap = bar_mark_gap();
 
     paint_lead(dc, &l, hot, f_glyph, cell);
@@ -104,9 +84,9 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             if th > 0.01 || ta > 0.01 || tp > 0.0 {
                 let base = if labeled { mix(pal().bg, pal().text, 0.05) } else { pal().bg };
                 fill(dc, r, mix(mix(mix(base, pal().hover, th), active_bg, ta), pal().accent, 0.5 * tp), rad);
-            } else if labeled || win98 || (win7_aero() && !b.wins.is_empty()) {
+            } else if labeled {
                 // 98 buttons are always raised; 7 puts a glass tile under every running app
-                let base = if win98 { pal().bg } else { mix(pal().bg, pal().text, 0.05) };
+                let base = mix(pal().bg, pal().text, 0.05);
                 fill(dc, r, base, rad);
             }
             if att {
@@ -162,9 +142,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         fill(dc, RECT { left: l.apps.0 - sc(5), top: mid - sc(9), right: l.apps.0 - sc(5) + 1, bottom: mid + sc(9) }, pal().line, 0);
     }
 
-    if win98 { // the notification area is one sunken field
-        fill(dc, RECT { left: l.apps.0 - sc(2), top, right: l.clock.1, bottom: bot }, mix(pal().bg, 0, 0.06), rad);
-    }
 
     // tray apps
     let has_chevron = tray::chevron_shown();
@@ -212,25 +189,10 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     }
     // Windows 7: the show-desktop strip at the bar's right end — layout() reserves sc(showdesk_w()) right of the
     // clock, and hit() sends a click there to SHOWDESK (#87's sliver, now wide enough to aim at)
-    if win7() && !vert() {
-        let sd = RECT { left: l.showdesk_x, top, right: cr.right, bottom: bot };
-        let t = hv(SHOWDESK, hot == SHOWDESK);
-        let p = pal();
-        if t > 0.01 {
-            fill(dc, sd, mix(mix(p.bg, p.text, 0.06), p.hover, t), 0);
-        }
-        // nothing is drawn at rest: the corner shows itself only under the pointer
-        if t > 0.01 {
-            let (hw, hx) = (sc(1).max(1), sd.left - sc(1).max(1));
-            fill(dc, RECT { left: hx, top, right: hx + hw, bottom: bot }, mix(p.bg, p.line, t), 0);
-        }
-    }
     serene_common::dwrite::finish_text_frame();
     }
 
-    if style().glass() {
-        liquid::present(hwnd, dc, bits, cr.right, h);
-    } else if per_pixel {
+    if per_pixel {
         present(hwnd, wdc, dc, bits, &bg, cr, alpha, per_pixel, crate::dim::amount(hwnd)); BG_SNAP.set(bg);
     } else {
         present(hwnd, wdc, dc, bits, &[], cr, alpha, per_pixel, crate::dim::amount(hwnd));

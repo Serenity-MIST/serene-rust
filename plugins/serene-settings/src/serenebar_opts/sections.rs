@@ -272,17 +272,14 @@ pub(super) fn rows_for(view: super::cards::SerenebarView) -> Vec<Row> {
                     t!("Индикатор под открытыми приложениями", "Indicator shown under open apps", ar: "المؤشر الظاهر أسفل التطبيقات المفتوحة", zh: "打开的应用下方显示的指示符", tw: "開啟的應用程式下方顯示的指示器", es: "Indicador debajo de las apps abiertas", ja: "起動中アプリの下に出る目印", pt: "Indicador sob os apps abertos", uk: "Індикатор під відкритими програмами", fr: "Repère affiché sous les applications ouvertes", de: "Markierung unter geöffneten Apps", tr: "Açık uygulamaların altındaki gösterge", pl: "Wskaźnik pod otwartymi aplikacjami")),
                 sw::<7>(t!("Анимация батареи при зарядке", "Animate the battery while charging", ar: "تحريك البطارية أثناء الشحن", ja: "充電中にバッテリーをアニメーション表示", pt: "Animar a bateria durante o carregamento", zh: "充电时显示电池动画", es: "Animar la batería durante la carga", tw: "充電時顯示電池動畫", uk: "Анімація батареї під час заряджання", fr: "Animer la batterie pendant la charge", de: "Akku beim Laden animieren", tr: "Şarj olurken pili canlandır", pl: "Animuj baterię podczas ładowania")),
             ]);
-            if (!matches!(st::bar_style(), st::Style::Dock | st::Style::Mac) && st::side() == st::Side::Bottom) || (matches!(st::bar_style(), st::Style::Dock) && !st::autohide()) {
+            if (st::side() == st::Side::Bottom) {
                 v.push(Row::Header(t!("Плавающий док", "Floating dock", ar: "رصيف عائم", zh: "悬浮停靠栏", tw: "浮動 Dock", es: "Dock flotante", ja: "フローティングドック", pt: "Doca flutuante", uk: "Плавучий док", fr: "Dock flottant", de: "Schwebendes Dock", tr: "Yüzen dock", pl: "Pływający dok").into()));
             }
-            if st::autohide() && !matches!(st::bar_style(), st::Style::Dock | st::Style::Mac) {
+            if st::autohide() {
                 v.push(sw::<64>(t!("Плавающая панель", "Floating bar", ar: "شريط عائم", ja: "フローティングバー", pt: "Barra flutuante", zh: "悬浮任务栏", es: "Barra flotante", tw: "浮動工作列", uk: "Плавальна панель", fr: "Barre flottante", de: "Schwebende Leiste", tr: "Yüzen çubuk", pl: "Pływający pasek")));
             }
-            if !matches!(st::bar_style(), st::Style::Dock | st::Style::Mac) && st::side() == st::Side::Bottom {
+            if st::side() == st::Side::Bottom {
                 v.push(sw::<8>(t!("Парить над окнами во весь экран", "Float over full-screen windows", ar: "تعويم فوق النوافذ بملء الشاشة", ja: "全画面ウィンドウの上に浮かせる", pt: "Flutuar sobre janelas em tela cheia", zh: "悬浮在全屏窗口上方", es: "Flotar sobre ventanas a pantalla completa", tw: "浮動於全螢幕視窗上方", uk: "Ширяти над вікнами на весь екран", fr: "Flotter au-dessus des fenêtres en plein écran", de: "Über Vollbildfenstern schweben", tr: "Tam ekran pencerelerin üstünde yüz", pl: "Pokazuj nad oknami pełnoekranowymi")));
-            }
-            if matches!(st::bar_style(), st::Style::Dock) && !st::autohide() {
-                v.push(sw::<9>(t!("Окна не заходят под плавающий док", "Windows stop above the floating dock", ar: "تتوقف النوافذ فوق Dock العائم", ja: "ウィンドウをフローティングドックの上までにする", pt: "As janelas param acima da doca flutuante", zh: "窗口不延伸到悬浮停靠栏下方", es: "Las ventanas terminan encima del dock flotante", tw: "視窗不延伸到浮動 Dock 下方", uk: "Вікна не заходять під плавучий док", fr: "Les fenêtres s’arrêtent au-dessus du dock flottant", de: "Fenster enden über dem schwebenden Dock", tr: "Pencereler yüzen dock'un üstünde biter", pl: "Okna kończą się nad pływającym dokiem")));
             }
             v
         }

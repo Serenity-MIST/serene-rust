@@ -231,7 +231,7 @@ pub(super) fn refresh_fonts() {
     thread_local! {
         static LAST_FACE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
     }
-    let mono = serene_common::style::style().mono() || serene_common::style::atmos::current().is_some();
+    let mono = false;
     let face = serene_common::style::ui_face();
     APP.with_borrow_mut(|a| {
         let same_face = LAST_FACE.with_borrow(|f| f.as_str() == face);

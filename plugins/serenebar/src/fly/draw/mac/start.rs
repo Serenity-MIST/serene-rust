@@ -86,23 +86,6 @@ pub(in crate::fly::draw) unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn 
         text(dc, cap, r(24, list_y() - cap_h() + 4, w - 24, list_y() - 2), pal().dim, DT_LEFT);
     }
     // the places and tools at the right: a symbol and a name, lit under the pointer
-    if links_on() {
-        let side = w - SIDE_W;
-        let f_link = CreateFontW(-sc(14), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(serene_common::style::icon_face()).as_ptr());
-        fill(dc, r(side - 5, fav_y() + fav_h() + 12, side - 4, h - 64 - 12), line, 0);
-        for (rc, a) in &rs {
-            let Act::Link(i) = *a else { continue };
-            let Some(&(glyph, ru, en, ja, pt, zh, _)) = i18n::style::START_LINKS.get(i as usize) else { continue };
-            let rc = RECT { top: rc.top + sc(1), bottom: rc.bottom - sc(1), ..*rc };
-            crate::mac::wash(dc, rc, if hot(*a) { 0.08 } else { 0.0 }, sc(8));
-            SelectObject(dc, f_link);
-            text(dc, glyph, RECT { left: rc.left + sc(6), right: rc.left + sc(28), ..rc }, if hot(*a) { icon_ink() } else { mix(icon_ink(), pal().dim, 0.6) }, DT_CENTER);
-            SelectObject(dc, f_small);
-            text(dc, serene_common::tables::extra(en, t!(ru, en, ja: ja, pt: pt, zh: zh)), RECT { left: rc.left + sc(34), right: rc.right - sc(4), ..rc }, if hot(*a) { pal().text } else { mix(pal().text, pal().dim, 0.25) }, DT_LEFT | DT_END_ELLIPSIS);
-        }
-        SelectObject(dc, f_txt);
-        DeleteObject(f_link);
-    }
     let apps = APPS.lock().unwrap();
     let open_group = OPEN_GROUP.lock().unwrap().clone();
     for (rc, a) in &rs {
@@ -158,7 +141,7 @@ pub(in crate::fly::draw) unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn 
     drop(apps);
     // the foot: who is signed in (or a note), and the power buttons, quiet until pointed at
     fill(dc, r(0, h - 64, w, h - 63), line, 0);
-    let update = update_at_power();
+    let update = false;
     for (rc, a) in &rs {
         let Act::Power(p) = *a else { continue };
         let armed = CONFIRM.get() == p as i32;
@@ -169,25 +152,20 @@ pub(in crate::fly::draw) unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn 
         }
         SelectObject(dc, f_glyph);
         text(dc, power_face(p).0, *rc, if armed { white } else if hot(*a) { icon_ink() } else { pal().dim }, DT_CENTER);
-        if update && matches!(p, 2 | 3) && !armed {
-            // a Windows update waits for this button: a dot in the accent at its corner
-            let d = sc(6) as f32;
-            crate::mac::fill_round(dc, rc.right as f32 - sc(9) as f32 - d, rc.top as f32 + sc(7) as f32, d, d, d / 2.0, pal().accent, 1.0);
-        }
     }
     SelectObject(dc, f_small);
     let note = NOTE.with_borrow(|n| n.clone());
     let hint = match CONFIRM.get() {
-        2 if update => t!("Нажмите ещё раз: обновить и перезагрузить", "Click again to update and restart", ar: "انقر مرة أخرى للتحديث وإعادة التشغيل", tw: "再按一下即可更新並重新啟動", zh: "再次点击以更新并重启", es: "Haz clic de nuevo para actualizar y reiniciar", uk: "Натисніть ще раз: оновити та перезавантажити", fr: "Cliquez encore pour mettre à jour et redémarrer", de: "Zum Aktualisieren und Neustarten erneut klicken", tr: "Güncelleyip yeniden başlatmak için tekrar tıklayın", pl: "Kliknij ponownie, aby zaktualizować i uruchomić ponownie").to_string(),
-        3 if update => t!("Нажмите ещё раз: обновить и выключить", "Click again to update and shut down", ar: "انقر مرة أخرى للتحديث وإيقاف التشغيل", tw: "再按一下即可更新並關機", zh: "再次点击以更新并关机", es: "Haz clic de nuevo para actualizar y apagar", uk: "Натисніть ще раз: оновити та вимкнути", fr: "Cliquez encore pour mettre à jour et arrêter", de: "Zum Aktualisieren und Herunterfahren erneut klicken", tr: "Güncelleyip kapatmak için tekrar tıklayın", pl: "Kliknij ponownie, aby zaktualizować i zamknąć system").to_string(),
+        
+        
         2 => t!("Нажмите ещё раз для перезагрузки", "Click again to restart", ar: "انقر مرة أخرى لإعادة التشغيل", ja: "もう一度クリックで再起動", pt: "Clique de novo para reiniciar", zh: "再次点击以重启", es: "Haz clic de nuevo para reiniciar", tw: "再按一下即可重新啟動", uk: "Натисніть ще раз для перезавантаження", fr: "Cliquez encore pour redémarrer", de: "Zum Neustarten erneut klicken", tr: "Yeniden başlatmak için tekrar tıklayın", pl: "Kliknij ponownie, aby uruchomić ponownie").to_string(),
         3 => t!("Нажмите ещё раз для выключения", "Click again to shut down", ar: "انقر مرة أخرى لإيقاف التشغيل", ja: "もう一度クリックでシャットダウン", pt: "Clique de novo para desligar", zh: "再次点击以关机", es: "Haz clic de nuevo para apagar", tw: "再按一下即可關機", uk: "Натисніть ще раз для вимкнення", fr: "Cliquez encore pour arrêter", de: "Zum Herunterfahren erneut klicken", tr: "Kapatmak için tekrar tıklayın", pl: "Kliknij ponownie, aby zamknąć system").to_string(),
         5 => t!("Нажмите ещё раз для выхода", "Click again to sign out", ar: "انقر مرة أخرى لتسجيل الخروج", ja: "もう一度クリックでサインアウト", pt: "Clique de novo para sair", zh: "再次点击以注销", es: "Haz clic de nuevo para cerrar sesión", tw: "再按一下即可登出", uk: "Натисніть ще раз для виходу", fr: "Cliquez encore pour vous déconnecter", de: "Zum Abmelden erneut klicken", tr: "Oturumu kapatmak için tekrar tıklayın", pl: "Kliknij ponownie, aby się wylogować").to_string(),
         _ if !note.is_empty() => note,
         // the buttons are bare icons: the one under the pointer says what it does
         _ => match rs.iter().find_map(|(_, a)| if let Act::Power(p) = *a { hot(*a).then_some(p) } else { None }) {
-            Some(2) if update => t!("Обновить и перезагрузить", "Update and restart", ar: "التحديث وإعادة التشغيل", tw: "更新並重新啟動", zh: "更新并重启", es: "Actualizar y reiniciar", uk: "Оновити та перезавантажити", fr: "Mettre à jour et redémarrer", de: "Aktualisieren und neu starten", tr: "Güncelle ve yeniden başlat", pl: "Zaktualizuj i uruchom ponownie").to_string(),
-            Some(3) if update => t!("Обновить и выключить", "Update and shut down", ar: "التحديث وإيقاف التشغيل", tw: "更新並關機", zh: "更新并关机", es: "Actualizar y apagar", uk: "Оновити та завершити роботу", fr: "Mettre à jour et arrêter", de: "Aktualisieren und herunterfahren", tr: "Güncelle ve kapat", pl: "Zaktualizuj i zamknij system").to_string(),
+            
+            
             Some(p) => power_face(p).1.to_string(),
             None => String::new(),
         },

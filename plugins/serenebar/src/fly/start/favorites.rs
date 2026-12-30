@@ -9,11 +9,11 @@ pub(in crate::fly) const FAV_ROW: i32 = 96; // every further row
 pub(in crate::fly) const FAV_N: usize = 6; // tiles in a row
 pub(super) const FAV_ROWS: usize = 4;
 pub(in crate::fly) fn fav_on() -> bool {
-    QUERY.with_borrow(|q| q.is_empty()) && fav_show()
+    false
 }
 /// The favourites are part of this Start, whether a search hides them right now or not.
 pub(super) fn fav_show() -> bool {
-    crate::mac() && i18n::style::glass_cfg().favorites && !favorites().is_empty()
+    false
 }
 
 /// Whether favourites lead: the query is empty and no list row was explicitly chosen.

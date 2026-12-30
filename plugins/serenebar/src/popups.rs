@@ -234,11 +234,7 @@ unsafe fn show_notice_bar(tw: HWND, cx: i32) -> bool {
 
 /// A rounded popup `w`×`h` in place above the bar, centered on screen x `cx` (`rad`: the corner's diameter).
 unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
-    if mac() {
-        SetWindowRgn(tw, null_mut(), 1);
-    } else {
-        SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(rad), rr(rad)), 1);
-    }
+    SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(rad), rr(rad)), 1);
     mac_glass(tw);
     let (ml, mw, mt, mh) = (crate::barmon::left(), crate::barmon::width(), crate::barmon::top(), crate::barmon::height());
     if vert() {
@@ -249,8 +245,8 @@ unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
     // The dock is down (over an app that fills the screen, or a film): a readout over where its symbol would be hangs
     // in mid-air. It keeps to what is on screen then: the notch, or the screen's edge.
     let bar = BAR.load(Relaxed) as HWND;
-    let up = !mac_dock() || (IsWindowVisible(bar) != 0 && BAR_P.get() > 0.0);
-    if let Some(y) = tip_resting_y(up, shelf::top(), mt + mh, h, sc(6)) {
+    let up = true;
+    if let Some(y) = tip_resting_y(true, shelf::top(), mt + mh, h, sc(6)) {
         SetWindowPos(tw, HWND_TOPMOST, ml + (mw - w) / 2, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         return;
     }

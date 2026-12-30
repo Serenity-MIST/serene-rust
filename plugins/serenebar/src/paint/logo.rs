@@ -83,15 +83,8 @@ pub(crate) fn navigation_px(r: RECT) -> Option<i32> {
 }
 
 pub(crate) unsafe fn start_logo(dc: HDC, r: RECT, hover: f32, press: f32) {
-    match resolve_start_logo(opt(Opt::StartLogo), win7()) {
+    match resolve_start_logo(opt(Opt::StartLogo), false) {
         ResolvedStartLogo::Win7Orb => {
-            if win7_aero() {
-                // the round glass orb under the logo, brighter on hover
-                let d = (r.bottom - r.top).min(r.right - r.left) as f32 * 0.94;
-                let (x, y) = ((r.left + r.right) as f32 / 2.0 - d / 2.0, (r.top + r.bottom) as f32 / 2.0 - d / 2.0);
-                crate::mac::fill_round(dc, x, y, d, d, d / 2.0, mix(rgb(24, 92, 168), pal().accent, 0.5 * hover), 1.0);
-                crate::mac::fill_round(dc, x + d * 0.15, y + d * 0.05, d * 0.7, d * 0.42, d * 0.21, rgb(255, 255, 255), 0.25 + 0.15 * hover);
-            }
             win10_logo(dc, r, hover, press, true);
         }
         ResolvedStartLogo::Win10 => win10_logo(dc, r, hover, press, false),

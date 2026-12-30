@@ -37,7 +37,7 @@ pub(super) unsafe fn place(hwnd: HWND) {
     // above the floating dock" is on (#1604)
     // the macOS dock keeps its strip like a Mac's Dock: windows (maximized ones too) stop above it, nothing is covered
     // (or, with "full screen" chosen in Oxid's settings, floats over them: mac::fit_app then sizes the exceptions)
-    let over = if mac_dock() { mac::floats() } else { dock() && opt(Opt::DockSpace) == 0 };
+    let over = (dock() && opt(Opt::DockSpace) == 0);
     let strip = workarea::strip(bar_h(), dock_gap(), i18n::style::autohide() || over);
     let (own, skip_spi) = if explorer_appbar::enabled() && strip > 0 {
         explorer_appbar::sync_bar(hwnd, CALLBACK, mon, edge, strip)
@@ -61,11 +61,11 @@ pub(super) unsafe fn place(hwnd: HWND) {
     // and left a staircase (#349), so the pill is only for Windows 10, which has no DWM rounding.
     // The glass style cuts its own corners into the picture (liquid.rs), so Windows must not round the window as well:
     // its smaller rounding and the shadow that comes with it showed as a faint second outline around the dock's ends.
-    let corner: i32 = if mac() || (dock() && style().square()) { 1 } else if dock() { 2 } else { 0 }; // DWMWA_WINDOW_CORNER_PREFERENCE: square / round / default
+    let corner: i32 = if (dock() && style().square()) { 1 } else if dock() { 2 } else { 0 }; // DWMWA_WINDOW_CORNER_PREFERENCE: square / round / default
     let dwm = DwmSetWindowAttribute(hwnd, 33, &corner as *const i32 as _, 4) == 0;
     mac_glass(hwnd);
-    liquid::aside(hwnd, mac_dock());
-    SetWindowRgn(hwnd, if bar_needs_rgn(dock(), mac(), style().square(), dwm) { CreateRoundRectRgn(0, 0, w + 1, bar_h() + 1, bar_h(), bar_h()) } else { null_mut() }, 1);
+    liquid::aside(hwnd, false);
+    SetWindowRgn(hwnd, if bar_needs_rgn(dock(), false, style().square(), dwm) { CreateRoundRectRgn(0, 0, w + 1, bar_h() + 1, bar_h(), bar_h()) } else { null_mut() }, 1);
     if vert() {
         SetWindowPos(hwnd, HWND_TOPMOST, bar_x(), my, bar_h(), cy, SWP_NOACTIVATE | SWP_NOZORDER);
     } else {
@@ -114,30 +114,13 @@ pub(crate) unsafe fn apply_appbar_work(mon: [i32; 4]) {
 /// The macOS style's frosted glass and hairline border on a bar or panel window, or neither in the other styles.
 pub(crate) unsafe fn mac_glass(hwnd: HWND) {
     // the macOS style: a layered window with per-pixel alpha, its glass drawn by rust-glass (liquid.rs)
-    if mac() {
-        // square for Windows (DWMWCP_DONOTROUND): the corners are in the picture, and a window Windows rounds gets a
-        // shadow and a clip of its own radius, which showed around the glass
-        let square: i32 = 1;
-        DwmSetWindowAttribute(hwnd, 33, &square as *const i32 as _, 4);
-        liquid::adopt(hwnd);
-        if liquid::enabled() {
-            liquid::warm();
-        } else {
-            liquid::sync_gpu();
-        }
-    } else if !GetPropW(hwnd, wide("liquid").as_ptr()).is_null() {
+    if !GetPropW(hwnd, wide("liquid").as_ptr()).is_null() {
         liquid::release(hwnd);
         settings::apply_opacity(hwnd);
     }
-    if mac() {
-        i18n::style::set_glass(hwnd, 0, None);
-        let none = 0xFFFF_FFFEu32; // DWMWA_COLOR_NONE: the glass draws its own rim
-        DwmSetWindowAttribute(hwnd, 34, &none as *const u32 as _, 4);
-    } else {
-        i18n::style::set_glass(hwnd, 0, None);
-        let none = 0xFFFF_FFFFu32; // DWMWA_COLOR_DEFAULT
-        DwmSetWindowAttribute(hwnd, 34, &none as *const u32 as _, 4);
-    }
+    i18n::style::set_glass(hwnd, 0, None);
+    let none = 0xFFFF_FFFFu32; // DWMWA_COLOR_DEFAULT
+    DwmSetWindowAttribute(hwnd, 34, &none as *const u32 as _, 4);
 }
 
 /// How far from its screen edge the bar may sit after ABM_QUERYPOS (room left for other appbars). Explorer sometimes answers

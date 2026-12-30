@@ -99,7 +99,7 @@ pub(super) unsafe fn on_input(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) {
                     tray::hover::primary(hwnd, h);
                 } else if h != NONE {
                     // the Mac shows an app's name at once; its windows' previews only when the pointer rests
-                    SetTimer(hwnd, 2, hover_ms(opt(Opt::PreviewDelay), mac_dock()).0, None);
+                    SetTimer(hwnd, 2, hover_ms(opt(Opt::PreviewDelay), false).0, None);
                 }
                 InvalidateRect(hwnd, null(), 0);
             } else { tray::hover::moved(hwnd); }

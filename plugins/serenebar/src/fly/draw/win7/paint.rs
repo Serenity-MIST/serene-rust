@@ -12,10 +12,7 @@ pub(crate) unsafe fn paint_start_win7(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: 
     // window region clips the screen-side corners.
     let (pw, ph) = (sc(w), sc(h));
     let t = sc(1).max(1);
-    if i18n::style::atmos::current().is_some() {
-        // The two-column layout can be enabled independently of the Windows 7 style.
-        i18n::style::atmos::fill(dc, 0, 0, pw, ph, p.bg);
-    } else {
+    {
         fill(dc, RECT { left: 0, top: 0, right: pw, bottom: ph }, p.bg, 0);
         let lift = mix(p.bg, p.text, 0.05);
         let gh = sc(140).min(ph).max(1);

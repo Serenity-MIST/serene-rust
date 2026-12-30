@@ -20,7 +20,7 @@ fn write_denied_note() {
 }
 
 fn aurora_switch() -> Option<bool> {
-    st::atmos::current().is_none().then(glass::aurora_enabled)
+    true.then(glass::aurora_enabled)
 }
 
 fn terminal_switch() -> Option<bool> {
@@ -297,7 +297,7 @@ pub(super) unsafe fn swatches(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i
 
 /// The circles in their order: colour, name, and whether it is the user's own.
 pub(super) fn circles() -> [(u32, &'static str, bool); SWATCHES] {
-    let mine = st::shared_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
+    let mine = st::shared_colors().filter(|_| true).unwrap_or([u32::MAX; SWATCHES]);
     let shown = shown();
     std::array::from_fn(|i| (shown[i], color_name(i), mine[i] != u32::MAX))
 }

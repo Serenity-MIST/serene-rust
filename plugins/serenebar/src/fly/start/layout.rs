@@ -91,12 +91,7 @@ pub(in crate::fly) fn mac_search_rects(w: i32, show_kbd: bool) -> ([i32; 4], [i3
 }
 
 pub(in crate::fly) fn start_kbd_rect(w: i32) -> RECT {
-    if crate::mac() {
-        let [l, t, ri, b] = mac_search_rects(w, true).2.unwrap();
-        r(l, t, ri, b)
-    } else {
-        r(w - 58, 24, w - 26, 52)
-    }
+    r(w - 58, 24, w - 26, 52)
 }
 
 pub(in crate::fly) fn start_top() -> i32 { if show_start_search() { 66 } else { 14 } }
@@ -107,18 +102,18 @@ pub(in crate::fly) fn store_on() -> bool {
 /// Height of Start's favourites row in the macOS style (0 when it is off, a search is typed, or nothing qualifies).
 pub(in crate::fly) fn fav_h() -> i32 { if fav_on() { fav_full() } else { 0 } }
 /// That height with nothing typed, whatever is typed now: Start keeps its size while a search is typed.
-fn fav_full() -> i32 { if fav_show() { FAV_H + FAV_ROW * (fav_rows() - 1) } else { 0 } }
+fn fav_full() -> i32 { 0 }
 
 // The macOS style's Start: narrower, rows a little lower, the list led by the recent apps under a caption, and a
 // column of places and tools at its right while nothing is typed.
 /// Start's width in logical px.
-pub(in crate::fly) fn start_w() -> i32 { if crate::start_win7() { win7::WIN7_W } else if crate::mac() { 500 } else { 560 } }
+pub(in crate::fly) fn start_w() -> i32 { 560 }
 /// One row of the list.
-pub(super) fn row_h() -> i32 { if crate::mac() { 36 } else { 40 } }
+pub(super) fn row_h() -> i32 { 40 }
 /// Start's height below its app list.
-pub(in crate::fly) fn foot() -> i32 { if crate::mac() { 72 } else { START_FOOT } }
+pub(in crate::fly) fn foot() -> i32 { START_FOOT }
 /// The caption over the list ("Recent", "All apps").
-pub(in crate::fly) fn cap_h() -> i32 { if crate::mac() && QUERY.with_borrow(|q| q.is_empty()) { CAP_H } else { 0 } }
+pub(in crate::fly) fn cap_h() -> i32 { 0 }
 pub(super) const CAP_H: i32 = 26;
 /// Rows of the list the macOS style is as tall as, with nothing typed.
 const MAC_ROWS: i32 = 8;
@@ -141,10 +136,10 @@ pub(in crate::fly) fn win7_links(h: i32) -> Vec<usize> {
 }
 /// The column is there in the macOS style while nothing is typed (results take the whole width) and Start is a list.
 pub(in crate::fly) fn links_on() -> bool {
-    crate::mac() && i18n::style::glass_cfg().links != 0 && QUERY.with_borrow(|q| q.is_empty()) && !grid()
+    false
 }
 /// Where the app list ends at the right.
-pub(in crate::fly) fn list_right(w: i32) -> i32 { if links_on() { w - SIDE_W - 8 } else { w - 12 } }
+pub(in crate::fly) fn list_right(w: i32) -> i32 { w - 12 }
 
 /// Opens a link of the column.
 pub(in crate::fly) unsafe fn link_go(i: usize) {
@@ -219,18 +214,6 @@ fn fav_rows() -> i32 { favorites().len().div_ceil(FAV_N).clamp(1, FAV_ROWS) as i
 pub(in crate::fly) fn start_h() -> i32 {
     let px = match BAR_ROOM.get() { 0 => unsafe { pop_room() }, other => other }; // next to the bar of another monitor: its room
     let room = (px as f32 / SCALE.get()) as i32;
-    if crate::start_win7() {
-        // Win7: two columns; the layout (win7.rs) moves its controls with the real height. Never taller than the
-        // room, even when it is shorter than WIN7_MIN_H (#474).
-        let hi = room.min(win7::WIN7_MAX_H);
-        return hi.max(win7::WIN7_MIN_H.min(hi)).max(1);
-    }
-    if crate::mac() {
-        // as tall as its favourites and eight rows under their caption need (ten links fit beside those); the same
-        // while a search is typed
-        let top = 66 + (if store_on() { 62 } else { 0 }) + fav_full();
-        return room.min(top + CAP_H + MAC_ROWS * row_h() + foot()).max(top + CAP_H + row_h() * 3 + foot());
-    }
     room.min(640 + fav_h()).max(list_y() + 40 * 3 + START_FOOT)
 }
 

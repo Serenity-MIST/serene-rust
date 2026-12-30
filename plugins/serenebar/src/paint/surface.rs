@@ -58,22 +58,6 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
         bmp = replace_dc_bitmap(dc, bmp, next);
         BG.set((dc, bmp, key));
     }
-    if style().glass() {
-        // clear glass: DWM shows its blur where the bar is black, and draws the rim
-        fill(dc, cr, 0, 0);
-        return dc;
-    }
-    if style() == i18n::style::Style::Win98 {
-        // flat button face with the white highlight on the side that faces the windows
-        fill(dc, cr, p.bg, 0);
-        let edge = if at_top() { h - sc(2) } else { sc(1) };
-        if !vert() { fill(dc, RECT { left: 0, top: edge, right: cr.right, bottom: edge + sc(1) }, rgb(255, 255, 255), 0); }
-        return dc;
-    }
-    if win7() {
-        win7::win7_layer(dc, cr);
-        return dc;
-    }
     super::frosted::frosted_layer(dc, cr, flat);
     dc
 }
@@ -87,7 +71,7 @@ pub(crate) unsafe fn bar_fonts() -> [HFONT; 4] {
     let icon_size = i18n::style::icon_size();
     let pct = match opt(Opt::FontPct) { 0 => 100, p => p as i32 }; // text only (#240)
     // the Oxid dock sizes its text and its symbols from its own height; the other styles: fixed text, symbols by the setting
-    let (kt, kg) = if mac_dock() { mac::side() } else { (1.0, icon_size as f32 / 100.0) };
+    let (kt, kg) = (1.0, icon_size as f32 / 100.0);
     let key = bar_fonts_key(SCALE.get(), ui_face(), serene_common::style::icon_face(), icon_size) ^ pct as u64 ^ key_of((kt.to_bits(), kg.to_bits()));
     let mut sets = FONTS.get();
     if let Some(i) = sets.iter().position(|s| s.1 == key) {
@@ -250,26 +234,26 @@ pub(crate) unsafe fn bar_alpha_for(hwnd: HWND) -> u8 { atmosphere::bar_alpha_for
 
 /// Vertical inset of the bar's buttons from the bar's top and bottom edges; the Windows 7 style is a little lower.
 pub(crate) fn bar_btn_inset() -> i32 {
-    sc(if win7() { 5 } else { 4 })
+    sc(4)
 }
 
 /// Corner radius of the bar's app buttons.
 pub(crate) fn bar_btn_rad() -> i32 {
-    sc(if win7() { 7 } else { 8 })
+    sc(8)
 }
 
 /// Distance from a button's bottom edge to the running-app mark.
 pub(crate) fn bar_mark_gap() -> i32 {
-    sc(if win7() { 3 } else { 4 })
+    sc(4)
 }
 
 /// Left padding of a labeled button and the gap between its icon and its label.
 pub(crate) fn bar_label_pad() -> (i32, i32) {
-    if win7() { (sc(7), sc(5)) } else { (sc(8), sc(6)) }
+    (sc(8), sc(6))
 }
 
 /// Largest icon a compact (icon-only) bar button draws.
 pub(crate) fn bar_compact_icon() -> i32 {
-    if win7() { icon_px().min(sc(22)) } else { icon_px() }
+    icon_px()
 }
 

@@ -138,13 +138,13 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         let quiet = PREVIEW.load(Relaxed) && crate::liquid::PICTURE.get().is_some(); // drawn into a picture, not shown
         let class = wide("serenebar_fly");
         // the macOS style: glass, so not layered (DWM blurs only behind plain windows), and no fade: it is there at once
-        let glass = fly_glass(k);
+        let glass = false;
         // with Windows' animation effects off the flyout is there opaque at its place at once
-        let animate = !glass && serene_common::motion::enabled();
+        let animate = serene_common::motion::enabled();
         // Compute geometry and create the flyout in PER_MONITOR_AWARE_V2 at the main bar monitor's live DPI:
         // serenebar is system-DPI-aware, so after a live display-scale change barmon::rect() is virtualized while
         // the flyout window itself runs in physical pixels at the new DPI.
-        let w7 = crate::start_win7() && k == Kind::Start;
+        let w7 = false;
         let hw = at_main_bar(|mon, sys_mon| {
             let [ml, mt, mr, mb] = mon;
             let (sw, sh) = (mr - ml, mb - mt);
@@ -162,7 +162,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 let bw = (br - bx).max(1);
                 let menu_x = map_coord(MENU_X.get(), sys_mon[0], sys_mon[2], ml, mr) - w / 2;
                 // Win7 Start hugs the screen's left edge; the other flyouts keep their 8 px air.
-                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, if w7 { 0 } else { sc(8) })
+                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, sc(8))
             };
             // min/max, not clamp: a page taller than the screen (the bar page at 150 %) made clamp panic and the menu never
             // showed on a side bar (#271)
@@ -174,21 +174,17 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             } else if vert() {
                 (mb - sc(8) - h).max(mt + sc(8))
             } else if at_top() {
-                mt + bh + if w7 { 0 } else { sc(8) }
+                mt + bh + sc(8)
             } else {
-                (bar_top_y - if w7 { 0 } else { sc(8) } - h).max(mt + sc(8))
+                (bar_top_y - sc(8) - h).max(mt + sc(8))
             };
-            let hw = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | if glass { 0 } else { WS_EX_LAYERED }, class.as_ptr(), null(), WS_POPUP, x, if animate { fy + sc(14) } else { fy }, w, h, null_mut(), null_mut(), GetModuleHandleW(null()), null());
+            let hw = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, class.as_ptr(), null(), WS_POPUP, x, if animate { fy + sc(14) } else { fy }, w, h, null_mut(), null_mut(), GetModuleHandleW(null()), null());
             if hw.is_null() { return null_mut(); }
             if quiet {
                 // nothing of it is on screen: the pointer and its wheel go to what is under it
                 SetWindowLongPtrW(hw, GWL_EXSTYLE, GetWindowLongPtrW(hw, GWL_EXSTYLE) | (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE) as isize);
             }
-            if glass {
-                crate::mac_glass(hw); // also tells Windows not to round the window: the glass has its own corners
-            } else {
-                SetLayeredWindowAttributes(hw, 0, if animate { 0 } else { crate::paint::atmosphere::fade(1.0) }, LWA_ALPHA); // starts invisible, anim_step fades it in
-            }
+            SetLayeredWindowAttributes(hw, 0, if animate { 0 } else { crate::paint::atmosphere::fade(1.0) }, LWA_ALPHA); // starts invisible, anim_step fades it in
             if k == Kind::Start {
                 // accept file drops (an app dragged onto the panel is added to Start); the bar may be elevated, so lift UIPI for them
                 DragAcceptFiles(hw, 1);
@@ -205,9 +201,9 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             FIN_TOP.set(at_top());
             T0.set(now_ms());
             ICON_WAIT.set(false);
-            if !glass {
+            {
                 let d = menus::desktop::current(k).map_or_else(|| rr(serene_common::style::MENU_CORNER_D), |look| look.diameter(16));
-                let rgn = if w7 { start_region(w, h) } else { CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d) };
+                let rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
                 SetWindowRgn(hw, rgn, 1);
             }
             FH.set(hw);
@@ -233,7 +229,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             enqueue_missing_icons();
             T0.set(now_ms()); // start the fade with the complete list
         }
-        if k == Kind::Start || k == Kind::Tools || glass {
+        if k == Kind::Start || k == Kind::Tools {
             // The fade changes only opacity and position. Draw Start before it begins.
             // Glass: a layered window gets no paint message for being shown, so every panel but Start stayed empty
             // until its once-a-second refresh came round: up to a second of nothing after the click.

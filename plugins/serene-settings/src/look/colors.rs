@@ -21,7 +21,7 @@ fn controls(locked: bool) -> Vec<Row> {
 
 pub(crate) fn rows() -> Vec<Row> {
     let mut rows = vec![Row::Header(heading().into())];
-    rows.extend(controls(st::atmos::current().is_some()));
+    rows.extend(controls(false));
     rows
 }
 
@@ -39,7 +39,7 @@ fn update(rows: &mut Vec<Row>, locked: bool) -> bool {
 }
 
 pub(crate) fn sync() -> bool {
-    let locked = st::atmos::current().is_some();
+    let locked = false;
     APP.with_borrow_mut(|a| {
         let Some(i) = a.pages.iter_mut().position(|p| update(&mut p.rows, locked)) else { return false };
         a.nav_hover = None;

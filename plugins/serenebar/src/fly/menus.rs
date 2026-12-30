@@ -64,7 +64,6 @@ pub(super) const SETTINGS: u8 = 7;
 /// shut-down menu, where Settings would be out of place.
 pub(super) fn power_order() -> Vec<u8> {
     let mut order = crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower));
-    if crate::start_win7() { order.retain(|&p| p != SETTINGS); }
     order
 }
 
@@ -194,9 +193,9 @@ pub(crate) fn available(i: crate::barmenu::Item) -> bool {
     use crate::barmenu::Item as B;
     match i {
         // Oxid's own settings (a program next to the bar), an item of the same menu on the macOS style
-        B::Oxid => std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).is_some_and(|p| p.exists()) && crate::mac(),
+        B::Oxid => false,
         B::Purge => crate::purge_installed(),
-        B::Opacity => !crate::mac(),
+        B::Opacity => true,
         B::QuickSettings => crate::opt(Opt::NoNet) != 0 && crate::opt(Opt::NoSound) != 0,
         _ => true,
     }

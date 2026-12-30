@@ -154,7 +154,7 @@ pub(super) fn with_restoring_place<R>(f: impl FnOnce() -> R) -> R {
 /// A bar temporarily slid offscreen for a fullscreen window still reserves its thickness.
 pub(super) fn bar_strips(side: serene_common::style::Side, theme: serene_common::style::Style, autohide: bool, b: RECT, sh: i32) -> (i32, i32) {
     use serene_common::style::{Side, Style};
-    if autohide || (theme == Style::Dock && side == Side::Bottom) { return (0, 0); }
+    if autohide { return (0, 0); }
     let thick = b.bottom - b.top;
     let valid_thick = thick > 0 && thick <= (sh / 4).max(1);
     if side == Side::Top {
@@ -191,10 +191,10 @@ pub(super) fn work_strips() -> (i32, i32) {
     let mut b: RECT = unsafe { std::mem::zeroed() };
     if unsafe { GetWindowRect(bar, &mut b) } == 0 { return fallback; }
     let (side, theme) = (if style::tiling_top() { Side::Top } else { style::side() }, style::bar_style());
-    let floats = theme == Style::Mac && (style::glass_cfg().fill || !style::dock_apps().is_empty());
-    let autohide = style::autohide() || floats;
+    let floats = false;
+    let autohide = style::autohide();
     let bar_s = bar_strips(side, theme, autohide, b, sh);
-    if bar_s == (0, 0) && !autohide && !(theme == Style::Dock && side == Side::Bottom) {
+    if bar_s == (0, 0) && !autohide {
         if side == Side::Top {
             return (fallback.0, 0);
         } else if side == Side::Bottom {
@@ -242,5 +242,5 @@ pub(super) fn desk_bottom() -> i32 {
     if reserved > 0 { return reserved + ui::sc(4); }
     if top > 0 { return 0; } // a top bar leaves the bottom edge available for desktop icons
     let bar_up = unsafe { !FindWindowW(w("serenebar").as_ptr(), ptr::null()).is_null() };
-    if bar_up && matches!(serene_common::style::bar_style(), serene_common::style::Style::Dock | serene_common::style::Style::Mac) { ui::sc(52) } else { ui::sc(8) }
+    ui::sc(8)
 }

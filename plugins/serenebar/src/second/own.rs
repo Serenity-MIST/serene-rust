@@ -37,7 +37,7 @@ unsafe fn key_of(mon: isize) -> String {
 
 /// The dock on the monitor `mon`. Settings of its own say themselves whether it has Search.
 unsafe fn of(mon: isize) -> Dock {
-    let own = if crate::mac_dock() { st::screen_dock(&key_of(mon)) } else { None };
+    let own = None;
     match own {
         Some(s) => (Some((s.cfg, s.parts.hide)), s.parts, false),
         None => {
@@ -70,10 +70,10 @@ pub(super) unsafe fn any(f: impl Fn(Hides) -> bool) -> bool {
 
 /// A dock beside the main one shows the bell.
 pub(crate) unsafe fn any_bell() -> bool {
-    crate::mac_dock() && any(|_| st::glass_cfg().bell)
+    false
 }
 
 /// A dock beside the main one has liquid glass.
 pub(crate) unsafe fn any_liquid() -> bool {
-    crate::mac_dock() && any(|_| st::glass_cfg().liquid)
+    false
 }

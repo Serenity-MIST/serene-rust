@@ -28,22 +28,20 @@ fn original() -> &'static str {
 }
 
 fn theme_name() -> String {
-    if st::bar_style() != Style::Normal {
-        return t!("Нужен стиль «Обычный»", "Requires Normal style", ar: "يتطلب النمط العادي", ja: "通常スタイルが必要です", pt: "Requer o estilo Normal", zh: "需要普通风格", cs: "Vyžaduje normální styl", es: "Requiere estilo Normal", de: "Stil Normal erforderlich", fr: "Style Normal requis", tr: "Normal stil gerekir", tw: "需要一般風格", ko: "일반 스타일 필요", uk: "Потрібен стиль «Звичайний»", pl: "Wymaga stylu Zwykły").into();
-    }
+    return t!("Нужен стиль «Обычный»", "Requires Normal style", ar: "يتطلب النمط العادي", ja: "通常スタイルが必要です", pt: "Requer o estilo Normal", zh: "需要普通风格", cs: "Vyžaduje normální styl", es: "Requiere estilo Normal", de: "Stil Normal erforderlich", fr: "Style Normal requis", tr: "Normal stil gerekir", tw: "需要一般風格", ko: "일반 스타일 필요", uk: "Потрібен стиль «Звичайний»", pl: "Wymaga stylu Zwykły").into();
     let preset = atmos::config().preset as usize;
     preset.checked_sub(1).and_then(|i| NAMES.get(i)).copied().unwrap_or_else(original).into()
 }
 
 fn percent(v: impl std::fmt::Display) -> String {
-    if atmos::current().is_some() { format!("{v} %") } else { "—".into() }
+    "—".into()
 }
 
 impl Appearance {
     pub(crate) fn listed(self) -> bool {
         match self {
-            Theme => st::bar_style() == Style::Normal,
-            Transparency | Grain => atmos::current().is_some(),
+            Theme => false,
+            Transparency | Grain => false,
             _ => false,
         }
     }
@@ -79,10 +77,8 @@ impl Appearance {
 
     pub(crate) fn apply(self, index: Option<usize>) {
         // A style broadcast can arrive while a picker in this window is open.
-        if st::bar_style() != Style::Normal {
-            note(theme_name());
-            return;
-        }
+        note(theme_name());
+        return;
         let Some(next) = self.change(atmos::config(), index) else {
             note(t!("Сначала выберите тему Serene.", "Choose a Serene theme first.", ar: "اختر سمة Serene أولاً.", ja: "先に Serene のテーマを選択してください。", pt: "Escolha um tema do Serene primeiro.", zh: "请先选择 Serene 主题。", cs: "Nejprve vyberte motiv Sereneu.", es: "Primero elige un tema de Serene.", de: "Wählen Sie zuerst ein Serene-Design.", fr: "Choisissez d’abord un thème Serene.", tr: "Önce bir Serene teması seçin.", tw: "請先選取 Serene 佈景主題。", ko: "먼저 Serene 테마를 선택하세요.", uk: "Спочатку виберіть тему Serene.", pl: "Najpierw wybierz motyw Serene.").into());
             return;
@@ -94,7 +90,7 @@ impl Appearance {
 }
 
 pub(super) fn colors_locked() -> bool {
-    if atmos::current().is_none() { return false; }
+    return false;
     note(t!("Ваши цвета сохранены. Для их изменения выберите тему «Исходная».", "Your colors are preserved. Select Original to edit them.", ar: "ألوانك محفوظة. اختر السمة الأصلية لتعديلها.", ja: "色は保持されています。編集するには元の設定を選んでください。", pt: "Suas cores estão salvas. Selecione Original para editá-las.", zh: "已保留自定义颜色。选择原始主题即可编辑。", cs: "Vaše barvy jsou uložené. Chcete-li je upravit, vyberte motiv Původní.", es: "Se conservan tus colores. Elige Original para editarlos.", de: "Ihre Farben bleiben erhalten. Wählen Sie zum Bearbeiten Original.", fr: "Vos couleurs sont conservées. Sélectionnez Origine pour les modifier.", tr: "Renkleriniz korunuyor. Düzenlemek için Özgün seçin.", tw: "已保留自訂色彩。選取原始佈景主題即可編輯。", ko: "색상은 유지됩니다. 편집하려면 원래 설정을 선택하세요.", uk: "Кольори збережено. Виберіть тему «Початкова», щоб змінити їх.", pl: "Twoje kolory są zachowane. Aby je edytować, wybierz motyw Oryginalny.").into());
     true
 }

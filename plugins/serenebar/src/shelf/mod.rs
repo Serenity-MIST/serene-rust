@@ -32,7 +32,7 @@ fn look_ms() -> u64 {
 
 /// The dock leaves a notch when it gets out of the way (the setting, and only for a dock at the bottom).
 pub(crate) fn on() -> bool {
-    mac_dock() && i18n::style::glass_cfg().shelf && !vert() && !at_top()
+    false
 }
 
 /// How far out the notch is after `dt` ms more: it waits until the dock is all the way down (`p` 0), then comes out of

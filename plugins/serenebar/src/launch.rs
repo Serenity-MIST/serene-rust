@@ -85,14 +85,14 @@ pub(crate) unsafe fn show_launcher(h: HWND, mode: usize) {
 pub(super) unsafe fn start_menu(cx: i32) {
     let (mut items, mut targets, mut letters) = (Vec::new(), Vec::new(), Vec::new());
     let hibernate = serene_common::power::can_hibernate();
-    let update = crate::mac() && crate::mac::update_waits(); // a Windows update waits for the restart (the macOS style)
+    let update = false; // a Windows update waits for the restart (the macOS style)
     for ((i, (ru, en, ja, pt, zh, to)), k) in WINX_TOOLS.iter().chain(WINX_POWER.iter()).enumerate().zip(WINX_KEYS) {
         if *to == "!hibernate" && !hibernate {
             continue; // switched off in Windows: the item would do nothing (#458)
         }
         let it = match *to {
-            "!restart" if update => fly::MItem::new(t!("Обновить и перезагрузить", "Update and restart", ar: "التحديث وإعادة التشغيل", tw: "更新並重新啟動", zh: "更新并重启", es: "Actualizar y reiniciar", uk: "Оновити та перезавантажити", fr: "Mettre à jour et redémarrer", de: "Aktualisieren und neu starten", tr: "Güncelle ve yeniden başlat", pl: "Zaktualizuj i uruchom ponownie")),
-            "!shutdown" if update => fly::MItem::new(t!("Обновить и выключить", "Update and shut down", ar: "التحديث وإيقاف التشغيل", tw: "更新並關機", zh: "更新并关机", es: "Actualizar y apagar", uk: "Оновити та завершити роботу", fr: "Mettre à jour et arrêter", de: "Aktualisieren und herunterfahren", tr: "Güncelle ve kapat", pl: "Zaktualizuj i zamknij system")),
+            
+            
             _ => fly::MItem::new(serene_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh))),
         };
         items.push(if i == WINX_TOOLS.len() { it.sep() } else { it });
@@ -112,8 +112,8 @@ pub(super) unsafe fn start_menu(cx: i32) {
             "!lock" => if ask_power(0) { quiet(Command::new("rundll32.exe").args(["user32.dll,LockWorkStation"])) },
             "!sleep" => if ask_power(1) { fly::sleep_now() },
             "!hibernate" => if ask_power(4) { let _ = serene_common::power::shutdown_exe(&["/h"]); },
-            "!restart" => if ask_power(2) && !(update && crate::mac::power_with_update(true)) { let _ = serene_common::power::Action::Restart.run(); },
-            "!shutdown" => if ask_power(3) && !(update && crate::mac::power_with_update(false)) { let _ = serene_common::power::Action::ShutDown.run(); },
+            "!restart" => if ask_power(2) { let _ = serene_common::power::Action::Restart.run(); },
+            "!shutdown" => if ask_power(3) { let _ = serene_common::power::Action::ShutDown.run(); },
             _ => open(&wide(to)),
         }
     });

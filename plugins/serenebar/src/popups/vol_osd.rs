@@ -42,7 +42,7 @@ pub(super) unsafe fn tip_font() -> HFONT {
 }
 
 pub(super) unsafe fn hint_font(height: i32) -> HFONT {
-    CreateFontW(-height, 0, 0, 0, if mac() { 500 } else { 400 }, 0, 0, 0, 1, 0, 0, 5, 0, wide(ui_face()).as_ptr())
+    CreateFontW(-height, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(ui_face()).as_ptr())
 }
 
 pub(crate) fn request_vol_osd() {
@@ -140,18 +140,13 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
     liquid::forget(tw);
     TIP_OSD.set(Some(kind));
     set_tip_transparent(tw, true);
-    if mac() {
-        SetWindowRgn(tw, null_mut(), 1);
-    } else {
-        SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(16), rr(16)), 1);
-    }
+    SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(16), rr(16)), 1);
     mac_glass(tw);
     let bar = BAR.load(Relaxed) as HWND;
     let at_bottom_bar = !vert() && !at_top();
     let bar_visible = !FULLSCREEN.load(Relaxed)
         && !bar.is_null()
         && IsWindowVisible(bar) != 0
-        && (!mac_dock() || BAR_P.get() > 0.0)
         && bar_off() < bar_h();
     let [left, top, right, bottom] = barmon::rect(); // the bar's monitor, not always the main one
     let (x, y) = vol_osd_pos(
@@ -224,7 +219,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     }
 
     let f_label = CreateFontW(
-        -sc(13), 0, 0, 0, if mac() { 500 } else { 600 }, 0, 0, 0, 1, 0, 0, 5, 0,
+        -sc(13), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0,
         wide(ui_face()).as_ptr(),
     );
     let of = SelectObject(dc, f_label);
@@ -236,25 +231,6 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
 
 pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind) {
     if r.right <= 0 || r.bottom <= 0 {
-        return;
-    }
-    if mac() {
-        let (bmp, bits) = mac::dib(wdc, r.right, r.bottom);
-        let dc = CreateCompatibleDC(wdc);
-        if dc.is_null() || bmp.is_null() || bits.is_null() {
-            if !bmp.is_null() { DeleteObject(bmp); }
-            if !dc.is_null() { DeleteDC(dc); }
-            return;
-        }
-        let old = SelectObject(dc, bmp);
-        let _frame = liquid::frame(dc, bits, r.right, r.bottom);
-        liquid::base(hwnd, bits, r.right, r.bottom, sc(16), liquid::Mat::Panel, false);
-        paint_vol_osd_content(dc, r.right, r.bottom, kind);
-        drop(_frame);
-        liquid::present(hwnd, dc, bits, r.right, r.bottom);
-        SelectObject(dc, old);
-        DeleteObject(bmp);
-        DeleteDC(dc);
         return;
     }
     let bmp = CreateCompatibleBitmap(wdc, r.right, r.bottom);

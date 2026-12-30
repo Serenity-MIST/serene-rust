@@ -29,10 +29,7 @@ pub(crate) fn should_repaint(sig: u64, last: u64) -> bool {
 
 /// Repaints (GDI+, the costly part) only when something shown changed.
 pub(super) unsafe fn repaint_if_changed(hwnd: HWND, tick: bool) {
-    if tick && mac_dock() {
-        mac::tick(hwnd);
-        second::tick();
-    } else if tick {
+    if tick {
         mac::corner_hide();
     }
     let (last, _) = SIG.get();
@@ -146,7 +143,7 @@ pub(super) unsafe extern "system" fn win_event(_: windows_sys::Win32::UI::Access
             clear_bar_reveal();
             fs_update(bar); // EVENT_SYSTEM_FOREGROUND: the active button and fullscreen may change
             paint::sync_opaque_maximized(bar);
-            if opt(Opt::NoLang) == 0 || mac_dock() {
+            if opt(Opt::NoLang) == 0 {
                 refresh_lang();
             }
             true

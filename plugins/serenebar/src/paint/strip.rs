@@ -48,23 +48,21 @@ pub(super) unsafe fn repaint(hwnd: HWND, wdc: HDC, dc: HDC, bits: *mut u32, cr: 
     let (left, right) = super::scope::paint_span((w, h), [d.left, d.top, d.right, d.bottom], (strip_left(x), end));
     if (left, right) == (0, w) || crate::dim::amount(hwnd) > 0 { return false; } // only the full repaint darkens a dimmed bar
 
-    let glass = style().glass();
+    let glass = false;
     if !super::scope::strip_matches(FRAME_KEY.get(), frame_key(cr, alpha)) {
-        if alpha == 255 && !glass { InvalidateRect(hwnd, null(), 0); }
+        if alpha == 255 { InvalidateRect(hwnd, null(), 0); }
         return false; // theme, palette, opacity or layout changed since the last full frame
     }
     let strip = RECT { left, right, ..cr };
     let draw = || {
-        let _frame = glass.then(|| liquid::frame(dc, bits, w, h));
-        let _pm = serene_common::dwrite::premultiplied_scope(!glass && alpha < 255);
+        let _frame = false.then(|| liquid::frame(dc, bits, w, h));
+        let _pm = serene_common::dwrite::premultiplied_scope(alpha < 255);
         SetBkMode(dc, TRANSPARENT as i32);
         let old = SelectObject(dc, bar_fonts()[0]);
         widgets::paint(dc, x, inset, h - inset, alpha);
         SelectObject(dc, old);
     };
-    if glass {
-        if !liquid::repaint_strip(hwnd, bits, w, strip, draw) { return false; }
-    } else {
+    {
         if BitBlt(dc, left, 0, right - left, h, bg_layer(wdc, cr), left, 0, SRCCOPY) == 0 { return false; }
         if bits.is_null() {
             draw();

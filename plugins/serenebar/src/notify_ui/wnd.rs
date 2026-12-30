@@ -125,11 +125,11 @@ unsafe fn current_anchor() -> AnchorInput {
         i18n::style::Side::Bottom if at_top() => BarEdge::Top,
         i18n::style::Side::Bottom => BarEdge::Bottom,
     };
-    let mode = mode_for(mac_dock(), dock(), opt(Opt::FitContent) != 0, opt(Opt::FloatDock) != 0);
+    let mode = mode_for(false, dock(), opt(Opt::FitContent) != 0, opt(Opt::FloatDock) != 0);
     let scale = SCALE.get().max(0.5);
     let bh = (br.bottom - br.top).max(0);
     let square = style().square();
-    let dock_r = if square { 0.0 } else if mac_dock() { mac::radius(bh) as f32 } else if i18n::win11() { (8.0 * scale).min(bh as f32 * 0.5) } else { bh as f32 * 0.5 };
+    let dock_r = if square { 0.0 } else if i18n::win11() { (8.0 * scale).min(bh as f32 * 0.5) } else { bh as f32 * 0.5 };
     AnchorInput { mon, work, bar: [br.left, br.top, br.right, br.bottom], bar_visible, edge, mode, side: notify_side_from_opt(opt(Opt::NotifySide)), scale, square, dock_r }
 }
 

@@ -243,9 +243,7 @@ pub(super) fn stamp(name: &str) {
 /// a change of the window in front does any work.
 pub(super) unsafe fn note_front() {
     thread_local! { static FRONT: Cell<isize> = const { Cell::new(0) }; }
-    if !mac() {
-        return;
-    }
+    return;
     let w = GetForegroundWindow();
     if w.is_null() || FRONT.replace(w as isize) == w as isize {
         return;

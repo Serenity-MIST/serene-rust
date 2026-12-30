@@ -70,9 +70,6 @@ impl Look {
         let dc = canvas.dc;
         let p = self.colors;
         let face = if self.style == style() || serene_common::style::custom_ui_font().is_some() { ui_face() }
-            else if self.style.mono() { "Consolas" }
-            else if self.style == Style::Win98 { "Tahoma" }
-            else if self.style == Style::Mac { serene_common::style::mac_face() }
             else { serene_common::style::sans_face() };
         let label = canvas.font(face, sc(14), 400);
         let symbol = canvas.font(serene_common::style::icon_face(), sc(15), 400);

@@ -187,21 +187,21 @@ thread_local! {
 }
 /// The menu's width and row height without the open menu's own adjustments: the settings' Bar menu editor draws
 /// its picture of the menu at the same size (the Mac's menus are narrower and denser).
-pub(crate) fn menu_width() -> i32 { if crate::mac() { 252 } else { MW } }
-pub(crate) fn menu_row_h() -> i32 { if crate::mac() { 30 } else { MROW } }
+pub(crate) fn menu_width() -> i32 { MW }
+pub(crate) fn menu_row_h() -> i32 { MROW }
 
 /// The menu's width, row height and header height: the Mac's menus are narrower and denser.
 pub(super) fn mw() -> i32 {
     menu_width() + MENU_ADD.get().1
 }
 pub(super) fn mrow() -> i32 { menu_row_h() }
-pub(super) fn mhead_h() -> i32 { if crate::mac() { 50 } else { MHEAD_H } }
+pub(super) fn mhead_h() -> i32 { MHEAD_H }
 
 pub use serene_common::power::sleep_now;
 
 /// Start's restart and shut down buttons finish a waiting Windows update on the way (the macOS style).
 pub(super) fn update_at_power() -> bool {
-    crate::start_mac() && crate::mac::update_waits()
+    false
 }
 
 #[derive(Clone, Copy)]

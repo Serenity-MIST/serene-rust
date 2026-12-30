@@ -23,23 +23,19 @@ pub(crate) fn start_mac_of(is_mac: bool, is_win7: bool) -> bool { is_mac && !is_
 
 /// Whether the Settings gear shows at the bar's left end. The Windows 7 style keeps it in the tools dropdown.
 pub(crate) fn gear_on_bar() -> bool {
-    opt(Opt::NoGear) == 0 && !win7()
+    opt(Opt::NoGear) == 0
 }
 
 /// Bar button width limits in bar pixels for the current style and bar size: (smallest compact, largest compact,
 /// largest labeled). The Windows 7 style is slimmer, so more of the taskbar fits on one row.
 pub(crate) fn bar_button_limits() -> (i32, i32, i32) {
     let s = i18n::style::bar_size() as usize % 4;
-    if win7() {
-        (sc(14), sc(36 + [-4, 0, 6, -8][s]), sc(124 + [-12, 0, 16, -20][s]))
-    } else {
-        (sc(16), sc(44 + [-6, 0, 8, -12][s] + spacing_delta()), sc(160 + [-12, 0, 20, -24][s]))
-    }
+    (sc(16), sc(44 + [-6, 0, 8, -12][s] + spacing_delta()), sc(160 + [-12, 0, 20, -24][s]))
 }
 
 /// Gap between the bar's app buttons.
 pub(crate) fn bar_gap() -> i32 {
-    sc(if side_titles() { 2 } else if win7() { 3 } else { 4 })
+    sc(if side_titles() { 2 } else { 4 })
 }
 
 /// Whether app buttons get a label and a wide slot: only with the never-combine option. The Windows 7 style shows
@@ -55,22 +51,17 @@ pub(crate) fn showdesk_w() -> i32 {
 
 /// Effective Search state for the current bar style: `(shown, wide_pill)`.
 pub(crate) fn search_state() -> (bool, bool) {
-    if mac_dock() {
-        let s = i18n::style::glass_cfg().search;
-        (s != 0, s == 1)
-    } else {
-        (opt(Opt::NoSearch) == 0, opt(Opt::SearchPill) != 0)
-    }
+    (opt(Opt::NoSearch) == 0, opt(Opt::SearchPill) != 0)
 }
 
 /// Effective Task View button visibility for the current bar style.
 pub(crate) fn taskview_shown() -> bool {
-    if mac_dock() { i18n::style::glass_cfg().taskview } else { opt(Opt::NoTaskView) == 0 }
+    opt(Opt::NoTaskView) == 0
 }
 
 /// Effective Mod store banner visibility in Start for the current bar style.
 pub(crate) fn store_shown() -> bool {
-    if mac() { i18n::style::glass_cfg().store } else { opt(Opt::NoStore) == 0 }
+    opt(Opt::NoStore) == 0
 }
 
 /// Applies a bar-option change to Oxid's `GlassCfg` for settings shared with `glass.txt`.
@@ -108,8 +99,8 @@ pub(crate) fn apply_glass_opt(cfg: &mut i18n::style::GlassCfg, o: Opt, v: u32, s
 /// Mirrors `Opt::*` updates into `glass.txt` when the active style reads those fields from `GlassCfg`.
 pub(crate) fn sync_glass_opt(o: Opt, v: u32) {
     let active = match o {
-        Opt::NoSearch | Opt::SearchPill | Opt::NoTaskView => mac_dock(),
-        Opt::NoStore => mac(),
+        Opt::NoSearch | Opt::SearchPill | Opt::NoTaskView => false,
+        Opt::NoStore => false,
         _ => false,
     };
     if !active { return; }

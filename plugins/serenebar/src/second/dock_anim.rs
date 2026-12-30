@@ -170,7 +170,7 @@ thread_local! {
 /// Registers or updates the resting `home` rect of secondary dock `hwnd` and returns where its window belongs now.
 pub(super) unsafe fn sync_home(hwnd: HWND, home: [i32; 4], monitor_bottom: i32, visible: bool) -> (i32, i32) {
     let id = hwnd as isize;
-    let shelf_on = crate::shelf::on();
+    let shelf_on = false;
     let (added, pos) = ANIMS.with_borrow_mut(|m| {
         if let Some(a) = m.get_mut(&id) {
             a.set_home(home, monitor_bottom);
@@ -190,7 +190,7 @@ pub(super) unsafe fn sync_home(hwnd: HWND, home: [i32; 4], monitor_bottom: i32, 
 
 /// Updates `home` after a content-driven width change (`dock::follow`) and returns the current animated `(x, y)`.
 pub(super) fn update_home(hwnd: HWND, home: [i32; 4], monitor_bottom: i32) -> (i32, i32) {
-    let shelf_on = crate::shelf::on();
+    let shelf_on = false;
     ANIMS.with_borrow_mut(|m| {
         let a = m.entry(hwnd as isize).or_insert_with(|| DockAnim::new(home, monitor_bottom, true));
         a.set_home(home, monitor_bottom);
@@ -251,7 +251,7 @@ pub(super) unsafe fn step(hwnd: HWND) {
     at_monitor(hwnd, || {
         let now = crate::now_ms();
         let is_visible = IsWindowVisible(hwnd) != 0;
-        let shelf_on = crate::shelf::on();
+        let shelf_on = false;
         let motion = serene_common::motion::enabled();
         let action = ANIMS.with_borrow_mut(|m| m.get_mut(&(hwnd as isize))?.step(now, is_visible, shelf_on, motion));
         let Some(act) = action else {

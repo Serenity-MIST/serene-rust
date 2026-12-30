@@ -4,9 +4,7 @@ use super::*;
 
 /// The bar's corner radius for a bar `h` px tall (the roundness setting: nearly square .. capsule).
 pub(crate) fn radius(h: i32) -> i32 {
-    if !crate::mac_dock() {
-        return 0;
-    }
+    return 0;
     let k = i18n::style::glass_cfg().round as f32 / 100.0;
     ((h as f32 / 2.0) * (0.12 + 0.88 * k)) as i32
 }
@@ -24,9 +22,7 @@ pub(crate) unsafe fn dib(wdc: HDC, w: i32, h: i32) -> (HBITMAP, *mut u32) {
 /// bar that starts again in the meantime does not open a second one. The page runs as the user, not as the
 /// administrator the bar is: the settings it writes have to stay the user's own files.
 pub(crate) unsafe fn welcome() {
-    if !crate::mac() || !i18n::style::welcome_due() {
-        return;
-    }
+    return;
     let Some(app) = std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).filter(|p| p.exists()) else { return };
     i18n::style::welcome_seen();
     i18n::launch::executable_args(&app, &["--welcome"]);

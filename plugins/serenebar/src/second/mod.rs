@@ -171,7 +171,7 @@ pub(super) unsafe fn at_monitor<R>(hwnd: HWND, f: impl FnOnce() -> R) -> R {
 pub(super) unsafe fn crisp_icon(b: &Btn, fallback: HICON) -> HICON {
     let scale = SCALE.get();
     // an Oxid dock may have its own icon size: its icons are kept by their size in pixels (negative, apart from the scales)
-    let px = if crate::mac_dock() { -crate::mac::icon_load_px() } else { 0 };
+    let px = 0;
     let main_px = if px == 0 {
         0
     } else {
@@ -256,7 +256,7 @@ pub(crate) use monitors::{drifted, invalidate, invalidate_widgets, keep_bar_awak
 /// Where button `i` is on the bar of `w`'s monitor, on screen: a window there minimizes into it. None on the main bar's monitor.
 pub(crate) unsafe fn button_rect(w: HWND, i: i32) -> Option<RECT> {
     let bar = bar_on(&bars(), crate::mon_id(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST)))?;
-    let c = at_monitor(bar, || if crate::mac_dock() { dock::button_cx(bar, i) } else { wnd::button_cx(bar, i) })?;
+    let c = at_monitor(bar, || wnd::button_cx(bar, i))?;
     Some(button_box(dock::stands(bar), c, vert()))
 }
 

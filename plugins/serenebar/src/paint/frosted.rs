@@ -15,7 +15,7 @@ pub(super) fn glow_row(y: i32, ramp: i32, lit: u32, bg: u32, flat: bool) -> u32 
 pub(super) unsafe fn frosted_layer(dc: HDC, cr: RECT, flat: bool) {
     let h = cr.bottom;
     let lit = mix(pal().bg, pal().text, 0.045);
-    let themed = i18n::style::atmos::current().is_some();
+    let themed = false;
     // The themed backdrop fills every pixel, including at zero grain.
     if !themed && vert() {
         fill(dc, cr, pal().bg, 0);

@@ -16,14 +16,14 @@ fn preview_target(hwnd: HWND, (on, hit): (HWND, i32)) -> Option<i32> {
 
 /// The previews of the windows behind the button the pointer rests on (#2550), or Search's tip.
 unsafe fn preview(hwnd: HWND) {
-    if HOT.get() == (hwnd, SEARCH) && !crate::mac_dock() && !fly::any_open() {
+    if HOT.get() == (hwnd, SEARCH) && !fly::any_open() {
         return search::tip(hwnd);
     }
     let Some(h) = preview_target(hwnd, HOT.get()) else { return };
     if fly::any_open() {
         return;
     }
-    let cx = at_monitor(hwnd, || if crate::mac_dock() { dock::button_cx(hwnd, h) } else { button_cx(hwnd, h) });
+    let cx = at_monitor(hwnd, || button_cx(hwnd, h));
     if !cx.is_some_and(|cx| crate::thumbs::show_preview_on(hwnd, h, cx, wins_here(hwnd, h))) {
         crate::thumbs::hide_preview(); // another button's
     }
@@ -176,13 +176,13 @@ pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
         WM_TIMER if wp == dock::EDGE_TIMER => update(BAR.load(Relaxed) as HWND),
         WM_TIMER if wp == dock::WALL_TIMER => dock::refresh(hwnd),
         WM_TIMER if wp == dock_anim::ANIM_TIMER => dock_anim::step(hwnd),
-        WM_SETTINGCHANGE if wp == 0x14 && crate::mac_dock() => _ = SetTimer(hwnd, dock::WALL_TIMER, 700, None), // the wallpaper, once it is on screen
-        WM_DISPLAYCHANGE if crate::mac_dock() => dock::refresh(hwnd),
-        WM_MOUSEWHEEL if crate::mac_dock() => dock_mouse::wheel(hwnd, wp, lp),
-        WM_LBUTTONUP if crate::mac_dock() => dock_mouse::release_at(hwnd, x),
-        WM_LBUTTONDOWN | WM_MBUTTONDOWN if crate::mac_dock() => dock_mouse::press_at(hwnd, x, msg, wp),
-        WM_RBUTTONDOWN if crate::mac_dock() => dock_mouse::right_click(hwnd, x),
-        WM_RBUTTONUP if crate::mac_dock() => {}
+         // the wallpaper, once it is on screen
+        
+        
+        
+        
+        
+        
         WM_MOUSEMOVE => {
             if crate::dim::amount(hwnd) > 0 {
                 crate::dim::wake(BAR.load(Relaxed) as HWND);
@@ -194,12 +194,7 @@ pub(super) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 tray::hover::leave(hwnd);
                 SetTimer(hwnd, PREVIEW_TIMER, crate::bar_input::hover_ms(crate::opt(crate::Opt::PreviewDelay), false).0, None);
                 // measured at this monitor's scale, as the bar is painted: the tip appears over the cell
-                if crate::mac_dock() && (TAPP..TAPP + 64).contains(&now.1) {
-                    // the dock's own slots: the chevron first, then the main bar's icons
-                    if let Some((index, cell)) = dock::tray_cell(hwnd, now.1) {
-                        tray::hover::start(hwnd, index, if index.is_none() { TAPP } else { NONE }, cell);
-                    }
-                } else if (TAPP..TAPP + 64).contains(&now.1) || matches!(now.1, CLOCK | CHEV | LANG | WIFI_I | VOL_I | BAT_I) { at_monitor(hwnd, || {
+                if (TAPP..TAPP + 64).contains(&now.1) || matches!(now.1, CLOCK | CHEV | LANG | WIFI_I | VOL_I | BAT_I) { at_monitor(hwnd, || {
                     let mut cr = RECT::default();
                     GetClientRect(hwnd, &mut cr);
                     let (side, shown) = right(hwnd);

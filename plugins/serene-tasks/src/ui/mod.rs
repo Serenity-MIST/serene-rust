@@ -64,7 +64,7 @@ fn win98_theme() -> Theme {
 
 /// Whether the Serene Windows 98 style overrides the light / dark choice, which then does nothing (#2771).
 pub fn theme_fixed() -> bool {
-    serene_common::style::style() == serene_common::style::Style::Win98
+    false
 }
 
 /// Shown in place of the light / dark choice while `theme_fixed`.
@@ -74,7 +74,7 @@ pub fn theme_fixed_note() -> &'static str {
 
 /// What the window wears.
 pub fn current_theme(dark: bool) -> Theme {
-    if theme_fixed() { win98_theme() } else { theme(dark) }
+    theme(dark)
 }
 
 pub fn theme(dark: bool) -> Theme {

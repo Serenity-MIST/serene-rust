@@ -320,7 +320,7 @@ fn text_of(row: &Row) -> (String, Control, Lead) {
 fn of_the_old_window(row: &Row) -> bool {
     match row {
         Row::Hint(inner, _) => of_the_old_window(inner),
-        Row::Switch(_, _, Op::Appearance(_)) => serene_common::style::atmos::current().is_none(),
+        Row::Switch(_, _, Op::Appearance(_)) => true,
         Row::Cycle(_, _, op @ Op::Appearance(_)) => !listed(*op),
         Row::Switch(_, _, op) => matches!(op, Op::MiniButton | Op::Aurora),
         _ => false,

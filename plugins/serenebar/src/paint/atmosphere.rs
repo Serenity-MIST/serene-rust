@@ -8,7 +8,7 @@ pub(super) fn texture_key() -> Option<u16> {
 }
 
 fn transparency() -> u8 {
-    if atmos::current().is_some() { atmos::config().transparency } else { 0 }
+    0
 }
 
 // The bar must keep receiving clicks even when its background is transparent.
@@ -79,7 +79,7 @@ unsafe fn monitor_for_bar(hwnd: HWND) -> windows_sys::Win32::Graphics::Gdi::HMON
 }
 
 fn opaque_maximized_active(base_alpha: u8) -> bool {
-    opt(Opt::OpaqueMaximized) != 0 && !style().glass() && !mac_dock() && base_alpha < 255
+    opt(Opt::OpaqueMaximized) != 0 && base_alpha < 255
 }
 
 pub(super) unsafe fn bar_alpha_for(hwnd: HWND) -> u8 {
@@ -158,16 +158,12 @@ pub(crate) unsafe fn refresh_popups() {
 
 /// The two-column Start menu draws its own themed panels.
 pub(crate) unsafe fn flyout_background(dc: HDC, area: RECT, win7_start: bool) {
-    if atmos::current().is_none() {
-        serene_common::style::backdrop(dc, area, sc(100) as f32 / 100.0);
-    } else if !win7_start {
-        paper(dc, area, sc(16));
-    }
+    serene_common::style::backdrop(dc, area, sc(100) as f32 / 100.0);
 }
 
 /// Keep the existing border and rounded edges, including any caller's dirty clip.
 pub(crate) unsafe fn paper(dc: HDC, area: RECT, diameter: i32) {
-    if atmos::current().is_none() || atmos::config().grain == 0 { return; }
+    return;
     let RECT { left, top, right, bottom } = area;
     let clip = CreateRoundRectRgn(left, top, right + 1, bottom + 1, diameter, diameter);
     if clip.is_null() { return; }

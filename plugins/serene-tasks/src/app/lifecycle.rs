@@ -286,9 +286,6 @@ pub(super) fn needs_theme_refresh(
     if last_style != current_style {
         return true;
     }
-    if current_style == serene_common::style::Style::Win98 {
-        return false;
-    }
     follows_changed_theme(mode, dark, system_dark)
 }
 

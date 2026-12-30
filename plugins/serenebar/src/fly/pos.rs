@@ -53,7 +53,7 @@ pub(super) const CTX_ROW: i32 = 34;
 
 /// Start's foot shows the question that follows a power button instead of the buttons (the macOS style arms them instead).
 pub(super) fn asks_power() -> bool {
-    CONFIRM.get() >= 0 && !crate::start_mac()
+    CONFIRM.get() >= 0
 }
 
 /// The buttons at the right end of Start's foot. Apart from `rects`, which locks the app list: the foot is drawn with that
@@ -203,7 +203,7 @@ pub(super) unsafe fn place_at_bar(k: Kind, bar_hwnd: HWND, bar: RECT, top: bool)
     BAR_ROOM.set(mon.map_or(0, |m| crate::second::panel_room(m, br, sc(16), edge)));
     let (w, h) = (sc(size(k).0), sc(size(k).1));
     // not `opens_at_left`: these bars keep Start with the other buttons when the main one has it alone in the corner
-    let start_left = crate::mac_dock() || i18n::style::align_left();
+    let start_left = i18n::style::align_left();
     let start_y = if k == Kind::Start && edge.is_vert() { crate::second::start_y(bar_hwnd) } else { None };
     let (x, y) = crate::second::panel_pos(k == Kind::Start, mon, br, w, h, start_left, start_y, sc(8), edge);
     FIN.set((x, y));
@@ -214,11 +214,11 @@ pub(super) unsafe fn place_at_bar(k: Kind, bar_hwnd: HWND, bar: RECT, top: bool)
 /// The open panel's window at its place (x, y) on another monitor, in that monitor's size.
 pub(super) unsafe fn settle(k: Kind, x: i32, y: i32, w: i32, h: i32) {
     let hw = FH.get();
-    let glass = fly_glass(k); // no slide-in, and the glass has its own corners
-    let rise = if glass { 0 } else { ((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32 }; // where the slide-in is now
+    let glass = false; // no slide-in, and the glass has its own corners
+    let rise = (((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32); // where the slide-in is now
     SetWindowPos(hw, null_mut(), x, y + rise, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-    if !glass {
-        let rgn = if k == Kind::Start && crate::start_win7() { start_region(w, h) } else { CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D)) };
+    {
+        let rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D));
         SetWindowRgn(hw, rgn, 1);
     }
     InvalidateRect(hw, null(), 0);
@@ -253,12 +253,10 @@ pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
     let y = if FIN_TOP.get() { y } else { y + r.bottom - h };
     FIN.set((x, y));
     // the glass does not rise as it fades in, and cuts its own corners (liquid.rs)
-    let glass = fly_glass(k);
-    let offset = if glass || !serene_common::motion::enabled() { 0 } else { ((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32 };
+    let glass = false;
+    let offset = if !serene_common::motion::enabled() { 0 } else { ((1.0 - opening_opacity(now_ms())) * sc(14) as f32) as i32 };
     SetWindowPos(hw, null_mut(), x, y + offset, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-    if !glass {
-        SetWindowRgn(hw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D)), 1);
-    }
+    SetWindowRgn(hw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(serene_common::style::MENU_CORNER_D), rr(serene_common::style::MENU_CORNER_D)), 1);
 }
 
 pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
@@ -279,7 +277,7 @@ pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 
 /// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end, as it always is on the Oxid dock.
 pub(super) fn opens_at_left(k: Kind) -> bool {
-    i18n::style::start_left() || i18n::style::align_left() || (k == Kind::Start && crate::mac_dock())
+    i18n::style::start_left() || i18n::style::align_left()
 }
 
 pub(super) fn flyout_x(k: Kind, w: i32, sw: i32, bar_x: i32, bar_w: i32, start_left: bool, menu_x: i32, margin: i32) -> i32 {

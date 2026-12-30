@@ -144,7 +144,7 @@ fn a_pointer_rounded_to_the_far_edge_is_still_on_the_screen() {
 
 /// How long auto-hide leaves a bar on screen once nothing keeps it there, ms (#321).
 pub(crate) fn hide_delay() -> u64 {
-    match opt(Opt::HideDelay) { 0 if mac_dock() => 500, 0 => 2000, ms => ms as u64 }
+    match opt(Opt::HideDelay) {  0 => 2000, ms => ms as u64 }
 }
 
 pub(crate) unsafe fn fs_update(hwnd: HWND) {
@@ -161,12 +161,9 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     let over = crate::barmon::with_others(|others| {
         primary_over_edge(second::current_edge(), crate::barmon::rect(), others, bar_h(), dock_gap(), crate::edge::edge_px(), BAR_P.get() > 0.0, (pt.x, pt.y))
     }) || shelf::under(pt);
-    if mac_dock() {
-        mac::fit_app(GetForegroundWindow()); // a window just maximized gets its app's height without waiting for the 1 s tick
-    }
-    let mac_cov = mac_dock() && mac::covered(hwnd);
+    let mac_cov = false;
     let keep = primary_keep_open(pt, over);
-    let hides = mac_cov || match i18n::style::autohide_mode() {
+    let hides = match i18n::style::autohide_mode() {
         i18n::style::AutoHide::Always => true,
         i18n::style::AutoHide::Smart => !keep.flyout_open && front_covers(hwnd, bar_area()),
         i18n::style::AutoHide::Off => dock_covered(),
@@ -174,7 +171,7 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     // out of a full-screen app's way at once; auto-hide waits for the pointer and popups to be gone
     // (1 ms is the settings' "immediately": 0 still means unset, the 2 s default; see edge_watch)
     let imm = opt(Opt::HideDelay) == 1;
-    let delay = if imm { 1 } else if mac_cov { 250 } else { hide_delay() };
+    let delay = if imm { 1 } else { hide_delay() };
     let watch = should_watch_edge(fs, hides);
     if watch && !EDGE.get().0 {
         EDGE_MS.set(EDGE_NEAR_MS);
@@ -237,7 +234,7 @@ pub(crate) fn tell_rest() { serene_common::gaming::set(FULLSCREEN.load(Relaxed) 
 /// The dock is in the way of the window in front (one dragged down under it): it hides like over the
 /// desktop and comes back when the pointer touches the bottom edge.
 pub(super) unsafe fn dock_covered() -> bool {
-    if !dock() || mac_dock() {
+    if !dock() {
         return false;
     }
     let fg = GetForegroundWindow();

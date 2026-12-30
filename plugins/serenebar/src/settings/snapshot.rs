@@ -81,7 +81,7 @@ fn folder() -> io::Result<PathBuf> {
 fn restore(path: &Path, scope: usize) -> io::Result<PathBuf> {
     let old = Snapshot::current();
     let new = old.merge(read(path)?, scope);
-    if bar_settings_locked() || (old.0[2] != new.0[2] && st::following_windows()) {
+    if bar_settings_locked() {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     let dir = folder()?;

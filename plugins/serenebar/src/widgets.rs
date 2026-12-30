@@ -227,7 +227,7 @@ pub(crate) fn width() -> i32 {
 }
 
 pub(crate) unsafe fn paint(dc: HDC, x0: i32, top: i32, bot: i32, alpha: u8) {
-    if !vert() { paint_for(dc, x0, top, bot, style().glass(), alpha); }
+    if !vert() { paint_for(dc, x0, top, bot, false, alpha); }
 }
 
 pub(crate) unsafe fn paint_for(dc: HDC, x0: i32, top: i32, bot: i32, glass: bool, alpha: u8) {

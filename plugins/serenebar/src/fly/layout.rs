@@ -16,25 +16,13 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 v.extend(vpn_quit_rect(i));
             }
             let mc = media_card(w);
-            let glass = crate::mac();
+            let glass = false;
             for j in 0..3u8 {
-                let x = mc.right - sc(if glass { 12 } else { 16 } + 40 * (3 - j as i32));
-                let inset = sc(if glass { 12 } else { 10 }); // round buttons on the glass
+                let x = mc.right - sc(16 + 40 * (3 - j as i32));
+                let inset = sc(10); // round buttons on the glass
                 v.push((RECT { left: x, top: mc.top + inset, right: x + sc(36), bottom: mc.bottom - inset }, Act::Media(j)));
             }
             let mut y = sl_top();
-            if glass {
-                if BRIGHT.get() >= 0 {
-                    v.push((quick_slider_rect(w, y, true, Act::BrightSlide), Act::BrightSlide));
-                    y += 44;
-                }
-                v.push((r(QM, y + 4, QM + 32, y + 36), Act::Mute));
-                v.push((quick_slider_rect(w, y, true, Act::VolSlide), Act::VolSlide));
-                v.push((r(w - QM - 32, y + 4, w - QM, y + 36), Act::Mixer));
-                v.push((out_row(w, y + 44), Act::Outputs));
-                v.push((r(w - QM - 36, h - QM - 36, w - QM, h - QM), Act::Settings("ms-settings:")));
-                return v;
-            }
             if BRIGHT.get() >= 0 {
                 v.push((quick_slider_rect(w, y, false, Act::BrightSlide), Act::BrightSlide));
                 y += 44;
@@ -138,75 +126,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
         Kind::Tools => crate::tools_keys().iter().enumerate().map(|(i, &key)| (win7::tool_rect(i), Act::Tool(key))).collect(),
         Kind::Start => {
             let mut content_h = None;
-            let mut v = if crate::start_win7() {
-                // Win7 two-column Start: left column rows, search box, right column links, shut-down split button.
-                let sy = SCROLL_Y.get();
-                let mut nodes_v = Vec::new();
-                let (pin_n, total_rows) = win7_rows();
-                for i in 0..total_rows {
-                    let Some(rc) = win7::row_clip(win7::left_row(i, sy), h) else { continue };
-                    if i < pin_n {
-                        nodes_v.push((rc, Act::PinItem(i)));
-                    } else {
-                        nodes_v.push((rc, Act::App(i - pin_n)));
-                    }
-                }
-                // Search box at the bottom of the left column — only the glyph button opens OSK.
-                if show_start_kbd() { nodes_v.push((win7::keyboard_rect(h), Act::Keyboard)); }
-                // Right column links, as many as clear the shut-down button.
-                for (j, &li) in win7_links(h).iter().enumerate() {
-                    nodes_v.push((win7::link_rect(j, w), Act::Link(li as u8)));
-                }
-                // Shut-down split button at bottom right; while Start asks "really?" its two buttons take its place.
-                if asks_power() {
-                    let (cancel, go) = win7::confirm_rects(w, h);
-                    nodes_v.push((cancel, Act::PowerNo));
-                    nodes_v.push((go, Act::PowerGo(CONFIRM.get() as u8)));
-                } else {
-                    nodes_v.push((win7::shutdown_main_rect(w, h), Act::Power(3)));
-                    nodes_v.push((win7::shutdown_arrow_rect(w, h), Act::PowerMenu));
-                }
-                // The power menu, while open, lies over the panel; a click anywhere else closes it.
-                if POWER_MENU.get() && !asks_power() {
-                    let pw = power_order();
-                    let n = win7::power_menu_rows(w, h, pw.len());
-                    if n > 0 {
-                        nodes_v.push((r(0, 0, w, h), Act::PowerMenuClose));
-                        let menu = win7::power_menu_rect(w, h, n);
-                        for (i, &p) in pw.iter().take(n).enumerate() {
-                            nodes_v.push((win7::power_menu_row(menu, i), Act::Power(p)));
-                        }
-                        nodes_v.push((win7::shutdown_arrow_rect(w, h), Act::PowerMenu)); // the arrow toggles the menu shut
-                    }
-                }
-                nodes_v
-            } else if crate::mac() {
-                let f = filtered();
-                let s = SCROLL.get();
-                let indent = if grid() { 0 } else { sc(FOLDER_HALF_ICON) };
-                let rows_n = (s + start_rows()).min(f.len()).saturating_sub(s);
-                // worked out before app_rect(): it reaches favourites(), which takes APPS again (a second lock would deadlock)
-                let mut indented = vec![false; rows_n];
-                if indent > 0 {
-                    let open = lock_open_group().clone();
-                    if !open.is_empty() {
-                        let apps = lock_apps();
-                        for (row, flag) in indented.iter_mut().enumerate() {
-                            *flag = f.get(s + row).and_then(|&ai| apps.get(ai)).is_some_and(|a| is_open_folder_child(a, &open));
-                        }
-                    }
-                }
-                (0..rows_n)
-                    .map(|i| {
-                        let mut rc = app_rect(w, i);
-                        // a row under an expanded folder sits half an icon to the right of the folder row
-                        if indented[i] {
-                            rc.left += indent;
-                        }
-                        (rc, Act::App(s + i))
-                    })
-                    .collect()
-            } else {
+            let mut v = {
                 let layout = start_layout(w);
                 content_h = Some(layout.content_h);
                 let mut nodes_v = start_content_rects(w, &layout);
@@ -216,43 +136,19 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 nodes_v
             };
             v.extend(start_bar::strip(content_h).map(|rc| (rc, Act::StartScroll))); // over the rows, under an open card or menu
-            if !crate::start_win7() {
-                if store_on() {
-                    v.push((r(20, start_top(), w - 20, start_top() + 52), Act::Store));
-                }
-                if crate::mac() {
-                    v.push((r(12, h - 54, (w - 16 - power_order().len() as i32 * 44 - 12).min(12 + 220), h - 10), Act::Settings("ms-settings:yourinfo"))); // who is signed in
-                }
-                if links_on() {
-                    let top = fav_y() + fav_h() + LINK_PAD;
-                    v.extend(links().into_iter().enumerate().map(|(j, i)| (r(w - SIDE_W, top + LINK_H * j as i32, w - 12, top + LINK_H * (j as i32 + 1)), Act::Link(i as u8))));
-                }
-                v.extend(power_rects(w, h));
-                if show_start_kbd() { v.push((start_kbd_rect(w), Act::Keyboard)); } // inside the search field, at its right end
-                if fav_on() {
-                    let tw = (w - 32) / FAV_N as i32;
-                    v.extend(favorites().into_iter().enumerate().map(|(j, ai)| {
-                        let (c, top) = ((j % FAV_N) as i32, fav_y() + FAV_ROW * (j / FAV_N) as i32);
-                        (r(16 + tw * c, top + 2, 16 + tw * (c + 1), top + FAV_H - 8), Act::Fav(ai))
-                    }));
-                }
-                if !crate::mac() && QUERY.with_borrow(|q| q.is_empty()) {
-                    if let Some((og, _, members)) = open_group_snapshot() {
-                        let vis_rows = group_visible_rows(h, members.len());
-                        let card = group_card_rect(w, h, members.len());
-                        v.push((r(0, 0, w, h), Act::PinGroupBackdrop));
-                        v.push((card, Act::PinGroupCard));
-                        v.push((group_title_rect(card), Act::PinGroupTitle));
-                        for j in 0..members.len() {
-                            if let Some(mrc) = group_member_rect(card, j, og.scroll_row, vis_rows) {
-                                v.push((mrc, Act::PinGroupMember(j)));
-                            }
-                        }
-                    }
-                }
+            if store_on() {
+                v.push((r(20, start_top(), w - 20, start_top() + 52), Act::Store));
             }
-            // Win7: the open group card lies over the two columns, so its hit rects come last (act_at searches backwards).
-            if crate::start_win7() && QUERY.with_borrow(|q| q.is_empty()) {
+            v.extend(power_rects(w, h));
+            if show_start_kbd() { v.push((start_kbd_rect(w), Act::Keyboard)); } // inside the search field, at its right end
+            if fav_on() {
+                let tw = (w - 32) / FAV_N as i32;
+                v.extend(favorites().into_iter().enumerate().map(|(j, ai)| {
+                    let (c, top) = ((j % FAV_N) as i32, fav_y() + FAV_ROW * (j / FAV_N) as i32);
+                    (r(16 + tw * c, top + 2, 16 + tw * (c + 1), top + FAV_H - 8), Act::Fav(ai))
+                }));
+            }
+            if QUERY.with_borrow(|q| q.is_empty()) {
                 if let Some((og, _, members)) = open_group_snapshot() {
                     let vis_rows = group_visible_rows(h, members.len());
                     let card = group_card_rect(w, h, members.len());
@@ -266,6 +162,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                     }
                 }
             }
+            // Win7: the open group card lies over the two columns, so its hit rects come last (act_at searches backwards).
             v
         }
     }

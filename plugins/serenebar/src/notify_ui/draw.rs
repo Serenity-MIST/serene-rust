@@ -34,7 +34,7 @@ pub(crate) struct CardTheme {
 
 impl CardTheme {
     pub(crate) fn live() -> Self {
-        let (p, is_mac, st) = (pal(), mac(), style());
+        let (p, is_mac, st) = (pal(), false, style());
         let mac_dark = is_mac && !i18n::style::mac_light();
         Self {
             bg: if mac_dark { rgb(22, 22, 26) } else { p.bg },

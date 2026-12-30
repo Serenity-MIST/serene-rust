@@ -58,12 +58,12 @@ pub(crate) fn needs_gpu(style_glass: bool, cfg_liquid: bool) -> bool {
 
 /// Whether Liquid Glass GPU rendering is currently active for the bar's style and config.
 pub(crate) fn enabled() -> bool {
-    needs_gpu(crate::style().glass(), serene_common::style::glass_cfg().liquid)
+    false
 }
 
 /// Whether any dock needs the renderer: the main one, or another monitor's with settings of its own.
 pub(super) fn wanted() -> bool {
-    serene_common::style::lend(None, enabled) || crate::style().glass() && unsafe { crate::second::any_liquid() }
+    serene_common::style::lend(None, enabled)
 }
 
 pub(crate) use capture::{aside, forget, home, note, refresh};

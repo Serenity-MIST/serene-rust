@@ -87,7 +87,7 @@ pub(crate) unsafe fn tick(hwnd: HWND) {
     }
     corner_place(hwnd);
     // the bell's number: notif::poll asks Windows now and then (in a thread), the answer is counted here
-    if i18n::style::glass_cfg().bell || second::any_bell() {
+    if i18n::style::glass_cfg().bell {
         let count = notif::LIST.lock().map(|l| l.as_ref().map_or(0, |v| v.len())).unwrap_or(0);
         if NOTES.replace(count) != count {
             InvalidateRect(hwnd, null(), 0);

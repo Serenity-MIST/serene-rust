@@ -126,12 +126,6 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
                         (p.file_manager, p.lnk.clone(), p.target.clone(), direct)
                     }));
                     if let Some((manager, lnk, target, direct)) = launch {
-                        if mac_dock() {
-                            // the Mac's launch bounce, until the app's window shows up
-                            if let Some(p) = pin {
-                                mac::bounce(-(p as isize) - 1, false);
-                            }
-                        }
                         if manager {
                             here::expect(""); // a folder window
                             if let Some(exe) = file_manager::replacement() { open_file_manager(&exe, false); }

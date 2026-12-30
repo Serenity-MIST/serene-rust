@@ -67,7 +67,7 @@ pub(crate) unsafe fn corner_place(bar: HWND) {
     GetWindowRect(bar, &mut b);
     // Not while a region of the screen is being picked either: the corner was raised over the dimmed screen again
     // every second, so a selection begun in it (the dock's right end, say) showed the desktop instead.
-    if !corner_wanted(full, IsWindowVisible(bar) != 0, crate::mac_dock(), crate::clip::running()) {
+    if !corner_wanted(full, IsWindowVisible(bar) != 0, false, crate::clip::running()) {
         ShowWindow(c, SW_HIDE);
         return;
     }
@@ -108,9 +108,7 @@ unsafe fn zoomed_here(w: HWND) -> Option<(RECT, i32)> {
 /// A maximized window gets the height its app is set to: the whole screen, or down to the dock. Only the size
 /// changes, as when the work area changes: the window stays maximized.
 pub(crate) unsafe fn fit_app(w: HWND) {
-    if !crate::mac_dock() || i18n::style::autohide() || !floats() || IsHungAppWindow(w) != 0 {
-        return;
-    }
+    return;
     let Some((r, frame)) = zoomed_here(w) else { return };
     if crate::bare(GetWindowLongW(w, GWL_STYLE) as u32) {
         return; // in full screen (a video): never cut down to the dock

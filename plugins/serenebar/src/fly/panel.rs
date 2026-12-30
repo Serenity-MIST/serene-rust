@@ -12,7 +12,7 @@ pub fn init(hi: HINSTANCE) {
 }
 
 /// Starts the fade-out of the open flyout (it stays as a ghost window until the fade ends).
-pub fn close() { close_with(crate::mac(), serene_common::motion::enabled()); }
+pub fn close() { close_with(false, serene_common::motion::enabled()); }
 
 fn detach_active() -> HWND {
     unsafe { unfocused_unwatch() };
@@ -211,7 +211,7 @@ pub(crate) fn move_over_pill(x: i32) {
             let x = x.min(mon[2] - sc(size(Kind::Start).0) - sc(8)).max(mon[0] + sc(8));
             let y = FIN.get().1;
             FIN.set((x, y));
-            let rise = if fly_glass(Kind::Start) || !serene_common::motion::enabled() { 0 } else { sc(14) };
+            let rise = if !serene_common::motion::enabled() { 0 } else { sc(14) };
             SetWindowPos(FH.get(), null_mut(), x, y + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         });
     }
@@ -269,7 +269,7 @@ pub(crate) fn toggle_month(cx: i32, top: i32) {
             let x = (cx - w / 2).min(mon[2] - w - sc(8)).max(mon[0] + sc(8));
             FIN.set((x, top));
             FIN_TOP.set(true);
-            let rise = if crate::mac() || !serene_common::motion::enabled() { 0 } else { sc(14) };
+            let rise = if !serene_common::motion::enabled() { 0 } else { sc(14) };
             SetWindowPos(FH.get(), null_mut(), x, top + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             hover_calendar(FH.get());
         });
@@ -280,10 +280,6 @@ pub(crate) fn toggle_month(cx: i32, top: i32) {
 /// parallel with that scan, but always finish loading before its first paint.
 pub fn preview_start(mut catalog: Option<std::thread::JoinHandle<()>>) {
     if catalog.is_none() { load_apps(); }
-    if crate::start_mac() {
-        // Glass sizes the window by its favorites, which need the catalog.
-        if let Some(job) = catalog.take() { job.join().unwrap(); }
-    }
     open_panel(Kind::Start, catalog);
 }
 

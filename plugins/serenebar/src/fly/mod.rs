@@ -232,7 +232,7 @@ pub(super) unsafe fn invalidate() {
 /// Shared Start prefs changed in serene-settings: reload, clamp the open panel's scroll range, repaint in place.
 pub(super) unsafe fn start_preferences_changed() {
     crate::start_prefs::reload();
-    if is_open(Kind::Start) && !crate::mac() { clear_tile_glide(); OVER.set(None); clamp_start_scroll(size(Kind::Start).0); invalidate(); }
+    if is_open(Kind::Start) { clear_tile_glide(); OVER.set(None); clamp_start_scroll(size(Kind::Start).0); invalidate(); }
 }
 
 pub(crate) fn clear_windows_recent() { start::clear_windows_recent(); }
@@ -240,7 +240,7 @@ pub(crate) fn clear_windows_recent() { start::clear_windows_recent(); }
 /// Update Start without clearing its session history when switching between enabled layouts.
 pub(crate) fn set_windows_recent_layout(layout: crate::StartRecentLayout) {
     crate::set_opt(crate::Opt::StartRecent, layout as u32);
-    if is_open(Kind::Start) && !crate::start_mac() {
+    if is_open(Kind::Start) {
         close_start_letters();
         clamp_start_scroll(size(Kind::Start).0);
         unsafe { invalidate() };
@@ -249,7 +249,7 @@ pub(crate) fn set_windows_recent_layout(layout: crate::StartRecentLayout) {
 
 /// Keeps Start's selection and any open pin interaction in sync with the pinned-page setting.
 pub(crate) unsafe fn pinned_page_option_changed() {
-    if !is_open(Kind::Start) || crate::start_mac() {
+    if !is_open(Kind::Start) {
         return;
     }
     close_start_letters();
@@ -260,7 +260,7 @@ pub(crate) unsafe fn pinned_page_option_changed() {
 }
 
 /// Whether flyout `k` uses the glass window surface (Win7 Start paints an opaque GDI panel even in macOS style).
-pub(super) fn fly_glass(k: Kind) -> bool { menus::desktop::current(k).is_none() && fly_glass_of(style().glass(), k, crate::start_win7()) }
+pub(super) fn fly_glass(k: Kind) -> bool { false }
 pub(super) fn fly_glass_of(glass: bool, k: Kind, start_win7: bool) -> bool { glass && !(k == Kind::Start && start_win7) }
 
 /// Short status line shown at the bottom of the open panel (Start: "Added to Start: ...").

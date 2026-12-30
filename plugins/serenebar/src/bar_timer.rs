@@ -17,13 +17,13 @@ pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i
         return StyleTransition { style_changed: false, stop_liquid_all: false, stop_liquid_gpu: false, release_mac: false };
     };
     let style_changed = old_style != cur.0;
-    let left_glass = old_style.glass() && !cur.0.glass();
+    let left_glass = false;
     let turned_off_liquid = cur.0.glass() && old_liquid && !cur.1;
     StyleTransition {
         style_changed,
-        stop_liquid_all: left_glass,
-        stop_liquid_gpu: !left_glass && turned_off_liquid,
-        release_mac: left_glass,
+        stop_liquid_all: false,
+        stop_liquid_gpu: turned_off_liquid,
+        release_mac: false,
     }
 }
 
@@ -34,10 +34,8 @@ thread_local! {
 /// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
 pub(crate) unsafe fn cleanup_inactive_style() {
     liquid::sync_gpu();
-    if !mac() {
-        shelf::release();
-        mac::release_unused();
-    }
+    shelf::release();
+    mac::release_unused();
 }
 
 /// Applies a full style transition (from a broadcast or a direct `style.txt` edit on disk).
@@ -101,21 +99,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
                 hide_tip(hwnd);
             }
         }
-        _ if wp == 2 && mac_dock() => {
-            KillTimer(hwnd, 2);
-            let h = HOT.get();
-            if h != NONE && !(h == SEARCH && mac::search().2) && !fly::any_open() {
-                if thumbs::preview_of() == h {
-                    return; // back on the app whose previews are open: they say more than its name
-                }
-                thumbs::hide_preview(); // another app's
-                let cx = tip_cx(&bar_layout(hwnd), h);
-                show_tip(if h >= 0 { mac::label(h) } else { tip_text(h) }, cx, false);
-                if h >= 1 {
-                    SetTimer(hwnd, 42, bar_input::hover_ms(opt(Opt::PreviewDelay), true).1, None);
-                }
-            }
-        }
+        
         _ if wp == 2 => {
             KillTimer(hwnd, 2);
             let h = HOT.get();
@@ -198,7 +182,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             }
         }
         _ if wp == LANG_TIMER => {
-            if opt(Opt::NoLang) == 0 || mac_dock() {
+            if opt(Opt::NoLang) == 0 {
                 refresh_lang();
             }
             drop_target::poll(); // a drag held over a button of an elevated bar (no drop target there) brings its window forward

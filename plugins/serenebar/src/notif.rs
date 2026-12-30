@@ -19,7 +19,7 @@ static LAST_ACCESS_OK: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn set_pop_allowed(allow: bool) { POP_ALLOWED.store(allow, Relaxed); }
 pub(crate) fn watcher_active() -> bool {
-    (POP_ALLOWED.load(Relaxed) || (crate::mac_dock() && crate::i18n::style::glass_cfg().bell))
+    (POP_ALLOWED.load(Relaxed))
         && !crate::quiet::on() && !super::FULLSCREEN.load(Relaxed)
 }
 
@@ -235,8 +235,8 @@ fn poll_inner(pop: bool, from_event: bool, src: &'static str, origin: Instant) -
 
 pub fn poll_from_watcher(first_event: Option<Instant>) -> PollOutcome {
     let pop = POP_ALLOWED.load(Relaxed);
-    let mac_bell = crate::mac_dock() && crate::i18n::style::glass_cfg().bell;
-    if !pop && !mac_bell { return PollOutcome::Disabled; }
+    let mac_bell = false;
+    if !pop { return PollOutcome::Disabled; }
     poll_inner(pop, true, "watcher", first_event.unwrap_or_else(Instant::now))
 }
 

@@ -9,7 +9,7 @@ pub(super) fn slide_pick(k: Kind, mac: bool, a: Act, last: i32, x: i32, rect: RE
 
 pub(super) unsafe fn slide(k: Kind, a: Act, x: i32, rect: RECT) -> bool {
     let last = if a == Act::VolSlide { crate::slider::shown_volume(VOL.get()) } else { BRIGHT.get() };
-    let (v, write) = slide_pick(k, crate::mac(), a, last, x, rect);
+    let (v, write) = slide_pick(k, false, a, last, x, rect);
     if a != Act::VolSlide {
         BRIGHT.set(v);
     }
@@ -61,9 +61,7 @@ pub(super) unsafe fn launch(i: usize) -> bool {
         *open = if *open == g { String::new() } else { g.to_string() };
         drop(open);
         OPEN_GROUP_GEN.set(OPEN_GROUP_GEN.get().wrapping_add(1));
-        if !crate::start_mac() {
-            clamp_start_scroll(size(Kind::Start).0);
-        }
+        clamp_start_scroll(size(Kind::Start).0);
         InvalidateRect(FH.get(), null(), 0);
         return false; // the panel stays
     }
