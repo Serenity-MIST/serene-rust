@@ -1,0 +1,44 @@
+pair serene://pair?h=10.0.2.2&p=47810&f=48df7d5d89dc9ae6d21253096e98bc09ed58970248b9f009cedd08ddc879be08&s=bb20b25da0524a32ec27613ed36b6744&n=Test%20PC
+phone About { name: "sdk_gphone64_x86_64", online: false, battery: None, charging: false, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: None, charging: false, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files false
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+clip a shared text
+files true
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files true
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files true
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+input m 19.606602 21.78579
+input m 14.840992 16.48907
+input m 16.811684 18.680927
+input m 16.80915 18.676834
+input m 21.079725 23.42209
+input m 21.833448 24.259388
+input m 14.840992 16.48907
+input m 12.981831 14.426603
+input m 14.209152 15.7858305
+input m 14.209489 15.787565
+input m 12.981831 14.426603
+input m 14.209152 15.7858305
+input m 14.210162 15.791035
+input m 12.980881 14.421587
+input m 14.210162 15.791035
+input m 14.209152 15.7858305
+input d l
+input u l
+files true
+clip copiedbyhand
+clip copiedbyhand
+input 
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+notice {"app":"Shell","id":"0|com.android.shell|2020|tag1|2000","key":"","kind":"message","text":"Dinner_at_eight","title":"Ada"}

@@ -1,0 +1,10 @@
+--------- beginning of main
+12-30 15:55:13.243  2235  2235 I Serene  : starts 0.1.6
+12-30 15:55:30.056  2235  2710 I Serene  : link: java.net.SocketException: Socket closed
+12-30 15:55:30.179  2235  2717 I Serene  : connect 10.0.2.2: java.net.ConnectException: failed to connect to /10.0.2.2 (port 47810) from /:: (port 0) after 4000ms: connect failed: ENETUNREACH (Network is unreachable)
+12-30 15:55:40.718  2235  2235 I Serene  : ring: java.io.IOException: setDataSource failed.: status=0x80000000
+12-30 15:56:10.071  2235  2710 I Serene  : link: java.net.SocketException: Software caused connection abort
+12-30 15:56:17.676  4274  4274 I Serene  : starts 0.1.6
+12-30 15:56:48.698  4274  4313 I Serene  : the helper runs
+12-30 15:57:50.285  4898  4898 I Serene  : starts 0.1.6
+12-30 15:57:51.104  4898  4982 I Serene  : the helper runs
