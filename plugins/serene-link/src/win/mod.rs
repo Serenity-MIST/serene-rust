@@ -64,7 +64,7 @@ pub fn main() {
         Some("--ring") => if ask("ring", &json!({})) != Some(200) { not_there() },
         Some("--send") => if ask("send", &json!({ "files": &a[1..] })) != Some(200) { not_there() },
         Some("--open") => if ask("open", &json!({ "address": a.get(1) })) != Some(200) { not_there() },
-        Some("--screen") => screen::run(),
+        Some("--screen") => if ask("screen", &json!({})) != Some(200) { not_there() },
         Some(_) => {}
     }
 }
@@ -106,7 +106,7 @@ fn stay(pair: bool) {
     let mut msg: MSG = unsafe { zeroed() };
     while serene_common::msg::next(&mut msg) {
         unsafe {
-            if reply::key(&msg) { continue; }
+            if reply::key(&msg) || screen::key(&msg) { continue; }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

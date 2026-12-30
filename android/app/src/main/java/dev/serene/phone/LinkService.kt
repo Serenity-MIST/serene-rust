@@ -146,6 +146,7 @@ class LinkService : Service() {
             "open" -> offer(v.optString("address"))
             "quiet" -> quiet(v.optBoolean("on"))
             "answer" -> Replies.send(this, v.optString("key"), v.optString("text"))
+            "debugging" -> debugging()
             "unpaired" -> forgotten()
         }
     }
@@ -166,6 +167,12 @@ class LinkService : Service() {
         if (scheme != "https" && scheme != "http") return
         val go = PendingIntent.getActivity(this, 2, view(address), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         getSystemService(NotificationManager::class.java).notify(2, note(App.NEWS, "Carry on here", address).setContentIntent(go).setAutoCancel(true).build())
+    }
+
+    /** The computer wants to show this phone's screen, for which its owner has to switch something on. */
+    private fun debugging() {
+        val go = PendingIntent.getActivity(this, 4, Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        getSystemService(NotificationManager::class.java).notify(4, note(App.NEWS, "Show this screen on the PC", "Tap, then switch on Wireless debugging").setContentIntent(go).setAutoCancel(true).build())
     }
 
     // ---- quiet on one is quiet on both

@@ -103,6 +103,7 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         if (h.method == "PUT") return put(h, input, output)
         skip(h, input)
         if (h.path == "/_serene/search") return reply(output, 200, search(h.query("q") ?: "").toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/debugging") return reply(output, 200, Debugging.look(c).toString().toByteArray(), "application/json")
         val f = tree.file(h.path) ?: return reply(output, 403)
         when (h.method) {
             "OPTIONS" -> reply(output, 200)

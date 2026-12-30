@@ -20,7 +20,7 @@ thread_local! {
     static DONE: Cell<bool> = const { Cell::new(false) };
 }
 
-fn dpi(h: HWND, n: i32) -> i32 { n * unsafe { GetDpiForWindow(h) }.max(96) as i32 / 96 }
+pub(super) fn dpi(h: HWND, n: i32) -> i32 { n * unsafe { GetDpiForWindow(h) }.max(96) as i32 / 96 }
 
 fn make(app: bool) {
     APP_CODE.set(app);
@@ -98,7 +98,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESU
     }
 }
 
-unsafe fn text(h: HWND, dc: HDC, s: &str, mut r: RECT, size: i32, bold: bool, colour: u32, flags: u32) {
+pub(super) unsafe fn text(h: HWND, dc: HDC, s: &str, mut r: RECT, size: i32, bold: bool, colour: u32, flags: u32) {
     unsafe {
         let f = CreateFontW(-dpi(h, size), 0, 0, 0, if bold { 600 } else { 400 }, 0, 0, 0, DEFAULT_CHARSET as _, 0, 0, CLEARTYPE_QUALITY as _, 0, wide(ui_face()).as_ptr());
         let old = SelectObject(dc, f);
@@ -110,7 +110,7 @@ unsafe fn text(h: HWND, dc: HDC, s: &str, mut r: RECT, size: i32, bold: bool, co
     }
 }
 
-unsafe fn fill(dc: HDC, r: RECT, c: u32) { unsafe { let b = CreateSolidBrush(c); FillRect(dc, &r, b); DeleteObject(b); } }
+pub(super) unsafe fn fill(dc: HDC, r: RECT, c: u32) { unsafe { let b = CreateSolidBrush(c); FillRect(dc, &r, b); DeleteObject(b); } }
 
 unsafe fn paint(h: HWND, dc: HDC) {
     unsafe {

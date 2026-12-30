@@ -201,6 +201,7 @@ fn own(link: &Arc<Link>, what: &str, v: &Value) -> (u16, Value) {
             });
             (200, json!({}))
         }
+        "screen" => match link.phone.at() { Some(_) => (200, { link.computer.asked("screen", v); json!({}) }), None => yes(false) },
         w => if link.computer.asked(w, v) { (200, json!({})) } else { (404, Value::Null) },
     }
 }
@@ -228,6 +229,14 @@ fn send(far: &mut Far, from: &Path, to: &str) -> io::Result<()> {
         at += n as u64;
         if at >= total { return Ok(()); }
     }
+}
+
+/// Asks the phone for something it answers in JSON.
+pub fn phone(link: &Arc<Link>, path: &str) -> Option<Value> {
+    let mut far = Far { link: link.clone(), to: None };
+    let a = far.ask(&Head { first: format!("GET {path} HTTP/1.1"), fields: vec![("Content-Length".into(), "0".into())] }, b"", Instant::now() + Duration::from_secs(4)).ok()?;
+    let b = far.rest(&a).ok()?;
+    (a.status() == 200).then(|| serde_json::from_slice(&b).ok())?
 }
 
 /// Asks the Serene Link that runs, from a program of ours.

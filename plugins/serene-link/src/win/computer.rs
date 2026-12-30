@@ -1,5 +1,5 @@
 //! What the phone can do on this computer.
-use super::{clip, code, input, notices, on_window, sound, wide};
+use super::{clip, code, input, notices, on_window, screen, sound, wide};
 use serde_json::{Value, json};
 use serene_common::{launch, t};
 use serene_link::{Computer, LOCAL_PORT, phone::About, tunnel::USER};
@@ -97,7 +97,7 @@ impl Computer for Windows {
     fn open(&self, address: &str) { if launch::is_safe_http_url(address) { launch::url(address); } }
 
     fn asked(&self, what: &str, _: &Value) -> bool {
-        match what { "pair" => on_window(code::show), _ => return false }
+        match what { "pair" => on_window(code::show), "screen" => on_window(screen::show), _ => return false }
         true
     }
 

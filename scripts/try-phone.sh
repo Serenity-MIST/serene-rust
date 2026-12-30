@@ -11,10 +11,11 @@ said() { grep -qF "$1" "$w/link.log"; }
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 image="system-images;android-35;google_apis;x86_64"
-yes 2> /dev/null | sdkmanager --install "$image" emulator platform-tools > "$w/sdk.log" 2>&1 || tail -5 "$w/sdk.log"
-echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force > /dev/null
+export ANDROID_AVD_HOME="$w/avd"; mkdir -p "$w/avd" # its two tools look in different places by themselves
+(yes 2> /dev/null || true) | sdkmanager --install "$image" emulator platform-tools > "$w/sdk.log" 2>&1
+echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force > "$w/avd.log" 2>&1 || tail -5 "$w/avd.log"
 emulator -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 3072 > "$w/emulator.log" 2>&1 &
-adb wait-for-device; until_ 240 sh -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]' || { tail -20 "$w/emulator.log"; exit 1; }
+timeout 120 adb wait-for-device; until_ 200 sh -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]' || { echo "FAIL  the phone starts"; tail -20 "$w/emulator.log"; exit 1; }
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell input keyevent 82
 
 mkdir -p "$w/pc/Documents" "$w/pc/Pictures"; echo "hello from the computer" > "$w/pc/Documents/notes.txt"; head -c 40000000 /dev/urandom > "$w/big.bin"; cp "$w/big.bin" "$w/pc/Documents/film.bin"
