@@ -42,7 +42,7 @@ pub fn show() {
         let h = CreateWindowExW(0, class.as_ptr(), wide(t!("Подключить телефон", "Connect a phone", de: "Handy verbinden", fr: "Connecter un téléphone", es: "Conectar un teléfono")).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return code_closed(); }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4); // the caption in the colour of the window
         let mut r = RECT { left: 0, top: 0, right: dpi(h, WIDE), bottom: dpi(h, TALL) };

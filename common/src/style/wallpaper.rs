@@ -1,6 +1,6 @@
 //! The accent colour taken from the wallpaper: on until the user turns it off, and only while they picked no accent of their
 //! own. The taskbar looks at the wallpaper (`serenebar/src/wall_accent.rs`) and leaves the colour in a shared file.
-use super::{Style, cache::{Cached, Flag}, rgb, storage::write_file};
+use super::{cache::{Cached, Flag}, rgb, storage::write_file};
 use std::io;
 
 static FOLLOW: Flag = Flag::new("accent-wallpaper.txt");
@@ -18,10 +18,9 @@ fn parse(text: Option<&str>) -> u32 {
     text.and_then(|t| u32::from_str_radix(t.trim(), 16).ok()).map_or(u32::MAX, |v| rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
 }
 
-/// The wallpaper's accent for `style`, when it is to be used there: the themed looks keep the colour they are made of.
-pub(super) fn accent(style: Style) -> Option<u32> {
-    let plain = matches!(style, Style::Normal | Style::Dock | Style::Tiling | Style::Win7 | Style::Win7Dark | Style::Win11Light | Style::Win11Dark);
-    if !plain || !accent_follows_wallpaper() { return None; }
+/// The wallpaper's accent, when it is to be used.
+pub(super) fn accent() -> Option<u32> {
+    if !accent_follows_wallpaper() { return None; }
     Some(FOUND.get(parse)).filter(|&c| c != u32::MAX)
 }
 

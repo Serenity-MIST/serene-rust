@@ -116,7 +116,7 @@ pub(crate) unsafe fn controls(h: HWND,v:&View, filters:&[(&str,&str)]) -> bool {
     add(IDOK,"BUTTON",t!("Открыть","Open", ar: "فتح",ja:"開く",pt:"Abrir",zh:"打开", es: "Abrir",tw:"開啟", uk: "Відкрити", de: "Öffnen", pl: "Otwórz"),button);
     add(IDCANCEL,"BUTTON",t!("Отмена","Cancel", ar: "إلغاء الأمر",ja:"キャンセル",pt:"Cancelar",zh:"取消", es: "Cancelar",tw:"取消", uk: "Скасувати", de: "Abbrechen", pl: "Anuluj"),button);
     add(NATIVE,"BUTTON",t!("Диалог Windows","Windows dialog", ar: "مربع حوار Windows",ja:"Windows ダイアログ",pt:"Diálogo do Windows",zh:"Windows 对话框", es: "Diálogo de Windows",tw:"Windows 對話方塊", uk: "Діалог Windows", de: "Windows-Dialog", pl: "Okno systemu Windows"),button);
-    if !style().light() {
+    if !light() {
         for id in [LIST, TYPES] { SetWindowTheme(GetDlgItem(h,id),windows_sys::core::w!("DarkMode_Explorer"),null()); }
     }
     fit(h,v);

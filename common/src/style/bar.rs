@@ -1,13 +1,14 @@
 //! Taskbar placement, sizing, opacity, auto-hide, and Alt+Tab monitor preferences.
-use super::{CachedU8, Flag, Style, bar_style, windows_looks};
+use super::{CachedU8, Flag};
 use std::io;
 
-pub const OPACITIES: [u8; 6] = [100, 85, 70, 55, 40, 0];
+/// The bar is see-through: 0 leaves only the icons and texts, more puts that much of the background under them.
+pub const OPACITIES: [u8; 5] = [0, 40, 55, 70, 85];
 pub const ICON_SIZES: [u8; 6] = [50, 60, 70, 80, 90, 100];
 pub const SIDES: [Side; 4] = [Side::Bottom, Side::Top, Side::Left, Side::Right];
 pub const AUTOHIDES: [AutoHide; 3] = [AutoHide::Off, AutoHide::Smart, AutoHide::Always];
 
-/// is in its way, or always (#458). autohide.txt holds 0, 2 or 1.
+/// The bar never hides, hides when a window is in its way, or always (#458). autohide.txt holds 0, 2 or 1.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AutoHide {
     Off,
@@ -29,10 +30,7 @@ static HIDE: CachedU8 = CachedU8::new("autohide.txt", 0);
 
 /// Re-read once a second.
 pub fn autohide_mode() -> AutoHide {
-    match super::screens::lent() {
-        Some((_, hide)) => hide,
-        None => AutoHide::from_file(HIDE.get(|s| s.and_then(|s| s.trim().parse().ok()).unwrap_or(0))),
-    }
+    AutoHide::from_file(HIDE.get(|s| s.and_then(|s| s.trim().parse().ok()).unwrap_or(0)))
 }
 
 /// The bar may hide, so it reserves no strip of the screen.
@@ -50,7 +48,7 @@ pub fn set_autohide_mode(m: AutoHide) {
 
 static FLOATING: Flag = Flag::new("floating.txt");
 
-/// Whether non-Dock bars use the floating appearance. Re-read once a second.
+/// Whether the bar uses the floating appearance. Re-read once a second.
 pub fn floating() -> bool {
     FLOATING.get(|| false)
 }
@@ -64,9 +62,6 @@ static ALIGN_LEFT: Flag = Flag::new("align-left.txt");
 /// Start and the pinned apps sit at the bar's left end, like Windows 10. The file says 1 or 0; without it the bar looks like the
 /// Windows it runs on: left on 10, centered on 11. Re-read once a second.
 pub fn align_left() -> bool {
-    if bar_style().is_win7() {
-        return true; // the Windows 7 style always runs from the left corner
-    }
     ALIGN_LEFT.get(|| !crate::win11())
 }
 
@@ -94,9 +89,6 @@ static START_LEFT: Flag = Flag::new("start-left.txt");
 
 /// Start (Windows) button sits at the bar's far left end next to the gear, even when app buttons stay centered. Re-read once a second.
 pub fn start_left() -> bool {
-    if bar_style().is_win7() {
-        return true; // in the Windows 7 style Start sits in the left corner, as on Windows 7
-    }
     START_LEFT.get(|| false)
 }
 
@@ -175,27 +167,19 @@ pub fn reset_side() {
     let _ = SIDE.set(0, "");
 }
 
-/// The tiling style's strip sits at the top until an edge is chosen; a chosen bottom counts too (#1745).
-pub fn tiling_top() -> bool {
-    tiling_top_of(bar_style(), SIDE.get(|s| saved_side(s.as_deref())))
-}
+/// A solid bar, which an older version could have, is see-through now.
+fn valid_opacity(v: u8) -> u8 { if v > 85 { 0 } else { v } }
 
-fn tiling_top_of(style: Style, side: u8) -> bool {
-    style == Style::Tiling && side == 0
-}
-
-static OPACITY: CachedU8 = CachedU8::new("bar-opacity.txt", 100);
+static OPACITY: CachedU8 = CachedU8::new("bar-opacity.txt", 0);
 
 /// How opaque the serenebar's background is, percent (0..=100; 0 = only the icons and texts show). Re-read once a second.
 pub fn bar_opacity() -> u8 {
-    if let Some(look) = windows_looks::active() { return look.opacity; }
-    OPACITY.get(|s| s.and_then(|s| s.trim().parse::<u8>().ok()).map_or(100, |v| v.min(100)))
+    OPACITY.get(|s| s.and_then(|s| s.trim().parse::<u8>().ok()).map_or(0, valid_opacity))
 }
 
 pub fn try_set_bar_opacity(v: u8) -> io::Result<()> {
-    let v = v.min(100);
+    let v = valid_opacity(v);
     OPACITY.set(v, &v.to_string())?;
-    windows_looks::clear(); // a manual change ends "Follow Windows"
     Ok(())
 }
 
@@ -265,10 +249,6 @@ pub(super) fn invalidate_all() {
     }
 }
 
-pub(super) fn invalidate_opacity() {
-    OPACITY.invalidate();
-}
-
 pub(super) fn clear_tray_all() {
     TRAY_ALL.clear();
 }
@@ -278,15 +258,15 @@ mod side_tests {
     use super::*;
 
     #[test]
-    fn tiling_is_at_the_top_until_an_edge_is_chosen() {
-        for unset in [None, Some(""), Some("unknown")] {
-            assert!(tiling_top_of(Style::Tiling, saved_side(unset)), "{unset:?}");
-            assert!(!tiling_top_of(Style::Normal, saved_side(unset)), "{unset:?}");
-        }
-        for side in SIDES {
-            assert_eq!(saved_side(Some(side.name())), side_code(side));
-            assert!(!tiling_top_of(Style::Tiling, saved_side(Some(side.name()))), "{side:?}");
-        }
+    fn an_edge_is_kept_by_its_name() {
+        for side in SIDES { assert_eq!(saved_side(Some(side.name())), side_code(side)); }
         assert_eq!(saved_side(Some(" Bottom\r\n")), side_code(Side::Bottom));
+        assert_eq!((saved_side(None), saved_side(Some("unknown"))), (0, 0));
+    }
+
+    #[test]
+    fn a_solid_bar_of_an_older_version_is_see_through() {
+        assert_eq!((valid_opacity(100), valid_opacity(85), valid_opacity(0)), (0, 85, 0));
+        assert!(OPACITIES.iter().all(|&v| valid_opacity(v) == v));
     }
 }

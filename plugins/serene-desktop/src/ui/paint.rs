@@ -17,7 +17,7 @@ pub fn gdiplus_start() {
 /// Fills `r` (right / bottom exclusive) in `c`; `rad` > 0 rounds the corners (rad = corner diameter), anti-aliased.
 pub(crate) unsafe fn fill(dc: HDC, r: RECT, c: u32, rad: i32) {
     fill_flat(dc, r, c, rad);
-    serene_common::style::finish(dc, r, c, rad);
+    
 }
 
 /// Fast flat rectangle fill using the stock DC_BRUSH (no CreateSolidBrush / DeleteObject churn).
@@ -108,7 +108,6 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
     BUSY.set(false);
     fill_rect_solid(dc, &cr, pal().bg);
-    serene_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
     let l = layout(cr.right, labels.len());
     let hot = HOT.get();

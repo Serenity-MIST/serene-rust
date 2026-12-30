@@ -27,7 +27,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
     }
     let style_changed = m == serene_common::style::msg() || (m == WM_SETTINGCHANGE && wp == SPI_SETNONCLIENTMETRICS as usize);
     let windows_changed = (m == WM_THEMECHANGED || (m == WM_SETTINGCHANGE && wp == 0))
-        && serene_common::style::refresh_windows_look();
+        && serene_common::style::refresh_light();
     if style_changed || windows_changed {
         // the serenebar switched the Serene style: new colours and fonts now, like the file manager
         if style_changed { crate::ownstyle::load(); serene_common::style::reload(); }

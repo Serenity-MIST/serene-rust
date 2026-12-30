@@ -1,6 +1,6 @@
 //! Win32 modal dialog loop and preview surface renderer for `crate::dialog::DialogSpec`.
 use super::{BTN_CANCEL, DialogLayout, DialogSpec, DialogTheme, RectPx, answer, compute_layout, scale_px};
-use super::glass::{build_backdrop, center_rect, free_backdrop};
+use super::place::center_rect;
 use super::paint::{Colors, colors_from_theme, current_colors, measure_txt, paint_button, paint_dialog_surface, wide};
 use crate::style::mix;
 use std::{mem::zeroed, ptr::{null, null_mut}};
@@ -43,7 +43,6 @@ struct State<'a> {
     owner: HWND,
     themed: bool,
     lo: Option<DialogLayout>,
-    backdrop: Option<(HDC, HBITMAP, HGDIOBJ)>,
     hover: i32,
     prev_btn: WNDPROC,
 }
@@ -91,7 +90,7 @@ unsafe extern "system" fn dlg_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
             let (x, y) = center_rect(owner_rc, st.work, ww, wh);
             SetWindowPos(h, null_mut(), x, y, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
             crate::style::set_dark_title_bar(h, !st.colors.light);
-            let corner: i32 = if st.colors.square { 1 } else { 2 };
+            let corner: i32 = 2;
             DwmSetWindowAttribute(h, 33, (&corner as *const i32).cast(), 4);
             let border = if st.themed { mix(st.colors.bg, st.colors.text, if st.colors.light { 0.2 } else { 0.32 }) } else { st.colors.line };
             DwmSetWindowAttribute(h, 34, (&border as *const u32).cast(), 4);
@@ -106,11 +105,6 @@ unsafe extern "system" fn dlg_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
                 if small != 0 { SendMessageW(h, WM_SETICON, ICON_SMALL as usize, small as isize); }
                 if big != 0 { SendMessageW(h, WM_SETICON, ICON_BIG as usize, big as isize); }
                 if small == 0 && big == 0 { crate::icons::apply(h, 1); }
-            }
-            if st.colors.glass || st.colors.use_style_backdrop {
-                let bdc = GetDC(h);
-                st.backdrop = build_backdrop(bdc, &lo, st.colors, st.dpi);
-                ReleaseDC(h, bdc);
             }
             let inst: HINSTANCE = GetModuleHandleW(null());
             for (id, br) in &lo.buttons {
@@ -138,7 +132,7 @@ unsafe extern "system" fn dlg_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
                 let mut ps: PAINTSTRUCT = zeroed();
                 let dc = BeginPaint(h, &mut ps);
                 if let Some(lo) = &st.lo {
-                    paint_dialog_surface(dc, st.spec, lo, st.colors, st.dpi, false, 0, 0, st.backdrop.map(|b| b.0));
+                    paint_dialog_surface(dc, st.spec, lo, st.colors, st.dpi, false, 0, 0);
                 }
                 EndPaint(h, &ps);
             }
@@ -149,8 +143,7 @@ unsafe extern "system" fn dlg_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
                 GdipCreateFromHDC(d.hdc, &mut g);
                 GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
                 let r = RectPx { l: d.rc_item.left, t: d.rc_item.top, r: d.rc_item.right, b: d.rc_item.bottom };
-                let bcrop = st.backdrop.zip(st.lo.as_ref().and_then(|lo| lo.buttons.iter().find(|(id, _)| *id == btn.id))).map(|(b, (_, br))| (b.0, br.l, br.t));
-                paint_button(d.hdc, g, btn, r, st.colors, st.dpi, d.item_state & ODS_FOCUS != 0, st.hover == btn.id, d.item_state & ODS_SELECTED != 0, bcrop);
+                paint_button(d.hdc, g, btn, r, st.colors, st.dpi, d.item_state & ODS_FOCUS != 0, st.hover == btn.id, d.item_state & ODS_SELECTED != 0);
                 GdipDeleteGraphics(g);
             }
             WM_CLOSE => { EndDialog(h, BTN_CANCEL as isize); }
@@ -196,12 +189,11 @@ pub fn ask_with_theme(owner: HWND, spec: &DialogSpec, theme: Option<DialogTheme>
         if GetMonitorInfoW(mon, &mut mi) != 0 { work = mi.rcWork; }
         let dpi = if owner_valid { (GetDpiForWindow(live_owner) as i32).max(96) } else { 96 };
         let colors = theme.map_or_else(current_colors, colors_from_theme);
-        let mut st = State { spec, colors, dpi, work, owner: live_owner, themed: theme.is_some(), lo: None, backdrop: None, hover: 0, prev_btn: None };
+        let mut st = State { spec, colors, dpi, work, owner: live_owner, themed: theme.is_some(), lo: None, hover: 0, prev_btn: None };
         let style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN;
         let ex = if modal_owner.is_null() { WS_EX_TOPMOST } else { 0 };
         let tpl = [style, ex, 0, 0, 0, 0];
         let id = DialogBoxIndirectParamW(GetModuleHandleW(null()), tpl.as_ptr().cast(), modal_owner, Some(dlg_proc), (&raw mut st) as isize) as i32;
-        if let Some(b) = st.backdrop.take() { free_backdrop(b); }
         SetThreadDpiAwarenessContext(ctx);
         if gdip { GdiplusShutdown(tok); }
         if id <= 0 { BTN_CANCEL } else { id }
@@ -227,9 +219,7 @@ pub fn paint_preview_with_theme(spec: &DialogSpec, dpi: i32, focused_id: i32, ho
         let bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
         let old = SelectObject(dc, bmp);
         let colors = theme.map_or_else(current_colors, colors_from_theme);
-        let bdrop = (colors.glass || colors.use_style_backdrop).then(|| build_backdrop(dc, &lo, colors, dpi)).flatten();
-        paint_dialog_surface(dc, spec, &lo, colors, dpi, true, focused_id, hovered_id, bdrop.map(|b| b.0));
-        if let Some(b) = bdrop { free_backdrop(b); }
+        paint_dialog_surface(dc, spec, &lo, colors, dpi, true, focused_id, hovered_id);
         let len = (w as usize) * (h as usize) * 4;
         let out = if !bits.is_null() { std::slice::from_raw_parts(bits as *const u8, len).to_vec() } else { vec![0; len] };
         SelectObject(dc, old); DeleteObject(bmp); DeleteDC(dc);

@@ -209,7 +209,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     SelectObject(dc, of);
     DeleteObject(f_glyph);
 
-    let track_bg = mix(pal().bg, pal().text, if style().light() { 0.20 } else { 0.22 });
+    let track_bg = mix(pal().bg, pal().text, if light() { 0.20 } else { 0.22 });
     fill(dc, layout.track, track_bg, layout.track_h);
 
     let fw = vol_osd_fill_width(layout.track.right - layout.track.left, layout.track_h, level, muted);
@@ -240,7 +240,7 @@ pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind)
         return;
     }
     let old = SelectObject(dc, bmp);
-    let border = if style().light() { mix(pal().bg, pal().dim, 0.28) } else { mix(pal().bg, pal().text, 0.14) };
+    let border = if light() { mix(pal().bg, pal().dim, 0.28) } else { mix(pal().bg, pal().text, 0.14) };
     let rad = rr(16);
     fill(dc, r, border, rad);
     let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };

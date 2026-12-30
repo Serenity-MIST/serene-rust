@@ -196,7 +196,7 @@ fn open(helper: bool) {
         let h = CreateWindowExW(0, class.as_ptr(), wide(t!("Экран телефона", "The phone's screen", de: "Bildschirm des Handys", es: "Pantalla del teléfono", fr: "Écran du téléphone")).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return; }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4);
         let p = |n| dpi(h, n);

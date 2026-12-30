@@ -23,7 +23,7 @@ use std::{
 #[macro_use]
 extern crate serene_common;
 use serene_common as i18n;
-use serene_common::style::{Style, card, icon_ink, on_accent, pal, rgb, style, ui_face};
+use serene_common::style::{Style, card, icon_ink, on_accent, pal, rgb, light, ui_face};
 mod app_icon; // the app-icon size rule, pure so it can be tested on any host
 mod clip;
 mod rec; // screen recording into an MP4 file

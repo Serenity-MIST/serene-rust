@@ -21,7 +21,6 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     let bg = CreateSolidBrush(pal().bg);
     FillRect(dc, &cr, bg);
     DeleteObject(bg);
-    serene_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
     let (f_txt, f_head, f_glyph, f_small) = (kept_font(13, 400, ui_face()) as HFONT, kept_font(12, 600, ui_face()) as HFONT, kept_font(16, 400, serene_common::style::icon_face()) as HFONT, kept_font(11, 400, ui_face()) as HFONT);
     let f_pin = kept_font(11, 400, serene_common::style::icon_face()) as HFONT;

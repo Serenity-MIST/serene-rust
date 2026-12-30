@@ -8,7 +8,7 @@ use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute};
 pub fn dark_title(h: HWND) {
     unsafe {
         let set = |attr: u32, v: i32| { DwmSetWindowAttribute(h, attr, &v as *const _ as _, 4); };
-        serene_common::style::set_dark_title_bar(h, !serene_common::style::style().light()); // immersive dark mode, except on the light style
+        serene_common::style::set_dark_title_bar(h, !serene_common::style::light()); // immersive dark mode, except on the light style
         set(33, 2); // round corners, square in the terminal and tiling styles
         set(35, pal().bg as i32); // caption
         set(36, pal().text as i32); // caption text
@@ -110,7 +110,7 @@ pub fn style_browser_list(list: HWND, edit: HWND) {
 
 pub(crate) fn style_list_with_font(list: HWND, body: isize) {
     unsafe {
-        let light = serene_common::style::style().light(); // the dark scrollbar theme on a light list was #547
+        let light = serene_common::style::light(); // the dark scrollbar theme on a light list was #547
         SetWindowTheme(list, w(if light { "Explorer" } else { "DarkMode_Explorer" }).as_ptr(), ptr::null());
         let hdr = SendMessageW(list, LVM_GETHEADER, 0, 0) as HWND;
         SetWindowTheme(hdr, w(if light { "ItemsView" } else { "DarkMode_ItemsView" }).as_ptr(), ptr::null());

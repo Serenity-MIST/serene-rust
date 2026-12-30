@@ -1,10 +1,10 @@
 //! Shared Serene themed modal dialog specs and pure DPI-aware layout math.
-mod glass;
+mod place;
 mod paint;
 mod ui;
 pub use ui::{ask, ask_with_theme, paint_preview, paint_preview_with_theme};
 
-/// Optional appearance override so `serene-settings` dialogs inherit its theme/glass surfaces without changing standalone callers.
+/// Optional appearance override so `serene-settings` dialogs inherit its colours without changing standalone callers.
 #[derive(Clone, Copy, Debug)]
 pub struct DialogTheme {
     pub bg: u32,
@@ -15,11 +15,7 @@ pub struct DialogTheme {
     pub fg: u32,
     pub dim: u32,
     pub light: bool,
-    pub square: bool,
-    pub glass: bool,
-    pub glows: Option<[u32; 3]>,
     pub accent_primary_buttons: bool,
-    pub use_style_backdrop: bool,
 }
 
 pub const BTN_CANCEL: i32 = 2; // matches Win32 IDCANCEL

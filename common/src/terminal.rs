@@ -181,7 +181,7 @@ fn info() -> Vec<(String, String)> {
         ("Kernel", format!("NT build {build}")),
         ("Uptime", format!("{}d {}h {}m", up / 1440, up / 60 % 24, up % 60)),
         ("Shell", "cmd".into()),
-        ("WM", format!("Serene ({})", style::bar_style().title())),
+        ("WM", "Serene".into()),
         ("CPU", get(r"HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString").trim().into()),
         ("Memory", format!("{:.1} GiB / {:.1} GiB ({}%)", gib(m.ullTotalPhys - m.ullAvailPhys), gib(m.ullTotalPhys), m.dwMemoryLoad)),
     ].map(|(label, value)| (label.to_string(), value)));

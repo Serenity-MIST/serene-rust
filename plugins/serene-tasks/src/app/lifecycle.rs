@@ -78,7 +78,7 @@ impl App {
     pub fn refresh_system_theme(&self) {
         // Setting changes can arrive synchronously during another UI operation.
         let (Ok(data), Ok(ui)) = (self.data.try_borrow(), self.ui.try_borrow_mut()) else { return };
-        let look_changed = serene_common::style::refresh_windows_look();
+        let look_changed = serene_common::style::refresh_light();
         let current_style = serene_common::style::style();
         let changed = look_changed || needs_theme_refresh(data.cfg.theme, ui.th.dark, ui.last_style, current_style, sys::system_dark);
         drop(ui);

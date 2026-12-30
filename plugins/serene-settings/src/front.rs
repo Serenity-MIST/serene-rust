@@ -196,7 +196,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
 }
 
 /// The colours of the suite: white or black, and the accent (0x00BBGGRR).
-pub fn dark() -> bool { !serene_common::style::style().light() }
+pub fn dark() -> bool { !serene_common::style::light() }
 pub fn accent() -> u32 { serene_common::style::shared_accent() }
 
 /// The pages, or what `search` finds.

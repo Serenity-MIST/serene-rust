@@ -31,7 +31,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         let style_changed = m == serene_common::style::msg()
             || (m == WM_SETTINGCHANGE && (wp == SPI_SETNONCLIENTMETRICS as usize || (desk() && wp == SPI_SETICONTITLELOGFONT as usize)));
         let windows_changed = (m == WM_THEMECHANGED || (m == WM_SETTINGCHANGE && wp == 0))
-            && serene_common::style::refresh_windows_look();
+            && serene_common::style::refresh_light();
         if style_changed || windows_changed {
             // the serenebar switched the Serene style or UI font: take it now (the desktop's list keeps its see-through colours)
             if style_changed { ownstyle::load(); serene_common::style::reload(); }

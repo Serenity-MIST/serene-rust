@@ -63,7 +63,6 @@ pub(super) unsafe fn paint(h: HWND) {
     let bg = CreateSolidBrush(pal().bg);
     FillRect(dc, &cr, bg);
     DeleteObject(bg);
-    serene_common::style::backdrop(dc, cr, sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
     // hairline between list and pane: thicker and lit in the accent while the grip is hovered or dragged (like the nav splitter)
     let grip = ui::hover_amt(GRIP_KEY, GRIP_HOT.get() || dragging());

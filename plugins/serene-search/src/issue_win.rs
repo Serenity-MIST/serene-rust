@@ -72,7 +72,7 @@ pub unsafe fn open(main: HWND) {
 unsafe fn restyle(h: HWND) {
     let scale = ss(|s| s.scale);
     let round = 2i32;
-    let dark = !style().light() as i32;
+    let dark = !light() as i32;
     let border = rgb(c_border()) as i32;
     DwmSetWindowAttribute(h, 33, &round as *const _ as _, 4);
     DwmSetWindowAttribute(h, 20, &dark as *const _ as _, 4);

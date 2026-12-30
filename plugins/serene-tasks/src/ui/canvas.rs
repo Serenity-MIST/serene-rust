@@ -70,7 +70,7 @@ impl<'a> G<'a> {
             }
             if let Some(c) = fill {
                 let rc = windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b };
-                serene_common::style::finish(self.dc as _, rc, c.c(), radius * 2);
+                
             }
         }
     }

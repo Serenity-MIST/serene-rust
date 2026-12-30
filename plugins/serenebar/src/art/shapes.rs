@@ -21,7 +21,7 @@ pub(super) fn argb(c: u32, a: f32) -> u32 {
 
 /// A hairline on glass (dividers, separators in panels): solid, a step off the glass.
 pub(crate) fn hair() -> u32 {
-    if style().light() { rgb(198, 201, 208) } else { rgb(72, 72, 78) }
+    if light() { rgb(198, 201, 208) } else { rgb(72, 72, 78) }
 }
 
 pub(crate) unsafe fn fill_round(dc: HDC, x: f32, y: f32, w: f32, h: f32, rad: f32, c: u32, a: f32) {
@@ -44,13 +44,13 @@ pub(crate) unsafe fn fill_round(dc: HDC, x: f32, y: f32, w: f32, h: f32, rad: f3
 /// A soft rounded wash over the glass (hover, the app in front, the open panel's item) of strength `a`: a veil of
 /// white on dark glass, of black on light glass.
 pub(crate) unsafe fn wash(dc: HDC, r: RECT, a: f32, rad: i32) {
-    let (c, a) = if style().light() { (rgb(20, 24, 34), a * 0.62) } else { (rgb(255, 255, 255), a) };
+    let (c, a) = if light() { (rgb(20, 24, 34), a * 0.62) } else { (rgb(255, 255, 255), a) };
     fill_round(dc, r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32, rad as f32, c, a);
 }
 
 /// A field on the glass (the search pill): lighter than the glass around it.
 pub(crate) unsafe fn field(dc: HDC, r: RECT, lit: f32, rad: i32) {
-    let a = if style().light() { 0.5 + 0.3 * lit } else { 0.09 + 0.08 * lit };
+    let a = if light() { 0.5 + 0.3 * lit } else { 0.09 + 0.08 * lit };
     fill_round(dc, r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32, rad as f32, rgb(255, 255, 255), a);
 }
 

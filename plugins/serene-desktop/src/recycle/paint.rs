@@ -125,7 +125,6 @@ pub(super) unsafe fn paint(h: HWND) {
     if dc.is_null() { EndPaint(h, &ps); return; }
     let pal = crate::ui::pal();
     crate::ui::fill_rect_solid(dc, &cr, pal.bg);
-    serene_common::style::backdrop(dc, cr, crate::ui::sc(100) as f32 / 100.0);
     SetBkMode(dc, TRANSPARENT as i32);
     let [f_title, f_body, f_small, f_glyph] = fonts();
     // the bin's own icon, full or empty, on a soft tile

@@ -57,7 +57,7 @@ impl Computer for Windows {
         let mut v = sound::state();
         let c = serene_common::style::shared_accent();
         v["accent"] = json!(format!("#{:02x}{:02x}{:02x}", c & 255, c >> 8 & 255, c >> 16 & 255));
-        v["light"] = json!(serene_common::style::style().light());
+        v["light"] = json!(serene_common::style::light());
         v["quiet"] = json!(serene_common::quiet::on());
         v["name"] = json!(self.name);
         v

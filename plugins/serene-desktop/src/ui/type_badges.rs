@@ -111,7 +111,7 @@ pub(crate) fn badge_rect(icon_rect: RECT, px: i32) -> RECT {
 unsafe fn draw_badge(dc: HDC, r: RECT, kind: BadgeKind) {
     let side = (r.right - r.left).min(r.bottom - r.top);
     if side <= 2 { return; }
-    let light = serene_common::style::style().light();
+    let light = serene_common::style::light();
     let bg = if light { serene_common::style::card() } else { mix(pal().bg, 0, 0.35) };
     let border = mix(pal().line, pal().text, if light { 0.24 } else { 0.30 });
     let rad = sc(5).min(side / 2);

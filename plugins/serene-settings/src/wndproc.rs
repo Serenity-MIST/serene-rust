@@ -97,7 +97,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 0
             }
             WM_SIZE | WM_SETTINGCHANGE => {
-                if msg == WM_SETTINGCHANGE { serene_common::style::refresh_windows_look(); } // white or black with Windows
+                if msg == WM_SETTINGCHANGE { serene_common::style::refresh_light(); } // white or black with Windows
                 APP.with_borrow_mut(|a| a.pick = None);
                 clamp_scroll(hwnd, 0);
                 place_edits(hwnd, APP.with_borrow(|a| a.dpi));

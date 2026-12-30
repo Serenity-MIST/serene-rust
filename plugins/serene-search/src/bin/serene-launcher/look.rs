@@ -40,7 +40,7 @@ pub(crate) unsafe fn toggle(h: HWND) {
     let r = place(card, mi.rcWork, st(|s| s.scale));
     let window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, class.as_ptr(), null(), WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, h, null_mut(), inst, null());
     if window.is_null() { return; }
-    let (round, dark, border) = (2, !style().light() as i32, rgb(c_border()) as i32);
+    let (round, dark, border) = (2, !light() as i32, rgb(c_border()) as i32);
     for (what, v) in [(33, &round), (20, &dark), (34, &border)] { DwmSetWindowAttribute(window, what, v as *const _ as _, 4); }
     LOOK.set(Some(Look { window: window as isize, path: path.clone(), seen: Seen::Waiting }));
     ask(window, path);

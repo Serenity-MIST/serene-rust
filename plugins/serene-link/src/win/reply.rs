@@ -21,7 +21,7 @@ pub fn show(key: String, who: String, text: String) {
         let h = CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), wide(&who).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, 0, 0, 10, 10, null_mut(), null_mut(), inst, null());
         if h.is_null() { return; }
         WINDOW.set(h as isize);
-        serene_common::style::set_dark_title_bar(h, !style().light());
+        serene_common::style::set_dark_title_bar(h, !light());
         let ground = pal().bg;
         DwmSetWindowAttribute(h, 35, &ground as *const u32 as _, 4);
         let p = |n: i32| n * GetDpiForWindow(h).max(96) as i32 / 96;

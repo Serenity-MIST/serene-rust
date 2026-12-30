@@ -192,7 +192,7 @@ unsafe fn paint_menu_list(dc: HDC, rc: RECT, cl: i32, crt: i32, ml_i: usize, f_m
     let (x0, w) = (cl + sc(8), sc(crate::fly::menu_width() + 84).min(crt - cl - sc(16)));
     // the menu's own surface: the raised panel the flyout draws, its corners and hairline edge as well
     let panel = RECT { left: x0, top: rc.top, right: x0 + w, bottom: rc.top + sc(menu_preview_h()) };
-    fill(dc, panel, if style().light() { mix(p.bg, p.dim, 0.3) } else { mix(p.bg, p.text, 0.12) }, sc(16));
+    fill(dc, panel, if light() { mix(p.bg, p.dim, 0.3) } else { mix(p.bg, p.text, 0.12) }, sc(16));
     fill(dc, RECT { left: panel.left + 1, top: panel.top + 1, right: panel.right - 1, bottom: panel.bottom - 1 }, p.bg, sc(16));
     let (cw, gap) = (sc(24), sc(2));
     let mut y = panel.top + sc(6);
@@ -253,7 +253,7 @@ unsafe fn paint_pos_picker(dc: HDC, rc: RECT, cl: i32, crt: i32, row_i: usize, f
     let sides = [Side::Bottom, Side::Top, Side::Left, Side::Right];
     let gap = sc(14);
     let cw = ((crt - cl - sc(32) - gap * 3) / 4).clamp(sc(64), sc(132));
-    let (scr_bg, strip_c, dot_c) = if style().light() { (mix(p.bg, rgb(255, 255, 255), 0.7), mix(p.bg, p.text, 0.14), mix(p.text, p.bg, 0.35)) } else { (rgb(8, 10, 14), rgb(36, 40, 48), rgb(175, 182, 196)) };
+    let (scr_bg, strip_c, dot_c) = if light() { (mix(p.bg, rgb(255, 255, 255), 0.7), mix(p.bg, p.text, 0.14), mix(p.text, p.bg, 0.35)) } else { (rgb(8, 10, 14), rgb(36, 40, 48), rgb(175, 182, 196)) };
     SelectObject(dc, f_small);
     for (k, &s) in sides.iter().enumerate() {
         let x0 = cl + sc(16) + k as i32 * (cw + gap);

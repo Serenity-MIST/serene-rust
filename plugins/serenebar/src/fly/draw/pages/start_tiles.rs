@@ -28,7 +28,7 @@ pub(super) fn tile_inset(rc: RECT) -> RECT {
 }
 
 pub(super) fn subtle_hover() -> u32 {
-    if style().light() { mix(pal().bg, pal().dim, 0.09) } else { mix(pal().bg, pal().text, 0.06) }
+    if light() { mix(pal().bg, pal().dim, 0.09) } else { mix(pal().bg, pal().text, 0.06) }
 }
 
 pub(super) fn accent_argb(alpha: u32) -> u32 {

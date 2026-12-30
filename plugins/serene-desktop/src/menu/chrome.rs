@@ -64,7 +64,7 @@ pub(super) unsafe fn prepare(m: HMENU) { pad_menu(m); }
 
 /// Corner diameter for the popup trim: 0 in square styles (Terminal, Win98, Corners::Square), else 16 DIP.
 pub(super) fn corner_diameter(dpi: u32, square: bool) -> i32 {
-    serene_common::style::menu_metrics_for(dpi, square).corner_diameter
+    serene_common::style::menu_metrics(dpi).corner_diameter
 }
 
 /// Called after a popup has its final window size: trims the native light frame and rounds its corners when styled rounded.

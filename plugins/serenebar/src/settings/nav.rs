@@ -136,7 +136,7 @@ pub(super) unsafe fn wrapped_h(dc: HDC, s: &str, w: i32) -> i32 {
 pub(super) unsafe fn frame(h: HWND) {
     let p = pal();
     let set = |attr: u32, v: u32| windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(h, attr, &v as *const u32 as _, 4);
-    set(20, !style().light() as u32); // dark caption buttons, except on the light styles
+    set(20, !light() as u32); // dark caption buttons, except on the light styles
     set(35, mix(p.bg, p.text, 0.03)); // caption: one surface with the section list
     set(36, p.text);
     set(34, mix(p.bg, p.text, 0.1));
