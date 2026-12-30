@@ -18,6 +18,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -237,12 +238,15 @@ class LinkService : Service() {
     // ---- find my phone
 
     private var player: MediaPlayer? = null
+    private var beeps: ToneGenerator? = null
     private var loudness = -1
 
     private fun ring(on: Boolean) {
         val (sound, n) = getSystemService(AudioManager::class.java) to getSystemService(NotificationManager::class.java)
         player?.run { try { stop() } catch (_: IllegalStateException) {}; release() }
         player = null
+        beeps?.release()
+        beeps = null
         main.removeCallbacks(hush)
         if (!on) {
             if (loudness >= 0) sound.setStreamVolume(AudioManager.STREAM_ALARM, loudness, 0)
@@ -261,7 +265,10 @@ class LinkService : Service() {
                 prepare()
                 start()
             }
-        } catch (e: Exception) { App.log("ring: $e") }
+        } catch (e: Exception) { // a phone without any alarm sound beeps
+            App.log("ring: $e")
+            beeps = ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply { startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 60_000) }
+        }
         val stop = PendingIntent.getService(this, 3, Intent(this, LinkService::class.java).setAction(STOP_RING), PendingIntent.FLAG_IMMUTABLE)
         n.notify(3, note(App.RING, "Here I am", "Tap to stop").setContentIntent(stop).setDeleteIntent(stop).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).build())
         main.postDelayed(hush, 60_000)

@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,8 +19,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -45,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,7 +71,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (b == null) opened(intent)
         LinkService.start(this)
-        setContent { Look { if (Now.paired == null) Welcome() else Screens() } }
+        setContent { Look { Bars(); if (Now.paired == null) Welcome() else Screens() } }
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); opened(i) }
@@ -100,6 +105,17 @@ class MainActivity : ComponentActivity() {
         if (all.isNotEmpty()) ask.launch(all.toTypedArray())
     }
 
+    /** Android's own signs at the top and bottom, readable on our ground: it follows the PC, not this phone. */
+    @Composable
+    private fun Bars() {
+        val light = MaterialTheme.colorScheme.background.luminance() > .5f
+        androidx.compose.runtime.LaunchedEffect(light) {
+            val clear = android.graphics.Color.TRANSPARENT
+            val s = if (light) SystemBarStyle.light(clear, clear) else SystemBarStyle.dark(clear)
+            enableEdgeToEdge(s, s)
+        }
+    }
+
     @Composable
     private fun Welcome() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
@@ -118,7 +134,7 @@ class MainActivity : ComponentActivity() {
         Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                 listOf(Icons.home to "Home", Icons.folder to "Files", Icons.mouse to "Remote").forEachIndexed { i, (icon, name) ->
-                    NavigationBarItem(at == i, { at = i }, { Icon(icon, null) }, label = { Text(name) })
+                    NavigationBarItem(at == i, { at = i }, { Icon(icon, null) }, label = { Text(name) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary))
                 }
             }
         }) { p ->
@@ -135,13 +151,13 @@ class MainActivity : ComponentActivity() {
             Title(pc.name, Modifier.padding(horizontal = 4.dp))
             Dim(if (Now.online) "Connected" else "Not here. It connects by itself when both are in your Wi-Fi.", Modifier.padding(horizontal = 4.dp))
             Missing()
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Big(Icons.folder, "Files on the PC", Modifier.weight(1f)) { go(1) }
-                Big(Icons.upload, "Send files", Modifier.weight(1f)) { pick.launch(arrayOf("*/*")) }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+                Big(Icons.folder, "Files on the PC", Modifier.weight(1f).fillMaxHeight()) { go(1) }
+                Big(Icons.upload, "Send files", Modifier.weight(1f).fillMaxHeight()) { pick.launch(arrayOf("*/*")) }
             }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                Big(Icons.paste, "Send clipboard", Modifier.weight(1f)) { Send.clipboard(this@MainActivity) }
-                Big(Icons.mouse, "Touchpad and remote", Modifier.weight(1f)) { go(2) }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+                Big(Icons.paste, "Send clipboard", Modifier.weight(1f).fillMaxHeight()) { Send.clipboard(this@MainActivity) }
+                Big(Icons.mouse, "Touchpad and remote", Modifier.weight(1f).fillMaxHeight()) { go(2) }
             }
             if (Now.copies.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

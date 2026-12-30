@@ -41,7 +41,7 @@ dav -T "$w/big.bin" $at/Download/film.bin -o /dev/null; dav $at/Download/film.bi
 dav -T "$w/pc/Documents/notes.txt" "$at/Download/Trip%20to%20Rome.txt" -o /dev/null; dav "$at/_serene/search?q=rome%20trip" | tee -a "$w/link.log" | grep -q '"/Download/Trip to Rome.txt"\|Download\\/Trip to Rome'; expect "the search finds the phone's files" $?
 until_ 60 sh -c "tail -3 '$w/link.log' | grep -q 'online: true' || adb shell dumpsys notification | grep -q 'Connected to'"
 own() { dav -X POST -d "$2" $at/_serene/$1 -o /dev/null -w '%{http_code}'; }
-own tell '{"t":"clip","text":"https://example.com/page"}' > /dev/null; until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Carry on here"'; expect 'a copied address is offered on the phone' $?
+there() { [[ $(own tell '{"t":"clip","text":"https://example.com/page"}') == 200 ]]; }; until_ 60 there; until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Carry on here"'; expect 'a copied address is offered on the phone' $?
 [[ $(own ring '{}') == 200 ]] && until_ 10 sh -c 'adb shell dumpsys notification --noredact | grep -q "Here I am"'; expect 'the phone rings when it is looked for' $?
 adb shell am start -n $pkg/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'a shared text'" > /dev/null; until_ 15 said 'clip a shared text'; expect 'a shared text is on the clipboard of the computer' $?
 adb shell mkdir -p /sdcard/DCIM/Camera; adb push "$shots/2-home.png" /sdcard/DCIM/Camera/IMG_1.png > /dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/IMG_1.png > /dev/null
@@ -53,5 +53,16 @@ tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; 
 tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
 said 'input m '; expect 'and says how far' $?
 tab 1; shot 6-home-later
+# Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
+adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
+
+# the app that also shows messages and calls
+full="$(dirname "$apk")/Serene-full.apk"
+if [[ -f $full ]]; then
+    adb install -r "$full" > /dev/null; expect 'the full app takes the place of the other' $?
+    adb shell cmd notification allow_listener $pkg/dev.serene.phone.Notices; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+    adb shell "cmd notification post -S messaging --conversation Ada -m Ada:Dinner_at_eight tag1 text" > /dev/null; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
+    shot 7-full
+fi
 adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?
 exit $bad

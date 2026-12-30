@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
@@ -103,7 +104,7 @@ fun Remote() {
         var typed by remember { mutableStateOf("") }
         OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Type on the PC") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (typed.isEmpty()) pad.send("k enter") else pad.send("t $typed"); typed = "" }),
-            trailingIcon = { Row { TextButton({ pad.send("k back") }) { Text("⌫") }; TextButton({ pad.send("k enter") }) { Text("↵") } } })
+            trailingIcon = { Row { TextButton({ pad.send("k back") }) { Text("⌫", fontSize = 20.sp) }; TextButton({ pad.send("k enter") }) { Text("⏎", fontSize = 20.sp) } } })
         Card(Modifier.fillMaxWidth()) {
             val title = s.optString("title")
             if (title.isNotEmpty()) Text(title + s.optString("artist").let { if (it.isEmpty()) "" else "  ·  $it" }, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
