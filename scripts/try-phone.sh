@@ -40,6 +40,7 @@ adb shell appops set $pkg MANAGE_EXTERNAL_STORAGE allow; adb shell pm grant $pkg
 until_ 90 adb shell ping -c 1 -W 1 10.0.2.2; expect "the phone's network is up" $?
 adb shell "am start -a android.intent.action.VIEW -d '$(cat "$w/pc/pair.txt")' $pkg" > /dev/null
 until_ 40 said 'online: true'; expect 'the phone pairs with the code and connects' $?
+[[ $bad == 0 ]] || { shot 2-not-paired; tail -5 "$w/link.log"; adb logcat -d -s Serene:I AndroidRuntime:E ActivityManager:E | tail -60; exit 1; } # nothing after this can work
 until_ 15 said 'battery: Some('; expect 'it says how full its battery is' $?; sleep 2; shot 2-home
 
 at=http://127.0.0.1:47813; me="serene:$(cat "$w/pc/link/local.txt")"; dav() { curl -sS -u "$me" --max-time 150 "$@"; }

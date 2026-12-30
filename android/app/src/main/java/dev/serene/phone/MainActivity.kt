@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
     internal var pairing by mutableStateOf("")
     /** Asked again each time the screen comes back: the owner may have been to Android's settings. */
     internal var allowed by mutableStateOf(0)
+    /** The sea is at the top of the screen: Android's signs there are white. */
+    internal var onSea by mutableStateOf(true)
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed++; LinkService.start(this) }
     private val askBluetooth = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed++; if (it) chooseWifi() else say(this, "Without Bluetooth the phone does not know that it is beside your PC") }
     /** What the helper said of this phone's networks, while one is chosen. */
@@ -78,10 +80,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Bars() {
         val light = MaterialTheme.colorScheme.background.luminance() > .5f
-        androidx.compose.runtime.LaunchedEffect(light) {
+        androidx.compose.runtime.LaunchedEffect(light, onSea) {
             val clear = android.graphics.Color.TRANSPARENT
             val s = if (light) SystemBarStyle.light(clear, clear) else SystemBarStyle.dark(clear)
-            enableEdgeToEdge(s, s)
+            enableEdgeToEdge(if (onSea) SystemBarStyle.dark(clear) else s, s)
         }
     }
 
@@ -130,7 +132,7 @@ class MainActivity : ComponentActivity() {
     /** Gone here at once; the PC is told if it is there. */
     internal fun disconnect() {
         val app = applicationContext
-        thread { try { Computer.call(app, "POST /unpair", JSONObject()) } catch (_: Exception) {}; Computer.remember(app, null); runOnUiThread { Now.paired = null; Now.online = false; stopService(Intent(app, LinkService::class.java)) } }
+        thread { try { Computer.call(app, "POST /unpair", JSONObject()) } catch (_: Exception) {}; Computer.remember(app, null); runOnUiThread { Now.paired = null; onSea = true; Now.online = false; stopService(Intent(app, LinkService::class.java)) } }
     }
 }
 

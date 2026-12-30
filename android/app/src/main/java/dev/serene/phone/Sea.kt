@@ -33,6 +33,7 @@ fun Sea(day: Boolean, m: Modifier = Modifier, content: @Composable BoxScope.() -
     val low by animateColorAsState(if (day) Color(0xFF5B7BE0) else Color(0xFF283052), tween(1400), label = "low")
     Box(m.clipToBounds()) {
         Canvas(Modifier.matchParentSize()) {
+            if (size.minDimension <= 0f) return@Canvas // a glow without a size is an error
             drawRect(Brush.verticalGradient(listOf(top, low)))
             val sun = Offset(size.width * .80f, size.height * (.86f - .50f * up))
             val r = size.minDimension * .11f
