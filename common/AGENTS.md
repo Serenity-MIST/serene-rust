@@ -18,20 +18,20 @@ Use it with `#[macro_use] extern crate serene_common;` at the crate root.
 | Path under `src/` | What |
 |---|---|
 | `lib.rs`, `i18n.rs` | crate root, i18n macros, `Lang` / `lang.txt` switching, `utf8_console`, shared small helpers |
-| `style/` | UI style (`style.txt`), cache, bar/palette/glass/themes/backdrop/aurora/fonts, light or dark popup menus, Windows-looks colours, DWM dark title bar (`dwm.rs`), the 98 / 7 bevels and gloss (`mod.rs`, `aurora.rs`, `storage.rs`, `cache.rs`, `bar.rs`, `palette.rs`, `glass.rs`, `themes.rs`, `backdrop.rs`, `corners.rs`, `dwm.rs`, `fonts.rs`, `menus.rs`, `windows_looks.rs`, `classic.rs`). `style()` is what this program shows (`own.rs`: serene-desktop can have its own), `bar_style()` what the bar shows |
+| `style/` | the one look, light or dark with Windows: `palette.rs`, the accent (`wallpaper.rs`), the bar's size and place (`bar.rs`), fonts, popup menus, title bars (`dwm.rs`), and the shared files behind them (`storage.rs`, `cache.rs`) |
 | `shortcuts/` | centralized keyboard shortcut registry (`%APPDATA%\Serene\shortcuts.txt`), `get`/`cached`/`reload`, conflict checks (`mod.rs`, `catalog.rs`, `store.rs`). Guide: `docs/agents/shortcuts.md` |
 | `dev_updates/` | anonymous GitHub Actions discovery for `Serenity-MIST/serene-rust` `main` push builds, unelevated GCM token flow, verified WinHTTP artifact download, and shared dialog specs (`mod.rs`, `discovery.rs`, `download.rs`, `gcm.rs`, `winhttp.rs`, `dialogs.rs`) |
-| `dialog/` | shared Serene themed modal dialogs and DPI-aware layout (`dialog.rs`, `dialog/{glass,paint,ui}.rs`) |
+| `dialog/` | shared Serene themed modal dialogs and DPI-aware layout (`dialog.rs`, `dialog/{paint,place,ui}.rs`) |
 | `install/`, `store/` | Serene install/update/stale-copy/channel helpers (`install/{mod,channel,close,notify,stale,transition,updates}.rs`) and Store package index/install (`store/{mod,index,install}.rs`) |
 | `reg.rs`, `startup.rs`, `svc.rs`, `proc.rs` | registry, Run/StartupApproved helpers, services, processes without starting `reg.exe` / `sc.exe` / PowerShell |
 | `journal.rs` | format of the installer's change journal (old value first); pure, with tests |
-| `mft.rs`, `mft_walk.rs`, `mft_runs.rs` | NTFS MFT reader and data-run decoding, directory-walk fallback for ReFS/other file systems (serene-search, serenedisk, serene-clean) |
+| `mft.rs`, `mft_walk.rs`, `mft_runs.rs` | NTFS MFT reader and data-run decoding, directory-walk fallback for ReFS/other file systems (serene-search, serene-clean) |
 | `storage/` | shared physical disk topology (`volume_physical_disks`, `probe_physical_disk`, `probe_volume`), media classification (`Nvme`/`Ssd`/`Hdd`/`UnknownConservative`), `recommended_workers`, and path/cache helpers (`mod.rs`, `parse.rs`, no admin) |
 | `search/`, `apps/`, `content/`, `extract.rs` | serene-search pipe client and exclusion/pin rules (`search/{mod,rules}.rs`; `folder.rs` = names inside one folder; `wildcard.rs` = `*` and `?` in a term), Start Menu / AppsFolder catalog (`apps/{mod,shell}.rs`, feature `apps`), search inside files (`content/{mod,stamp,cache}.rs`), text extraction |
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs` | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`, `settings/{mod,explorer,tray}.rs`: `ShellTray` / `find_shell_tray_wnd` validates `Shell_TrayWnd` against `%SystemRoot%\explorer.exe` PID); for elevated programs `launch::trust_env` and `launch::as_user` |
 | `startmenu.rs` | per-user Start menu appearance preferences (`%APPDATA%\Serene\start-menu.txt`, legacy grid migration, reload broadcast) |
-| `dpi.rs` | `per_monitor_aware_v2()`: per-monitor DPI awareness V2 with the `SetProcessDPIAware` fallback, used by serenebar, serene-settings and serene-shortcuts; windows scale system metrics with `GetSystemMetricsForDpi` |
+| `dpi.rs` | `per_monitor_aware_v2()`: per-monitor DPI awareness V2 with the `SetProcessDPIAware` fallback, used by serenebar and serene-settings; windows scale system metrics with `GetSystemMetricsForDpi` |
 | `window_list.rs`, `bar_displays.rs` | which windows and displays the bar and Alt+Tab use (pure rules) |
 | `numbers.rs` | commas and percents as typed into the two calculators (serenetools, serene-search) |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, age-aware Temp cleaning (`clean_dir`), the desktop wallpaper bitmap |

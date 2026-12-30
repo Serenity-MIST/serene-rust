@@ -20,7 +20,6 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `bar_timer.rs` | `WM_TIMER` dispatch for the main bar window. |
 | `buttons/` | the window list, the buttons, their order, layout and hit testing. |
 | `clip.rs` + `clip/` | Win+Shift+S: interactive snip overlay (`actions.rs`, `capture.rs`, `draw.rs`, `input.rs`, `paint_view.rs`, `text_tool.rs`, `wnd.rs`), Region/Window/Full, inline annotations (Pen/Box/Ellipse/Arrow/Text/Blur/Redact), Pin, Edit, Save, OCR, Copy. Win+Shift+R opens it on Video: the selection is recorded by `rec.rs`. `serenebar --clip [video]` opens it without a bar. |
-| `clip/ui.rs` | Pure layout, hit-testing, and geometry for the snip overlay (host-tested). |
 | `clock.rs` | clock texts, their settings, and the Discord badge. |
 | `days.rs` | Days off, moved working days and day names of the calendar flyout, from the user's `%APPDATA%\serenebar-days.txt` (format: `docs/calendar-days.md`) |
 | `dialog_jump.rs` | under an "Open" or "Save as" window of any program: the folder open in Serene Files, a click goes there (`files/docs/integration.md`) |
@@ -63,23 +62,16 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `layout_state.rs` | layout structs, drag/slide state, shell hook helpers, and attention blink state. |
 | `link.rs` | Which network icon the bar shows: the connection in use, not just any adapter that happens to be connected. Pu |
 | `lowbat.rs` | The low battery notice while Explorer (which shows Windows' own) is not there: once at 15 % and once at 10 % in a discharge |
-| `mac/anim.rs` | macOS dock periodic tick and bounce animations. |
-| `mac/corner.rs` | macOS dock hot-corner window and window overlap helpers. |
-| `mac/draw.rs` | macOS dock paint pass. |
-| `mac/icons.rs` | macOS dock GDI+ icon bitmap cache and drawing. |
-| `mac/labels.rs` | macOS dock app names, hover labels, and clock text. |
-| `mac/mod.rs` | macOS dock sizing, status layout, bell, width animation, and submodule re-exports. |
-| `mac/shapes.rs` | macOS dock rounded primitives and vector glyphs. |
-| `mac/system.rs` | macOS dock welcome page, user avatar, DIB helper, and update-aware power actions. |
 | `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses |
 | `options.rs` | the settings files and use counters. |
+| `art/` | rounded shapes, icons and labels drawn with GDI+. |
 | `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `icons.rs`, `logo.rs`, `side_clock.rs`, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
 | `pinmatch.rs` | Which pin a window belongs to: the rule that puts a window on a pinned button, kept apart from the Win32 code |
 | `pins.rs` | pinned apps: load, pin, unpin, drop a file on the bar. |
 | `placement/` | the work area and how windows fit around the bar (`mod.rs`, `fit.rs`, `unlock.rs`, `explorer_appbar.rs`: direct Explorer `Shell_TrayWnd` AppBar registration for native Windows snapping). |
 | `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
-| `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
+| `preview_material.rs` | The off-screen picture of the two window preview popups: normal windows, which keeps the live thumbnails above their paint. |
 | `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge. |
 | `ptp.rs` | a precision touchpad's HID reports put together into frames of contacts in mm (pure, tested). |
 | `quick/` | the quick settings states and switches; `source.rs`: the window of the player whose track the island shows |
@@ -91,9 +83,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `rec/sound.rs` | what the computer plays (WASAPI loopback) and, when it is switched on, the default microphone |
 | `rem.rs` | Reminders of the calendar flyout: added for a day with "HH:MM text", kept in `%APPDATA%\serenebar-reminders.txt`; `rem/text.rs`: a reminder as a line of the file; `rem/time.rs`: the time it starts with; `rem/repeat.rs`: the days a repeating one falls on and its next time |
 | `run/` | the keyboard hook and the Win-key shortcuts (`mod.rs`, `desktops.rs`, `hook.rs`, `hook_match.rs`, `hook_shortcuts.rs`, `synth.rs`, `synth/stale.rs`, `run_tests.rs`): leaves unhandled `Win+` chords (e.g. PowerToys `Win+Ctrl+T`) unswallowed when Explorer is absent and clears `WIN_ALONE` on injected `0xFF` masks (#3941) |
-| `second/` | a bar on every other monitor (#124), like Windows 11's (`mod.rs`, `dock.rs`, `dock_anim.rs`, `dock_mouse.rs`, and `notch.rs`: the Oxid dock there, `draw.rs`, `layout.rs`, `monitors.rs`, `wnd.rs`, `second_tests.rs`). |
-| `run/` | the keyboard hook and the Win-key shortcuts (`mod.rs`, `desktops.rs`, `hook.rs`, `hook_match.rs`, `hook_shortcuts.rs`, `synth.rs`, `synth/stale.rs`, `run_tests.rs`): leaves unhandled `Win+` chords (e.g. PowerToys `Win+Ctrl+T`) unswallowed when Explorer is absent and clears `WIN_ALONE` on injected `0xFF` masks (#3941) |
-| `second/` | a bar on every other monitor (#124), like Windows 11's (`mod.rs`, `dock.rs`, `dock_anim.rs`, `dock_mouse.rs`, and `notch.rs`: the Oxid dock there, `own.rs`: the settings one has of its own, `draw.rs`, `layout.rs`, `monitors.rs`, `search.rs`, `wnd.rs`, `second_tests.rs`). |
+| `second/` | a bar on every other monitor (#124): `mod.rs`, `draw.rs`, `layout.rs`, `monitors.rs`, `search.rs`, `vertical.rs`, `wnd.rs`, `second_tests.rs`. |
 | `settings/` | the bar's settings window (the gear, "Bar settings" in the bar's right-click menu): sections on the left, the |
 | `shared.rs` | shared helpers. Start threads with its `spawn` / `spawn_one`: `std::thread::spawn` ends the bar when Windows is out of memory. |
 | `shot/` | PrtSc screenshots without Explorer |
@@ -103,7 +93,6 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `snip.rs` | which capture hotkey the bar takes for itself |
 | `start_pins/` | Start menu Pinned Start Apps and Pinned Groups: pure data model, persistence, and drop-zone math (tested on the host). |
 | `startup.rs` | process startup, CLI modes (`--restore`, `--shot`, `--clip`, `--preview`), and main message loop. |
-| `start_program.rs` | the program that Start and the Win key open instead of our Start (a setting). |
 | `status/` | volume, battery, network and other status readings |
 | `swipes.rs` | Windows' own three-finger swipe setting and the directions the bar takes over from Explorer; the backup file and how a run that was killed is recovered (pure, tested). |
 | `switcher.rs` | the Alt+Tab grid. |

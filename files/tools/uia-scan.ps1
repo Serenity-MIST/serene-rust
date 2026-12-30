@@ -100,11 +100,11 @@ $profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Page"
 Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = 'light'; start_location = 'home_page'
+  welcome_seen = $true; start_location = 'home_page'
   window = @{ x = 60; y = 60; width = 1100; height = 700; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
-$env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'; $env:ARKE_NO_TRAY = '1'
+$env:ARKE_THEME = 'light'; $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'; $env:ARKE_NO_TRAY = '1'
 
 # A folder with a few files and subfolders, for the folder page. Home starts without a path.
 $fixture = Join-Path $env:RUNNER_TEMP 'uia-fixture'

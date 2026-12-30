@@ -99,8 +99,8 @@ off or was changed on the way is thrown away.
 <details>
 <summary><b>Can I change how it looks?</b></summary>
 <br>
-Yes, in Settings under Personalization and Taskbar: the accent colour (from your wallpaper, or your own), the taskbar's
-transparency, the icons and more.
+It has one look, light or dark with Windows. The accent colour is yours to pick (from your wallpaper, or your own), and so are the
+taskbar's place, size and transparency.
 </details>
 
 <details>

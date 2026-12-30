@@ -56,10 +56,10 @@ public static class W {
 $profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
+  welcome_seen = $true; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
-$env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+$env:ARKE_THEME = $Theme; $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
 $proc = Start-Process (Join-Path $PWD 'target\debug\arke.exe') 'C:\Windows' -PassThru
 $window = [IntPtr]::Zero
