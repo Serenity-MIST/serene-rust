@@ -222,7 +222,7 @@ pub(super) unsafe fn ask(h: HWND, dir: &Path) -> Option<PathBuf> {
     if let Some(open) = DLG.with_borrow(|d| d.as_ref().map(|d| d.win)) { SetForegroundWindow(open); return None; } // the desktop stays usable behind it
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxNewShortcut"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner = if desk() { ptr::null_mut() } else { GetAncestor(h, GA_ROOT) };
+    let owner = ptr::null_mut();
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(480), bottom: ui::sc(294) };
     AdjustWindowRectEx(&mut r, style, 0, ex);

@@ -25,7 +25,7 @@ pub(crate) unsafe fn look(h: HWND) {
 
 pub(crate) unsafe fn look_at_row(h: HWND, row: usize) {
     if icons_only::on() { return; }
-    let (list, n, grouped, group_count) = ST.with_borrow(|st| (st.list, st.rows.len(), st.grouped_icons, st.groups.len()));
+    let (list, n, grouped, group_count) = ST.with_borrow(|st| (st.list, st.rows.len(), false, st.groups.len()));
     let on_screen = |i: usize| i < n && put(list, LVM_ISITEMVISIBLE, i, 0) != 0;
     if !on_screen(row) { return thumbq::THUMBS.look_anywhere(); }
     let first = (0..row).rev().take_while(|&i| on_screen(i)).last().unwrap_or(row);
@@ -33,15 +33,12 @@ pub(crate) unsafe fn look_at_row(h: HWND, row: usize) {
     // A keyboard fold updates the native groups before sync_group_state copies them into State.
     let apart = grouped && listing::has_visible_group_outside(list, n, group_count, first, last);
     thumbq::THUMBS.look_at(first, last, apart);
-    ST.with_borrow_mut(|st| if st.thumbs && !viewmode::compact_icon() {
-        let State { dir, rows, .. } = st;
-        for i in thumbq::neighbours(first, last, n) { ask_picture(h, dir, &mut rows[i], i); }
-    });
+    ST.with_borrow_mut(|st| );
 }
 
 /// Has the picture of row `i` made, unless it was asked for already or answered by cross-navigation caches (#3040).
 fn ask_picture(h: HWND, dir: &Path, r: &mut Row, i: usize) {
-    if icons_only::on() || r.thumb != -2 || r.hdr { return; }
+    if icons_only::on() || r.thumb != -2 { return; }
     let (era, cgen) = (wm::LISTING.current(), listing::pictures::cache_gen());
     let path = crate::exact::row_path(dir, &r.name);
     match listing::pictures::check_caches(h, era, i, &path, r.time, r.size) {
@@ -62,96 +59,44 @@ pub(super) unsafe fn on_create(h: HWND) -> LRESULT {
         labels::reload(); desk_arrow::allow_broadcast(h); // before the pane and the tabs are painted
         // desktop mode has no tab bar / address bar: the null handles are harmless to every SendMessage below
         let (mut tab, mut edit) = (0 as HWND, 0 as HWND);
-        if !desk() {
-            ui::dark_title(h);
-            // the chrome (tabs, toolbar, address pill) is one painted window; the address box is a real edit inside its pill
-            tab = CreateWindowExW(0, w("RxChrome").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
-            ui::nav_init(CreateWindowExW(0, w("RxNav").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, h, 0 as _, inst, ptr::null()));
-            edit = CreateWindowExW(0, w("EDIT").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32, 0, 0, 0, 0, tab, 0 as _, inst, ptr::null());
-            EDIT_OLD.store(SetWindowLongPtrW(edit, GWLP_WNDPROC, edit_proc as *const () as isize), std::sync::atomic::Ordering::Relaxed);
-        }
-        let view = if desk() { desk::LIST_VIEW } else { LVS_REPORT };
+        let view = desk::LIST_VIEW;
         let mut glist: HWND = ptr::null_mut();
         let mut ghiml: isize = 0;
-        let list = CreateWindowExW(0, w("SysListView32").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | view | if desk() { 0 } else { LVS_OWNERDATA } | LVS_EDITLABELS | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
+        let list = CreateWindowExW(0, w("SysListView32").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | view | 0 | LVS_EDITLABELS | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
         put(list, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, (LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER) as isize);
         let mut fi: SHFILEINFOW = std::mem::zeroed();
         let il = SHGetFileInfoW(w("C:\\").as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_SMALLICON);
         put(list, LVM_SETIMAGELIST, LVSIL_SMALL as usize, il as isize);
-        if desk() {
-            SetWindowTheme(list, w("Explorer").as_ptr(), ptr::null()); // modern translucent selection instead of classic solid blue
-            apply_icon_size(list);
-            desktop::shadow::init();
-            // transparent background (the desktop paints it) and optional shadowed labels (ListviewShadow)
-            put(list, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_TRANSPARENTBKGND as usize, LVS_EX_TRANSPARENTBKGND as isize);
-            desktop::shadow::apply_desktop_shadow_style(list);
-            for msg in [LVM_SETBKCOLOR, LVM_SETTEXTBKCOLOR] { put(list, msg, 0, CLR_NONE); }
-            put(list, LVM_SETTEXTCOLOR, 0, 0x00FF_FFFF);
-            desk_alpha::attach(list);
-            reload_wall();
-            // like explorer's desktop: wallpaper apps look for a SHELLDLL_DefView under Progman
-            CreateWindowExW(WS_EX_LAYERED, w("SHELLDLL_DefView").as_ptr(), ptr::null(), WS_CHILD, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
-            watch_desktop(h as isize);
-            fences::start_hang_watchdog(h as isize); // dumps the process if the UI thread ever hangs
-            fences::load_and_show(h); // the saved fences appear with the desktop
-            slideshow::start();
-            SetTimer(h, 7, 2000, None); // live wallpaper on / off (desk::check_live)
-        } else {
-            SetTimer(h, 11, 1500, None); // refresh_if_changed
-            let (thumbs, size) = folders::default_view();
-            VIEW_SIZE.store(size, Relaxed);
-            THUMB_PX.store(thumb_px_for(size), Relaxed);
-            viewmode::size_set(size);
-            let himl = listing::pictures::create_imagelist(thumb(), thumb());
-            put(list, LVM_SETIMAGELIST, LVSIL_NORMAL as usize, himl);
-            sh::start_thumbs(h as isize);
-            THUMBS.store(thumbs, Relaxed);
-            compact::set(compact_marker().exists());
-            ui::checks::load();
-            load_show_hidden();
-            ST.with_borrow_mut(|st| { st.himl = himl; st.thumbs = thumbs; });
-            // the same columns, in the same order, as Explorer's details view
-            col(list, 0, t!("Имя", "Name", ar: "الاسم", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я", de: "Name", pl: "Nazwa"), ui::sc(360));
-            col(list, 1, t!("Дата изменения", "Date modified", ar: "تاريخ التعديل", ja: "更新日時", pt: "Data de modificação", zh: "修改日期", es: "Fecha de modificación", de: "Änderungsdatum", fr: "Date de modification", tr: "Değiştirilme tarihi", tw: "修改日期", uk: "Дата змінення", pl: "Data modyfikacji"), ui::sc(160));
-            col(list, 2, t!("Тип", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", tr: "Tür", tw: "類型", ko: "유형", uk: "Тип", pl: "Typ"), ui::sc(140));
-            col(list, 3, t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar"), ui::sc(96));
-            ui::style_browser_list(list, edit);
-            if single_click() { put(list, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_ONECLICKACTIVATE as usize, LVS_EX_ONECLICKACTIVATE as isize); }
-            preview::attach(list);
-            // the grouped icon view: a real list view (not LVS_OWNERDATA) because only that draws, folds and unfolds the
-            // system's own groups; it is shown instead of `list` while the folder is grouped by date in the icon view
-            glist = CreateWindowExW(0, w("SysListView32").as_ptr(), ptr::null(), WS_CHILD | LVS_ICON | LVS_EDITLABELS | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
-            put(glist, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, (LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER) as isize);
-            // own image list with `GROUP_HEAD_PAD` blank pixels above each picture (see pad_group)
-            let gl = listing::pictures::create_imagelist(thumb(), thumb() + ui::sc(GROUP_HEAD_PAD));
-            ghiml = gl;
-            put(glist, LVM_SETIMAGELIST, LVSIL_NORMAL as usize, gl);
-            put(glist, LVM_SETIMAGELIST, LVSIL_SMALL as usize, ui::small_icons()); // the system's own list, for "Small icons"
-            ui::style_browser_list(glist, edit);
-            if single_click() { put(glist, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_ONECLICKACTIVATE as usize, LVS_EX_ONECLICKACTIVATE as isize); }
-            preview::attach(glist);
-        }
+        SetWindowTheme(list, w("Explorer").as_ptr(), ptr::null()); // modern translucent selection instead of classic solid blue
+        apply_icon_size(list);
+        desktop::shadow::init();
+        // transparent background (the desktop paints it) and optional shadowed labels (ListviewShadow)
+        put(list, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_TRANSPARENTBKGND as usize, LVS_EX_TRANSPARENTBKGND as isize);
+        desktop::shadow::apply_desktop_shadow_style(list);
+        for msg in [LVM_SETBKCOLOR, LVM_SETTEXTBKCOLOR] { put(list, msg, 0, CLR_NONE); }
+        put(list, LVM_SETTEXTCOLOR, 0, 0x00FF_FFFF);
+        desk_alpha::attach(list);
+        reload_wall();
+        // like explorer's desktop: wallpaper apps look for a SHELLDLL_DefView under Progman
+        CreateWindowExW(WS_EX_LAYERED, w("SHELLDLL_DefView").as_ptr(), ptr::null(), WS_CHILD, 0, 0, 0, 0, h, 0 as _, inst, ptr::null());
+        watch_desktop(h as isize);
+        fences::start_hang_watchdog(h as isize); // dumps the process if the UI thread ever hangs
+        fences::load_and_show(h); // the saved fences appear with the desktop
+        slideshow::start();
+        SetTimer(h, 7, 2000, None); // live wallpaper on / off (desk::check_live)
         ST.with_borrow_mut(|st| { st.list = list; st.main_list = list; st.glist = glist; st.ghiml = ghiml; st.tab = tab; st.edit = edit; st.tabs = vec![Tab::new(PathBuf::new())]; });
-        if !desk() { details::init(h); }
-        if !desk() { ui::place_edit(tab); }
         clipcue::listen(h); // cut / copied files wait with a cue (#681)
         let _ = sh::register_drop(list as _, h as isize);
         if !glist.is_null() { let _ = sh::register_drop(glist as _, h as isize); }
-        if !desk() { let _ = sh::register_drop(ui::nav_window() as _, h as isize); } // drops onto the left pane's folders
-        if !desk() { let _ = sh::register_tab_drop(tab as _, h as isize); } // files dropped onto a tab go to its folder
-        if desk() && icons_hidden() { ShowWindow(list, SW_HIDE); }
+        if icons_hidden() { ShowWindow(list, SW_HIDE); }
         // OLE finds the parent through transparent list margins or the live desktop wallpaper.
         let _ = sh::register_drop(h as _, h as isize);
-        if desk() {
-            load(h, sh::desktop_dirs().into_iter().next().unwrap_or_default());
-            use windows::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Videos};
-            let mut dirs: Vec<PathBuf> = [&FOLDERID_Desktop, &FOLDERID_Downloads, &FOLDERID_Documents, &FOLDERID_Pictures, &FOLDERID_Music, &FOLDERID_Videos].iter().filter_map(|id| sh::known_dir(id)).collect();
-            dirs.extend(pins::load(&[]));
-            shellwin::register_resident(&dirs);
-            classic::start(h);
-        } else {
-            listing::start(h);
-        }
+        load(h, sh::desktop_dirs().into_iter().next().unwrap_or_default());
+        use windows::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Videos};
+        let mut dirs: Vec<PathBuf> = [&FOLDERID_Desktop, &FOLDERID_Downloads, &FOLDERID_Documents, &FOLDERID_Pictures, &FOLDERID_Music, &FOLDERID_Videos].iter().filter_map(|id| sh::known_dir(id)).collect();
+        dirs.extend(pins::load(&[]));
+        shellwin::register_resident(&dirs);
+        classic::start(h);
         0
 }
 
@@ -163,16 +108,16 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
             4 => nav(h, true),
             5 => nav(h, false),
             6 => { if let Some(p) = up_target(&cur_dir()) { go(h, p) } }
-            7 => { clear_shares(); forget_sizes(); rowicons::refresh_types(); thumbicons::clear_cache(); listing::pictures::clear_caches(); ui::nav_refresh(); if ui::recent() { show_recent(h) } else { reload_kept(h) } }
+            7 => { clear_shares(); forget_sizes(); rowicons::refresh_types(); thumbicons::clear_cache(); listing::pictures::clear_caches(); ui::nav_refresh(); reload_kept(h) }
             8 => viewmode::drop_down(h),
             9 => search_focus(),
             10..=14 => {
                 let (_, dir, paths) = selected();
                 match wp {
                     10 | 11 if !paths.is_empty() => copy_paths(h, &paths, wp == 10),
-                    12 if !no_folder(&dir) => paste_here(h, &dir),
-                    13 if !no_folder(&dir) && !in_zip() => batch_rename::start(h),
-                    14 if !paths.is_empty() && !in_zip() => if lp != 0 { delete_permanently(h, &paths); } else { delete_in_background(h, &paths); }
+                    12 => paste_here(h, &dir),
+                    13 => batch_rename::start(h),
+                    14 if !paths.is_empty() => if lp != 0 { delete_permanently(h, &paths); } else { delete_in_background(h, &paths); }
                     _ => {}
                 }
             }
@@ -199,11 +144,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 let next = next_scope(effective_scope(ui::search_scope(), &dir), &dir);
                 ui::set_search_scope(next);
                 let tab = ST.with_borrow(|st| st.tab);
-                if ui::asking() {
-                    update_search_hint();
-                    let edit = ST.with_borrow(|st| st.edit);
-                    unsafe { SetFocus(edit); }
-                } else if let Some(q) = ui::search_query() {
+                if let Some(q) = ui::search_query() {
                     search(h, &q);
                     ui::place_edit(tab);
                 }
@@ -237,7 +178,7 @@ pub(super) unsafe fn retry_rename(h: HWND) {
 /// so the list keeps its order and the selection. Only the row is repainted once the label box is gone (`WM_RENAMED`).
 unsafe fn renamed(h: HWND, old: &str, from: &Path, new: &str, dir: &Path, is_dir: bool) {
     // while the shell asks about a taken name, rows can move and another folder can open: go by folder and old name, never by the index
-    let row = ST.with_borrow(|st| if st.dir == dir { st.rows.iter().position(|r| !r.hdr && r.name == old) } else { None });
+    let row = ST.with_borrow(|st| if st.dir == dir { st.rows.iter().position(|r| r.name == old) } else { None });
     let Some(i) = row else { PostMessageW(h, WM_APP, 0, 0); return; };
     let stored = if Path::new(old).is_absolute() { from.with_file_name(new).to_string_lossy().into_owned() } else { new.to_string() };
     let ext = |n: &str| Path::new(n).extension().map(|e| e.to_string_lossy().to_lowercase());
@@ -265,7 +206,7 @@ unsafe fn renamed(h: HWND, old: &str, from: &Path, new: &str, dir: &Path, is_dir
 /// Shows the new name of row `i` after the rename box closed: the grouped icon list keeps its items' text outside
 /// the callback, the rest ask for the text themselves on the repaint caused by `LVM_REDRAWITEMS`.
 pub(super) unsafe fn show_renamed((i, name): (usize, String)) {
-    let (list, grouped) = ST.with_borrow(|st| (st.list, st.grouped_icons));
+    let (list, grouped) = ST.with_borrow(|st| (st.list, false));
     if !ST.with_borrow(|st| st.rows.get(i).is_some_and(|r| r.name == name)) { return; }
     if grouped {
         let name = shown_name(&name, false);

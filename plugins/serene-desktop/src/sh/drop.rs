@@ -41,14 +41,11 @@ impl DropT {
         }
         self.pin.set(false);
         let list = crate::ST.with_borrow(|st| st.list);
-        let i = if self.own == self.main && !crate::desk() {
-            if !background::over_list(self.main as _, list, p) { return None; }
-            -1 // card margins belong to the folder, not the nearest item
-        } else {
+        let i = {
             unsafe { ScreenToClient(list, &mut p); crate::desk_alpha::drop_row(list, p) }
         };
         let row = crate::ST.with_borrow(|st| {
-            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| !r.hdr && (r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name))))?;
+            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| (r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name))))?;
             let p = crate::exact::row_path(&st.dir, &r.name);
             Some(if r.name == crate::BIN { DropAt::Bin(p) } else if r.dir { DropAt::Folder(p) } else { DropAt::File(p) })
         });
@@ -56,10 +53,10 @@ impl DropT {
         let row = row.filter(|d| !self.dragged.borrow().iter().any(|p| p == d.path()));
         self.light(if row.is_some() { i } else { -1 });
         // nothing can be dropped into an archive, nor beside search hits: they are in many folders
-        if crate::in_zip() || (row.is_none() && crate::ui::searching()) { return None; }
+        if false { return None; }
         row.or_else(|| {
             let dir = crate::cur_dir();
-            (!crate::no_folder(&dir)).then_some(DropAt::Folder(dir))
+            (true).then_some(DropAt::Folder(dir))
         })
     }
 
@@ -75,7 +72,7 @@ impl DropT {
             crate::put(list, crate::LVM_SETITEMSTATE, row as usize, &it as *const _ as isize);
             crate::put(list, crate::LVM_REDRAWITEMS, row as usize, row);
         }
-        if crate::desk() { unsafe { crate::desk_alpha::request_render(list) }; }
+        unsafe { crate::desk_alpha::request_render(list) };
     }
 
     fn unlight(&self) {

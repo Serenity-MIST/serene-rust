@@ -142,7 +142,7 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
             None => { let mut pt = POINT::default(); GetCursorPos(&mut pt)?; pt }
         };
         let shift = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(0x10) < 0; // VK_SHIFT
-        let desktop = crate::desk();
+        let desktop = true;
         let themed = desktop;
         if target.is_portable() {
             return show_inline(hwnd, &target, extra, pt, shift, desktop, themed, undoable);

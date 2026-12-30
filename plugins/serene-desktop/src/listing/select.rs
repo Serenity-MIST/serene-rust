@@ -5,9 +5,9 @@ use crate::*;
 pub(crate) fn list_view(list: HWND, drives: bool) {
     let _g = ui::layout_guard(list);
     unsafe { ui::margin_dirty(list) };
-    let list_mode = viewmode::list() && !drives;
-    let icons = if list_mode { LV_VIEW_LIST } else if viewmode::small() && !drives { LV_VIEW_SMALLICON } else { LV_VIEW_ICON };
-    if ST.with_borrow(|st| st.grouped_icons) {
+    let list_mode = false;
+    let icons = if list_mode { LV_VIEW_LIST } else { LV_VIEW_ICON };
+    if ST.with_borrow(|st| false) {
         if put(list, LVM_GETVIEW, 0, 0) != icons as isize {
             put(list, LVM_SETVIEW, icons as usize, 0);
             ui::invalidate_heading_cache();
@@ -17,7 +17,7 @@ pub(crate) fn list_view(list: HWND, drives: bool) {
         return;
     }
     ui::drive_columns(list, drives);
-    let thumbs = ST.with_borrow(|st| st.thumbs);
+    let thumbs = ST.with_borrow(|st| false);
     if !(thumbs && drives) { unsafe { ui::drive_tiles::leave(list) }; }
     let mode = if thumbs { icons } else { LV_VIEW_DETAILS };
     if put(list, LVM_GETVIEW, 0, 0) != mode as isize {
@@ -57,12 +57,12 @@ pub(crate) fn small_columns(list: HWND) {
 pub(crate) fn selected() -> (HWND, PathBuf, Vec<PathBuf>) {
     ST.with_borrow(|st| {
         // Drive roots are destinations, not ordinary rows you can cut, rename or delete.
-        if this_pc(&st.dir) && !ui::searching() { return (st.list, st.dir.clone(), Vec::new()); }
+        if this_pc(&st.dir) { return (st.list, st.dir.clone(), Vec::new()); }
         let (mut sel, mut i) = (vec![], -1isize);
         loop {
             i = put(st.list, LVM_GETNEXTITEM, i as usize, LVNI_SELECTED as isize);
             let Some(r) = usize::try_from(i).ok().and_then(|i| st.rows.get(i)) else { break };
-            if !r.hdr && !is_special_row(&r.name) { sel.push(crate::exact::row_path(&st.dir, &r.name)); } // namespace rows and the home folder are not files to delete, copy or drag
+            if !is_special_row(&r.name) { sel.push(crate::exact::row_path(&st.dir, &r.name)); } // namespace rows and the home folder are not files to delete, copy or drag
         }
         (st.list, st.dir.clone(), sel)
     })
@@ -70,7 +70,7 @@ pub(crate) fn selected() -> (HWND, PathBuf, Vec<PathBuf>) {
 
 /// The paths of the selected rows, drives of This PC too.
 pub(crate) fn chosen() -> Vec<PathBuf> {
-    if !showing_drives() { return selected().2; }
+    return selected().2;
     let list = ST.with_borrow(|st| st.list);
     let next = |i: isize| Some(put(list, LVM_GETNEXTITEM, i as usize, LVNI_SELECTED as isize)).filter(|&i| i >= 0);
     std::iter::successors(next(-1), |&i| next(i)).filter_map(drive_at).collect()
@@ -82,7 +82,7 @@ pub(crate) fn rename_row(list: HWND) -> Option<usize> {
     loop {
         i = put(list, LVM_GETNEXTITEM, i as usize, LVNI_SELECTED as isize);
         let row = usize::try_from(i).ok()?;
-        if !ST.with_borrow(|st| st.rows.get(row).is_some_and(|r| r.hdr)) { return Some(row); }
+        if !ST.with_borrow(|st| st.rows.get(row).is_some_and(|r| false)) { return Some(row); }
     }
 }
 
@@ -90,7 +90,7 @@ pub(crate) fn rename_row(list: HWND) -> Option<usize> {
 pub(super) fn selection_indices(dir: &Path, rows: &[Row], paths: &[PathBuf]) -> Vec<usize> {
     if paths.is_empty() { return Vec::new(); }
     let wanted: std::collections::HashSet<_> = paths.iter().map(PathBuf::as_path).collect();
-    rows.iter().enumerate().filter(|(_, r)| !r.hdr && wanted.contains(crate::exact::row_path(dir, &r.name).as_path())).map(|(i, _)| i).collect()
+    rows.iter().enumerate().filter(|(_, r)| wanted.contains(crate::exact::row_path(dir, &r.name).as_path())).map(|(i, _)| i).collect()
 }
 
 /// Selects the rows whose full paths are in `paths` (as after a reload that cleared the selection) and scrolls the first

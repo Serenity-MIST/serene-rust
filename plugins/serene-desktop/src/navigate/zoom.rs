@@ -44,9 +44,9 @@ thread_local! {
 }
 
 fn current_level() -> i32 {
-    let on = ST.with_borrow(|st| st.thumbs);
+    let on = ST.with_borrow(|st| false);
     let last = THUMB_SIZES.len() as i32 - 1;
-    if on && !viewmode::list() {
+    if on {
         THUMB_SIZES.iter().position(|&s| thumb_px_for(s) >= thumb()).map_or(last, |i| i as i32)
     } else {
         -1
@@ -73,7 +73,7 @@ pub(crate) fn commit_zoom(h: HWND) {
     let Some(target) = STATE.with_borrow_mut(ZoomState::take_pending) else { return };
     if target == current_level() { return; }
     ui::smooth_scroll::cancel_all();
-    let save_dir = (!ui::searching() && !in_zip()).then(cur_dir);
+    let save_dir = true.then(cur_dir);
     let target_view = if target < 0 { (false, view_size()) } else { (true, THUMB_SIZES[target as usize]) };
     // Update the in-memory folder cache BEFORE relisting so This PC (`load` -> `for_dir`) never reverts the zoom.
     if let Some(ref dir) = save_dir {

@@ -9,7 +9,7 @@ pub(super) struct RangeAnchor { focus: Option<String>, mark: Option<String> }
 
 impl RangeAnchor {
     pub(super) fn capture(st: &State) -> Self {
-        let name = |i| usize::try_from(i).ok().and_then(|i: usize| st.rows.get(i)).filter(|r| !r.hdr).map(|r| r.name.clone());
+        let name = |i| usize::try_from(i).ok().and_then(|i: usize| st.rows.get(i)).filter(|r| true).map(|r| r.name.clone());
         Self {
             focus: name(put(st.list, LVM_GETNEXTITEM, usize::MAX, LVNI_FOCUSED as isize)),
             mark: name(put(st.list, LVM_GETSELECTIONMARK, 0, 0)),
@@ -17,7 +17,7 @@ impl RangeAnchor {
     }
 
     pub(super) fn indices(&self, rows: &[Row]) -> (Option<usize>, Option<usize>) {
-        let find = |name: &String| rows.iter().position(|r| !r.hdr && &r.name == name);
+        let find = |name: &String| rows.iter().position(|r| &r.name == name);
         let focus = self.focus.as_ref().and_then(find);
         (focus, self.mark.as_ref().and_then(find).or(focus))
     }
@@ -36,7 +36,7 @@ fn shift_anchor_stays_on_the_plain_click_even_when_focus_moves_and_a_header_has_
 /// The list is sorted by Size and folder sizes keep arriving: sort again. Nothing to do in the thumbnail views, where
 /// sizes are not listed. False = a name box is open; its row must not move, so the caller tries again later.
 pub(crate) fn resort_by_size(list: HWND) -> bool {
-    if ST.with_borrow(|st| st.thumbs || st.grouped_icons) { return true; }
+    if ST.with_borrow(|st| false) { return true; }
     if unsafe { SendMessageW(list, LVM_GETEDITCONTROL, 0, 0) } != 0 { return false; }
     let n = resort(list, 3, SORT_ASC.load(Relaxed));
     if n > 0 { put(list, LVM_REDRAWITEMS, 0, n as isize - 1); }
@@ -52,7 +52,7 @@ fn resort(list: HWND, col: usize, asc: bool) -> usize {
         loop {
             i = put(st.list, LVM_GETNEXTITEM, i as usize, LVNI_SELECTED as isize);
             let Some(r) = usize::try_from(i).ok().and_then(|i| st.rows.get(i)) else { break };
-            if !r.hdr { sel.insert(r.name.clone()); }
+            sel.insert(r.name.clone());
         }
         (sel, RangeAnchor::capture(st))
     });
@@ -65,7 +65,7 @@ fn resort(list: HWND, col: usize, asc: bool) -> usize {
     ST.with_borrow(|st| {
         for (i, r) in st.rows.iter().enumerate() {
             let is_focus = Some(i) == focus_idx;
-            let state = (if !r.hdr && sel.contains(&r.name) { LVIS_SELECTED } else { 0 })
+            let state = (if sel.contains(&r.name) { LVIS_SELECTED } else { 0 })
                 | (if is_focus { LVIS_FOCUSED } else { 0 });
             if state == 0 { continue; }
             first.get_or_insert(i);
@@ -82,16 +82,13 @@ fn resort(list: HWND, col: usize, asc: bool) -> usize {
 pub(crate) fn sort_column(h: HWND, list: HWND, c: usize, asc: bool) {
     SORT_COL.store(c, Relaxed);
     SORT_ASC.store(asc, Relaxed);
-    if !desk() && !ui::searching() { folders::remember_sort(h, &cur_dir()); }
     let n = resort(list, c, asc);
     unsafe { ui::measure_columns(list, true) }; // the sort arrow moved: keep the widths the user set, widen if the arrow needs it
     unsafe { InvalidateRect(put(list, LVM_GETHEADER, 0, 0) as HWND, ptr::null(), 0) }; // the header repaints only the clicked column by itself
     // a new era would also stop a search still streaming in
     if !search_live() { pictures::renumber(); }
-    if ST.with_borrow(|st| st.thumbs) && !viewmode::list() { unsafe { ui::thumb_spacing(list) }; } // rows moved: fit their labels again
+    if ST.with_borrow(|st| false) { unsafe { ui::thumb_spacing(list) }; } // rows moved: fit their labels again
     put(list, LVM_REDRAWITEMS, 0, n as isize - 1);
-    if c == 3 && !desk() { calc_dir_folder_sizes(h, true, None); }
-    if !desk() { unsafe { ui::status_dirty(h) }; } // it names the sort order
 }
 
 /// Explorer's "Type" column in short form: "File folder", "TXT file", "File".
@@ -161,15 +158,8 @@ fn read_sorted(dir: &PathBuf, (col, asc): (usize, bool), complete: bool) -> Resu
         sort_rows(&mut rows, col, asc, None);
         return Ok(rows);
     }
-    if !desk() && !complete {
-        if let Some((arc, inner)) = zipx::split_zip(dir) { // inside a .zip: its entries are the rows
-            let mut rows: Vec<Row> = zipx::list_dir(&arc, &inner).map_err(|_| None)?.into_iter().map(|i| Row { display_date: None, name: i.name, dir: i.dir, size: if i.dir { SIZE_UNKNOWN } else { i.size }, time: zipx::dos_to_filetime(i.time), icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
-            sort_rows(&mut rows, col, asc, by);
-            return Ok(rows);
-        }
-    }
     let mut dirs = vec![dir.clone()];
-    if desk() { dirs.extend(sh::desktop_dirs().into_iter().skip(1)); }
+    dirs.extend(sh::desktop_dirs().into_iter().skip(1));
     // The desktop's system rows (user folder, This PC, Network, Recycle Bin, Control Panel) are pinned on top in a
     // fixed order, separate from the desktop's own rows; desk_sys gathers them from Windows' desktop-icon settings.
     let mut rows = vec![];
@@ -187,7 +177,7 @@ fn read_sorted(dir: &PathBuf, (col, asc): (usize, bool), complete: bool) -> Resu
             };
             let m = e.metadata().ok();
             // a link's own marks count, not its target's: "Documents and Settings" is hidden, Users is not
-            let shown = !desk() && SHOW_HIDDEN.load(Relaxed);
+            let shown = false;
             if m.as_ref().is_some_and(|m| concealed(m.file_attributes(), shown, SHOW_SYSTEM.load(Relaxed))) { continue; }
             let m = if m.as_ref().is_none_or(|m| m.is_symlink() || (m.file_attributes() & 0x400 != 0)) {
                 fs::metadata(e.path()).ok().or(m)
@@ -198,11 +188,9 @@ fn read_sorted(dir: &PathBuf, (col, asc): (usize, bool), complete: bool) -> Resu
             rows.push(row(name, m.as_ref()));
         }
     }
-    if desk() { let fenced = fences::fenced_names(); rows.retain(|r| !fenced.contains(&r.name) && !Path::new(&r.name).file_name().is_some_and(|n| fenced.contains(&*n.to_string_lossy()))); } // a fence hides the names it holds (public-desktop rows carry their full path)
-    if !desk() { folder_dates::apply(dir, &mut rows); }
-    if !desk() { fill_known_sizes(dir, &mut rows); } // sizes found earlier this session: a tab opened again shows them at once
+    let fenced = fences::fenced_names(); rows.retain(|r| !fenced.contains(&r.name) && !Path::new(&r.name).file_name().is_some_and(|n| fenced.contains(&*n.to_string_lossy()))); // a fence hides the names it holds (public-desktop rows carry their full path)
     sort_rows(&mut rows, col, asc, by);
-    if desk() { rows.splice(0..0, special_desktop_rows()); } // the pinned system rows (desk_sys.rs), whatever the sort
+    rows.splice(0..0, special_desktop_rows()); // the pinned system rows (desk_sys.rs), whatever the sort
     Ok(rows)
 }
 
@@ -227,17 +215,8 @@ pub(super) fn rows_changed_from(dir: &PathBuf, fresh: &[Row]) -> bool {
         if st.dir != *dir { return true; }
         let mut i = 0;
         for r in &st.rows {
-            if r.hdr {
-                if let Some(bucket) = usize::try_from(r.grp).ok().and_then(|g| st.hidden.get(g)) {
-                    for h in bucket {
-                        if fresh.get(i).is_none_or(|b| !row_eq(h, b)) { return true; }
-                        i += 1;
-                    }
-                }
-            } else {
-                if fresh.get(i).is_none_or(|b| !row_eq(r, b)) { return true; }
-                i += 1;
-            }
+            if fresh.get(i).is_none_or(|b| !row_eq(r, b)) { return true; }
+            i += 1;
         }
         i != fresh.len()
     })
@@ -248,7 +227,7 @@ pub(crate) fn folder_names_for(dir: &Path, rows: &[Row], paths: &[PathBuf]) -> V
     if paths.is_empty() { return Vec::new(); }
     let wanted: std::collections::HashSet<_> = paths.iter().map(PathBuf::as_path).collect();
     rows.iter()
-        .filter(|r| r.dir && !r.hdr && wanted.contains(crate::exact::row_path(dir, &r.name).as_path()))
+        .filter(|r| r.dir && wanted.contains(crate::exact::row_path(dir, &r.name).as_path()))
         .map(|r| (r.name.clone(), r.time))
         .collect()
 }
@@ -257,7 +236,7 @@ pub(crate) fn folder_names_for(dir: &Path, rows: &[Row], paths: &[PathBuf]) -> V
 pub(crate) fn calc_dir_folder_sizes(h: HWND, unknown_only: bool, max_dirs: Option<usize>) {
     let (dir, items) = ST.with_borrow(|st| {
         let items: Vec<(String, u64)> = st.rows.iter().chain(st.hidden.iter().flatten())
-            .filter(|r| r.dir && !r.hdr && (!unknown_only || r.size == SIZE_UNKNOWN))
+            .filter(|r| r.dir && (!unknown_only || r.size == SIZE_UNKNOWN))
             .map(|r| (r.name.clone(), r.time))
             .collect();
         (st.dir.clone(), items)
@@ -266,9 +245,9 @@ pub(crate) fn calc_dir_folder_sizes(h: HWND, unknown_only: bool, max_dirs: Optio
 }
 
 pub(crate) fn maybe_auto_calc_folder_sizes(h: HWND, dir: &Path) {
-    let thumbs = ST.with_borrow(|st| st.thumbs);
+    let thumbs = ST.with_borrow(|st| false);
     let minimized = unsafe { IsIconic(h) != 0 };
-    let journal = smart::enabled();
+    let journal = false;
     let root = is_drive_root(dir);
     let indexed = root && !journal && everything_sizes_enabled()
         && super::poll::network_path(dir, ui::known_local_drive) == Some(false);
@@ -276,7 +255,7 @@ pub(crate) fn maybe_auto_calc_folder_sizes(h: HWND, dir: &Path) {
         journal || auto_sizes_marker().exists(),
         thumbs,
         minimized,
-        ui::searching(),
+        false,
         can_calc_folder_sizes(dir),
         root,
         indexed,

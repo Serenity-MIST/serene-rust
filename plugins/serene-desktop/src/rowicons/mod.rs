@@ -148,7 +148,7 @@ fn ask(a: Ask) -> bool {
 
 fn place(st: &mut State, f: &FoundRow) -> Option<usize> {
     if st.dir != f.dir { return None; }
-    let is = |r: &Row| !r.hdr && r.dir == f.is_dir && r.name == f.name;
+    let is = |r: &Row| r.dir == f.is_dir && r.name == f.name;
     let at = if st.rows.get(f.i).is_some_and(is) { Some(f.i) } else { st.rows.iter().position(is) };
     let row = match at { Some(i) => &mut st.rows[i], None => st.hidden.iter_mut().flatten().find(|r| is(r))? };
     if row.icon < 0 { row.icon = f.icon; }
@@ -157,10 +157,10 @@ fn place(st: &mut State, f: &FoundRow) -> Option<usize> {
 
 /// Updates ONLY the deduplicated visible waiting rows recorded in `TYPE_WAITERS` for one resolved extension.
 fn apply_type_waiters(st: &mut State, key: &str, icon: i32, rows: Vec<usize>, base: i32, before: &HashMap<String, i32>, dirty: &mut Vec<usize>) {
-    let thumbs_active = st.thumbs && !viewmode::compact_icon() && !icons_only::on();
+    let thumbs_active = false;
     for i in rows {
         let Some(r) = st.rows.get_mut(i) else { continue };
-        if r.hdr || r.dir || suffix(&r.name) != key { continue; }
+        if r.dir || suffix(&r.name) != key { continue; }
         let disk = needs_disk(&r.name, false);
         if !disk && r.icon < 0 { r.icon = icon; }
         if icon == base || (thumbs_active && r.thumb >= 0) { continue; }
@@ -201,7 +201,7 @@ pub(super) unsafe fn drain(h: HWND) {
             Found::Row(f) => {
                 if !wm::LISTING.is_live(f.era) || f.epoch != cur_gen { continue; }
                 ST.with_borrow_mut(|st| {
-                    let thumbs_active = st.thumbs && !viewmode::compact_icon() && !icons_only::on();
+                    let thumbs_active = false;
                     if let Some(i) = place(st, &f) && !(thumbs_active && st.rows[i].thumb >= 0) {
                         if cached_fallback(&f.name, f.is_dir).unwrap_or(-1) != f.icon { dirty.push(i); }
                     }
@@ -246,7 +246,7 @@ pub(super) fn before_load(same: bool) {
 }
 
 fn icons_by_name(st: &State, old: &HashMap<String, i32>) -> HashMap<String, i32> {
-    st.rows.iter().chain(st.hidden.iter().flatten()).filter(|r| !r.hdr && needs_disk(&r.name, r.dir))
+    st.rows.iter().chain(st.hidden.iter().flatten()).filter(|r| needs_disk(&r.name, r.dir))
         .filter_map(|r| Some((r.name.clone(), if r.icon >= 0 { r.icon } else { *old.get(&r.name)? }))).collect()
 }
 

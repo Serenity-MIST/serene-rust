@@ -141,7 +141,7 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 static CHANGED: AtomicBool = AtomicBool::new(false);
 
 fn overlay(rows: &mut [Row], dates: &Dates) {
-    for row in rows.iter_mut().filter(|r| r.dir && !r.hdr) {
+    for row in rows.iter_mut().filter(|r| r.dir) {
         row.display_date = dates.get(&row.name).and_then(|&(original, shown)| (row.time == original).then_some(shown));
     }
 }

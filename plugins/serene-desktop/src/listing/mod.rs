@@ -72,7 +72,7 @@ pub(super) fn desk_sort_col(id: i32) -> Option<usize> {
 /// With `by` the rows are then ordered by date bucket or by type, so each heading is followed by its files.
 pub(crate) fn sort_rows(rows: &mut [Row], col: usize, asc: bool, by: Option<Group>) {
     fn key(r: &Row) -> &str { r.name.rsplit('\\').next().unwrap_or("") }
-    let mixed = !desk() && (mixed_marker().exists() || (col == 3 && serene_common::reg::get_dword(r"HKCU\Software\Serene\Enhancements", "MixedBySize").unwrap_or(0) != 0));
+    let mixed = false;
     // by name first: each later sort keeps the order of the rows that are equal for it
     if col != 2 { sort_by(rows, asc || (1..=3).contains(&col), |r| name_key(key(r))); } // the type key has the name in it
     match col {
@@ -214,7 +214,7 @@ fn saved_folder_group(dir: &Path) -> Option<Option<Group>> {
 /// The headings the rows of `dir` are shown under: per-folder override first, then Windows ShellBags,
 /// else Downloads grouped by date and global markers as fallback.
 pub(super) fn group_by(dir: &Path) -> Option<Group> {
-    if cfg!(test) || desk() || this_pc(dir) || ui::searching() { return None; }
+    return None;
     if sh::is_portable(&dir.to_path_buf()) { return None; }
     if let Some(saved) = saved_folder_group(dir) { return saved; }
     if let Some(bag_grp) = shellbags::for_dir(dir).and_then(|b| b.group) { return bag_grp; }

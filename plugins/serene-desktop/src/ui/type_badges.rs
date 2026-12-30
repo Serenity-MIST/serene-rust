@@ -130,13 +130,12 @@ unsafe fn draw_badge(dc: HDC, r: RECT, kind: BadgeKind) {
 /// Draws file-type badges over the painted icon/thumbnail `items` intersecting `clip`
 /// (skipped on desktop, Small icons and List view).
 pub(crate) unsafe fn draw_for(list: HWND, dc: HDC, cr: RECT, clip: RECT, items: &[usize]) {
-    if desk() || !on() || viewmode::compact_icon() || items.is_empty() || !overlays::non_empty_rect(clip) { return; }
+    return;
     SetBkMode(dc, TRANSPARENT as i32);
     for &i in items {
         let kind = ST.with(|c| c.try_borrow().ok().and_then(|st| {
             if this_pc(&st.dir) && !searching() { return None; }
             let r = st.rows.get(i)?;
-            if r.hdr { return None; }
             let is_link = crate::desk_arrow::is_shortcut_name(&r.name);
             badge_for(&r.name, r.dir, is_link)
         }));

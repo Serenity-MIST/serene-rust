@@ -40,24 +40,9 @@ unsafe fn try_shell_bg(h: HWND, dir: &Path, desktop: bool, at: Option<POINT>) ->
 #[allow(unsafe_op_in_unsafe_fn)]
 pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let dir = cur_dir();
-    if this_pc(&dir) {
-        let menu = CreatePopupMenu();
-        menu::item(menu, 1, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        let views = CreatePopupMenu();
-        viewmode::append(views);
-        menu::submenu(menu, "\u{E890}", viewmode::title(), views);
-        start_dir::append(menu, &dir);
-        match menu::track(h, menu) as usize {
-            0 => {}
-            1 => { ui::nav_refresh(); reload_kept(h); }
-            id if (start_dir::FIRST..=start_dir::LAST).contains(&id) => start_dir::pick(h, id, &dir),
-            id => viewmode::pick(h, id),
-        }
-        return;
-    }
-    let real_dir = is_real_folder_bg(&dir, ui::searching());
+    let real_dir = is_real_folder_bg(&dir, false);
     let from_right_click = at.is_some();
-    if use_shell_bg(desk(), full_menu_marker().exists(), from_right_click, real_dir) && try_shell_bg(h, &dir, desk(), at) {
+    if use_shell_bg(true, full_menu_marker().exists(), from_right_click, real_dir) && try_shell_bg(h, &dir, true, at) {
         return;
     }
     let menu_at = at.or_else(|| { let mut pt = POINT::default(); GetCursorPos(&mut pt); Some(pt) });
@@ -73,7 +58,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     // Nothing usable on the clipboard: omit the paste rows instead of leaving dead grey entries at the top.
     if sh::can_paste() { menu::item(m, 3, "\u{E77F}", paste_lbl, false); }
     // Explorer's "Paste shortcut": a .lnk to each copied file or folder, right under Paste
-    if sh::can_paste_link() && !in_zip() { menu::item(m, 48, "\u{E71B}", paste_shortcut_label(), false); }
+    if sh::can_paste_link() { menu::item(m, 48, "\u{E71B}", paste_shortcut_label(), false); }
     super::undo::menu::append(m);
     if console_dir(&cur_dir()) {
         let term = CreatePopupMenu();
@@ -85,118 +70,67 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         menu::submenu(m, "\u{E756}", t!("Терминал", "Terminal", ar: "الوحدة الطرفية", ja: "ターミナル", pt: "Terminal", zh: "在终端中打开", es: "Terminal", de: "Terminal", fr: "Terminal", tr: "Terminal", tw: "在終端機中開啟", uk: "Термінал", pl: "Terminal"), term);
     }
     menu::sep(m);
-    if !desk() {
-        let sort = CreatePopupMenu();
-        let (col, asc) = (SORT_COL.load(Relaxed), SORT_ASC.load(Relaxed));
-        // columns of sort_rows: 0 name, 1 modified, 2 type, 3 size
-        let cols = [
-            (0usize, "\u{E8D2}", t!("По имени", "Name", ar: "الاسم", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", uk: "За назвою", de: "Name", pl: "Nazwa")),
-            (1, "\u{E787}", t!("По дате изменения", "Date modified", ar: "تاريخ التعديل", ja: "更新日時", pt: "Data de modificação", zh: "修改日期", es: "Fecha de modificación", de: "Änderungsdatum", fr: "Date de modification", tr: "Değiştirilme tarihi", tw: "修改日期", uk: "За датою зміни", pl: "Data modyfikacji")),
-            (2, "\u{E7C3}", t!("По типу", "Type", ar: "النوع", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", tr: "Tür", tw: "類型", uk: "За типом", pl: "Typ")),
-            (3, "\u{E9D9}", t!("По размеру", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", uk: "За розміром", pl: "Rozmiar")),
-        ];
-        for (c, glyph, lbl) in cols { menu::item(sort, 20 + c, glyph, lbl, col == c); }
-        menu::sep(sort);
-        menu::item(sort, 30, "\u{E74A}", t!("По возрастанию", "Ascending", ar: "تصاعدي", ja: "昇順", pt: "Crescente", zh: "升序", es: "Ascendente", de: "Aufsteigend", fr: "Croissant", tr: "Artan", tw: "遞增", uk: "За зростанням", pl: "Rosnąco"), asc);
-        menu::item(sort, 31, "\u{E74B}", t!("По убыванию", "Descending", ar: "تنازلي", ja: "降順", pt: "Decrescente", zh: "降序", es: "Descendente", de: "Absteigend", fr: "Décroissant", tr: "Azalan", tw: "遞減", uk: "За спаданням", pl: "Malejąco"), !asc);
-        menu::sep(sort);
-        menu::item(sort, 14, "\u{E8B7}", t!("Папки сверху", "Folders first", ar: "المجلدات أولًا", ja: "フォルダーを先頭に表示", pt: "Pastas primeiro", zh: "文件夹优先", es: "Carpetas primero", de: "Ordner zuerst", fr: "Dossiers en premier", tr: "Önce klasörler", tw: "資料夾優先", uk: "Теки зверху", pl: "Najpierw foldery"), !mixed_marker().exists());
-        if !ui::searching() && !this_pc(&cur_dir()) {
-            menu::item(sort, 65, "\u{E8B3}", t!("Так во всех папках", "Use this order in all folders", ar: "استخدام هذا الترتيب في كل المجلدات", ja: "すべてのフォルダーに適用", pt: "Usar esta ordem em todas as pastas", zh: "应用到所有文件夹", cs: "Použít ve všech složkách", es: "Usar este orden en todas las carpetas", de: "Diese Sortierung für alle Ordner", fr: "Utiliser ce tri dans tous les dossiers", tr: "Tüm klasörlerde bu sıralamayı kullan", tw: "套用到所有資料夾", ko: "모든 폴더에 적용", uk: "Так в усіх теках", pl: "Użyj tej kolejności we wszystkich folderach"), false);
-        }
-        let views = CreatePopupMenu();
-        viewmode::append(views);
-        menu::submenu(m, "\u{E890}", viewmode::title(), views);
-        menu::submenu(m, "\u{E8CB}", t!("Сортировка", "Sort by", ar: "فرز حسب", ja: "並べ替え", pt: "Classificar por", zh: "排序方式", es: "Ordenar por", de: "Sortieren nach", fr: "Trier par", tr: "Sırala", tw: "排序方式", uk: "Сортування", pl: "Sortuj według"), sort);
-        selmenu::append(m);
-        menu::item(m, 15, "\u{E91B}", t!("Предпросмотр при наведении", "Preview on hover", ar: "معاينة عند التمرير", ja: "ポイントしてプレビュー", pt: "Pré-visualizar ao passar o mouse", zh: "悬停预览", es: "Vista previa al pasar el ratón", de: "Vorschau beim Zeigen", fr: "Aperçu au survol", tr: "Üzerine gelince önizle", tw: "滑鼠游標停留時預覽", uk: "Попередній перегляд при наведенні", pl: "Podgląd po najechaniu"), !preview::is_off());
-        // the same switch as Ctrl+H, here because nobody finds the shortcut (#264)
-        menu::item(m, 16, "\u{E7B3}", t!("Скрытые элементы", "Hidden items", ar: "العناصر المخفية", ja: "隠しファイル", pt: "Itens ocultos", zh: "隐藏的项目", es: "Elementos ocultos", de: "Ausgeblendete Elemente", fr: "Éléments masqués", tr: "Gizli öğeler", tw: "隱藏的項目", uk: "Приховані елементи", pl: "Ukryte elementy"), SHOW_HIDDEN.load(Relaxed));
-        if SHOW_HIDDEN.load(Relaxed) {
-            menu::item(m, 66, "\u{E72E}", t!("Защищённые системные файлы", "Protected operating system files", ar: "ملفات نظام التشغيل المحمية", ja: "保護されたオペレーティング システム ファイル", pt: "Arquivos protegidos do sistema operacional", zh: "受保护的操作系统文件", cs: "Chráněné soubory operačního systému", es: "Archivos protegidos del sistema operativo", de: "Geschützte Systemdateien", fr: "Fichiers protégés du système d’exploitation", tr: "Korunan işletim sistemi dosyaları", tw: "受保護的作業系統檔案", ko: "보호된 운영 체제 파일", uk: "Захищені системні файли", pl: "Chronione pliki systemu operacyjnego"), SHOW_SYSTEM.load(Relaxed));
-        }
-        menu::item(m, 13, "\u{E81C}", t!("Группировать по дате", "Group by date", ar: "تجميع حسب التاريخ", ja: "日付でグループ化", pt: "Agrupar por data", zh: "按日期分组", es: "Agrupar por fecha", de: "Nach Datum gruppieren", fr: "Grouper par date", tr: "Tarihe göre grupla", tw: "依日期分組", uk: "Групувати за датою", pl: "Grupuj według daty"), group_by(&cur_dir()) == Some(Group::Date));
-        menu::item(m, 58, "\u{E7C3}", t!("Группировать по типу", "Group by type", ar: "تجميع حسب النوع", ja: "種類でグループ化", pt: "Agrupar por tipo", zh: "按类型分组", es: "Agrupar por tipo", de: "Nach Typ gruppieren", fr: "Grouper par type", tr: "Türe göre grupla", tw: "依類型分組", ko: "유형별로 그룹화", uk: "Групувати за типом", pl: "Grupuj według typu"), group_by(&cur_dir()) == Some(Group::Type));
-        menu::item(m, 32, "\u{E737}", t!("Все папки в одном окне", "All folders in one window", ar: "كل المجلدات في نافذة واحدة", ja: "すべてのフォルダーを 1 つのウィンドウで", pt: "Todas as pastas em uma janela", zh: "所有文件夹使用同一窗口", es: "Todas las carpetas en una ventana", de: "Alle Ordner in einem Fenster", fr: "Tous les dossiers dans une seule fenêtre", tr: "Tüm klasörler tek pencerede", tw: "所有資料夾使用同一視窗", uk: "Усі теки в одному вікні", pl: "Wszystkie foldery w jednym oknie"), single_marker().exists());
-        start_dir::append(m, &cur_dir());
-        smart::add_menu(m);
-        if !smart::enabled() {
-            menu::item(m, 47, "\u{E9D9}", t!("Автовычисление размеров папок", "Auto-calculate folder sizes", ar: "حساب أحجام المجلدات تلقائيًا", ja: "フォルダーサイズを自動計算", pt: "Calcular tamanho das pastas automaticamente", zh: "自动计算文件夹大小", es: "Calcular tamaño de carpetas automáticamente", de: "Ordnergrößen automatisch berechnen", fr: "Calculer automatiquement la taille des dossiers", tr: "Klasör boyutlarını otomatik hesapla", tw: "自動計算資料夾大小", ko: "폴더 크기 자동 계산", cs: "Automaticky počítat velikost složek", uk: "Автоматично обчислювати розміри тек", pl: "Automatycznie obliczaj rozmiary folderów"), auto_sizes_marker().exists());
-        }
-        menu::item(m, 49, "\u{E8B7}", t!("Открывать .zip файлы приложением по умолчанию", "Open .zip files with the default app", ar: "فتح ملفات .zip بالتطبيق الافتراضي", ja: ".zip ファイルを既定のアプリで開く", pt: "Abrir arquivos .zip com o aplicativo padrão", zh: "使用默认应用打开 .zip 文件", cs: "Otevírat soubory .zip ve výchozí aplikaci", es: "Abrir archivos .zip con la aplicación predeterminada", de: ".zip-Dateien mit der Standard-App öffnen", fr: "Ouvrir les fichiers .zip avec l’application par défaut", tr: ".zip dosyalarını varsayılan uygulamayla aç", tw: "使用預設應用程式開啟 .zip 檔案", ko: "기본 앱으로 .zip 파일 열기", uk: "Відкривати .zip файли програмою за замовчуванням", pl: "Otwieraj pliki .zip w domyślnej aplikacji"), zip_default_app());
-        menu::item(m, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
-        menu::item(m, 70, "\u{E74D}", ask_delete::permanent_default_label(), ask_delete::permanent_default_yes());
-        menu::item(m, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
-        menu::sep(m);
-        if can_calc_folder_sizes(&cur_dir()) && ST.with_borrow(|st| st.rows.iter().chain(st.hidden.iter().flatten()).any(|r| r.dir && !r.hdr)) {
-            menu::item(m, 46, "\u{E9D9}", calc_all_sizes_label(), false);
-        }
-        menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
-        if real_dir { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }
-    } else {
-        let sort = CreatePopupMenu();
-        menu::item(sort, 8, "\u{E8D2}", t!("Упорядочить значки по имени", "Sort icons by name", ar: "فرز الرموز حسب الاسم", ja: "名前順にアイコンを並べ替え", pt: "Classificar ícones por nome", zh: "按名称排列图标", es: "Ordenar íconos por nombre", de: "Symbole nach Name sortieren", fr: "Trier les icônes par nom", tr: "Simgeleri ada göre sırala", tw: "依名稱排列圖示", uk: "Упорядкувати значки за назвою", pl: "Sortuj ikony według nazwy"), false);
-        menu::item(sort, 9, "\u{E787}", t!("Упорядочить значки по дате", "Sort icons by date", ar: "فرز الرموز حسب التاريخ", ja: "日付順にアイコンを並べ替え", pt: "Classificar ícones por data", zh: "按日期排列图标", es: "Ordenar íconos por fecha", de: "Symbole nach Datum sortieren", fr: "Trier les icônes par date", tr: "Simgeleri tarihe göre sırala", tw: "依日期排列圖示", uk: "Упорядкувати значки за датою", pl: "Sortuj ikony według daty"), false);
-        menu::item(sort, 12, "\u{E7C3}", t!("Упорядочить значки по типу", "Sort icons by type", ar: "فرز الرموز حسب النوع", ja: "種類順にアイコンを並べ替え", pt: "Classificar ícones por tipo", zh: "按类型排列图标", cs: "Seřadit ikony podle typu", es: "Ordenar íconos por tipo", de: "Symbole nach Typ sortieren", fr: "Trier les icônes par type", tr: "Simgeleri türe göre sırala", tw: "依類型排列圖示", ko: "종류별로 아이콘 정렬", uk: "Упорядкувати значки за типом", pl: "Sortuj ikony według typu"), false);
-        menu::item(sort, 10, "\u{E9D9}", t!("Упорядочить значки по размеру", "Sort icons by size", ar: "فرز الرموز حسب الحجم", ja: "サイズ順にアイコンを並べ替え", pt: "Classificar ícones por tamanho", zh: "按大小排列图标", es: "Ordenar íconos por tamaño", de: "Symbole nach Größe sortieren", fr: "Trier les icônes par taille", tr: "Simgeleri boyuta göre sırala", tw: "依大小排列圖示", uk: "Упорядкувати значки за розміром", pl: "Sortuj ikony według rozmiaru"), false);
-        menu::submenu(m, "\u{E8CB}", t!("Сортировка", "Sort by", ar: "فرز حسب", ja: "並べ替え", pt: "Classificar por", zh: "排序方式", es: "Ordenar por", de: "Sortieren nach", fr: "Trier par", tr: "Sırala", tw: "排序方式", uk: "Сортування", pl: "Sortuj według"), sort);
-        let view = CreatePopupMenu();
-        let sizes = CreatePopupMenu();
-        // Explorer's three names, plus the step between that only we have
-        for (id, size, name) in [(43usize, 125, Some(viewmode::large_label())), (42, 100, Some(viewmode::medium_label())), (41, 85, None), (40, 75, Some(viewmode::small_label()))] {
-            menu::item(sizes, id, "\u{E8A9}", &name.map_or_else(|| format!("{size}%"), |n| format!("{n} ({size}%)")), desktop_scale() == size);
-        }
-        menu::submenu(view, "\u{E8A9}", t!("Размер значков рабочего стола", "Desktop icon size", ar: "حجم رموز سطح المكتب", ja: "デスクトップ アイコンのサイズ", pt: "Tamanho dos ícones da área de trabalho", zh: "桌面图标大小", es: "Tamaño de los iconos del escritorio", de: "Größe der Desktopsymbole", fr: "Taille des icônes du bureau", tr: "Masaüstü simge boyutu", tw: "桌面圖示大小", uk: "Розмір значків робочого стола", pl: "Rozmiar ikon pulpitu"), sizes);
-        let labels = CreatePopupMenu();
-        for (id, size, name) in [
-            (62usize, 125, t!("Крупный", "Large", ar: "كبير", ja: "大", pt: "Grande", zh: "大", cs: "Velká", es: "Grande", de: "Groß", fr: "Grande", tr: "Büyük", tw: "大", ko: "크게", uk: "Великий", pl: "Duży")),
-            (61, 100, t!("Обычный", "Normal", ar: "عادي", ja: "標準", pt: "Normal", zh: "正常", cs: "Normální", es: "Normal", de: "Normal", fr: "Normale", tr: "Normal", tw: "標準", ko: "보통", uk: "Звичайний", pl: "Normalny")),
-            (60, 85, t!("Мелкий", "Small", ar: "صغير", ja: "小", pt: "Pequeno", zh: "小", cs: "Malá", es: "Pequeño", de: "Klein", fr: "Petite", tr: "Küçük", tw: "小", ko: "작게", uk: "Дрібний", pl: "Mały")),
-        ] {
-            menu::item(labels, id, "\u{E8D2}", name, desktop_label_size() == size);
-        }
-        menu::submenu(view, "\u{E8D2}", t!("Размер подписей значков", "Icon label size", ar: "حجم تسمية الرمز", ja: "アイコン名の文字サイズ", pt: "Tamanho do texto dos ícones", zh: "图标文字大小", cs: "Velikost popisků ikon", es: "Tamaño del texto de los iconos", de: "Größe der Symbolbeschriftung", fr: "Taille du texte des icônes", tr: "Simge yazısı boyutu", tw: "圖示文字大小", ko: "아이콘 글자 크기", uk: "Розмір підписів значків", pl: "Rozmiar podpisów ikon"), labels);
-        menu::item(view, 71, "\u{E8AC}", names::names_label(), names::names_shown());
-        if !names::names_shown() {
-            let gaps = CreatePopupMenu();
-            for (i, name) in names::gap_names().into_iter().enumerate() {
-                menu::item(gaps, 72 + i, "\u{E8A9}", name, names::gap() == names::GAPS[i]);
-            }
-            menu::submenu(view, "\u{E8A9}", names::gap_label(), gaps);
-        }
-        menu::item(view, 67, "\u{E8D2}", super::shadow::label(), super::shadow::desktop_label_shadows());
-        menu::item(view, 11, "\u{E80A}", t!("Выровнять значки", "Arrange icons", ar: "ترتيب الرموز", ja: "アイコンの整列", pt: "Alinhar ícones", zh: "排列图标", es: "Organizar íconos", de: "Symbole anordnen", fr: "Organiser les icônes", tr: "Simgeleri düzenle", tw: "排列圖示", uk: "Упорядкувати значки", pl: "Rozmieść ikony"), false);
-        menu::item(view, 69, "\u{E8CB}", t!("Динамическая автосортировка", "Dynamic auto-sort", de: "Dynamische automatische Sortierung", es: "Orden automático dinámico", zh: "动态自动排序", tw: "動態自動排序", pl: "Dynamiczne sortowanie automatyczne"), desk::autosort::enabled());
-        let lbl = if icons_hidden() { t!("Показать значки рабочего стола", "Show desktop icons", ar: "إظهار رموز سطح المكتب", ja: "デスクトップ アイコンを表示", pt: "Mostrar ícones da área de trabalho", zh: "显示桌面图标", es: "Mostrar íconos del escritorio", de: "Desktopsymbole anzeigen", fr: "Afficher les icônes du bureau", tr: "Masaüstü simgelerini göster", tw: "顯示桌面圖示", uk: "Показувати значки робочого стола", pl: "Pokaż ikony pulpitu") } else { t!("Скрыть значки рабочего стола", "Hide desktop icons", ar: "إخفاء رموز سطح المكتب", ja: "デスクトップ アイコンを非表示", pt: "Ocultar ícones da área de trabalho", zh: "隐藏桌面图标", es: "Ocultar íconos del escritorio", de: "Desktopsymbole ausblenden", fr: "Masquer les icônes du bureau", tr: "Masaüstü simgelerini gizle", tw: "隱藏桌面圖示", uk: "Приховати значки робочого стола", pl: "Ukryj ikony pulpitu") };
-        menu::item(view, 7, "\u{E7B3}", lbl, false);
-        menu::item(view, 45, "\u{E74D}", t!("Показать корзину", "Show Recycle Bin", ar: "إظهار سلة المحذوفات", ja: "ごみ箱を表示", pt: "Mostrar Lixeira", zh: "显示回收站", es: "Mostrar Papelera de reciclaje", de: "Papierkorb anzeigen", fr: "Afficher la Corbeille", tr: "Geri Dönüşüm Kutusu'nu göster", tw: "顯示資源回收筒", ko: "휴지통 표시", uk: "Показати Кошик", pl: "Pokaż Kosz"), bin_shown());
-        menu::item(view, 68, "\u{E7F4}", t!("Показать системные значки", "Show system icons", ja: "システム アイコンを表示", pt: "Mostrar ícones do sistema", zh: "显示系统图标", es: "Mostrar iconos del sistema", de: "Systemsymbole anzeigen", fr: "Afficher les icônes système", tr: "Sistem simgelerini göster", tw: "顯示系統圖示", ko: "시스템 아이콘 표시", uk: "Показати системні значки", pl: "Pokaż ikony systemowe"), system_icons_shown());
-        menu::item(view, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
-        menu::item(view, 70, "\u{E74D}", ask_delete::permanent_default_label(), ask_delete::permanent_default_yes());
-        menu::item(view, viewmode::ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
-        menu::item(view, viewmode::SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
-        let program = folder_program();
-        menu::item(view, 64, "\u{E8B7}", &folder_program_label(program.as_deref()), program.is_some());
-        menu::item(view, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
-        menu::submenu(m, "\u{E890}", t!("Просмотр", "View", ar: "عرض", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", uk: "Перегляд", pl: "Widok"), view);
-        layouts_menu.append(m, layouts::Store::local());
-        apps.append(m);
-        menu::sep(m);
-        menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
-        menu::sep(m);
-        menu::item(m, 56, "\u{E710}", t!("Создать группу", "New fence", ja: "フェンスを新規作成", pt: "Nova cerca", zh: "新建收纳格", es: "Nueva valla", de: "Neuer Fence", fr: "Nouvelle fence", tr: "Yeni çit", tw: "新建收納格", ko: "새 펜스", uk: "Новий фенс", pl: "Nowa zagroda"), false);
-        menu::sep(m);
-        menu::item(m, 35, "\u{E7F4}", t!("Параметры экрана", "Display settings", ar: "إعدادات العرض", ja: "ディスプレイ設定", pt: "Configurações de exibição", zh: "显示设置", es: "Configuración de pantalla", de: "Anzeigeeinstellungen", fr: "Paramètres d’affichage", tr: "Ekran ayarları", tw: "顯示設定", uk: "Параметри екрана", pl: "Ustawienia ekranu"), false);
-        menu::item(m, 36, "\u{E771}", t!("Персонализация", "Personalize", ar: "إضفاء طابع شخصي", ja: "個人用設定", pt: "Personalizar", zh: "个性化", es: "Personalizar", de: "Anpassen", fr: "Personnaliser", tr: "Kişiselleştir", tw: "個人化", uk: "Персоналізація", pl: "Personalizuj"), false);
+    let sort = CreatePopupMenu();
+    menu::item(sort, 8, "\u{E8D2}", t!("Упорядочить значки по имени", "Sort icons by name", ar: "فرز الرموز حسب الاسم", ja: "名前順にアイコンを並べ替え", pt: "Classificar ícones por nome", zh: "按名称排列图标", es: "Ordenar íconos por nombre", de: "Symbole nach Name sortieren", fr: "Trier les icônes par nom", tr: "Simgeleri ada göre sırala", tw: "依名稱排列圖示", uk: "Упорядкувати значки за назвою", pl: "Sortuj ikony według nazwy"), false);
+    menu::item(sort, 9, "\u{E787}", t!("Упорядочить значки по дате", "Sort icons by date", ar: "فرز الرموز حسب التاريخ", ja: "日付順にアイコンを並べ替え", pt: "Classificar ícones por data", zh: "按日期排列图标", es: "Ordenar íconos por fecha", de: "Symbole nach Datum sortieren", fr: "Trier les icônes par date", tr: "Simgeleri tarihe göre sırala", tw: "依日期排列圖示", uk: "Упорядкувати значки за датою", pl: "Sortuj ikony według daty"), false);
+    menu::item(sort, 12, "\u{E7C3}", t!("Упорядочить значки по типу", "Sort icons by type", ar: "فرز الرموز حسب النوع", ja: "種類順にアイコンを並べ替え", pt: "Classificar ícones por tipo", zh: "按类型排列图标", cs: "Seřadit ikony podle typu", es: "Ordenar íconos por tipo", de: "Symbole nach Typ sortieren", fr: "Trier les icônes par type", tr: "Simgeleri türe göre sırala", tw: "依類型排列圖示", ko: "종류별로 아이콘 정렬", uk: "Упорядкувати значки за типом", pl: "Sortuj ikony według typu"), false);
+    menu::item(sort, 10, "\u{E9D9}", t!("Упорядочить значки по размеру", "Sort icons by size", ar: "فرز الرموز حسب الحجم", ja: "サイズ順にアイコンを並べ替え", pt: "Classificar ícones por tamanho", zh: "按大小排列图标", es: "Ordenar íconos por tamaño", de: "Symbole nach Größe sortieren", fr: "Trier les icônes par taille", tr: "Simgeleri boyuta göre sırala", tw: "依大小排列圖示", uk: "Упорядкувати значки за розміром", pl: "Sortuj ikony według rozmiaru"), false);
+    menu::submenu(m, "\u{E8CB}", t!("Сортировка", "Sort by", ar: "فرز حسب", ja: "並べ替え", pt: "Classificar por", zh: "排序方式", es: "Ordenar por", de: "Sortieren nach", fr: "Trier par", tr: "Sırala", tw: "排序方式", uk: "Сортування", pl: "Sortuj według"), sort);
+    let view = CreatePopupMenu();
+    let sizes = CreatePopupMenu();
+    // Explorer's three names, plus the step between that only we have
+    for (id, size, name) in [(43usize, 125, Some(viewmode::large_label())), (42, 100, Some(viewmode::medium_label())), (41, 85, None), (40, 75, Some(viewmode::small_label()))] {
+        menu::item(sizes, id, "\u{E8A9}", &name.map_or_else(|| format!("{size}%"), |n| format!("{n} ({size}%)")), desktop_scale() == size);
     }
+    menu::submenu(view, "\u{E8A9}", t!("Размер значков рабочего стола", "Desktop icon size", ar: "حجم رموز سطح المكتب", ja: "デスクトップ アイコンのサイズ", pt: "Tamanho dos ícones da área de trabalho", zh: "桌面图标大小", es: "Tamaño de los iconos del escritorio", de: "Größe der Desktopsymbole", fr: "Taille des icônes du bureau", tr: "Masaüstü simge boyutu", tw: "桌面圖示大小", uk: "Розмір значків робочого стола", pl: "Rozmiar ikon pulpitu"), sizes);
+    let labels = CreatePopupMenu();
+    for (id, size, name) in [
+        (62usize, 125, t!("Крупный", "Large", ar: "كبير", ja: "大", pt: "Grande", zh: "大", cs: "Velká", es: "Grande", de: "Groß", fr: "Grande", tr: "Büyük", tw: "大", ko: "크게", uk: "Великий", pl: "Duży")),
+        (61, 100, t!("Обычный", "Normal", ar: "عادي", ja: "標準", pt: "Normal", zh: "正常", cs: "Normální", es: "Normal", de: "Normal", fr: "Normale", tr: "Normal", tw: "標準", ko: "보통", uk: "Звичайний", pl: "Normalny")),
+        (60, 85, t!("Мелкий", "Small", ar: "صغير", ja: "小", pt: "Pequeno", zh: "小", cs: "Malá", es: "Pequeño", de: "Klein", fr: "Petite", tr: "Küçük", tw: "小", ko: "작게", uk: "Дрібний", pl: "Mały")),
+    ] {
+        menu::item(labels, id, "\u{E8D2}", name, desktop_label_size() == size);
+    }
+    menu::submenu(view, "\u{E8D2}", t!("Размер подписей значков", "Icon label size", ar: "حجم تسمية الرمز", ja: "アイコン名の文字サイズ", pt: "Tamanho do texto dos ícones", zh: "图标文字大小", cs: "Velikost popisků ikon", es: "Tamaño del texto de los iconos", de: "Größe der Symbolbeschriftung", fr: "Taille du texte des icônes", tr: "Simge yazısı boyutu", tw: "圖示文字大小", ko: "아이콘 글자 크기", uk: "Розмір підписів значків", pl: "Rozmiar podpisów ikon"), labels);
+    menu::item(view, 71, "\u{E8AC}", names::names_label(), names::names_shown());
+    if !names::names_shown() {
+        let gaps = CreatePopupMenu();
+        for (i, name) in names::gap_names().into_iter().enumerate() {
+            menu::item(gaps, 72 + i, "\u{E8A9}", name, names::gap() == names::GAPS[i]);
+        }
+        menu::submenu(view, "\u{E8A9}", names::gap_label(), gaps);
+    }
+    menu::item(view, 67, "\u{E8D2}", super::shadow::label(), super::shadow::desktop_label_shadows());
+    menu::item(view, 11, "\u{E80A}", t!("Выровнять значки", "Arrange icons", ar: "ترتيب الرموز", ja: "アイコンの整列", pt: "Alinhar ícones", zh: "排列图标", es: "Organizar íconos", de: "Symbole anordnen", fr: "Organiser les icônes", tr: "Simgeleri düzenle", tw: "排列圖示", uk: "Упорядкувати значки", pl: "Rozmieść ikony"), false);
+    menu::item(view, 69, "\u{E8CB}", t!("Динамическая автосортировка", "Dynamic auto-sort", de: "Dynamische automatische Sortierung", es: "Orden automático dinámico", zh: "动态自动排序", tw: "動態自動排序", pl: "Dynamiczne sortowanie automatyczne"), desk::autosort::enabled());
+    let lbl = if icons_hidden() { t!("Показать значки рабочего стола", "Show desktop icons", ar: "إظهار رموز سطح المكتب", ja: "デスクトップ アイコンを表示", pt: "Mostrar ícones da área de trabalho", zh: "显示桌面图标", es: "Mostrar íconos del escritorio", de: "Desktopsymbole anzeigen", fr: "Afficher les icônes du bureau", tr: "Masaüstü simgelerini göster", tw: "顯示桌面圖示", uk: "Показувати значки робочого стола", pl: "Pokaż ikony pulpitu") } else { t!("Скрыть значки рабочего стола", "Hide desktop icons", ar: "إخفاء رموز سطح المكتب", ja: "デスクトップ アイコンを非表示", pt: "Ocultar ícones da área de trabalho", zh: "隐藏桌面图标", es: "Ocultar íconos del escritorio", de: "Desktopsymbole ausblenden", fr: "Masquer les icônes du bureau", tr: "Masaüstü simgelerini gizle", tw: "隱藏桌面圖示", uk: "Приховати значки робочого стола", pl: "Ukryj ikony pulpitu") };
+    menu::item(view, 7, "\u{E7B3}", lbl, false);
+    menu::item(view, 45, "\u{E74D}", t!("Показать корзину", "Show Recycle Bin", ar: "إظهار سلة المحذوفات", ja: "ごみ箱を表示", pt: "Mostrar Lixeira", zh: "显示回收站", es: "Mostrar Papelera de reciclaje", de: "Papierkorb anzeigen", fr: "Afficher la Corbeille", tr: "Geri Dönüşüm Kutusu'nu göster", tw: "顯示資源回收筒", ko: "휴지통 표시", uk: "Показати Кошик", pl: "Pokaż Kosz"), bin_shown());
+    menu::item(view, 68, "\u{E7F4}", t!("Показать системные значки", "Show system icons", ja: "システム アイコンを表示", pt: "Mostrar ícones do sistema", zh: "显示系统图标", es: "Mostrar iconos del sistema", de: "Systemsymbole anzeigen", fr: "Afficher les icônes système", tr: "Sistem simgelerini göster", tw: "顯示系統圖示", ko: "시스템 아이콘 표시", uk: "Показати системні значки", pl: "Pokaż ikony systemowe"), system_icons_shown());
+    menu::item(view, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
+    menu::item(view, 70, "\u{E74D}", ask_delete::permanent_default_label(), ask_delete::permanent_default_yes());
+    menu::item(view, viewmode::ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
+    menu::item(view, viewmode::SHORTCUT_ARROWS, "\u{E8A7}", desk_arrow::label(), desk_arrow::shown());
+    let program = folder_program();
+    menu::item(view, 64, "\u{E8B7}", &folder_program_label(program.as_deref()), program.is_some());
+    menu::item(view, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
+    menu::submenu(m, "\u{E890}", t!("Просмотр", "View", ar: "عرض", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", uk: "Перегляд", pl: "Widok"), view);
+    layouts_menu.append(m, layouts::Store::local());
+    apps.append(m);
+    menu::sep(m);
+    menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
+    menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
+    menu::sep(m);
+    menu::item(m, 56, "\u{E710}", t!("Создать группу", "New fence", ja: "フェンスを新規作成", pt: "Nova cerca", zh: "新建收纳格", es: "Nueva valla", de: "Neuer Fence", fr: "Nouvelle fence", tr: "Yeni çit", tw: "新建收納格", ko: "새 펜스", uk: "Новий фенс", pl: "Nowa zagroda"), false);
+    menu::sep(m);
+    menu::item(m, 35, "\u{E7F4}", t!("Параметры экрана", "Display settings", ar: "إعدادات العرض", ja: "ディスプレイ設定", pt: "Configurações de exibição", zh: "显示设置", es: "Configuración de pantalla", de: "Anzeigeeinstellungen", fr: "Paramètres d’affichage", tr: "Ekran ayarları", tw: "顯示設定", uk: "Параметри екрана", pl: "Ustawienia ekranu"), false);
+    menu::item(m, 36, "\u{E771}", t!("Персонализация", "Personalize", ar: "إضفاء طابع شخصي", ja: "個人用設定", pt: "Personalizar", zh: "个性化", es: "Personalizar", de: "Anpassen", fr: "Personnaliser", tr: "Kişiselleştir", tw: "個人化", uk: "Персоналізація", pl: "Personalizuj"), false);
     let id = menu::track_at(h, m, at);
     if apps.run(h, id) || choices.run_at(h, id, at) { return; }
     let dir = cur_dir();
     match id {
-        90 | 91 | 1000.. if desk() => return layouts_menu.run(h, id),
-        69 if desk() => {
+        90 | 91 | 1000.. => return layouts_menu.run(h, id),
+        69 => {
             if desk::autosort::enabled() { desk::autosort::disable(); return; }
             let list = ST.with_borrow(|st| st.list);
             let before = desk::snapshot(list).0;
@@ -210,7 +144,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             return;
         }
         7 => return set_icons_hidden(!icons_hidden()), // the list is still filled: no reload (#267)
-        601..=607 if !desk() => return smart::command(h, id as usize),
         46 => { calc_dir_folder_sizes(h, false, None); return; }
         47 => {
             flip_marker(&auto_sizes_marker());
@@ -238,10 +171,6 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         33 | 34 => return open_admin(h, &dir, id == 34),
         35 => return serene_common::settings::open("ms-settings:display"),
         36 => return serene_common::settings::open("ms-settings:personalization"),
-        20..=23 | 30 | 31 if !desk() && ui::searching() => { // the hits in place: a reload would close the search
-            let (col, asc) = if id < 30 { (id as usize - 20, SORT_ASC.load(Relaxed)) } else { (SORT_COL.load(Relaxed), id == 30) };
-            return sort_column(h, ST.with_borrow(|st| st.list), col, asc);
-        }
         20..=23 => { SORT_COL.store(id as usize - 20, Relaxed); folders::remember_sort(h, &dir); } // the reload below sorts again
         30 | 31 => { SORT_ASC.store(id == 30, Relaxed); folders::remember_sort(h, &dir); }
         65 => folders::sort_everywhere(h),
@@ -253,10 +182,10 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         19 => open_code(h, std::slice::from_ref(&dir)),
         32 => flip_marker(&single_marker()),
         40..=43 => set_desktop_scale(DESKTOP_SIZES[id as usize - 40]), // keep saved icon positions, mapped to the new grid
-        60..=62 if desk() => set_desktop_label_size(LABEL_SIZES[id as usize - 60]),
-        71 if desk() => names::toggle_names(),
-        72..=74 if desk() => names::set_gap(names::GAPS[id as usize - 72]),
-        67 if desk() => return super::shadow::toggle(h, ST.with_borrow(|st| st.list)),
+        60..=62 => set_desktop_label_size(LABEL_SIZES[id as usize - 60]),
+        71 => names::toggle_names(),
+        72..=74 => names::set_gap(names::GAPS[id as usize - 72]),
+        67 => return super::shadow::toggle(h, ST.with_borrow(|st| st.list)),
         8..=12 => { // the saved cells are dropped: reload lays every icon out again, down the columns in sort order
             let list = ST.with_borrow(|st| st.list);
             let before = desk::snapshot(list).0;
@@ -272,20 +201,14 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         48 => {
             let made = paste_shortcuts(h, &dir);
             reload(h);
-            if !desk() && !made.is_empty() { select_paths(&made); }
             return;
         }
         28 => return undo_last(h),
         29 => return redo_last(h),
         5 => properties(&dir),
-        id if id == MENU_MORE as i32 && !desk() && real_dir => {
-            try_shell_bg(h, &dir, false, menu_at);
-            return;
-        }
         _ => {}
     }
     if id != 0 { reload_kept(h); }
-    if id == 23 && !desk() { calc_dir_folder_sizes(h, true, None); }
 }
 
 #[cfg(test)]

@@ -45,11 +45,6 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
     if matches!(m, WM_SIZE | WM_VSCROLL | LVM_SCROLL | LVM_SETGROUPINFO | LVM_SETGROUPMETRICS | LVM_INSERTGROUP | LVM_REMOVEGROUP | LVM_REMOVEALLGROUPS | LVM_DELETEALLITEMS | LVM_SETVIEW) {
         invalidate_heading_cache();
     }
-    if m == WM_SIZE && viewmode::compact_icon() {
-        let result = DefSubclassProc(h, m, wp, lp);
-        crate::listing::small_columns(h);
-        return result;
-    }
     if matches!(m, LVM_SETITEMCOUNT | WM_NCHITTEST) && ST.with(|c| c.try_borrow().is_ok_and(|s| s.main_list == h || s.glist == h)) {
         if m == LVM_SETITEMCOUNT {
             smooth_scroll::cancel(h);
@@ -109,7 +104,7 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
     if m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK || m == WM_LBUTTONUP {
         // grouped icon view: a date heading (chevron, name or the rest of its band) folds its group on one click
         let (x, y) = ((lp & 0xFFFF) as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32);
-        if ST.with(|c| c.try_borrow().is_ok_and(|st| st.grouped_icons && st.glist == h)) {
+        if ST.with(|c| c.try_borrow().is_ok_and(|st| false)) {
             if let Some(b) = heading_at(h, x, y) {
                 if m == WM_LBUTTONDOWN { SetFocus(h); toggle_icon_group(h, b); }
                 return 0; // the second press of a double click must not fold it back
@@ -120,7 +115,7 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
             let mut cr: RECT = std::mem::zeroed();
             GetClientRect(h, &mut cr);
             let pt = POINT { x, y };
-            let grouped = ST.with(|c| c.try_borrow().is_ok_and(|st| st.grouped_icons && st.glist == h));
+            let grouped = ST.with(|c| c.try_borrow().is_ok_and(|st| false));
             let miss = if custom_rows(h) {
                 !point_on_row(h, cr, pt)
             } else if grid_view(h) {
@@ -133,7 +128,7 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                 false
             };
             if miss {
-                if grouped && should_empty_dblclick_go_up(desk(), is_touch(), crate::actions::single_click(), false, false) {
+                if grouped && should_empty_dblclick_go_up(true, is_touch(), crate::actions::single_click(), false, false) {
                     PostMessageW(GetParent(h), WM_NAV, 4, 0);
                 }
                 return 0;
@@ -159,7 +154,7 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
             redraw_row(h, i);
         }
         // date heading under the pointer in the grouped icon view (same soft highlight as the details headings)
-        let hb = if ST.with(|c| c.try_borrow().is_ok_and(|st| st.grouped_icons && st.glist == h)) { heading_at(h, mx, my).map_or(-1, |b| b as isize) } else { -1 };
+        let hb = if ST.with(|c| c.try_borrow().is_ok_and(|st| false)) { heading_at(h, mx, my).map_or(-1, |b| b as isize) } else { -1 };
         let old_hb = HDRHOT.replace(hb);
         if old_hb != hb {
             moved = true;

@@ -13,7 +13,7 @@ pub unsafe fn over_list_area(list: HWND, lp: LPARAM) -> bool {
     if list.is_null() { return false; }
     let mut r: RECT = std::mem::zeroed();
     if GetWindowRect(list, &mut r) == 0 { return false; }
-    let margin = if desk() { 0 } else { sc(LIST_MARGIN) };
+    let margin = 0;
     in_list_area(r, lp as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32, margin)
 }
 
@@ -96,7 +96,7 @@ pub(crate) unsafe fn point_on_row(h: HWND, cr: RECT, pt: POINT) -> bool {
     ht.pt = pt;
     let i = SendMessageW(h, LVM_HITTEST, 0, &mut ht as *mut _ as isize);
     let Some(i) = usize::try_from(i).ok() else { return false };
-    let hdr = ST.with(|c| c.try_borrow().ok().and_then(|s| s.rows.get(i).map(|r| r.hdr)).unwrap_or(false));
+    let hdr = ST.with(|c| c.try_borrow().ok().and_then(|s| s.rows.get(i).map(|r| false)).unwrap_or(false));
     if hdr { return pt.x >= 0 && pt.x < fitted::rows_right(h, cr.right); }
     let mut r = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
     if SendMessageW(h, LVM_GETITEMRECT, i, &mut r as *mut _ as isize) == 0 { return false; }
@@ -189,10 +189,10 @@ pub(crate) unsafe fn move_margin_drag(h: HWND, pt: POINT) {
     let new_r = norm_rect(start, pt);
     let mut cr: RECT = std::mem::zeroed();
     GetClientRect(h, &mut cr);
-    let (n, hdrs) = ST.with(|c| c.try_borrow().map_or((0, vec![]), |s| (s.rows.len(), s.rows.iter().map(|r| r.hdr).collect::<Vec<_>>())));
+    let (n, hdrs) = ST.with(|c| c.try_borrow().map_or((0, vec![]), |s| (s.rows.len(), s.rows.iter().map(|r| false).collect::<Vec<_>>())));
     let mut wanted = vec![false; n];
     if n > 0 && grid_view(h) {
-        let sp = SendMessageW(h, LVM_GETITEMSPACING, (viewmode::compact_icon() && !showing_drives()) as usize, 0) as u32;
+        let sp = SendMessageW(h, LVM_GETITEMSPACING, (false) as usize, 0) as u32;
         let (cx, cy) = ((sp & 0xFFFF) as i32, ((sp >> 16) & 0xFFFF) as i32);
         let mut r0 = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
         if cx > 0 && cy > 0 && SendMessageW(h, LVM_GETITEMRECT, 0, &mut r0 as *mut _ as isize) != 0 {

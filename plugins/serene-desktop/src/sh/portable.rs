@@ -30,7 +30,7 @@ pub fn paste_target<'a>(dir: &'a Path, paths: &'a [PathBuf]) -> Result<&'a Path>
         // The cache is keyed by display path. Two sibling rows can share it; neither can safely be picked by name.
         let name = p.strip_prefix(dir).ok();
         let count = crate::ST.with_borrow(|st| if st.dir != dir { 0 } else {
-            st.rows.iter().filter(|r| !r.hdr && Some(Path::new(&r.name)) == name).take(2).count()
+            st.rows.iter().filter(|r| Some(Path::new(&r.name)) == name).take(2).count()
         });
         if count != 1 { return Err((if count == 0 { ERROR_NOT_FOUND } else { ERROR_DUP_NAME }).to_hresult().into()); }
         let it = ITEMS.with_borrow(|m| m.get(p).cloned()).ok_or_else(|| Error::from(ERROR_NOT_FOUND.to_hresult()))?;

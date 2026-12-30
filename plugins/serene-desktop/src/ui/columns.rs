@@ -223,11 +223,11 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
         // from the format and the largest number, even after 2,000 subfolders.
         if !drives {
             for example in ["1024 KB", "1024.0 MB", "9999.99 GB"] { fit(2, example); }
-            if let Some(size) = st.rows.iter().filter(|r| !r.hdr && r.size != SIZE_UNKNOWN).map(|r| r.size).max() {
+            if let Some(size) = st.rows.iter().filter(|r| r.size != SIZE_UNKNOWN).map(|r| r.size).max() {
                 fit(2, &size_text(size));
             }
         }
-        for r in st.rows.iter().filter(|r| !r.hdr).take(2000) {
+        for r in st.rows.iter().filter(|r| true).take(2000) {
             if drives {
                 let free = drive_text(&r.name, 1);
                 fit(0, &free);

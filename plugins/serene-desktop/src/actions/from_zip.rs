@@ -62,7 +62,7 @@ pub(crate) fn drag_taken_by_job(h: HWND, paths: &[PathBuf]) -> bool {
 pub(crate) fn copy_paths(h: HWND, paths: &[PathBuf], cut: bool) {
     if taken_by_job(h, paths, false) { return; }
     match real_paths(paths) {
-        Ok(p) => if let Err(e) = sh::clip_set(h, &p, cut && !in_zip()) { warn(h, &e.message()) },
+        Ok(p) => if let Err(e) = sh::clip_set(h, &p, cut) { warn(h, &e.message()) },
         Err(e) => warn(h, &e),
     }
 }

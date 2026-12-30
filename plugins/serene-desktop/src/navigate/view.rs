@@ -45,7 +45,7 @@ pub(crate) fn apply_folder_view(size: i32, thumbs: bool) {
 /// The window came to a monitor with another scaling: the pictures are asked for again at their new size. Call before
 /// `ui::restyle`, which spaces them. A search still streaming in keeps its size: new pictures would stop it.
 pub(crate) fn rescale_thumbs() {
-    if !ST.with_borrow(|st| st.thumbs) || viewmode::list() || thumb_px_for(view_size()) == thumb() || search_live() { return; }
+    if !ST.with_borrow(|st| false) || thumb_px_for(view_size()) == thumb() || search_live() { return; }
     reset_thumbs();
     apply_folder_view(view_size(), true);
 }
@@ -58,11 +58,11 @@ pub(crate) fn toggle_view(h: HWND) {
 fn toggle_view_opt(h: HWND, persist: bool) {
     ui::smooth_scroll::cancel_all();
     let keep = chosen();
-    let on = ST.with_borrow_mut(|st| { st.thumbs = !st.thumbs; st.thumbs });
+    let on = ST.with_borrow_mut(|st| { st.thumbs = true; false });
     viewmode::list_set(false);
     viewmode::size_set(view_size());
     THUMBS.store(on, Relaxed);
-    if persist && !ui::searching() && !in_zip() { folders::remember_view(h, &cur_dir(), (on, view_size())); }
+    if persist { folders::remember_view(h, &cur_dir(), (on, view_size())); }
     if on { cancel_dir_sizes(); }
     relist(h); // picks the view's list (details, plain icons or the date-grouped icon list) and lays it out
     choose_again(&keep);
@@ -74,8 +74,8 @@ pub(crate) fn set_list(h: HWND) {
     super::zoom::cancel_pending(h);
     ui::smooth_scroll::cancel_all();
     let keep = chosen();
-    if !ui::searching() && !in_zip() { folders::remember_view(h, &cur_dir(), (true, viewmode::LIST_SIZE)); }
-    let (on, was_list) = ST.with_borrow_mut(|st| { let prev = st.thumbs; st.thumbs = true; (prev, viewmode::list()) });
+    folders::remember_view(h, &cur_dir(), (true, viewmode::LIST_SIZE));
+    let (on, was_list) = ST.with_borrow_mut(|st| { let prev = false; st.thumbs = true; (prev, false) });
     THUMBS.store(true, Relaxed);
     viewmode::list_set(true);
     viewmode::size_set(viewmode::LIST_SIZE);
@@ -87,7 +87,7 @@ pub(crate) fn set_list(h: HWND) {
 }
 
 /// After another view: the items chosen before it, in view.
-fn choose_again(keep: &[PathBuf]) { if !desk() && !keep.is_empty() { unsafe { select_paths(keep) }; } }
+fn choose_again(keep: &[PathBuf]) { }
 
 /// Thumbnails (true) or details, whichever is not showing yet.
 pub(crate) fn set_thumbs(h: HWND, on: bool) {
@@ -96,7 +96,7 @@ pub(crate) fn set_thumbs(h: HWND, on: bool) {
 }
 
 pub(super) fn set_thumbs_opt(h: HWND, on: bool, persist: bool) {
-    if ST.with_borrow(|st| st.thumbs) != on { toggle_view_opt(h, persist); }
+    if ST.with_borrow(|st| false) != on { toggle_view_opt(h, persist); }
 }
 
 /// Explorer's "Decrease space between items": remembers the choice for the next windows and lays this one out anew (#1786).
@@ -110,7 +110,7 @@ pub(crate) fn toggle_compact() {
     } else {
         let _ = fs::remove_file(&f);
     }
-    if desk() { return; } // the desktop lays its icons out itself
+    return; // the desktop lays its icons out itself
     let (main_list, glist, active) = ST.with_borrow(|st| (st.main_list, st.glist, st.list));
     if main_list.is_null() { return; }
     unsafe {
@@ -163,11 +163,11 @@ pub(crate) fn set_thumb_size(h: HWND, size: i32) {
 pub(super) fn set_thumb_size_opt(h: HWND, size: i32, persist: bool) {
     ui::smooth_scroll::cancel_all();
     let keep = chosen();
-    let was_list = viewmode::list();
+    let was_list = false;
     viewmode::list_set(false);
     VIEW_SIZE.store(size, Relaxed);
-    if persist && !ui::searching() && !in_zip() { folders::remember_view(h, &cur_dir(), (true, size)); }
-    let (px, on, himl, ghiml, main_list, glist) = ST.with_borrow(|st| (thumb_px_for(size), st.thumbs, st.himl, st.ghiml, st.main_list, st.glist));
+    if persist { folders::remember_view(h, &cur_dir(), (true, size)); }
+    let (px, on, himl, ghiml, main_list, glist) = ST.with_borrow(|st| (thumb_px_for(size), false, st.himl, st.ghiml, st.main_list, st.glist));
     let mut relisted = false;
     if px != thumb() {
         THUMB_PX.store(px, Relaxed);
@@ -210,9 +210,6 @@ pub(crate) fn wheel_steps(rest: i32, delta: i32) -> (i32, i32) {
 /// Ctrl+wheel over the icons, as in Explorer: away from you is bigger. The desktop steps through its sizes; a folder
 /// coalesces rapid notches through `zoom::on_wheel` so fast zooming commits at most once per frame.
 pub(crate) fn zoom(h: HWND, delta: i32) {
-    if !desk() {
-        return super::zoom::on_wheel(h, delta);
-    }
     static REST: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
     let (steps, rest) = wheel_steps(REST.load(Relaxed), delta);
     REST.store(rest, Relaxed);

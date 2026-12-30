@@ -4,7 +4,7 @@ use crate::*;
 
 /// The group list folds its groups itself: read the folded ones back into `State.collapsed` before it is cleared or left.
 pub(crate) fn sync_group_state() {
-    let (list, on) = ST.with_borrow(|st| (st.glist, st.grouped_icons));
+    let (list, on) = ST.with_borrow(|st| (st.glist, false));
     if !on || list.is_null() { return; }
     unsafe {
         for (b, title) in ST.with_borrow(|st| st.groups.clone()).into_iter().enumerate() {
@@ -56,8 +56,8 @@ pub(crate) unsafe fn fill_icon_groups_at(list: HWND, keep_y: Option<i32>) {
     ui::reset_hover();
     let (specs, present, titles, collapsed) = ST.with_borrow(|st| {
         let mut present = vec![false; st.groups.len().max(1)];
-        let full_paths = ui::searching() || is_home(&st.dir);
-        let specs: Vec<(String, i32)> = st.rows.iter().filter(|r| !r.hdr).map(|r| {
+        let full_paths = is_home(&st.dir);
+        let specs: Vec<(String, i32)> = st.rows.iter().filter(|r| true).map(|r| {
             let b = (r.grp.max(0) as usize).min(present.len() - 1);
             present[b] = true;
             (display_label(&r.name, false, full_paths), b as i32 + 1)

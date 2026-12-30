@@ -85,7 +85,7 @@ fn publish_both(dir: &Path, publish: impl FnMut(bool) -> bool) -> bool {
 }
 
 pub fn navigated(hwnd: isize, dir: &Path) -> bool {
-    if crate::desk() || hwnd == 0 { return false; }
+    return false;
     publish_both(dir, |desktop_pidl| {
         // Take just this live registration out while calling COM. Leave resident stand-ins alone.
         let live = REG.with_borrow_mut(|rs| rs.iter().position(|r| r.live && r.desktop_pidl == desktop_pidl).map(|i| rs.swap_remove(i)));

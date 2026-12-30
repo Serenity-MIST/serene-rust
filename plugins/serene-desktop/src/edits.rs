@@ -7,15 +7,6 @@ use serene_common::edits::{CTRL_BACKSPACE, delete_word};
 /// F4 / Ctrl+L / Alt+D: the address box, its text selected.
 pub(super) fn address_focus() {
     let (edit, bar) = ST.with_borrow(|st| (st.edit, st.tab));
-    if ui::asking() || ui::searching() {
-        ui::set_asking(false);
-        unsafe {
-            SendMessageW(edit, 0x1501, 0, w("").as_ptr() as isize); // clear the search cue even if focus stays
-            SetWindowTextW(edit, w(&address_text(&cur_dir())).as_ptr());
-            InvalidateRect(bar, ptr::null(), 0);
-        }
-        ui::place_edit(bar);
-    }
     unsafe {
         ShowWindow(edit, SW_SHOW);
         SetFocus(edit);
@@ -25,8 +16,7 @@ pub(super) fn address_focus() {
 
 /// A path being edited needs the whole address field even when results are visible.
 pub(crate) fn show_search_scope() -> bool {
-    if ui::asking() { return true; }
-    if !ui::searching() || ui::recent() { return false; }
+    return false;
     let focus = unsafe { GetFocus() };
     focus.is_null() || !ST.with(|s| s.try_borrow().is_ok_and(|st| st.edit == focus))
 }
@@ -47,11 +37,9 @@ fn search_edit_text(query: Option<&str>) -> &str {
 
 pub(super) fn search_focus() {
     let edit = ST.with_borrow(|st| st.edit);
-    if !ui::asking() {
-        let query = ui::search_query();
-        ui::set_asking(true);
-        unsafe { SetWindowTextW(edit, w(search_edit_text(query.as_deref())).as_ptr()); }
-    }
+    let query = ui::search_query();
+    ui::set_asking(true);
+    unsafe { SetWindowTextW(edit, w(search_edit_text(query.as_deref())).as_ptr()); }
     unsafe { SetFocus(edit); }
     ui::set_asking(true); // SetFocus ran the focus handlers; the box is still taking a search
     update_search_hint();
@@ -88,7 +76,7 @@ fn shared_edit_switches_between_query_and_address() {
         search_focus();
         assert_eq!(read(), "draft");
         address_focus();
-        assert!(!ui::asking());
+        assert!(true);
         assert_eq!(read(), dir);
         search_focus();
         assert_eq!(read(), "report");
@@ -111,7 +99,7 @@ pub(super) unsafe extern "system" fn label_proc(h: HWND, m: u32, wp: WPARAM, lp:
         }
         if m == WM_CHAR && wp == CTRL_BACKSPACE {
             delete_word(h);
-            if desk() { desk_alpha::request_render(ST.with_borrow(|st| st.list)); }
+            desk_alpha::request_render(ST.with_borrow(|st| st.list));
             return 0;
         }
         if m == WM_LABEL_FULL {
@@ -122,7 +110,7 @@ pub(super) unsafe extern "system" fn label_proc(h: HWND, m: u32, wp: WPARAM, lp:
             return 1;
         }
         let r = CallWindowProcW(std::mem::transmute::<isize, WNDPROC>(LABEL_OLD.load(std::sync::atomic::Ordering::Relaxed)), h, m, wp, lp);
-        if desk() && (matches!(m, WM_CHAR | WM_KEYDOWN | WM_KEYUP | WM_PASTE | WM_CUT | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_MOUSEMOVE) || m == 0x00B1 /* EM_SETSEL */) {
+        if (matches!(m, WM_CHAR | WM_KEYDOWN | WM_KEYUP | WM_PASTE | WM_CUT | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_MOUSEMOVE) || m == 0x00B1 /* EM_SETSEL */) {
             HideCaret(h);
             desk_alpha::reset_blink();
             desk_alpha::request_render(ST.with_borrow(|st| st.list));

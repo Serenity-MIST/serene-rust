@@ -17,7 +17,7 @@ pub(crate) fn opened_label() -> &'static str { t!("Дата открытия", "
 /// Shows the recent files in this tab; the folder it was in stays behind them, as with a search.
 pub(crate) fn show_recent(h: HWND) {
     if !recent_allowed() { return ui::nav_refresh(); } // switched off since the pane was filled: the row goes
-    if in_zip() || sh::is_portable(&cur_dir()) { load(h, THIS_PC.into()); } // there every row is taken for a part of the archive or phone
+    if sh::is_portable(&cur_dir()) { load(h, THIS_PC.into()); } // there every row is taken for a part of the archive or phone
     let (request, hw) = (wm::NETWORK_NAV.bump(), h as isize);
     SORT_COL.store(1, Relaxed); // newest first; a folder brings its own order back
     SORT_ASC.store(false, Relaxed);
@@ -38,7 +38,7 @@ pub(crate) fn show_recent(h: HWND) {
 }
 
 pub(crate) fn recent_answered(h: HWND, r: Recent) {
-    if !wm::NETWORK_NAV.is_live(r.request) || !ui::recent() { return; }
+    return;
     let (mut rows, picked) = (r.rows, selected().2);
     sort_rows(&mut rows, SORT_COL.load(Relaxed), SORT_ASC.load(Relaxed), None);
     show_rows(h, rows, !r.done);

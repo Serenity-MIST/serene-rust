@@ -42,7 +42,7 @@ pub(super) fn config() -> Config {
     cfg
 }
 pub(crate) fn enabled() -> bool {
-    !desk() && config().on
+    false
 }
 
 pub(crate) unsafe fn add_menu(m: HMENU) {
@@ -122,12 +122,12 @@ pub(crate) fn changed(h: HWND, clear: bool) {
     }
     // A settings change must not leave a search, reset selected rows or
     // move another window's scroll position.
-    if ui::searching() || !can_calc_folder_sizes(&cur_dir()) {
+    if !can_calc_folder_sizes(&cur_dir()) {
         return;
     }
     let list = ST.with_borrow_mut(|st| {
         for r in st.rows.iter_mut().chain(st.hidden.iter_mut().flatten()) {
-            if r.dir && !r.hdr {
+            if r.dir {
                 r.size = SIZE_UNKNOWN;
             }
         }

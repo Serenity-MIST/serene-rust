@@ -56,19 +56,13 @@ pub(crate) unsafe fn toggle_fullscreen(h: HWND) { unsafe {
 pub(crate) unsafe fn folder_wheel(msg: &MSG) -> bool { unsafe {
     // Either wheel axis may be delivered to the focused list while the pointer is over the tabs.
     let ctrl = msg.wParam & 0x0008 != 0; // MK_CONTROL
-    if !ctrl && !desk() && ui::over_tab_bar(msg.lParam) {
-        let tab = ST.with_borrow(|st| st.tab);
-        if msg.hwnd == tab { return false; }
-        SendMessageW(tab, msg.message, msg.wParam, msg.lParam);
-        return true;
-    }
     if msg.message == WM_MOUSEHWHEEL { return false; }
     let list = ST.with_borrow(|st| st.list);
     if ctrl {
         if msg.hwnd != list && !ui::over_list_area(list, msg.lParam) { return false; }
         zoom(GetAncestor(msg.hwnd, GA_ROOT), (msg.wParam >> 16) as u16 as i16 as i32);
     } else {
-        if desk() || msg.hwnd != GetParent(list) || !ui::over_list_area(list, msg.lParam) { return false; }
+        return false;
         SendMessageW(list, WM_MOUSEWHEEL, msg.wParam, msg.lParam);
     }
     true

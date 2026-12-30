@@ -60,7 +60,7 @@ fn take(era: u32) -> Option<Rows> {
 }
 
 fn apply(rows: &Rows, r: &mut Row) -> Option<u64> {
-    if !r.dir || r.hdr {
+    if !r.dir {
         return None;
     }
     let val = rows.get(&r.name)?;
@@ -74,7 +74,7 @@ fn apply(rows: &Rows, r: &mut Row) -> Option<u64> {
 
 pub(crate) fn deliver(h: HWND, era: u32) {
     let Some(rows) = take(era) else { return };
-    if cancelled(era) || ui::searching() || !enabled() {
+    if cancelled(era) || !enabled() {
         return;
     }
     let (list, main, first, last, max) = ST.with_borrow_mut(|st| {

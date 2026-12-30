@@ -10,7 +10,7 @@ pub(super) const INVERT: usize = 69;
 /// Adds the submenu to menu `m`. What would change nothing is grey.
 pub(super) unsafe fn append(m: HMENU) {
     let list = ST.with_borrow(|st| st.list);
-    let any = ST.with_borrow(|st| st.rows.iter().any(|r| !r.hdr));
+    let any = ST.with_borrow(|st| st.rows.iter().any(|r| true));
     let selected = put(list, LVM_GETSELECTEDCOUNT, 0, 0) > 0;
     let rows = [
         (ALL, any, "\u{E8B3}", format!("{}\tCtrl+A", t!("Выделить все", "Select all", ar: "تحديد الكل", ja: "すべて選択", pt: "Selecionar tudo", zh: "全选", cs: "Vybrat vše", es: "Seleccionar todo", de: "Alles auswählen", fr: "Sélectionner tout", tr: "Tümünü seç", tw: "全選", ko: "모두 선택", uk: "Виділити все", pl: "Zaznacz wszystko"))),
@@ -37,7 +37,7 @@ pub(super) fn pick(id: usize) {
     let list = ST.with_borrow(|st| st.list);
     if id != INVERT { return mark(list, usize::MAX, id == ALL); }
     // a date heading is no file: it is never selected
-    let files: Vec<usize> = ST.with_borrow(|st| st.rows.iter().enumerate().filter(|(_, r)| !r.hdr).map(|(i, _)| i).collect());
+    let files: Vec<usize> = ST.with_borrow(|st| st.rows.iter().enumerate().filter(|(_, r)| true).map(|(i, _)| i).collect());
     for i in files { mark(list, i, put(list, LVM_GETITEMSTATE, i, LVIS_SELECTED as isize) == 0); }
 }
 

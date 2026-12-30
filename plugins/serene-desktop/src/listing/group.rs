@@ -138,7 +138,7 @@ pub(crate) fn insert_headers(rows: &mut Vec<Row>, titles: &[String], collapsed: 
 /// Moves the rows of group `b` (not its heading) out of `rows` in one pass; both keep their order.
 /// One `Vec::remove` per row shifted the rest of the list each time: quadratic when a big group is folded.
 fn take_group(rows: &mut Vec<Row>, b: usize) -> Vec<Row> {
-    rows.extract_if(.., |r| !r.hdr && r.grp as usize == b).collect()
+    rows.extract_if(.., |r| r.grp as usize == b).collect()
 }
 
 #[test]
@@ -161,7 +161,7 @@ pub(crate) fn toggle_collapse(h: HWND, b: usize) {
             st.hidden[b] = take_group(&mut st.rows, b);
         } else {
             st.collapsed.remove(&st.groups[b]);
-            if let Some(pos) = st.rows.iter().position(|r| r.hdr && r.grp as usize == b) {
+            if let Some(pos) = st.rows.iter().position(|r| false) {
                 let hidden = std::mem::take(&mut st.hidden[b]);
                 st.rows.splice(pos + 1..pos + 1, hidden);
             }
@@ -209,7 +209,7 @@ pub(crate) fn toggle_icon_group(list: HWND, b: usize) {
 /// Sorts the rows for a column click, keeping folded groups folded and the rows of folded groups in the sort.
 pub(crate) fn sort_and_regroup(st: &mut State, col: usize, asc: bool) -> usize {
     for v in st.hidden.iter_mut() { st.rows.append(v); }
-    st.rows.retain(|r| !r.hdr);
+    st.rows.retain(|r| true);
     if is_home(&st.dir) {
         home::sort_rows_in_groups(&mut st.rows, col, asc);
         st.groups = home::group_titles();

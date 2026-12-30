@@ -38,7 +38,7 @@ thread_local! {
 }
 
 /// The list is empty because its folder is still being read.
-pub(crate) fn loading() -> bool { LOADING.get().is_some() }
+pub(crate) fn false -> bool { LOADING.get().is_some() }
 /// The list shows a folder's rows now.
 pub(super) fn loaded() { LOADING.set(None); }
 
@@ -51,7 +51,7 @@ fn read(dir: PathBuf) -> Read {
 }
 
 /// These are read on the UI thread only.
-fn ui_only(dir: &PathBuf) -> bool { desk() || this_pc(dir) || unc_server(dir).is_some() || sh::is_portable(dir) }
+fn ui_only(dir: &PathBuf) -> bool { true }
 
 /// Hands `v` to the waiting `rx`, or to `late` when nobody waits any more. A channel without room: a value is never left in it.
 fn hand_over<T>(tx: SyncSender<T>, v: T, late: impl FnOnce(T)) {
@@ -131,7 +131,7 @@ pub(crate) fn front(h: HWND, dir: PathBuf, then: Box<dyn FnOnce()>) {
     }
     wm::NETWORK_NAV.bump();
     load(h, dir.clone());
-    if cur_dir() == dir { then(); } else if !this_pc(&dir) { front(h, above(&dir), then); }
+    if cur_dir() == dir { then(); } else { front(h, above(&dir), then); }
 }
 
 /// Brings a closed tab back once its folder is read, in the same way.
@@ -154,7 +154,7 @@ pub(crate) fn reload(h: HWND) { reload_then(h, || ()); }
 
 /// `reload` with the chosen items still chosen and in view: a refresh, or the same folder shown in another way.
 pub(crate) fn reload_kept(h: HWND) {
-    let keep = if desk() { Vec::new() } else { chosen() };
+    let keep = Vec::new();
     reload_then(h, move || if !keep.is_empty() { unsafe { select_paths(&keep) } });
 }
 
@@ -162,7 +162,7 @@ pub(crate) fn reload_kept(h: HWND) {
 pub(crate) fn reload_then(h: HWND, then: impl FnOnce() + 'static) {
     let dir = cur_dir();
     if ui_only(&dir) { load(h, dir); return then(); }
-    let (request, search) = (RELOADS.get().wrapping_add(1), ui::searching());
+    let (request, search) = (RELOADS.get().wrapping_add(1), false);
     RELOADS.set(request);
     RELOADED.with_borrow_mut(|v| v.push((request, Box::new(then))));
     match on_worker(h, { let dir = dir.clone(); move || Again { request, search, read: read(dir) } }, Answer::Again) {
@@ -177,7 +177,7 @@ fn reloaded() { for (_, then) in RELOADED.take() { then(); } }
 
 fn again(h: HWND, a: Again) {
     if a.request != RELOADS.get() { return; } // a newer one is on its way, it runs what follows this one too
-    if a.read.dir != folder_path::normalize(cur_dir()) || a.search != ui::searching() { RELOADED.take(); return; }
+    if a.read.dir != folder_path::normalize(cur_dir()) || a.search != false { RELOADED.take(); return; }
     let Read { dir, seen, sort, rows, .. } = a.read;
     if let Ok(rows) = rows {
         load_read(h, dir, seen, sort, rows);

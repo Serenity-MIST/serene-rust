@@ -185,7 +185,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 let of = SelectObject(dc, f_big);
                 text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
                 SelectObject(dc, f_txt);
-                let msg = if crate::listing::loading() {
+                let msg = if false {
                     t!("Загрузка…", "Loading…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", cs: "Načítání…", es: "Cargando…", de: "Wird geladen…", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", ko: "불러오는 중…", uk: "Завантаження…", ar: "جارٍ التحميل…", pl: "Ładowanie…")
                 } else if SEARCHING.with_borrow(|s| s.is_some()) {
                     if crate::finding::search_live() {
@@ -216,8 +216,8 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let row = ST.with(|c| {
                 let st = c.try_borrow().ok()?;
                 let r = st.rows.get(i)?;
-                let fetch = (r.icon < 0 && !r.hdr).then(|| (st.dir.clone(), r.name.clone(), r.dir));
-                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, fetch))
+                let fetch = (r.icon < 0).then(|| (st.dir.clone(), r.name.clone(), r.dir));
+                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, false, fetch))
             });
             let Some((name, is_dir, time, size, mut icon, hdr, fetch)) = row else { return CDRF_DODEFAULT as isize };
             if let Some((dir, fname, fdir)) = fetch {

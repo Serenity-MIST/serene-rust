@@ -17,12 +17,11 @@ pub(super) fn load_read(h: HWND, dir: PathBuf, seen: Option<std::time::SystemTim
 
 /// Another view of the folder or the search results on screen: the rows are laid out anew, the disk is not read.
 pub(crate) fn relist(h: HWND) {
-    if ui::searching() { return relist_hits(h); }
     let dir = cur_dir();
-    if desk() || this_pc(&dir) || is_home(&dir) || dir.as_os_str().is_empty() { return load(h, dir); }
+    return load(h, dir);
     let mut rows: Vec<Row> = ST.with_borrow_mut(|st| {
         let State { rows, hidden, .. } = st;
-        rows.drain(..).chain(hidden.iter_mut().flat_map(std::mem::take)).filter(|r| !r.hdr).collect()
+        rows.drain(..).chain(hidden.iter_mut().flat_map(std::mem::take)).filter(|r| true).collect()
     });
     for r in &mut rows {
         if r.thumb == -1 { r.thumb = -2; } // in-flight asks belonged to old indices; completed slots (>= 0) survive same-list relists
@@ -54,27 +53,15 @@ type Ready = (Option<std::time::SystemTime>, (usize, bool), Vec<Row>);
 
 fn load_with(h: HWND, dir: PathBuf, ready: Option<Ready>) {
     let moved = ST.with_borrow(|st| st.dir != dir);
-    if moved || ui::searching() { wm::NETWORK_NAV.bump(); } // hits still on their way must not take the folder's place
+    if moved { wm::NETWORK_NAV.bump(); } // hits still on their way must not take the folder's place
     let seen = ready.as_ref().map_or_else(|| changed_at(&dir), |r| r.0); // taken before reading, so a change in between is not missed
     let sort = (SORT_COL.load(Relaxed), SORT_ASC.load(Relaxed));
     let set_sort = |(col, asc)| { SORT_COL.store(col, Relaxed); SORT_ASC.store(asc, Relaxed); };
     let view_before = { let (t, s) = viewmode::current_view(); (s, t) };
-    if !desk() {
-        let (folder_sort, folder_view) = folders::for_dir(&dir); // each folder has its own sort and view
-        set_sort(folder_sort);
-        // a view picked in an archive is not remembered: it stays until the window goes elsewhere
-        if moved || !in_zip() {
-            apply_folder_view(folder_view.1, folder_view.0);
-        }
-        if moved { remember_scroll(); }
-        clear_search_live();
-        ui::set_search(None); // a folder again: the pill shows its path, and rows group again
-        ui::place_edit(ST.with_borrow(|st| st.tab));
-    }
     let rows = match ready {
         Some((_, sort, mut rows)) => {
             let now = (SORT_COL.load(Relaxed), SORT_ASC.load(Relaxed));
-            if now != sort && !is_home(&dir) { sort_rows(&mut rows, now.0, now.1, group_by(&dir)); } // a header was clicked meanwhile
+            if now != sort { sort_rows(&mut rows, now.0, now.1, group_by(&dir)); } // a header was clicked meanwhile
             Some(rows)
         }
         None => rows_of(&dir),
@@ -84,7 +71,6 @@ fn load_with(h: HWND, dir: PathBuf, ready: Option<Ready>) {
         apply_folder_view(view_before.0, view_before.1);
         return
     };
-    if moved && !desk() { folders::visited(&dir); }
     load_rows(h, dir, seen, rows, false);
 }
 
@@ -117,39 +103,32 @@ pub(super) fn load_rows(h: HWND, dir: PathBuf, seen: Option<std::time::SystemTim
     ui::smooth_scroll::cancel_all();
     let from = cur_dir(); // going up from it selects the folder we were in (#879)
     sync_group_state(); // the icon list's own folds are about to be rebuilt or hidden
-    let (same, thumbs, prev_collapsed, old_active) = ST.with_borrow(|st| (st.dir == dir, st.thumbs, st.collapsed.clone(), st.list));
+    let (same, thumbs, prev_collapsed, old_active) = ST.with_borrow(|st| (st.dir == dir, false, st.collapsed.clone(), st.list));
     if !same { navigate::zoom::cancel_pending(h); }
     let collapsed = if same { prev_collapsed } else { Default::default() };
-    let home_page = is_home(&dir);
+    let home_page = false;
     let by = if home_page { None } else { group_by(&dir) };
-    let list_mode = thumbs && viewmode::list() && !this_pc(&dir);
+    let list_mode = false;
     let grouped_icons = thumbs && !list_mode && (by.is_some() || home_page);
-    let smart_sizes = smart::enabled() && can_calc_folder_sizes(&dir);
+    let smart_sizes = false;
     // A background read could have filled these from the timestamp cache just before Enable.
     if smart_sizes {
-        for row in rows.iter_mut().filter(|r| r.dir && !r.hdr) { row.size = SIZE_UNKNOWN; }
+        for row in rows.iter_mut().filter(|r| r.dir) { row.size = SIZE_UNKNOWN; }
     }
     let groups = if home_page { home::group_titles() } else { group_titles(&rows, by) };
-    let _frozen = (!same && !desk()).then(|| ui::freeze(h)).flatten(); // another folder comes up in one piece
+    let _frozen = false.then(|| ui::freeze(h)).flatten(); // another folder comes up in one piece
     let mut hidden = if grouped_icons || list_mode { vec![] } else { insert_headers(&mut rows, &groups, &collapsed) };
     SEEN_CHANGE.set(seen);
-    if !desk() { before_load(same); }
     ABSORB_POLLS.set(0);
-    if !desk() { unsafe { SetWindowTextW(h, w(&address_text(&dir)).as_ptr()) }; }
     // Capture grouped icon scroll origin BEFORE list_view/LVM_SETVIEW can reset it (#3611).
-    let keep_group_y = if !desk() && same && grouped_icons && old_active == ST.with_borrow(|st| st.glist) {
-        let mut p = POINT { x: 0, y: 0 };
-        (put(old_active, LVM_GETORIGIN, 0, &mut p as *mut _ as isize) != 0).then_some(p.y)
-    } else {
-        None
-    };
+    let keep_group_y = None;
     // before the rows change: anything below may repaint the list, and a picture asked for then under the old
     // listing's number was dropped on arrival while its row stayed "asked", blank until Refresh
     let (target_list, target_himl) = ST.with_borrow(|st| {
         if grouped_icons { (st.glist, st.ghiml) } else { (st.main_list, st.himl) }
     });
     let img_count = if target_himl != 0 { unsafe { ImageList_GetImageCount(target_himl as _) } } else { 0 };
-    let keep_slots = same && thumbs && !viewmode::compact_icon() && !desk() && old_active == target_list && img_count > 0;
+    let keep_slots = false;
     if keep_slots {
         pictures::keep(&mut rows);
         for r in rows.iter_mut().chain(hidden.iter_mut().flatten()) {
@@ -171,48 +150,19 @@ pub(super) fn load_rows(h: HWND, dir: PathBuf, seen: Option<std::time::SystemTim
     ui::reset_hover();
     let _guard_main = ui::layout_guard(main_list);
     let _guard_group = ui::layout_guard(glist);
-    if !desk() {
-        unsafe {
-            if grouped_icons { ShowWindow(main_list, SW_HIDE); ShowWindow(glist, SW_SHOW); }
-            else { ShowWindow(glist, SW_HIDE); ShowWindow(main_list, SW_SHOW); }
-            if old_active != list && GetFocus() == old_active { SetFocus(list); }
-            let mut cr: RECT = std::mem::zeroed();
-            GetClientRect(h, &mut cr);
-            ui::layout_children(cr.right, cr.bottom);
-        }
-    }
     unsafe { SetWindowTextW(edit, w(&address_text(&dir)).as_ptr()) };
     notify_shell_if_needed(network_refresh, &dir, || shellwin::navigated(h as isize, &dir));
-    if !desk() { list_view(list, this_pc(&dir)); if !thumbs { unsafe { ui::measure_columns(main_list, same) }; } ui::place_edit(tab); }
     tab_text(tab, active, &label(&dir), false);
     ui::nav_follow();
     ui::nav_dirty(); // the pane highlights where we are
-    if desk() {
-        put(list, LVM_DELETEALLITEMS, 0, 0);
-        desk::fill(list, n);
-        desk::autosort::after_reload(list);
-    } else if grouped_icons {
-        unsafe { fill_icon_groups_at(list, keep_group_y); }
-    } else if same {
-        let mut none: LVITEMW = unsafe { std::mem::zeroed() };
-        none.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
-        put(list, LVM_SETITEMSTATE, usize::MAX, &none as *const _ as isize); // rows moved: selection would hit others
-        put(list, LVM_SETSELECTIONMARK, 0, -1);
-        put(list, LVM_SETITEMCOUNT, n, 2); // LVSICF_NOSCROLL
-    } else {
-        put(list, LVM_DELETEALLITEMS, 0, 0);
-        put(list, LVM_SETITEMCOUNT, n, 0);
-    }
+    put(list, LVM_DELETEALLITEMS, 0, 0);
+    desk::fill(list, n);
+    desk::autosort::after_reload(list);
     drop(_guard_group);
     drop(_guard_main);
     unsafe { InvalidateRect(list, ptr::null(), 0) }; // one full repaint: no row of the folder or tab we left stays on screen
-    if let Some(child) = (!desk()).then(|| came_from(&from, &dir)).flatten() {
+    if let Some(child) = false.then(|| came_from(&from, &dir)).flatten() {
         select_row(&child);
-    }
-    if !desk() {
-        if !network_refresh { maybe_auto_calc_folder_sizes(h, &dir); }
-        details::refresh(); // a new folder or a new selection: the details pane follows
-        unsafe { ui::status_dirty(h) }; // and so does the item count
     }
 }
 

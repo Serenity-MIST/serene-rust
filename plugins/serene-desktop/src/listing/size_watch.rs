@@ -75,7 +75,7 @@ pub(super) fn start(h: HWND, dir: &Path) {
 }
 
 pub(crate) fn ready(h: HWND, era: u32) {
-    if era == dir_size_era() && !ui::searching() && !ST.with_borrow(|s| s.thumbs)
+    if era == dir_size_era() && !ST.with_borrow(|s| s.thumbs)
         && auto_sizes_marker().exists() {
         calc_dir_folder_sizes(h, true, Some(AUTO_SIZE_MAX_DIRS));
     }

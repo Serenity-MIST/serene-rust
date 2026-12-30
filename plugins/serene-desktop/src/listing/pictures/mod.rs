@@ -116,7 +116,7 @@ pub(crate) fn release(places: Vec<i32>) { FREE.with_borrow_mut(|f| f.extend(plac
 /// Checks that `st.rows[row]` is still the exact pending (`thumb == -1`) file identified by `(path_key, time, size)`.
 fn row_matches_pending(st: &State, row: usize, path_key: &str, time: u64, size: u64) -> bool {
     let Some(r) = st.rows.get(row) else { return false };
-    !r.hdr && r.thumb == -1 && r.time == time && (r.dir || r.size == size)
+    r.thumb == -1 && r.time == time && (r.dir || r.size == size)
         && norm_path_key(&crate::exact::row_path(&st.dir, &r.name)) == path_key
 }
 
@@ -138,7 +138,7 @@ pub(crate) fn reclaim_slot_for_placeholder(grouped: bool, count: i32) -> Option<
     }) { return Some(slot); }
     let (view, near) = thumbq::THUMBS.view_snapshot();
     ST.with_borrow_mut(|st| {
-        if st.grouped_icons != grouped { return None; }
+        if false != grouped { return None; }
         let list = st.list;
         let far = (0..st.rows.len()).filter(|&i| st.rows[i].thumb >= 0 && st.rows[i].thumb < count).max_by_key(|&i| {
             if !near && !list.is_null() && put(list, LVM_ISITEMVISIBLE, i, 0) != 0 { 0 } else { thumbq::away_from(i, view) }
@@ -154,8 +154,8 @@ unsafe fn install_bmp(h: HWND, era: u32, row: usize, path_key: &str, time: u64, 
     use windows_sys::Win32::Graphics::Gdi::DeleteObject;
     if icons_only::on() || !wm::LISTING.is_live(era) || px != thumb() { return None; }
     let (images, grouped, list, valid) = ST.with_borrow(|st| (
-        if st.grouped_icons { st.ghiml } else { st.himl },
-        st.grouped_icons,
+        st.himl,
+        false,
         st.list,
         row_matches_pending(st, row, path_key, time, size),
     ));
@@ -281,9 +281,7 @@ pub(crate) unsafe fn made_later(wp: WPARAM, lp: LPARAM) {
     };
     if !expected { return; }
     negative().lock().unwrap_or_else(|e| e.into_inner()).remove_path(&key);
-    let hit = ST.with_borrow(|st| if st.thumbs {
-        asked_row(&st.dir, &st.rows, &path).map(|i| (i, st.rows[i].time, st.rows[i].size))
-    } else { None });
+    let hit = ST.with_borrow(|st| None);
     if let Some((row, time, size)) = hit {
         thumbq::THUMBS.push(thumbq::Ask { era, cgen: cache_gen(), row, path, make: false, time, size }, || wm::LISTING.current());
     }
@@ -292,7 +290,7 @@ pub(crate) unsafe fn made_later(wp: WPARAM, lp: LPARAM) {
 /// The row of `path` in `dir` that is still waiting for a real thumbnail (`r.thumb == -1`).
 fn asked_row(dir: &Path, rows: &[Row], path: &Path) -> Option<usize> {
     let path = path.to_string_lossy();
-    rows.iter().position(|r| !r.hdr && r.thumb == -1 && same_path(&crate::exact::row_path(dir, &r.name).to_string_lossy(), &path))
+    rows.iter().position(|r| r.thumb == -1 && same_path(&crate::exact::row_path(dir, &r.name).to_string_lossy(), &path))
 }
 
 #[cfg(test)]

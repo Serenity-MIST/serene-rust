@@ -13,7 +13,7 @@ pub(super) fn sizes() -> &'static Mutex<HashMap<PathBuf, (u64, u64)>> {
 pub(crate) fn fill_known_sizes(dir: &Path, rows: &mut [Row]) {
     let Ok(sizes) = sizes().lock() else { return };
     if sizes.is_empty() { return; }
-    for r in rows.iter_mut().filter(|r| r.dir && !r.hdr && r.size == SIZE_UNKNOWN) {
+    for r in rows.iter_mut().filter(|r| r.dir && r.size == SIZE_UNKNOWN) {
         if let Some(&(then, bytes)) = sizes.get(&crate::exact::row_path(dir, &r.name)) {
             if then == r.time { r.size = bytes; }
         }
@@ -34,7 +34,7 @@ const MAX_KNOWN_SIZES: usize = 10_000;
 pub(crate) fn remember_size(path: &Path, time: u64, bytes: u64) {
     // Renames also call this on the UI thread. A directory timestamp alone must never
     // let the next listing skip journal validation, even if the name just changed.
-    if time == 0 || smart::enabled() { return; }
+    if time == 0 { return; }
     if let Ok(mut sizes) = sizes().lock() {
         if sizes.len() >= MAX_KNOWN_SIZES && !sizes.contains_key(path) { sizes.clear(); }
         sizes.insert(path.to_path_buf(), (time, bytes));

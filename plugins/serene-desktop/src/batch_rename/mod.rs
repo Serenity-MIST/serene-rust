@@ -32,9 +32,8 @@ pub(super) fn start(h: HWND) {
     if !done.is_empty() {
         let now: Vec<PathBuf> = done.iter().map(|(_, now)| now.clone()).collect();
         record(UndoAction::Renames(done));
-        if desk() || !ui::searching() { // search results stay on screen, `run` gave them their new names
-            reload_then(h, move || if !desk() { unsafe { select_paths(&now) } });
-        }
+ // search results stay on screen, `run` gave them their new names
+        reload_then(h, move || );
     }
     if let Some(e) = error { warn(h, &e); }
 }
@@ -44,7 +43,7 @@ pub(super) fn run(h: HWND, pairs: &[(PathBuf, PathBuf)], stop: bool) -> (Vec<Pat
     let was_renaming = RENAMING.swap(true, Relaxed);
     let steps::Ran { at, errors } = off_ui(|| steps::run(pairs, stop, recycle::move_no_replace));
     let rows = rename_rows(&pairs.iter().map(|(from, _)| from).zip(&at).filter(|(from, at)| from != at).collect());
-    if desk() { layouts::rename_positions(h, &rows); }
+    layouts::rename_positions(h, &rows);
     RENAMING.store(was_renaming, Relaxed);
     if errors.is_empty() { return (at, None); }
     let mut text: Vec<String> = errors.iter().take(5).map(|(i, e)| format!("{}: {e}", name_of(&pairs[*i].0))).collect();
@@ -60,7 +59,7 @@ pub(super) fn run(h: HWND, pairs: &[(PathBuf, PathBuf)], stop: bool) -> (Vec<Pat
 fn rename_rows(moved: &HashMap<&PathBuf, &PathBuf>) -> Vec<(String, String)> {
     let (list, names) = ST.with_borrow_mut(|st| {
         let mut names = Vec::new();
-        for (i, r) in st.rows.iter_mut().enumerate().filter(|(_, r)| !r.hdr) {
+        for (i, r) in st.rows.iter_mut().enumerate().filter(|(_, r)| true) {
             let Some(to) = moved.get(&exact::row_path(&st.dir, &r.name)) else { continue };
             // a search result and an icon of the public desktop carry their whole path
             let new = Path::new(&r.name).with_file_name(name_of(to)).to_string_lossy().into_owned();

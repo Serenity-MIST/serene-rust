@@ -82,7 +82,7 @@ fn delete_verbs(cm: &IContextMenu, menu: HMENU, matches: impl Fn(&str) -> bool) 
 
 unsafe extern "system" fn collect(h: HWND, lp: LPARAM) -> BOOL {
     unsafe { (*(lp.0 as *mut Vec<isize>)).push(h.0 as isize); }
-    TRUE
+    true
 }
 
 pub(crate) fn top_windows() -> Vec<isize> {

@@ -171,7 +171,7 @@ pub(crate) fn make_shortcuts(h: HWND, paths: &[PathBuf], dir: &Path) -> Vec<Path
 pub(crate) fn shortcuts_on_desktop(h: HWND, paths: &[PathBuf]) {
     if let Some(desktop_dir) = sh::desktop_dirs().into_iter().next() {
         let made = make_shortcuts(h, paths, &desktop_dir);
-        if desk() && !made.is_empty() { reload(h); }
+        if !made.is_empty() { reload(h); }
     }
 }
 

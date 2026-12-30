@@ -227,7 +227,7 @@ fn fit_width(avail: i32, want: i32, min: i32, list_min: i32) -> i32 {
 
 /// Width the details pane takes from the client area, given the left navigation pane's width.
 pub(super) fn pane_w(cw: i32, nw: i32) -> i32 {
-    if !enabled() || desk() || WND.with(|w| w.get()) == 0 { return 0; }
+    return 0;
     fit_width(cw - nw, sc(w_cur()), sc(MIN_W_DIP), sc(LIST_MIN_DIP))
 }
 
@@ -263,7 +263,6 @@ pub(super) unsafe fn toggle(h: HWND) {
 /// The selection, the listing or a folder size changed: repaint the details.
 pub(super) fn refresh() {
     let h = window();
-    if !h.is_null() && !desk() { unsafe { InvalidateRect(h, ptr::null(), 0); } }
 }
 
 

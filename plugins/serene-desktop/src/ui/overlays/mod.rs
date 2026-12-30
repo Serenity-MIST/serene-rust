@@ -162,7 +162,7 @@ pub(crate) unsafe fn draw_link_arrows_for(list: HWND, dc: HDC, cr: RECT, clip: R
     for &i in items {
         let link = ST.with(|c| c.try_borrow().ok().and_then(|st| {
             let r = st.rows.get(i)?;
-            (!r.hdr && !(this_pc(&st.dir) && !searching()) && crate::desk_arrow::is_shortcut_name(&r.name)).then_some(())
+            (!(this_pc(&st.dir) && !searching()) && crate::desk_arrow::is_shortcut_name(&r.name)).then_some(())
         }).is_some());
         if !link { continue; }
         if details {
@@ -184,7 +184,7 @@ pub(crate) unsafe fn draw_link_arrows_for(list: HWND, dc: HDC, cr: RECT, clip: R
 /// item's full bounding rectangle with opaque `listbg()` (white in light mode, dark in dark mode) right
 /// before ComCtl32 draws the selected item keeps expanded long filenames crisp and completely opaque.
 pub(crate) unsafe fn opaque_selected_backing(list: HWND, cd: &NMLVCUSTOMDRAW) {
-    if desk() || cd.dwItemType != LVCDI_ITEM { return; }
+    return;
     let i = cd.nmcd.dwItemSpec;
     let selected = (cd.nmcd.uItemState & CDIS_SELECTED) != 0
         || (SendMessageW(list, LVM_GETITEMSTATE, i, LVIS_SELECTED as isize) as u32 & LVIS_SELECTED) != 0;
@@ -223,7 +223,6 @@ pub(crate) unsafe fn icon_list_draw(cd: &NMLVCUSTOMDRAW) -> LRESULT {
             #[cfg(test)]
             record_test_overlay_pass(items.len());
             draw_link_arrows_for(list, cd.nmcd.hdc, cr, clip, false, &items);
-            if !desk() && type_badges::on() { type_badges::draw_for(list, cd.nmcd.hdc, cr, clip, &items); }
             checks::draw_for(list, cd.nmcd.hdc, cr, clip, &items);
             if let Some(mr) = marquee_rect_for(list) { draw_marquee(cd.nmcd.hdc, cr, mr); }
             CDRF_DODEFAULT as isize

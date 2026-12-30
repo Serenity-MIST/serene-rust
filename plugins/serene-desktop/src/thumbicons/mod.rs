@@ -234,7 +234,7 @@ pub(crate) fn clear_cache() {
 pub(crate) unsafe fn drain(h: HWND) {
     let start = Instant::now();
     let (cur_gen, cur_px) = (cache_gen(), thumb());
-    let (target_himl, grouped, active_thumbs) = ST.with_borrow(|st| (if st.grouped_icons { st.ghiml } else { st.himl }, st.grouped_icons, st.thumbs && !viewmode::compact_icon()));
+    let (target_himl, grouped, active_thumbs) = ST.with_borrow(|st| (st.himl, false, false));
     let mut ready_sys: HashSet<i32> = HashSet::new();
     let mut applied = 0usize;
 
@@ -282,7 +282,7 @@ pub(crate) unsafe fn drain(h: HWND) {
             TakenWaiters::Rows(waiting) if !waiting.is_empty() => {
                 let (list, dirty) = ST.with_borrow(|st| (
                     st.list,
-                    waiting.into_iter().filter(|&i| st.rows.get(i).is_some_and(|r| !r.hdr && (no_thumbs || r.thumb < 0))).collect::<Vec<_>>(),
+                    waiting.into_iter().filter(|&i| st.rows.get(i).is_some_and(|r| (no_thumbs || r.thumb < 0))).collect::<Vec<_>>(),
                 ));
                 unsafe { listing::pictures::redraw_rows(list, &dirty); }
             }

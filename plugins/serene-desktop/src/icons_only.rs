@@ -60,12 +60,10 @@ fn broadcast() {
 /// and redraws folder windows / details pane, or resets desktop thumbnails and requests a full desktop render.
 pub(crate) fn apply(h: HWND) {
     let _ = h;
-    if desk() {
-        desk_thumbs::reset();
-        let list = ST.with_borrow(|st| st.list);
-        if !list.is_null() { unsafe { desk_alpha::request_render(list); } }
-        return;
-    }
+    desk_thumbs::reset();
+    let list = ST.with_borrow(|st| st.list);
+    if !list.is_null() { unsafe { desk_alpha::request_render(list); } }
+    return;
     listing::pictures::renumber();
     let (himl, ghiml, main_list, glist, active) = ST.with_borrow(|st| (st.himl, st.ghiml, st.main_list, st.glist, st.list));
     let px = thumb();

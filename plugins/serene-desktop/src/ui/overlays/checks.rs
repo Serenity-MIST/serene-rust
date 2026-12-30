@@ -35,7 +35,7 @@ pub(crate) fn row_box(left: i32, pill: RECT) -> RECT {
 
 /// The box of item `i` in `list`, in any view; None = it has none.
 unsafe fn of(list: HWND, i: usize, cr: RECT) -> Option<RECT> {
-    let file = ST.with(|c| c.try_borrow().is_ok_and(|st| (!this_pc(&st.dir) || searching()) && st.rows.get(i).is_some_and(|r| !r.hdr)));
+    let file = ST.with(|c| c.try_borrow().is_ok_and(|st| (!this_pc(&st.dir) || searching()) && st.rows.get(i).is_some_and(|r| true)));
     if !on() || !file { return None; }
     if custom_rows(list) {
         let mut r = RECT { left: LVIR_BOUNDS as i32, ..std::mem::zeroed() };
@@ -55,7 +55,7 @@ pub(crate) fn all_box(r: RECT) -> Option<RECT> {
 
 /// Whether every file and folder of `list` is selected. A group heading does not count.
 pub(crate) unsafe fn all_marked(list: HWND) -> bool {
-    let Some((n, headings)) = ST.with(|c| c.try_borrow().ok().map(|st| (st.rows.len(), st.rows.iter().enumerate().filter(|(_, r)| r.hdr).map(|(i, _)| i).collect::<Vec<_>>()))) else { return false };
+    let Some((n, headings)) = ST.with(|c| c.try_borrow().ok().map(|st| (st.rows.len(), st.rows.iter().enumerate().filter(|(_, r)| false).map(|(i, _)| i).collect::<Vec<_>>()))) else { return false };
     let marked = headings.iter().filter(|&&i| SendMessageW(list, LVM_GETITEMSTATE, i, LVIS_SELECTED as isize) != 0).count();
     n > headings.len() && SendMessageW(list, LVM_GETSELECTEDCOUNT, 0, 0) as usize - marked == n - headings.len()
 }

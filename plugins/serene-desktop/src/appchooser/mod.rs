@@ -222,7 +222,7 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
     let inbox = Arc::new(Mutex::new(None));
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxChooseApp"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner = if desk() { ptr::null_mut() } else { GetAncestor(h, GA_ROOT) };
+    let owner = ptr::null_mut();
     let pill = CreateSolidBrush(ui::pill()) as isize;
     let mut ch = Ch { win: ptr::null_mut(), edit: ptr::null_mut(), apps: first.clone(), shown: vec![], q: String::new(), sel: 0, top: 0, hot: -1, tracking: false, loading: true, icons: HashMap::new(), pill, inbox: inbox.clone(), out: None, done: false };
     ch.refilter(1, false);

@@ -51,14 +51,12 @@ pub(crate) fn allow_broadcast(h: HWND) {
 
 /// Repaints this desktop or folder window after the shortcut arrow toggle changes.
 pub(crate) fn apply(h: HWND) {
-    if crate::desk() {
-        let list = crate::ST.with_borrow(|st| st.list);
-        unsafe {
-            if !list.is_null() { crate::desk_alpha::invalidate_wallpaper(list); }
-            crate::redraw_desktop(h);
-        }
-        return;
+    let list = crate::ST.with_borrow(|st| st.list);
+    unsafe {
+        if !list.is_null() { crate::desk_alpha::invalidate_wallpaper(list); }
+        crate::redraw_desktop(h);
     }
+    return;
     let (main_list, glist, active) = crate::ST.with_borrow(|st| (st.main_list, st.glist, st.list));
     unsafe {
         for l in [main_list, glist] {

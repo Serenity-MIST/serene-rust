@@ -201,7 +201,7 @@ impl Drop for Pidls { fn drop(&mut self) { for p in &self.0 { unsafe { CoTaskMem
 
 /// Shell menus, clipboard and drag data all use the same item binding.
 pub(super) fn ui<T: Interface>(h: HWND, paths: &[PathBuf]) -> Result<T> {
-    selection_ui(h, paths, crate::desk())
+    selection_ui(h, paths, true)
 }
 
 pub fn data_object_for(h: *mut c_void, paths: &[PathBuf]) -> Result<IDataObject> {

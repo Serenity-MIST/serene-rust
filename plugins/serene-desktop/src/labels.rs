@@ -148,7 +148,7 @@ impl Drop for Spots {
 
 /// Fills menu `m` with the colours, the one `folder` has ticked, and "Remove label" when it has one.
 unsafe fn fill_menu(m: HMENU, folder: &Path) -> Spots {
-    if desk() { reload(); } // the desktop has no pane that keeps them up to date
+    reload(); // the desktop has no pane that keeps them up to date
     let now = of(folder);
     let mut spots = Spots(Vec::new());
     for (i, c) in COLORS.iter().enumerate() {

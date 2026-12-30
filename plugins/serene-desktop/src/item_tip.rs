@@ -53,8 +53,7 @@ fn content_for_row(row: usize) -> Option<TipContent> {
     ST.with(|c| {
         let st = c.try_borrow().ok()?;
         let r = st.rows.get(row)?;
-        if r.hdr { return None; }
-        let drives = this_pc(&st.dir) && !ui::searching();
+        let drives = this_pc(&st.dir);
         if drives {
             let (title, kind, cap) = ui::drive_info(&r.name)?;
             let mut lines = Vec::new();
@@ -65,7 +64,7 @@ fn content_for_row(row: usize) -> Option<TipContent> {
             }
             return Some(TipContent { title, details: lines.join("\n") });
         }
-        let full_paths = ui::searching() || is_home(&st.dir);
+        let full_paths = is_home(&st.dir);
         let title = display_label(&r.name, false, full_paths);
         let kind = type_text(&r.name, r.dir);
         let size = (r.size != SIZE_UNKNOWN).then(|| size_text(r.size));

@@ -47,7 +47,7 @@ pub(super) fn size_set(size: i32) { SMALL_ON.store(size == SMALL, Relaxed); }
 pub(super) fn list_set(on: bool) { LIST_ON.store(on, Relaxed); }
 /// The current view in `folders.txt` representation.
 pub(super) fn current_view() -> (bool, i32) {
-    let thumbs = ST.with_borrow(|st| st.thumbs);
+    let thumbs = ST.with_borrow(|st| false);
     if thumbs && list() { (true, LIST_SIZE) } else { (thumbs, view_size()) }
 }
 
@@ -65,7 +65,7 @@ pub(super) fn list_label() -> &'static str { t!("Список", "List", ar: "ق�
 /// Adds the views to menu `m`, the one shown now ticked.
 pub(super) unsafe fn append(m: HMENU) {
     let size = view_size();
-    let now = if ST.with_borrow(|st| st.thumbs) { if list() { LIST } else { FIRST + named(size) } } else { DETAILS };
+    let now = if ST.with_borrow(|st| false) { if list() { LIST } else { FIRST + named(size) } } else { DETAILS };
     let rows = [
         (0, "\u{E91B}", t!("Огромные значки", "Extra large icons", ar: "أيقونات كبيرة جدًا", ja: "特大アイコン", pt: "Ícones extra grandes", zh: "超大图标", es: "Íconos muy grandes", de: "Extra große Symbole", fr: "Très grandes icônes", tr: "Çok büyük simgeler", tw: "超大圖示", ko: "아주 큰 아이콘", uk: "Величезні значки", pl: "Bardzo duże ikony")),
         (1, "\u{E80A}", large_label()),
@@ -94,7 +94,7 @@ pub(super) unsafe fn append(m: HMENU) {
     }
 }
 
-fn can_apply_all() -> bool { !ui::searching() && !this_pc(&cur_dir()) && !in_zip() }
+fn can_apply_all() -> bool { !this_pc(&cur_dir()) }
 
 fn apply_all_label() -> &'static str { t!("Применить ко всем папкам", "Apply to all folders", ar: "تطبيق على كل المجلدات", ja: "すべてのフォルダーに適用", pt: "Aplicar a todas as pastas", zh: "应用到所有文件夹", cs: "Použít na všechny složky", es: "Aplicar a todas las carpetas", de: "Für alle Ordner übernehmen", fr: "Appliquer à tous les dossiers", tr: "Tüm klasörlere uygula", tw: "套用到所有資料夾", ko: "모든 폴더에 적용", uk: "Застосувати до всіх тек", pl: "Zastosuj do wszystkich folderów") }
 

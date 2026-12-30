@@ -1,25 +1,5 @@
-// serene-desktop [path] [--new-window] — file manager window (Explorer replacement).
-// Virtual list (LVS_OWNERDATA, only visible rows are asked for text/icon), system icons, tabs,
-// IFileOperation (recycle bin / undo / elevation prompts), real shell context menu with submenus, OLE drag and drop.
-// Keys: Enter open, Backspace up, F2 rename, Del / Ctrl+D recycle, Ctrl+Z undo, Ctrl+Y redo, Ctrl+C/X/V copy/cut/paste,
-// Ctrl+N new folder, Ctrl+T new tab, Ctrl+W close tab/window, Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+1..9 switch tabs, Ctrl+M thumbnails, Ctrl+L/F4 address bar,
-// Ctrl+F or "? terms" in the bar = instant search through the rs service, right click / Menu key = shell context menu.
-// Look: serenebar's palette, painted tabs / toolbar / address pill and status line (src/ui.rs), dark title bar and list.
-// Clipboard is the system one (Ctrl+C/X/V interoperate with Explorer). Also: Alt+Left/Right back/forward, Alt+Up up,
-// Alt+Enter properties, F5 refresh, Ctrl+H hidden files, click a column header to sort, right click on empty space = folder menu,
-// middle click on a folder = open it in a new tab. Like Explorer: Ctrl+wheel steps the thumbnail size (below the smallest:
-// details), Ctrl+Shift+1..4 / 6 pick a thumbnail size / details (on the desktop: Ctrl+wheel and Ctrl+Shift+2..4 set the icon size).
-// F3 search, Alt+D address bar, Shift+drag moves. Drag a tab along the bar to reorder tabs, drag it out of the bar to open that folder in a new window.
-// shortcuts: std::fs listing (not FindFirstFileEx large fetch), icons are extension-based (exe/lnk/ico/url/scr
-// per file) and synchronous (thumbnails: four background threads, 96px, no disk cache), internal copy/cut clipboard, silent rename errors,
-// search blocks the UI while it waits for the service (no async), the service pipe is admin-only so run as admin,
-// drops always land in the current folder (not on a folder row), tabs remember only the folder (no selection/scroll).
-// upgrade: each of those one at a time; then register as the folder-open handler.
-// serene-desktop --desktop  - the desktop for serene-session: borderless bottom-most color-keyed window with the Desktop folders
-//   (user + public) as big icons over the wallpaper it paints itself (without explorer nothing else does): reads the BMP
-//   that serene-session converts into %LOCALAPPDATA%\serene-session\wallpaper.bmp, "fill" style, scaled once at start.
-//   shortcuts: wallpaper is loaded once (changing it needs a restart), icon labels are always white, no background menu /
-//   drag-to-position / auto-arrange, items from the public desktop can't be renamed.
+//! serene-desktop: the desktop (`--desktop`: icons, fences, wallpaper), the Recycle Bin (`--bin`) and the "Choose an app" window
+//! (`--choose-app <file>`). Folders are Serene Files' business: started with one, this program hands it on (`startup.rs`).
 #![windows_subsystem = "windows"]
 use std::{cell::RefCell, env, fs, os::windows::fs::MetadataExt, path::{Path, PathBuf}, ptr, sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed}};
 use serene_common::{t, tf, THIS_PC, is_this_pc_address};
@@ -133,20 +113,9 @@ fn main() {
         return;
     }
     let desktop = serene_common::launch::args().nth(1).as_deref() == Some("--desktop");
-    if !desktop && !bin && startup::stop_for_forwarding() { return; }
-    if !desktop && !bin && startup::hand_to_serene_files() { return; }
-    let _desktop_guard = if desktop {
-        match claim_desktop_instance() {
-            Some(g) => Some(g),
-            None => return,
-        }
-    } else {
-        None
-    };
-    let new_window = serene_common::launch::args().skip(1).any(|arg| arg == "--new-window");
-    if !bin && !new_window && !desktop && single_marker().exists() && startup::hand_over_start() { return; }
+    if !desktop && !bin { return startup::open_folder(); }
+    let _desktop_guard = if desktop { let Some(guard) = claim_desktop_instance() else { return }; Some(guard) } else { None };
     sh::init();
-    if !bin { pins::import_explorer_once(&pins::known_folders()); }
     unsafe {
         // DPI awareness is declared in the manifest. The screen DPI is just the startup default.
         ui::init_scale();
@@ -155,22 +124,12 @@ fn main() {
         InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES });
         if bin { sh::init(); return recycle::run(); } // OLE: for dragging out
         let inst = GetModuleHandleW(ptr::null());
-        let cls = w("RustExplorer");
-        if desktop {
-            serene_common::story::started("desktop");
-            // a Progman window of ours up before Explorer's kept a sign-in Explorer from becoming the shell (no Settings, no Win+I)
-            serene_common::settings::wait_for_explorer(std::time::Duration::from_secs(45));
-        }
-        // desktop without a wallpaper file shows black, not window white
-        // desktop: COLOR_BACKGROUND, the user's solid colour when there is no picture, never black (#108, #111)
-        let bg = if desktop { windows_sys::Win32::Graphics::Gdi::GetSysColorBrush(1) as _ } else { windows_sys::Win32::Graphics::Gdi::CreateSolidBrush(ui::pal().bg) };
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(ui::proc), hInstance: inst, lpszClassName: w("RxChrome").as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(ui::nav_proc), hInstance: inst, lpszClassName: w("RxNav").as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(details::proc), hInstance: inst, lpszClassName: w("RxDetails").as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: cls.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), hIcon: LoadIconW(inst, 1 as _), hbrBackground: bg, ..std::mem::zeroed() });
-        let browser = if desktop {
-            DESKTOP.store(true, Relaxed);
-            // the whole screen: it paints the wallpaper too; the icon list sits above the bar (desk_top / desk_bottom)
+        serene_common::story::started("desktop");
+        // a Progman window of ours up before Explorer's kept a sign-in Explorer from becoming the shell (no Settings, no Win+I)
+        serene_common::settings::wait_for_explorer(std::time::Duration::from_secs(45));
+        // COLOR_BACKGROUND, the user's solid colour when there is no picture, never black (#108, #111)
+        let bg = windows_sys::Win32::Graphics::Gdi::GetSysColorBrush(1) as _;
+        // the whole screen: it paints the wallpaper too; the icon list sits above the bar (desk_top / desk_bottom)
             // class "Progman" like explorer's desktop, so Wallpaper Engine & co. find it; title "serene-desk" tells it apart
             // from explorer's ("Program Manager") for serene-session
             let pm = w("Progman");
@@ -180,29 +139,6 @@ fn main() {
             let (vx, vy, vw, vh) = virt(); // every monitor: the wallpaper reaches the secondary ones too (#67)
             let d = CreateWindowExW(WS_EX_TOOLWINDOW, pm.as_ptr(), w("serene-desk").as_ptr(), desk::DESKTOP_STYLE, vx, vy, vw, vh, 0 as _, 0 as _, inst, ptr::null());
             SetWindowPos(d, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-            ptr::null_mut()
-        } else {
-            shellbags::warmup();
-            // where it was last closed, maximized again if it was (#71); a first start gets the default size
-            let saved = saved_place();
-            let p = saved.map_or_else(|| serene_common::place::centered(ui::sc(1000), ui::sc(660)), |(_, _, p)| p);
-            let win = CreateWindowExW(0, cls.as_ptr(), ptr::null(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, p.x, p.y, p.w, p.h, 0 as _, 0 as _, inst, ptr::null());
-            serene_common::icons::apply_explorer(win);
-            ui::show_painted(win, || match saved {
-                // the same API that saved it: rcNormalPosition is in work-area coordinates, which CreateWindow does not use
-                Some((max, r, _)) => {
-                    let mut wp: WINDOWPLACEMENT = std::mem::zeroed();
-                    wp.length = size_of::<WINDOWPLACEMENT>() as u32;
-                    wp.showCmd = if max { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL } as u32;
-                    wp.rcNormalPosition = r;
-                    with_restoring_place(|| { SetWindowPlacement(win, &wp); });
-                }
-                None => { ShowWindow(win, SW_SHOWNORMAL); }
-            });
-            // a folder opened from another app came up behind the window in front: Windows refused it the foreground (#272)
-            if IsIconic(win) == 0 && GetForegroundWindow() != win { serene_common::fg::force(win); }
-            jump_list::refresh(); win
-        };
         let mut msg = std::mem::zeroed();
         while runtime_guard::next_message(&mut msg) {
             let list = ST.with_borrow(|st| st.list);
@@ -246,7 +182,7 @@ fn main() {
                 let list = ST.with_borrow(|st| st.list);
                 let root = GetAncestor(list, GA_ROOT);
                 let dir = cur_dir();
-                if (msg.hwnd == list || desk() && msg.hwnd == root) && dir.is_absolute() && !this_pc(&dir) && !sh::is_portable(&dir) {
+                if (msg.hwnd == list || msg.hwnd == root) && dir.is_absolute() && !sh::is_portable(&dir) {
                     if msg.lParam & (1 << 30) == 0 { open_term(root, &dir); } // once per press
                     continue;
                 }
@@ -258,7 +194,7 @@ fn main() {
                 let is_redo = serene_common::shortcuts::get(serene_common::shortcuts::Action::ExplorerRedo).matches(mods, msg.wParam as u32);
                 if is_undo || is_redo {
                     let root = GetAncestor(msg.hwnd, GA_ROOT);
-                    let target = if !browser.is_null() { browser } else if desk() { FindWindowW(w("Progman").as_ptr(), w("serene-desk").as_ptr()) } else { ptr::null_mut() };
+                    let target = if !browser.is_null() { browser } else { FindWindowW(w("Progman").as_ptr(), w("serene-desk").as_ptr()) };
                     if !target.is_null() && root == target && IsWindowEnabled(target) != 0 && !focus_is_text_input(target) {
                         if msg.lParam & (1 << 30) == 0 {
                             if is_undo { undo_last(target); } else { redo_last(target); }

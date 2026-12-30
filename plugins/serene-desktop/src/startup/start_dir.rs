@@ -130,7 +130,7 @@ pub(crate) fn can_use_current_with(dir: &Path, searching: bool, in_zip: bool, po
 }
 
 fn can_use_current(dir: &Path) -> bool {
-    can_use_current_with(dir, ui::searching(), zipx::split_zip(dir).is_some(), sh::is_portable(&dir.to_path_buf()), is_bin(dir), unc_server(dir).is_some())
+    can_use_current_with(dir, false, zipx::split_zip(dir).is_some(), sh::is_portable(&dir.to_path_buf()), is_bin(dir), unc_server(dir).is_some())
         && (this_pc(dir) || is_home(dir) || dir.is_dir())
 }
 

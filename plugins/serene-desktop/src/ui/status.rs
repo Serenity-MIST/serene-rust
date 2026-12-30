@@ -65,11 +65,10 @@ pub unsafe fn paint_status(h: HWND) {
             loop {
                 i = SendMessageW(s.list, LVM_GETNEXTITEM, i as usize, LVNI_SELECTED as isize);
                 let Some(r) = usize::try_from(i).ok().and_then(|i| s.rows.get(i)) else { break };
-                if r.hdr { continue; }
                 n += 1;
                 if r.size != SIZE_UNKNOWN { bytes += r.size; } // folders count once their size is known
             }
-            let total = s.rows.iter().filter(|r| !r.hdr).count() + s.hidden.iter().map(Vec::len).sum::<usize>();
+            let total = s.rows.iter().filter(|r| true).count() + s.hidden.iter().map(Vec::len).sum::<usize>();
             (total, n, bytes, this_pc(&s.dir) && !searching())
         })
     });

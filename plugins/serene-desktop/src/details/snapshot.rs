@@ -71,7 +71,7 @@ impl SelectedRows {
 
 /// Reads the selection and the current folder into what the pane paints. Never call with ST borrowed.
 pub(super) fn snapshot() -> Info {
-    let (list, dir, drive_view) = ST.with_borrow(|st| (st.list, st.dir.clone(), this_pc(&st.dir) && !ui::searching()));
+    let (list, dir, drive_view) = ST.with_borrow(|st| (st.list, st.dir.clone(), this_pc(&st.dir)));
     let mut sel = SelectedRows::default();
     let mut i = -1isize;
     loop {
@@ -103,49 +103,43 @@ pub(super) fn snapshot() -> Info {
         let display = shown_name(name, false);
         let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(display);
         // pictures and icons show their own image; never decode virtual (zip / portable) entries
-        let pic = !icons_only::on() && !*is_dir && !in_zip() && !sh::is_portable(&dir) && is_picture(&path);
+        let pic = !icons_only::on() && !*is_dir && !sh::is_portable(&dir) && is_picture(&path);
         let mut fields = vec![Field { cap: type_label(), val: type_text(name, *is_dir) }];
         if pic {
             if let Some((w, h)) = preview_dims(&path) { fields.push(Field { cap: resolution_label(), val: format!("{w} × {h}") }); }
         }
-        if *size != SIZE_UNKNOWN && (!*is_dir || *size > 0 || smart::enabled()) {
+        if *size != SIZE_UNKNOWN && (!*is_dir || *size > 0) {
             fields.push(Field { cap: size_label(), val: size_text(*size) });
         } else if *is_dir && let Some(val) = smart::preview(name) {
             fields.push(Field { cap: size_label(), val });
         }
         fields.push(Field { cap: location_label(), val: location_of(&path) });
         let date = date_text(*time);
-        if !date.is_empty() { fields.push(Field { cap: if ui::recent() { opened_label() } else { modified_label() }, val: date }); }
+        if !date.is_empty() { fields.push(Field { cap: modified_label(), val: date }); }
         return Info {
             path: path.clone(),
             name: file,
             fields,
             icon: if *icon >= 0 { *icon } else { info_icon(&path, *is_dir) },
-            can_props: !is_special_row(name) && !in_zip() && !sh::is_portable(&dir),
+            can_props: !is_special_row(name) && !sh::is_portable(&dir),
             pic,
             stamp: (*size, *time),
         };
     }
     // nothing selected: the current folder itself
-    if this_pc(&dir) {
-        return Info { path: dir, name: pc_label().to_string(), fields: vec![], icon: ui::stock_icon(SIID_DESKTOPPC), can_props: false, pic: false, stamp: (0, 0) };
-    }
-    if is_home(&dir) {
-        return Info { path: dir, name: home_label().to_string(), fields: vec![], icon: general_icon("", true), can_props: false, pic: false, stamp: (0, 0) };
-    }
-    let zip_or_portable = in_zip() || sh::is_portable(&dir);
+    let zip_or_portable = sh::is_portable(&dir);
     let (name, mut fields) = match ui::drive_info(&dir.to_string_lossy()) {
         Some((title, kind, cap)) => (title, drive_fields(kind, cap)),
         None => (label(&dir), vec![Field { cap: type_label(), val: type_text(&dir.to_string_lossy(), true) }, Field { cap: location_label(), val: location_of(&dir) }]),
     };
-    let there = !listing::loading(); // a slow disk is not asked while it reads the folder
+    let there = true; // a slow disk is not asked while it reads the folder
     if there && !zip_or_portable && !dir.to_string_lossy().starts_with(r"\\") {
         let date = fs::metadata(&dir).map(|m| date_text(m.last_write_time())).unwrap_or_default();
         if !date.is_empty() { fields.push(Field { cap: modified_label(), val: date }); }
     }
     let icon = ui::device_icon(&dir).filter(|&i| i >= 0)
         .unwrap_or_else(|| if there { info_icon(&dir, true) } else { general_icon(&dir.to_string_lossy(), true) });
-    Info { path: dir.clone(), name, fields, icon, can_props: !in_zip() && (!sh::is_portable(&dir) || ui::device_icon(&dir).is_some()), pic: false, stamp: (0, 0) }
+    Info { path: dir.clone(), name, fields, icon, can_props: (!sh::is_portable(&dir) || ui::device_icon(&dir).is_some()), pic: false, stamp: (0, 0) }
 }
 
 /// The Properties button: a fixed-width button at the bottom left, whatever the pane width.

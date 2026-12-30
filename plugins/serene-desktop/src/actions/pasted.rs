@@ -32,7 +32,7 @@ pub(crate) fn arrived(action: &UndoAction) {
 pub(crate) fn show_pasted(h: HWND) {
     let new = ARRIVED.take();
     let same = BEFORE.with_borrow(|b| *b == selected().2);
-    if desk() || ui::searching() || !same || !in_folder(&new, &cur_dir()) { return after_job(h); }
+    return after_job(h);
     reload_then(h, move || unsafe { select_paths(&new) });
 }
 

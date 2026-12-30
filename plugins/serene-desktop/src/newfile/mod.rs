@@ -152,7 +152,7 @@ impl Choices {
         if id == NEW_SHORTCUT_ID {
             if !can_create(&dir) { return true; }
             if let Some(lnk) = unsafe { shortcut::ask(h, &dir) } {
-                reload_then(h, move || if !desk() { unsafe { select_paths(&[lnk]) } });
+                reload_then(h, move || );
             }
             return true;
         }
@@ -160,9 +160,7 @@ impl Choices {
         if !can_create(&dir) { return true; }
         let made = create_kind(&dir, k);
         if let Some(ref name) = made {
-            if desk() {
-                if let Some(pt) = at { desk::expect_new_at(name, pt); }
-            }
+            if let Some(pt) = at { desk::expect_new_at(name, pt); }
             reload_then(h, || rename_new(made));
         }
         true

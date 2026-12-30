@@ -7,7 +7,6 @@ const SEE_MASK_FLAG_NO_UI: u32 = 0x0000_0400;
 
 /// Back / forward along the visited-folder trail. Search results are not on it: from them Back leads to the folder they cover.
 pub(super) fn nav(h: HWND, back: bool) {
-    if back && ui::searching() { return go(h, cur_dir()); }
     let to = ST.with_borrow_mut(|st| if back { st.hist.back() } else { st.hist.forward() });
     if let Some(p) = to {
         NAV.store(true, Relaxed);
@@ -176,7 +175,6 @@ pub(super) fn store_row_icon(dir: &std::path::Path, i: usize, name: &str, is_dir
 fn row_icon_with(cell: &RefCell<State>, i: usize, resolve: impl FnOnce(&PathBuf, bool) -> i32) -> i32 {
     let snap = cell.try_borrow().ok().and_then(|st| {
         let r = st.rows.get(i)?;
-        if r.hdr { return Some(Err(I_IMAGENONE)); }
         if r.icon >= 0 { return Some(Err(r.icon)); }
         Some(Ok((st.dir.clone(), r.name.clone(), r.dir)))
     });
@@ -212,7 +210,7 @@ fn strip_link_ext(name: &str) -> &str {
 /// Display text of a row: shortcuts always hide their `.lnk` / `.url` / `.pif` extension (matching Explorer),
 /// and desktop rows also reduce public-desktop paths to the file name and localize the Recycle Bin.
 pub(super) fn shown_name(name: &str, desktop: bool) -> String {
-    let full_paths = ui::searching() || ST.with(|c| c.try_borrow().is_ok_and(|st| is_home(&st.dir)));
+    let full_paths = ST.with(|c| c.try_borrow().is_ok_and(|st| is_home(&st.dir)));
     display_label(name, desktop, full_paths)
 }
 
@@ -243,7 +241,7 @@ pub(super) fn find_row<N: IntoIterator<Item = String>>(len: usize, start: usize,
     (0..len).map(|k| (start.min(len) + k) % len).find(|&i| names_at(i).into_iter().any(|n| starts_with_lower(&n, &typed)))
 }
 
-pub(super) fn showing_drives() -> bool { !ui::searching() && this_pc(&cur_dir()) }
+pub(super) fn showing_drives() -> bool { this_pc(&cur_dir()) }
 
 pub(super) fn drive_at(i: isize) -> Option<PathBuf> {
     ST.with_borrow(|st| usize::try_from(i).ok().and_then(|i| st.rows.get(i)).map(|r| PathBuf::from(&r.name)))

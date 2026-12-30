@@ -94,20 +94,16 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
         jobs::cancel();
         return true;
     }
-    if vk == 0x1B && mods == 0 && !desk() && ui::searching() && !ui::recent() {
-        nav(h, true); // Esc closes the search, as in Explorer
-        return true;
-    }
     let (list, dir, paths) = selected();
     // Enter / Space / Left / Right on a date heading folds or unfolds its group
     let focus_hdr = ST.with_borrow(|st| {
         let i = put(list, LVM_GETNEXTITEM, usize::MAX, LVNI_FOCUSED as isize);
-        usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| r.hdr).map(|r| r.grp as usize)
+        usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| false).map(|r| r.grp as usize)
     });
     if let Some(b) = focus_hdr {
         if mods == 0 && matches!(vk, 0x0D | 0x20 | 0x25 | 0x27) { toggle_collapse(h, b); return true; }
     }
-    if let Some(act) = resolve_explorer_shortcut(&sc::snapshot(), vk, mods, desk(), this_pc(&dir)) {
+    if let Some(act) = resolve_explorer_shortcut(&sc::snapshot(), vk, mods, true, false) {
         match act {
             Action::ExplorerParent => if let Some(p) = up_target(&dir) { go(h, p); }
             // a space within a name being typed belongs to the name
@@ -125,28 +121,22 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
             Action::ExplorerBack => unsafe { PostMessageW(h, WM_NAV, 1, 0); },
             Action::ExplorerForward => unsafe { PostMessageW(h, WM_NAV, 2, 0); },
             Action::ExplorerProperties => unsafe { PostMessageW(h, WM_NAV, 3, 0); },
-            Action::ExplorerRename => if !no_folder(&dir) && !in_zip() { batch_rename::start(h); }
-            Action::ExplorerDelete => if !paths.is_empty() && !in_zip() {
+            Action::ExplorerRename => { batch_rename::start(h); }
+            Action::ExplorerDelete => if !paths.is_empty() {
                 delete_in_background(h, &paths);
             }
             Action::ExplorerCopyPath => if !paths.is_empty() {
                 let _ = sh::clip_text(h, &path_text(&paths));
             }
-            Action::ExplorerPasteShortcut => if !no_folder(&dir) && !in_zip() {
+            Action::ExplorerPasteShortcut => {
                 let made = paste_shortcuts(h, &dir);
-                reload_then(h, move || if !desk() && !made.is_empty() { unsafe { select_paths(&made) } });
+                reload_then(h, move || );
             }
-            Action::ExplorerNewFolder => if !no_folder(&dir) && !in_zip() {
+            Action::ExplorerNewFolder => {
                 create_entry(h, &dir, true);
             }
-            Action::ExplorerToggleHidden => if !desk() {
-                toggle_show_hidden();
-                reload_kept(h);
-            }
-            Action::ExplorerRefresh if ui::recent() => { rowicons::refresh_types(); thumbicons::clear_cache(); listing::pictures::clear_caches(); show_recent(h); }
             Action::ExplorerRefresh => { // reload, then keep the selected rows (the renamed file) selected and in view
-                if showing_drives() || is_home(&dir) || sh::is_portable(&dir) { ui::nav_refresh(); }
-                if !desk() { rowicons::refresh_types(); thumbicons::clear_cache(); listing::pictures::clear_caches(); }
+                if sh::is_portable(&dir) { ui::nav_refresh(); }
                 forget_sizes();
                 reload_kept(h);
             }
@@ -155,38 +145,22 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
         return true;
     }
     let (active, tabs) = ST.with_borrow(|st| (st.active, st.tabs.len()));
-    if let Some(i) = tab_key(&sc::snapshot(), vk, mods, active, tabs).filter(|_| !desk()) {
+    if let Some(i) = tab_key(&sc::snapshot(), vk, mods, active, tabs).filter(|_| false) {
         if i != active { tab_select(h, i); } else { ui::reveal_active_tab(); }
         return true;
     }
-    if mods == sc::MOD_SHIFT && vk == 0x2E && !paths.is_empty() && !in_zip() {
+    if mods == sc::MOD_SHIFT && vk == 0x2E && !paths.is_empty() {
         delete_permanently(h, &paths);
         return true;
     }
-    if mods == 0 && vk == 0x5D && !desk() {
-        unsafe { keyboard_menu(h, list) };
-        return true;
-    }
-    if !desk() && details_key(&sc::snapshot(), vk, mods) {
-        details::toggle(h);
-        return true;
-    }
     if mods == (sc::MOD_CONTROL | sc::MOD_SHIFT) {
-        if !desk() && matches!(vk, 0x31..=0x36) {
-            match vk {
-                0x35 => set_list(h),
-                0x36 => set_thumbs(h, false),
-                _ => set_thumb_size(h, [256, 96, 48, viewmode::SMALL][vk as usize - 0x31]),
-            }
-            return true;
-        }
-        if desk() && matches!(vk, 0x32..=0x34) {
+        if matches!(vk, 0x32..=0x34) {
             set_desktop_scale([125, 100, 75][vk as usize - 0x32]);
             reload(h);
             return true;
         }
     }
-    if mods == sc::MOD_SHIFT && vk == 0x2D && !no_folder(&dir) {
+    if mods == sc::MOD_SHIFT && vk == 0x2D {
         paste_here(h, &dir);
         return true;
     }
@@ -210,7 +184,7 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
                 }
                 return true;
             }
-            0x56 if !no_folder(&dir) => {
+            0x56 => {
                 paste_here(h, &dir);
                 return true;
             }

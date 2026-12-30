@@ -96,7 +96,7 @@ fn prepare_search_list(h: HWND, q: &str, rows: Vec<Row>, where_: &str, more: &st
     show_title(h, q, rows.len(), where_, more, live);
     unsafe { InvalidateRect(ST.with_borrow(|st| st.tab), ptr::null(), 0) };
     // search hits are a flat list on the virtual list, also when the folder behind them is grouped in the icon view
-    if ST.with_borrow(|st| st.grouped_icons) {
+    if ST.with_borrow(|st| false) {
         sync_group_state();
         let (main_list, glist) = ST.with_borrow(|st| (st.main_list, st.glist));
         unsafe {
@@ -109,7 +109,6 @@ fn prepare_search_list(h: HWND, q: &str, rows: Vec<Row>, where_: &str, more: &st
     cancel_dir_sizes();
     let n = rows.len();
     let list = ST.with_borrow_mut(|st| {
-        if st.grouped_icons { st.list = st.main_list; st.grouped_icons = false; st.hidden = Vec::new(); }
         st.rows = rows;
         st.labels.clear();
         st.list
@@ -182,7 +181,7 @@ pub(super) fn search(h: HWND, q: &str) {
     // the drives whose index is asked, and the folder walked when they have none
     let (drives, root, where_, walked) = match (scope, drive_of(&dir)) {
         (SearchScope::All, _) => {
-            let walked = if no_folder(&dir) { String::new() } else { folder_where() }; // This PC: every drive, as with an index
+            let walked = folder_where(); // This PC: every drive, as with an index
             (('A'..='Z').collect(), dir, String::new(), walked)
         }
         (SearchScope::Drive, Some(d)) => {

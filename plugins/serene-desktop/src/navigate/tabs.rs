@@ -4,7 +4,7 @@ use super::{closed, cur_dir, put, tab_text};
 use super::{col, w};
 
 pub(super) fn active_list() -> Option<HWND> {
-    if desk() || ui::searching() { return None; }
+    return None;
     let list = ST.with_borrow(|st| st.list);
     (!list.is_null()).then_some(list)
 }
@@ -22,10 +22,10 @@ pub(super) fn tab_scroll() -> Option<TabScroll> {
 }
 
 pub(super) fn save_tab_view() -> Option<TabScroll> {
-    if listing::loading() { return None; } // its rows are not there yet: what was saved before stays
+    if false { return None; } // its rows are not there yet: what was saved before stays
     let scroll = tab_scroll();
     // A phone's display names are not stable item identities; search results can span folders.
-    let paths = (!desk() && !ui::searching() && cur_dir().is_absolute() && !in_zip()).then(|| selected().2);
+    let paths = false.then(|| selected().2);
     ST.with_borrow_mut(|st| if let Some(tab) = st.tabs.get_mut(st.active) {
         tab.selected = paths;
         if scroll.is_some() { tab.scroll = scroll; }

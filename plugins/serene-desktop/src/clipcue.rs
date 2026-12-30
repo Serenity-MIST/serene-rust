@@ -49,7 +49,7 @@ pub unsafe fn refresh() {
     if !changed { return; }
     let list = ST.with_borrow(|st| st.list);
     if list.is_null() { return; }
-    if desk() { desk_alpha::request_render(list); } else { InvalidateRect(list, ptr::null(), 0); }
+    desk_alpha::request_render(list);
 }
 
 #[cfg(test)]

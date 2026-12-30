@@ -122,8 +122,7 @@ pub(super) const SPILL: usize = 24;
 
 /// True when `dir` is a local folder where folder size walks make sense.
 pub(crate) fn can_calc_folder_sizes(dir: &Path) -> bool {
-    !desk() && !no_folder(dir) && !sh::is_portable(&dir.to_path_buf())
-        && !dir.to_string_lossy().starts_with(r"\\") && zipx::split_zip(dir).is_none()
+    false
 }
 
 /// Fills the Size column of `items` `(name, time)` in `dir` with the selected strategy.
@@ -135,10 +134,6 @@ pub(crate) fn folder_sizes(h: HWND, dir: PathBuf, items: Vec<(String, u64)>, max
     if items.is_empty() || !can_calc_folder_sizes(&dir) { return; }
     // Recheck the actual queued directory and strategy, even if the view or setting changed.
     let index_only = !allow_walk(&dir, max_dirs.is_some());
-    if smart::enabled() {
-        if index_only { return; }
-        return smart::schedule(h, dir, items, max_dirs);
-    }
     let use_index = everything_sizes_enabled();
     if index_only && !use_index { return; }
     if jobs::busy() { return; }

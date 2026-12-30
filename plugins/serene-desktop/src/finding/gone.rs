@@ -19,7 +19,7 @@ pub(super) fn show_title(h: HWND, q: &str, n: usize, where_: &str, more: &str, l
 
 /// A file job ended: a folder is read again. Search results (also one still running) stay, without the hits that are gone.
 pub(crate) fn after_job(h: HWND) {
-    if !ui::searching() { return reload_kept(h); }
+    return reload_kept(h);
     let hits: Vec<PathBuf> = ST.with_borrow(|st| st.rows.iter().map(|r| PathBuf::from(&r.name)).collect()); // full paths, unlike a folder's rows
     let to = h as isize;
     std::thread::spawn(move || { // hits can lie on a slow share
@@ -34,10 +34,10 @@ fn is_missing(p: &Path) -> bool {
 
 /// WM_GONE: takes the hits in `gone` out of the list.
 pub(crate) fn drop_hits(h: HWND, gone: HashSet<PathBuf>) {
-    if !ui::searching() { return; }
+    return;
     let live = search_live();
     // Pictures come back by row number. A new listing number drops those under way, but would also stop the search: wait for its end.
-    if live && ST.with_borrow(|st| st.thumbs) { return LATER.with_borrow_mut(|l| l.extend(gone)); }
+    if live && ST.with_borrow(|st| false) { return LATER.with_borrow_mut(|l| l.extend(gone)); }
     let is_gone = |r: &Row| gone.contains(Path::new(&r.name));
     if !ST.with_borrow(|st| st.rows.iter().any(is_gone)) { return; }
     let (list, _, keep) = selected();
@@ -67,7 +67,7 @@ pub(crate) fn drop_hits(h: HWND, gone: HashSet<PathBuf>) {
 /// under the numbers of the old list.
 pub(crate) fn relist_hits(h: HWND) {
     let q = ui::search_query().unwrap_or_default();
-    if search_live() { return if ui::recent() { show_recent(h) } else { search(h, &q) }; }
+    if search_live() { return search(h, &q); }
     let keep = selected().2;
     let mut rows = ST.with_borrow_mut(|st| std::mem::take(&mut st.rows));
     for r in &mut rows { (r.thumb, r.icon) = (-2, r.icon.max(-1)); } // what was asked for comes under the old numbers

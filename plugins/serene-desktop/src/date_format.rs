@@ -72,13 +72,6 @@ pub(super) fn changed(m: u32) -> bool { m >= 0xc000 && m == msg() && reload() }
 
 pub(super) fn repaint() {
     let list = ST.with_borrow(|st| st.list);
-    if !list.is_null() && !desk() {
-        unsafe {
-            ui::measure_columns(list, true);
-            InvalidateRect(list, ptr::null(), 0);
-        }
-        details::refresh();
-    }
 }
 
 pub(super) fn pick(h: HWND, id: usize) {
