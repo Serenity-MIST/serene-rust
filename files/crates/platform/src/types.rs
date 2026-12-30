@@ -835,6 +835,8 @@ pub struct OpProgress {
     pub checking: std::sync::atomic::AtomicBool,
     /// Waiting for the user to say what to do about the names taken in the destination.
     pub asking: std::sync::atomic::AtomicBool,
+    /// Waiting for the phone, which went out of the network; the copy goes on when it is back.
+    pub phone_away: std::sync::atomic::AtomicBool,
     /// Run as administrator (#586): the system's permission prompt was approved, and the
     /// operation runs.
     pub approved: std::sync::atomic::AtomicBool,

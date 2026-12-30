@@ -4860,6 +4860,24 @@ ops.state_asking:
   uk: Очікування вашого вибору
   sk: Čaká sa na váš výber
   cs: Čeká se na vaši volbu
+ops.state_phone_away:
+  en: "Waiting for the phone"
+  zh-TW: "正在等待手機"
+  zh-CN: "正在等待手机"
+  de: Wartet auf das Handy
+  es: Esperando al teléfono
+  pt-BR: Aguardando o celular
+  ja: スマートフォンを待っています
+  ru: "Ожидание телефона"
+  fr: "En attente du téléphone"
+  ko: "휴대폰을 기다리는 중"
+  th: "กำลังรอโทรศัพท์"
+  vi: Đang chờ điện thoại
+  it: In attesa del telefono
+  pl: Oczekiwanie na telefon
+  uk: Очікування телефону
+  sk: Čaká sa na telefón
+  cs: Čeká se na telefon
 ops.state_finishing:
   en: "Finishing…"
   zh-TW: "正在完成…"

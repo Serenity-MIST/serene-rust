@@ -225,7 +225,11 @@ impl Explorer {
             C::FoldersOwnGroup => self.toggle_folders_own_group(cx),
             C::CollapseAllGroups => self.collapse_all_groups(cx),
             C::ExpandAllGroups => self.expand_all_groups(cx),
-            C::SendToPhone => crate::suite_phone::send(&targets),
+            C::SendToPhone => {
+                let sources = targets.iter().map(|(path, _)| path.clone()).collect();
+                let folder = Path::new(crate::suite_phone::FILES).join("Download");
+                self.run_told_transfer(sources, folder, false, cx);
+            }
             C::CopyPath => self.copy_paths(&targets, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),

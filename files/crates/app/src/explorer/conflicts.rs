@@ -623,6 +623,10 @@ pub(crate) fn settle_with_user(
     ask: &flume::Sender<AppEvent>,
     earlier: &[(Conflict, Choice)],
 ) -> Result<Option<SettledOp>, OpOutcome> {
+    if let FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } = op {
+        let paths = sources.iter().chain(std::iter::once(dest));
+        crate::suite_phone::wait(paths.map(PathBuf::as_path), progress);
+    }
     progress.checking.store(true, Ordering::Relaxed);
     let started = std::time::Instant::now();
     let scanned = scan(fs, op, &progress.cancel);
