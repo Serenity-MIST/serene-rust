@@ -16,13 +16,12 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
 - [x] **0d. After an update from 0.1.3 to 0.1.4, Settings said "This part of Serene is not installed" for the phone.** The updater left out
       a file that was new. Fixed on `fix/phone-update`, comes with the next version (the owner, 2026-12-30).
-- [ ] **0e. Not decided, the owner asks first: the phone app and wireless debugging.** The app did not ask for it, and they wondered whether it can
-      do everything without. Only the phone's screen on the PC needs it, and that asks when it is opened. Idea: a line for it in the app's
-      own list of things to allow, marked as optional. Do nothing until the owner says so.
-      Looked up (2026-12-30) for copying from the phone to the PC without a tap: TwinDesk (`Clip.kt`) has the same tap as we do (tile, share
-      sheet) and does it by itself only with wireless debugging on, through scrcpy, text only. That is the way: a helper with adb's rights, as
-      scrcpy has it. Android ends it at a restart; TwinDesk is granted `WRITE_SECURE_SETTINGS` once and switches wireless debugging on itself.
-      Not tried by us on a phone. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
+- [ ] **0e. For the next version, decided by the owner (2026-12-30): text copied on the phone is on the PC without a tap.**
+      - [ ] An optional step in the app to set up wireless debugging, once
+      - [ ] The PC follows the phone's clipboard by itself: a helper with adb's rights, as scrcpy has it, text only
+      - [ ] After a restart of the phone it comes back by itself: `WRITE_SECURE_SETTINGS` granted once, as TwinDesk does (`Clip.kt`)
+      - [ ] When it is off or breaks, the one tap (tile, notification, app) works as before
+      Not tried on a real phone yet. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
