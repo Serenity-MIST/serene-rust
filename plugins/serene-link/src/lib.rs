@@ -44,6 +44,8 @@ pub trait Computer: Send + Sync + 'static {
     fn files_changed(&self, _count: usize) {}
     /// A notification, call or message of the phone.
     fn notice(&self, notice: &serde_json::Value);
+    /// A line for the log: what the connection does. No names of files.
+    fn tell(&self, _what: &str) {}
     /// A file arrived here.
     fn arrived(&self, file: &std::path::Path, photo: bool);
     fn search(&self, words: &str) -> Vec<std::path::PathBuf>;

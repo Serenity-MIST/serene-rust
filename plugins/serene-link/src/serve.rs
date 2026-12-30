@@ -85,6 +85,8 @@ impl Link {
         // where to knock after the next start of this computer
         if let Some(p) = self.store.paired() { let _ = self.store.pair(Some(Paired { address: Some(ip.to_string()), ..p })); }
         let (which, news) = self.phone.came(&name, ip);
+        let since = std::time::Instant::now();
+        self.computer.tell("the phone connected");
         self.computer.phone_changed(&self.phone.about());
         let mut tell = || -> io::Result<()> {
             Head { first: "HTTP/1.1 200 OK".into(), fields: vec![("Content-Type".into(), "application/x-ndjson".into()), ("Connection".into(), "close".into())] }.write(&mut r.from)?;
@@ -103,6 +105,7 @@ impl Link {
             }
         };
         let done = tell();
+        self.computer.tell(&format!("the phone's connection ended after {} s: {}", since.elapsed().as_secs(), done.as_ref().map_or_else(|e| e.to_string(), |()| "it connected anew, or was forgotten".into())));
         if self.phone.went(which) { self.computer.phone_changed(&self.phone.about()); }
         done
     }

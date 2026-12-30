@@ -203,6 +203,13 @@ pub fn kill(pid: u32) -> bool {
 
 /// Ends a process the user chose. One that has already gone (children leave with their parent) counts as ended.
 pub fn end(pid: u32) -> bool {
+    let name = serene_common::proc::exe_path(pid).and_then(|p| p.rsplit('\\').next().map(str::to_string)).unwrap_or_default();
+    let ended = end_now(pid);
+    serene_common::story::tell("task manager", &format!("ends {name}: {}", if ended { "done" } else { "refused" }));
+    ended
+}
+
+fn end_now(pid: u32) -> bool {
     use winapi::{shared::winerror::ERROR_INVALID_PARAMETER, um::{errhandlingapi::GetLastError, processthreadsapi::TerminateProcess, synchapi::WaitForSingleObject, winnt::{PROCESS_TERMINATE, SYNCHRONIZE}}};
     serene_common::mem::enable_privilege("SeDebugPrivilege"); // an administrator may end other accounts' processes, as taskkill /F does
     with_proc(pid, PROCESS_TERMINATE | SYNCHRONIZE, |h| unsafe { TerminateProcess(h, 1) != 0 || WaitForSingleObject(h, 0) == 0 })

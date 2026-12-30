@@ -83,11 +83,12 @@ fn knock(link: &Arc<Link>) -> bool {
 
 /// Knocks while the phone is away: soon at first, then each minute.
 fn look_for_it(link: &Arc<Link>) {
-    let mut wait = FIRST;
+    let (mut wait, mut before) = (FIRST, None);
     loop {
         std::thread::sleep(wait);
-        if link.store.paired().is_none() || link.phone.at().is_some() { wait = FIRST; continue; }
-        knock(link);
+        if link.store.paired().is_none() || link.phone.at().is_some() { (wait, before) = (FIRST, None); continue; }
+        let there = knock(link);
+        if before.replace(there) != Some(there) { link.computer.tell(if there { "the phone is not connected, but answers: it is told to connect" } else { "the phone is not connected and does not answer" }); }
         wait = (wait * 3 / 2).min(Duration::from_secs(60));
     }
 }
@@ -138,6 +139,11 @@ fn talk(link: Arc<Link>, tcp: TcpStream) -> io::Result<()> {
 
 fn gone(near: &mut Reader<TcpStream>) -> io::Result<bool> { reply(&mut near.from, 503, "", b"").map(|()| true) }
 
+fn failed(near: &mut Reader<TcpStream>, far: &Far, what: &str, e: &io::Error) -> io::Result<bool> {
+    far.link.computer.tell(&format!("the phone did not answer to {what} (connected: {}): {e}", far.link.phone.at().is_some()));
+    gone(near)
+}
+
 fn other(near: &mut Reader<TcpStream>, far: &mut Far, mut h: Head) -> io::Result<bool> {
     let body = near.all(h.length().unwrap_or(0), 4 << 20)?;
     h.set("Content-Length", body.len());
@@ -147,8 +153,8 @@ fn other(near: &mut Reader<TcpStream>, far: &mut Far, mut h: Head) -> io::Result
         let look = Head { first: "OPTIONS / HTTP/1.1".into(), fields: vec![("Content-Length".into(), "0".into())] };
         if let Ok(a) = far.ask(&look, b"", Instant::now() + Duration::from_secs(4)) { far.rest(&a)?; }
     }
-    let Ok(a) = far.ask(&h, &body, until) else { return gone(near) };
-    let Ok(b) = far.rest(&a) else { return gone(near) };
+    let a = match far.ask(&h, &body, until) { Ok(a) => a, Err(e) => return failed(near, far, h.method(), &e) };
+    let b = match far.rest(&a) { Ok(b) => b, Err(e) => return failed(near, far, h.method(), &e) };
     a.write(&mut near.from)?;
     near.from.write_all(&b)?;
     near.from.flush()?;
@@ -156,7 +162,7 @@ fn other(near: &mut Reader<TcpStream>, far: &mut Far, mut h: Head) -> io::Result
 }
 
 fn get(near: &mut Reader<TcpStream>, far: &mut Far, h: &Head) -> io::Result<bool> {
-    let Ok(a) = far.ask(h, b"", Instant::now() + Duration::from_secs(6)) else { return gone(near) };
+    let a = match far.ask(h, b"", Instant::now() + Duration::from_secs(6)) { Ok(a) => a, Err(e) => return failed(near, far, "GET", &e) };
     let Some(length) = a.length() else { return gone(near) };
     a.write(&mut near.from)?;
     if a.status() >= 300 { let b = far.rest(&a)?; near.from.write_all(&b)?; near.from.flush()?; return Ok(false); }
@@ -191,7 +197,7 @@ fn put(near: &mut Reader<TcpStream>, far: &mut Far, h: &Head) -> io::Result<bool
         match piece(far, h, &b[..n], at, total) {
             Ok(a) if a.status() < 300 => { at += n as u64; if at >= total { return reply(&mut near.from, 201, "", b"").map(|()| false); } }
             Ok(a) => return reply(&mut near.from, a.status(), "", b"").map(|()| true),
-            Err(_) => return gone(near),
+            Err(e) => return failed(near, far, "PUT", &e),
         }
     }
 }

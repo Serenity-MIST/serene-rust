@@ -47,6 +47,7 @@ fn show_page() {
 
 /// Opens page `i` (the pages that change by themselves are read fresh).
 pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
+    serene_common::story::tell("settings", &format!("page {i}"));
     unsafe {
         close_prompt(hwnd);
         APP.with_borrow_mut(|a| {

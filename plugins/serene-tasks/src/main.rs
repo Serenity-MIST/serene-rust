@@ -157,6 +157,7 @@ fn main() {
     if bring_running_forward(hidden) {
         return; // одно окно, как у системного диспетчера: каждый Ctrl+Shift+Esc не плодит копии (#172)
     }
+    serene_common::story::started("task manager");
     nwg::enable_visual_styles();
     nwg::init().expect("не удалось инициализировать Win32");
     let scale = nwg::scale_factor();

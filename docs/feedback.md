@@ -6,44 +6,48 @@ In the owner's order. Collected first, fixed together after.
 
 Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
 
-- [ ] **0. After a restart the pin of Serene Files is gone from the taskbar** (the owner, on their PC). Cause found in their logs of 2026-12-30:
+- [x] **0. After a restart the pin of Serene Files is gone from the taskbar** (the owner, on their PC). Cause found in their logs of 2026-12-30:
       they unpinned it once, which wrote `serene:file-manager|` into `unpinned.txt`; pinning it again from its own window did not take that
       away, so every start hid it ("shown 1 of 3" in `story.log`, four shortcuts in `pinned`). Other pins stayed. The fix is on
       `fix/phone-update`, for 0.1.5; it also brings the pin back by itself. To tick when it is there on their PC.
-- [ ] **0g. For 0.1.5: "Save logs" takes everything** (the owner, 2026-12-30). It takes the logs of all parts on the PC already. Missing: the phone
+- [x] **0g. For 0.1.5: "Save logs" takes everything** (the owner, 2026-12-30). It takes the logs of all parts on the PC already. Missing: the phone
       app's (asked over the link while it is connected), and more than their start from Settings, the Task Manager and Serene Link.
-- [ ] **0h. The desktop stood still for more than 1.5 s** shortly after a start, six times in three days in the same logs (`fence-trace.log`).
+- [x] **0h. The desktop stood still for more than 1.5 s** shortly after a start, six times in three days in the same logs (`fence-trace.log`).
 
 - [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
       at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
       after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
+- [x] **0n. "Couldn't open … HTTP 503" on the phone** (the owner, 2026-12-30, with a picture). The phone was not connected: asleep, it noticed the
+      broken connection late and tried again even later, and the PC did not try at all. Its app was also ended by Android when the connection was
+      made anew on the main thread. Now: the PC asks where the phone was last, knocks while it is away (`X-Serene-Knock`), the phone stays awake
+      while it answers and connects when its screen goes on; Serene Files says what is wrong and opens the folder by itself when it is back.
 - [ ] **0l. Copying between the phone and the PC runs at about 100 Mbit/s on a 400 Mbit/s link** (the owner, 2026-12-30). With both on
       Wi-Fi each byte crosses the air twice, so about that is to be expected. To measure on the real phone, then to try: several
       connections for one copy, no wait after each 4 MB (`tunnel.rs`, `PIECE`), and Wi-Fi Direct, which leaves the router out.
-- [ ] **0m. One look only: Serene's** (the owner, 2026-12-30). All other themes and their code go, and the switch "Opaque when a window is
+- [x] **0m. One look only: Serene's** (the owner, 2026-12-30). All other themes and their code go, and the switch "Opaque when a window is
       maximized", which brought the old solid bar back. The bar is see-through; Start has Serene's colours, light or dark with Windows.
 - [x] **0d. After an update from 0.1.3 to 0.1.4, Settings said "This part of Serene is not installed" for the phone.** The updater left out
       a file that was new. Fixed on `fix/phone-update`, comes with the next version (the owner, 2026-12-30).
 - [ ] **0e. For the next version, decided by the owner (2026-12-30): text copied on the phone is on the PC without a tap.**
-      - [ ] An optional step in the app to set up wireless debugging, once
-      - [ ] The PC follows the phone's clipboard by itself: a helper with adb's rights, as scrcpy has it, text only
-      - [ ] After a restart of the phone it comes back by itself: `WRITE_SECURE_SETTINGS` granted once, as TwinDesk does (`Clip.kt`)
+      - [x] An optional step in the app to set up wireless debugging, once
+      - [x] The PC follows the phone's clipboard by itself: a helper with adb's rights, as scrcpy has it, text only
+      - [x] After a restart of the phone it comes back by itself: `WRITE_SECURE_SETTINGS` granted once, as TwinDesk does (`Clip.kt`)
       - [ ] It switches wireless debugging on while the phone is locked, too (wished by the owner). To try: before the first unlock after
             a restart, and the question Android asks once for each Wi-Fi ("Always allow on this network")
-      - [ ] When it is off or breaks, the one tap (tile, notification, app) works as before
+      - [x] When it is off or breaks, the one tap (tile, notification, app) works as before
       Not tried on a real phone yet. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
 - [ ] **0f. For 0.1.5, decided by the owner (2026-12-30, changed the same day): the phone's pictures and videos, without copies.** They are in
       their Google Photos already; a third copy on the PC is a waste of storage. So nothing is brought over by itself:
-      - [ ] The phone's folders with pictures show with those of the PC in Pictures, its videos in Videos: from the index, with small previews. A
+      - [x] The phone's folders with pictures show with those of the PC in Pictures, its videos in Videos: from the index, with small previews. A
             file is fetched when it is opened or copied, not before
-      - [ ] A Gallery as in Windows 11's File Explorer: all pictures and videos, the newest first, of the PC and the phone together
-      - [ ] An index of the phone on the PC: search at once, names are found while the phone is away too
-      - [ ] New photos are not copied to the PC any more by default; the switch in the app stays
+      - [x] A Gallery as in Windows 11's File Explorer: all pictures and videos, the newest first, of the PC and the phone together
+      - [x] An index of the phone on the PC: search at once, names are found while the phone is away too
+      - [x] New photos are not copied to the PC any more by default; the switch in the app stays
       Dropped: "Bring all my pictures over" and choosing its folders.
-- [ ] **0i. For 0.1.5: files from the phone onto the desktop** (the owner, 2026-12-30, with a picture). Dragged from Serene Files to the desktop:
+- [x] **0i. For 0.1.5: files from the phone onto the desktop** (the owner, 2026-12-30, with a picture). Dragged from Serene Files to the desktop:
       both stood still, Windows' old "Copying..." window came, and a white block (the picture at the pointer) stayed until it was done.
       Cause: `sh/drop.rs` let Windows write them and waited. Now the desktop tells Serene Files the folder, which copies with its own progress.
-- [ ] **0j. For 0.1.5: the phone app updates itself** (the owner, 2026-12-30): it says that there is a new version, one tap downloads and installs it.
+- [x] **0j. For 0.1.5: the phone app updates itself** (the owner, 2026-12-30): it says that there is a new version, one tap downloads and installs it.
       Needs one key for every build: the secrets `SERENE_KEYSTORE` and `SERENE_KEYSTORE_PASSWORD`, which only the owner can save on GitHub
       (`phone` in `build.yml` takes them already). Saved by the owner on 2026-12-30; the key itself is only on their PC. The first build with it
       needs one last uninstall. `main` is protected since then: changes come through a pull request only.
@@ -51,11 +55,11 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       came, only one of Claude's was in the list). Seen in the code, not yet on their PC: the list is only what Windows itself still keeps
       (`notif.rs`). What a program says through its tray icon, the phone's messages and calls with it (`tray/msg.rs`), pops up and is kept nowhere;
       one that its program takes back is gone too.
-      - [ ] A list of our own: everything that popped up stays until it is cleared, the phone's too
-      - [ ] The phone's messages are answered in the list
-      - [ ] Seen or cleared on the phone: gone here too. Cleared here: it stays on the phone (the owner; one way only)
-      - [ ] Those of programs on the PC: a click opens the program. To look into: whether their own reply field can be used from outside
-- [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
+      - [x] A list of our own: everything that popped up stays until it is cleared, the phone's too
+      - [x] The phone's messages are answered in the list
+      - [x] Seen or cleared on the phone: gone here too. Cleared here: it stays on the phone (the owner; one way only)
+      - [x] Those of programs on the PC: a click opens the program. Not possible from outside so far: whether their own reply field can be used from outside
+- [x] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
       changed file is asked for its size), folder totals answered to Serene Files at once; the count in Settings.

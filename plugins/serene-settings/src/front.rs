@@ -146,6 +146,7 @@ pub fn start(changed: impl Fn(Change) + 'static) -> bool {
             SendMessageTimeoutW(old, WM_COPYDATA, 0, (&raw const data) as LPARAM, SMTO_ABORTIFHUNG, 2000, null_mut());
             return false;
         }
+        serene_common::story::started("settings");
         CHANGED.with(|f| _ = f.set(Box::new(changed)));
         audio::init();
         let (mut token, mut input): (usize, windows_sys::Win32::Graphics::GdiPlus::GdiplusStartupInput) = (0, std::mem::zeroed());

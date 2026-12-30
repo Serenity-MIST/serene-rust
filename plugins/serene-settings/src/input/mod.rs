@@ -185,6 +185,7 @@ pub(super) fn ping() {
 
 /// Shows `s` in the bottom bar and reads the page again (from any thread).
 pub(super) fn note(s: String) {
+    if !s.contains('\\') { serene_common::story::tell("settings", &format!("says: {s}")); } // not where somebody's files are
     let b = Box::into_raw(Box::new(s));
     if unsafe { PostMessageW(MAIN.load(std::sync::atomic::Ordering::Relaxed) as HWND, WM_NOTE, 0, b as isize) } == 0 {
         drop(unsafe { Box::from_raw(b) });
