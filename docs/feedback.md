@@ -156,6 +156,15 @@ Ideas of 2026-12-30, with what the owner said. No version set yet but for the fi
 - [ ] **For 0.1.6: a copy to a phone that is away waits, and says so** (from the owner's logs, 2026-12-30). The phone's connection broke and was back
       52 s later; a paste in between failed after 17 s with "name taken" (`remote_shell.rs`: `found_at` did not get an answer, which counts
       as "something is there"), though the name was free.
+- [ ] **For 0.1.6, from the owner (2026-12-30), started:**
+      - [ ] The app brings the phone back to a chosen Wi-Fi (the 5 GHz access point of their room) by itself while its Bluetooth is connected to
+            the laptop: Samsung does not go back to it after the router was restarted.
+      - [ ] Nothing to download later: what the clipboard helper needs (adb) comes with Serene.
+      - [ ] In the phone's app: which apps' notifications show on the PC (somebody else may sit at the laptop: no WhatsApp).
+      - [ ] The phone's screen on the PC goes: not needed. "Find my phone" stays.
+      - [ ] Disconnecting the phone in Settings always forgets it, also when the phone cannot be reached or has a new app: it gave an error.
+      - [ ] Serene Files is two buttons on the taskbar: the pinned one opens another one beside it, also after pinning again. Their log
+            has five shortcuts, "Serene Files" to "Serene Files (5)".
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
 - [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).
