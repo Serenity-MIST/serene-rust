@@ -33,7 +33,7 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
             file is fetched when it is opened or copied, not before
       - [ ] A Gallery as in Windows 11's File Explorer: all pictures and videos, the newest first, of the PC and the phone together
       - [ ] An index of the phone on the PC: search at once, names are found while the phone is away too
-      - [ ] To settle: new photos are copied to the PC today, which is on by default; off by default fits this better
+      - [ ] New photos are not copied to the PC any more by default; the switch in the app stays
       Dropped: "Bring all my pictures over" and choosing its folders.
 - [ ] **0i. For 0.1.5: files from the phone onto the desktop** (the owner, 2026-12-30, with a picture). Dragged from Serene Files to the desktop:
       both stood still, Windows' old "Copying..." window came, and a white block (the picture at the pointer) stayed until it was done.
@@ -127,12 +127,12 @@ Added by the owner on 2026-12-29:
 
 - [ ] A health page in Settings: every part with "running", its memory and its last trouble, a button to restart it, next to "Save logs".
 - [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
-- [ ] For 0.1.6: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
+- [ ] For 0.1.7: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
 
-Ideas of 2026-12-30, with what the owner said. No version set yet:
+Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
-- [ ] **PC care: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
+- [ ] **PC care, for 0.1.6: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
       (the Task Manager's Speed page and heat map, the disk cleaner).
 - [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
 - [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
@@ -144,8 +144,8 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 Serene Music in the hive
-(moved one version later by the owner, 2026-12-30); 0.2.0 a browser of our own.
+devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 PC care; 0.1.7 Serene Music in
+the hive (moved by the owner, 2026-12-30); 0.2.0 a browser of our own.
 
 - [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
       Not in one go: it grows over many versions, and each step is of use by itself.
@@ -178,7 +178,7 @@ devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0
       - [x] quiet on one is quiet on both, in a game too
       - [x] the Serene app on the phone takes the accent of the wallpaper
       - [x] "find my phone" in the panel
-      - [ ] with 0.1.6: music that moves between PC and phone at the same second
+      - [ ] with 0.1.7: music that moves between PC and phone at the same second
       The TV: much later, 0.2.0 or 0.3.0.
 
 ## For 0.1.1
