@@ -24,6 +24,10 @@ Said 'POST /clip {"text":"copied on the phone"}'; Expect 'a text of the phone is
 Add-Type 'using System; using System.Runtime.InteropServices; public static class Q { [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s); public static int State() { int s; SHQueryUserNotificationState(out s); return s; } }'
 Write-Host "Windows says $([Q]::State()) to messages (5: show them)"
 Said 'POST /notice {"kind":"message","app":"Messages","title":"Ada","text":"Are you coming tonight?","key":"k1"}'; Start-Sleep 2; Shot '30-phone-message'
+# answered from here: a click on the message, a few words, Enter
+[K]::Click($s.Width - 200, $s.Height - 98); Start-Sleep 2; Shot '30-phone-answer'
+if ([K]::FindWindow('SereneLinkReply', [NullString]::Value) -ne [IntPtr]::Zero) { [System.Windows.Forms.SendKeys]::SendWait('on my way{ENTER}') }
+Expect 'a message is answered from the computer' (Heard 'on my way')
 $tip = New-Object System.Windows.Forms.NotifyIcon; $tip.Icon = [System.Drawing.SystemIcons]::Information; $tip.Visible = $true; Start-Sleep 1; $tip.ShowBalloonTip(5000, 'Another program', 'says something', 'None'); Start-Sleep 2; Shot '30-other-message'; $tip.Dispose()
 Said 'POST /notice {"kind":"call","state":"ringing","who":"Ada"}'; Start-Sleep 2; Shot '30-phone-call'; Said 'POST /notice {"kind":"call","state":"over"}'
 Expect 'what the phone says is taken' (Heard 'said Some(200) to POST /notice')

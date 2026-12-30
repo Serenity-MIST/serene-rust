@@ -160,7 +160,19 @@ unsafe fn dispatch_action(hwnd: HWND, uid: u64, action: CardAction) {
                 else { HOST.with_borrow_mut(|h| { h.queue.begin_dismiss(uid); }); tick_and_render(hwnd); }
             }
         }
-        (CardAction::OpenCard, ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon) if card.can_expand() => {
+        (CardAction::OpenCard, ToastSource::TrayBalloon(from)) if from.click(0, 0).is_some() => {
+            let mut at = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut at);
+            if let Some((wp, lp)) = from.click(at.x, at.y) {
+                let mut pid = 0;
+                GetWindowThreadProcessId(from.hwnd as HWND, &mut pid);
+                AllowSetForegroundWindow(pid); // it may open a window now
+                PostMessageW(from.hwnd as HWND, from.message, wp, lp);
+            }
+            HOST.with_borrow_mut(|h| { h.queue.begin_dismiss(uid); });
+            tick_and_render(hwnd);
+        }
+        (CardAction::OpenCard, ToastSource::LowBattery { .. } | ToastSource::Reminder | ToastSource::TrayBalloon(_)) if card.can_expand() => {
             HOST.with_borrow_mut(|h| { h.queue.toggle_expand(uid); h.dirty = true; });
             tick_and_render(hwnd);
         }
