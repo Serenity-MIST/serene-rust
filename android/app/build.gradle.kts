@@ -8,7 +8,7 @@ val version = Regex("(?m)^version = \"(\\d+)\\.(\\d+)\\.(\\d+)\"").find(rootDir.
 
 android {
     namespace = "dev.serene.phone"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "dev.serene.phone"
         minSdk = 29 // TLS 1.3

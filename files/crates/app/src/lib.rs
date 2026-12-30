@@ -175,6 +175,7 @@ mod spring;
 mod startup_wait;
 mod suite;
 mod suite_index;
+mod suite_phone;
 mod system_look;
 mod tags;
 #[cfg(windows)]
@@ -711,6 +712,8 @@ fn app_main(mut args: Args) {
         follow_language_setting(&store, cx);
         follow_update_route(&store, cx);
         let remotes = remote_shell::start(&store, cx);
+        #[cfg(windows)]
+        suite_phone::follow(cx);
         let system: Arc<dyn shell::Shell> = Arc::new(SystemShell);
         let archives = remote_shell::start_archives(Arc::clone(&system), &remotes, cx);
         let files = arke_remote::RoutingFs::new(Arc::new(RealFs), Arc::clone(&remotes));

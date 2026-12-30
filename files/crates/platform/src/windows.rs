@@ -70,6 +70,7 @@ pub mod shell_drop;
 pub mod shell_new;
 pub mod shell_notify;
 pub(crate) mod stuck_io;
+pub mod suite_phone;
 pub mod suite_search;
 pub mod system_icons;
 pub mod system_report;
