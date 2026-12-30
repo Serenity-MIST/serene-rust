@@ -466,3 +466,16 @@ fn wait_for_next_stable_allows_equal_semver_over_dev_build_but_refuses_downgrade
     assert_eq!(fs::read(&target).unwrap(), b"stable-090");
     let _ = fs::remove_dir_all(&root);
 }
+
+/// Serene Link came with 0.1.4: an update from a version without it has to bring it along.
+#[test]
+fn a_program_that_is_new_in_this_version_comes_with_its_host() {
+    let dir = std::env::temp_dir().join(format!("serene-new-part-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (link, sha) = (dir.join("serene-link.exe"), sha256_hex(b"new"));
+    assert!(!needs_update("serene-link.exe", &link, &sha).unwrap(), "no taskbar here");
+    std::fs::write(dir.join("serenebar.exe"), b"bar").unwrap();
+    assert!(needs_update("serene-link.exe", &link, &sha).unwrap());
+    std::fs::remove_dir_all(&dir).unwrap();
+}

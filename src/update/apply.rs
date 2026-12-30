@@ -227,6 +227,9 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
     )?;
     sync_arp_version(&own);
+    // an update that brought Serene Link along has to let the phone in, as the installer does
+    let link = bar_dir().join("serene-link.exe");
+    if link.is_file() && let Err(e) = crate::install::phone_rule(Some(&link)) { log(&format!("firewall: {e}")); }
     Ok(msg)
 }
 

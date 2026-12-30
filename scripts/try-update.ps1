@@ -88,12 +88,16 @@ while ((Get-Date) -lt $until -and ((Hash $tasks) -ne $tasksBefore -or -not (Get-
 Expect 'a taskbar that keeps dying brings the previous version back' ((Hash $exe) -eq $before -and (Hash $tasks) -eq $tasksBefore)
 Expect 'and the taskbar runs again' ([bool](Get-Process serenebar -ErrorAction SilentlyContinue))
 Remove-Item "$home_\skipped.txt" -Force -ErrorAction SilentlyContinue
+# as in a version from before the phone: a part that is new comes with the update
+$link = "$env:ProgramFiles\serenebar\serene-link.exe"; Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force
+Remove-Item $link -Force; Remove-NetFirewallRule -DisplayName 'Serene Link' -ErrorAction SilentlyContinue
 Run $exe @('autoupdate') 300
 Start-Sleep 5
 Expect 'the new version is in place' ((Hash $exe) -eq (Hash $New))
 Expect 'it says so' ((Get-Content "$home_\version.txt" -ErrorAction SilentlyContinue) -match [regex]::Escape($NewVersion))
 Expect 'Windows'' list of apps says so' ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Serene').DisplayVersion -eq $NewVersion.TrimStart('v'))
 Expect 'the parts inside it were replaced too' ((Hash $tasks) -ne $tasksBefore)
+Expect 'a part that is new in this version came along' ((Test-Path $link) -and [bool](Get-NetFirewallRule -DisplayName 'Serene Link' -ErrorAction SilentlyContinue))
 Expect 'the shell still runs' ([bool](Get-Process serenebar -ErrorAction SilentlyContinue))
 $now = Hash $exe
 Run $exe @('autoupdate') 200

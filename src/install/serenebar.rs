@@ -146,7 +146,7 @@ pub(crate) fn bar_install() -> Result<(), String> {
 }
 
 /// Lets the phone reach Serene Link, from the home network and nowhere else; None takes that back.
-fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
+pub(crate) fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
     const NAME: &str = "name=Serene Link";
     let _ = run("netsh", &["advfirewall", "firewall", "delete", "rule", NAME]);
     let Some(exe) = exe else { return Ok(()) };
