@@ -22,6 +22,12 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       - [ ] After a restart of the phone it comes back by itself: `WRITE_SECURE_SETTINGS` granted once, as TwinDesk does (`Clip.kt`)
       - [ ] When it is off or breaks, the one tap (tile, notification, app) works as before
       Not tried on a real phone yet. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
+- [ ] **0f. For 0.1.5, decided by the owner (2026-12-30): the phone's pictures.** They expected all of them on the PC; only what is taken after
+      pairing comes (camera, screenshots), so only a screenshot was there.
+      - [ ] "Bring all my pictures over": the old ones once, without those that are here already; goes on after a break
+      - [ ] The owner chooses the folders, WhatsApp's pictures too
+      - [ ] A photo page: small previews of all pictures of the phone on the PC, nothing copied
+      - [ ] An index of the phone on the PC: search at once, names are found while the phone is away too
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
@@ -107,7 +113,7 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e above); 0.1.6 Serene Music in the hive
+devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 Serene Music in the hive
 (moved one version later by the owner, 2026-12-30); 0.2.0 a browser of our own.
 
 - [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
