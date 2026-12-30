@@ -3,17 +3,6 @@
 
 use super::*;
 
-/// Windows' "single-click to open an item" folder option (#139): a click opens, a click on empty space goes up.
-pub(super) fn single_click() -> bool {
-    let mut f: SHELLFLAGSTATE = unsafe { std::mem::zeroed() };
-    unsafe { SHGetSettings(&mut f, SSF_DOUBLECLICKINWEBVIEW) };
-    f._bitfield & 0x20 == 0 // fDoubleClickInWebView, the 6th flag
-}
-
-pub(super) fn is_pic(p: &std::path::Path) -> bool {
-    p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"].contains(&e.to_ascii_lowercase().as_str()))
-}
-
 pub(super) fn properties(path: &PathBuf) {
     if sh::is_portable(path) {
         let _ = sh::portable_properties(ptr::null_mut(), path);
@@ -161,12 +150,6 @@ pub(crate) use shell_transfer::{AfterTransfer, DropTransfer, ShellTransferDone, 
 
 pub(super) fn warn(h: HWND, text: &str) {
     unsafe { MessageBoxW(h, w(text).as_ptr(), w("Serene Files").as_ptr(), MB_ICONWARNING) };
-}
-
-/// What to say when `path` did not open; `why`: Windows' own words, if there are any.
-pub(super) fn not_opened_text(path: &Path, why: &str) -> String {
-    let header = tf!("Не удалось открыть «{}»", "Couldn't open \u{201C}{}\u{201D}", ja: "「{}」を開けませんでした", pt: "Não foi possível abrir \u{201C}{}\u{201D}", zh: "无法打开「{}」", es: "No se pudo abrir «{}»", de: "„{}“ konnte nicht geöffnet werden", fr: "Impossible d’ouvrir « {} »", tr: "\u{201C}{}\u{201D} açılamadı", tw: "無法開啟「{}」", uk: "Не вдалося відкрити «{}»", pl: "Nie udało się otworzyć „{}”", path.to_string_lossy());
-    format!("{header}\n\n{why}").trim_end().to_string()
 }
 
 /// (archive, archive paths) when every one of `paths` is something inside one and the same .zip.

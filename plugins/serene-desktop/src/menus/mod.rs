@@ -114,7 +114,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         (MENU_CMD, cmd_label()),
         (MENU_ZIP, t!("Сжать в ZIP", "Compress to ZIP", ar: "ضغط إلى ZIP", ja: "ZIP に圧縮", pt: "Compactar em ZIP", zh: "压缩为 ZIP", es: "Comprimir en ZIP", de: "In ZIP-Datei komprimieren", fr: "Compresser en ZIP", tr: "ZIP olarak sıkıştır", tw: "壓縮為 ZIP", uk: "Стиснути в ZIP", pl: "Kompresuj do ZIP")),
     ];
-    if can_make_shortcuts(paths, dir) { extra.insert(0, (MENU_SHORTCUT_DESKTOP, send_to_desktop_label())); }
+    if can_make_shortcuts(paths) { extra.insert(0, (MENU_SHORTCUT_DESKTOP, send_to_desktop_label())); }
     if !paths.is_empty() && code().is_some() && (paths.len() == 1 || paths.iter().all(|p| p.is_file())) {
         extra.insert(1, (MENU_CODE, code_label()));
     }
@@ -147,7 +147,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     let picked = if extra.is_empty() || unsafe { GetKeyState(0x10) } < 0 || full_menu_marker().exists() {
         sh::show(h, paths, extra, at, true)
     } else {
-        let (id, share_entries) = quick_menu(h, paths, extra, can_make_shortcuts(paths, dir), at);
+        let (id, share_entries) = quick_menu(h, paths, extra, can_make_shortcuts(paths), at);
         match id {
             0 => return,
             MENU_MORE => sh::show(h, paths, extra, at, true),

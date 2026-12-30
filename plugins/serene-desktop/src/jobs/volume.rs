@@ -17,14 +17,6 @@ pub(crate) fn drive_slot(p: &Path) -> Option<usize> {
     serene_common::storage::drive_letter_for_path(p).map(|c| (c as u8 - b'A') as usize)
 }
 
-/// Drops cached seek-penalty results (e.g. when drives arrive or leave).
-pub(crate) fn clear_seek_cache() {
-    for c in &SEEK_CACHE {
-        c.store(0, Relaxed);
-    }
-    serene_common::storage::clear_cache();
-}
-
 /// Whether the volume is spinning: Some(true) HDD, Some(false) SSD, None when the probe could not tell
 /// (not a drive letter, or the device query was refused).
 fn seek_probe(p: &Path) -> Option<bool> {

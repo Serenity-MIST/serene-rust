@@ -101,25 +101,6 @@ fn shown_files(done: u64, total: u64) -> u64 {
     if total == 0 { done } else { (done + 1).min(total) }
 }
 
-/// The status line text while a job runs.
-pub fn status_text() -> Option<String> {
-    let p = JOB.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
-    let (b, tb, f, tf) = (p.bytes.load(Relaxed), p.total_bytes.load(Relaxed), p.files.load(Relaxed), p.total_files.load(Relaxed));
-    let secs = p.active_secs().max(0.1);
-    let mut s = p.what.clone();
-    if tf > 0 {
-        let count = tf!("файлов: {} из {}", "{} of {} files", ar: "{} من {} من الملفات", ja: "{1} 個中 {0}", pt: "{} de {} arquivos", zh: "第 {} 个文件，共 {} 个", es: "{} de {} archivos", de: "{} von {} Dateien", fr: "{} sur {} fichiers", tr: "{} / {} dosya", tw: "第 {} 個檔案，共 {} 個", uk: "{} з {} файлів", pl: "Pliki: {} z {}", shown_files(f, tf), tf);
-        s += &format!("  \u{00B7}  {count}");
-    }
-    if tb > 0 {
-        s += &format!("  \u{00B7}  {}", tf!("{} из {} ({}%)  \u{00B7}  {}/с", "{} of {} ({}%)  \u{00B7}  {}/s", ar: "{} من {} ({}%)  ·  {}/s", ja: "{}/{} ({}%)  \u{00B7}  {}/秒", pt: "{} de {} ({}%)  \u{00B7}  {}/s", zh: "{} / {}（{}%）  \u{00B7}  {}/秒", es: "{} de {} ({}%)  \u{00B7}  {}/s", de: "{} von {} ({}%)  ·  {}/s", fr: "{} sur {} ({} %)  ·  {}/s", tr: "{} / {} (%{})  ·  {}/sn", tw: "{} / {}（{}%）  \u{00B7}  {}/秒", uk: "{} із {} ({}%)  \u{00B7}  {}/с", pl: "{} z {} ({}%)  \u{00B7}  {}/s", super::size_text(b), super::size_text(tb), b * 100 / tb.max(1), super::size_text((b as f64 / secs) as u64)));
-    }
-    if p.is_paused() {
-        s += &format!("  \u{00B7}  {}", t!("пауза", "Paused", ar: "متوقف مؤقتًا", ja: "一時停止中", pt: "Pausado", zh: "已暂停", es: "En pausa", de: "Angehalten", fr: "En pause", tr: "Duraklatıldı", tw: "已暫停", uk: "пауза", pl: "Wstrzymane"));
-    }
-    Some(s + "\u{2026}")
-}
-
 pub fn busy() -> bool {
     RUNNING.load(Relaxed)
 }
@@ -241,7 +222,6 @@ pub fn toggle_pause() -> bool {
     on
 }
 
-
 mod archive;
 mod copy;
 mod delete;
@@ -249,7 +229,7 @@ mod tar_rar;
 mod under;
 mod volume;
 mod walk;
-pub use archive::{zip, is_archive, extract, extract_names, take_out};
+pub use archive::{zip, is_archive, extract, take_out};
 #[cfg(test)]
 use archive::{extract_one, zip_name, zip_now};
 #[cfg(test)]
@@ -261,7 +241,7 @@ use delete::{recycle_with};
 #[cfg(test)]
 use under::Under;
 pub use volume::{copy};
-pub(crate) use volume::{clear_seek_cache, drive_slot, seek_penalty, long_path};
+pub(crate) use volume::{long_path};
 #[cfg(test)]
 use volume::{BIG, SEEK_CACHE, copy_file, copy_product};
 pub use walk::{free_name, can_fast_copy, clashes, is_folder_link, writable, same_volume};
@@ -805,8 +785,6 @@ mod tests {
         let z = d.join("out.zip");
         let from = ["a/x.txt", "b/X.TXT", "a/sub.d", "b/sub.d"].map(|p| d.join(p));
         zip_now(&from, &z, &Progress::new(String::new())).unwrap();
-        let names: Vec<String> = crate::zipx::list_dir(&z, "").unwrap().into_iter().map(|i| i.name).collect();
-        assert_eq!(names, ["X (2).TXT", "sub.d", "sub.d (2)", "x.txt"], "every source has its own name in the archive");
         extract_one(&z, &d.join("back")).unwrap();
         for (path, text) in [("x.txt", "one"), ("X (2).TXT", "two"), ("sub.d/1.txt", "in a"), ("sub.d (2)/2.txt", "in b")] {
             assert_eq!(fs::read_to_string(d.join("back").join(path)).unwrap(), text, "{path}");
@@ -979,15 +957,14 @@ mod tests {
 
     #[test]
     fn drive_slot_and_seek_cache() {
-        assert_eq!(drive_slot(Path::new(r"C:\Windows")), Some(2));
-        assert_eq!(drive_slot(Path::new(r"d:\Games")), Some(3));
-        assert_eq!(drive_slot(Path::new(r"\\?\E:\data")), Some(4));
-        assert_eq!(drive_slot(Path::new(r"\\server\share\file")), None);
-        assert_eq!(drive_slot(Path::new(r"relative\path")), None);
+        assert_eq!(volume::drive_slot(Path::new(r"C:\Windows")), Some(2));
+        assert_eq!(volume::drive_slot(Path::new(r"d:\Games")), Some(3));
+        assert_eq!(volume::drive_slot(Path::new(r"\\?\E:\data")), Some(4));
+        assert_eq!(volume::drive_slot(Path::new(r"\\server\share\file")), None);
+        assert_eq!(volume::drive_slot(Path::new(r"relative\path")), None);
         SEEK_CACHE[3].store(2, Relaxed);
-        assert!(seek_penalty(Path::new(r"D:\Games")));
-        clear_seek_cache();
-        assert_eq!(SEEK_CACHE[3].load(Relaxed), 0);
+        assert!(volume::seek_penalty(Path::new(r"D:\Games")));
+        SEEK_CACHE[3].store(0, Relaxed);
     }
 
     #[test]

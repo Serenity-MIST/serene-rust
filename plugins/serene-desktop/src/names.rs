@@ -130,8 +130,6 @@ pub(super) fn sample_state(dir: &str, names: &[&str]) -> RefCell<State> {
 #[cfg(test)]
 mod tests {
     use super::*;
-use std::os::windows::ffi::OsStrExt;
-use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
 
     #[test]
     fn row_icon_drops_borrow_before_resolving() {

@@ -10,7 +10,7 @@ use windows::Win32::{
     System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx},
     UI::Shell::{ASSOC_FILTER_NONE, ASSOC_FILTER_RECOMMENDED},
 };
-use windows_sys::Win32::{Graphics::Gdi::*, UI::Input::KeyboardAndMouse::{EnableWindow, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_DOWN, VK_ESCAPE, VK_NEXT, VK_PRIOR, VK_RETURN, VK_UP}};
+use windows_sys::Win32::{Graphics::Gdi::*, UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_DOWN, VK_ESCAPE, VK_NEXT, VK_PRIOR, VK_RETURN, VK_UP}};
 
 use crate::wm::{WM_APPS, WM_KEYSTEP};
 const WM_MOUSELEAVE: u32 = 0x02A3; // not exported under the enabled features
@@ -204,9 +204,9 @@ unsafe extern "system" fn edit_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _id
     DefSubclassProc(h, m, wp, lp)
 }
 
-/// Where a window of this size goes to be centred on `owner` (the desktop without one), kept on its monitor.
-pub(super) unsafe fn centred(owner: HWND, w: i32, h: i32) -> (i32, i32) {
-    let on = if owner.is_null() { GetDesktopWindow() } else { owner };
+/// Where a window of this size goes to be centred on the primary monitor.
+pub(super) unsafe fn centred(w: i32, h: i32) -> (i32, i32) {
+    let on = GetDesktopWindow();
     let mut r: RECT = std::mem::zeroed();
     GetWindowRect(on, &mut r);
     let mut mi: MONITORINFO = std::mem::zeroed();
@@ -222,7 +222,6 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
     let inbox = Arc::new(Mutex::new(None));
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxChooseApp"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner: HWND = ptr::null_mut();
     let pill = CreateSolidBrush(ui::pill()) as isize;
     let mut ch = Ch { win: ptr::null_mut(), edit: ptr::null_mut(), apps: first.clone(), shown: vec![], q: String::new(), sel: 0, top: 0, hot: -1, tracking: false, loading: true, icons: HashMap::new(), pill, inbox: inbox.clone(), out: None, done: false };
     ch.refilter(1, false);
@@ -231,9 +230,9 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
     let mut r = RECT { left: 0, top: 0, right: sc(380), bottom: sc(520) };
     AdjustWindowRectEx(&mut r, style, 0, ex);
     let (ww, wh) = (r.right - r.left, r.bottom - r.top);
-    let (x, y) = centred(owner, ww, wh);
+    let (x, y) = centred(ww, wh);
     let title = w(t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Виберіть програму", pl: "Wybierz aplikację"));
-    let win = CreateWindowExW(ex, class.as_ptr(), title.as_ptr(), style, x, y, ww, wh, owner, ptr::null_mut(), inst, ptr::null());
+    let win = CreateWindowExW(ex, class.as_ptr(), title.as_ptr(), style, x, y, ww, wh, ptr::null_mut(), ptr::null_mut(), inst, ptr::null());
     if win.is_null() {
         CH.set(None);
         DeleteObject(pill as _);
@@ -254,7 +253,6 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
         if let Ok(mut g) = inbox.lock() { *g = Some(all); }
         PostMessageW(id as HWND, WM_APPS, 0, 0);
     });
-    if !owner.is_null() { EnableWindow(owner, 0); }
     ShowWindow(win, SW_SHOW);
     SetForegroundWindow(win);
     SetFocus(edit);
@@ -268,9 +266,7 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    if !owner.is_null() { EnableWindow(owner, 1); } // before the window goes: or another program's window comes to the front
     DestroyWindow(win);
-    if !owner.is_null() { SetForegroundWindow(owner); }
     let Some(done) = CH.take() else { return };
     for b in done.icons.into_values().filter(|b| !b.is_null()) { DeleteObject(b as _); }
     DeleteObject(pill as _);

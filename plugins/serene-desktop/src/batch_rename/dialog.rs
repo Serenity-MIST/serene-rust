@@ -4,7 +4,7 @@ use super::plan::{Item, Plan, Problem, Rule, name_of, plan, split};
 use crate::*;
 use crate::wm::WM_KEYSTEP;
 use std::{cell::Cell, collections::HashSet};
-use windows_sys::Win32::{Graphics::Gdi::*, UI::Input::KeyboardAndMouse::{EnableWindow, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB}};
+use windows_sys::Win32::{Graphics::Gdi::*, UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_ESCAPE, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB}};
 
 const WM_MOUSELEAVE: u32 = 0x02A3; // not exported under the enabled features
 const EN_CHANGE: usize = 0x0300;
@@ -247,8 +247,8 @@ unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: usize, lp: isize) -> LRES
     0
 }
 
-/// Asks how to name `items`; the renames to do, None when cancelled. Modal: `h` is disabled meanwhile (the desktop is not).
-pub(super) unsafe fn ask(h: HWND, items: Vec<Item>, taken: HashSet<String>) -> Option<Vec<(PathBuf, PathBuf)>> {
+/// Asks how to name `items`; the renames to do, None when cancelled. The desktop is not disabled meanwhile.
+pub(super) unsafe fn ask(items: Vec<Item>, taken: HashSet<String>) -> Option<Vec<(PathBuf, PathBuf)>> {
     if let Some(open) = with(|d| d.win) { SetForegroundWindow(open); return None; } // from the desktop
     let first = items.first()?;
     let name = name_of(&first.path);
@@ -256,13 +256,12 @@ pub(super) unsafe fn ask(h: HWND, items: Vec<Item>, taken: HashSet<String>) -> O
     let title = tf!("Переименовать: {}", "Rename {} items", ar: "إعادة تسمية {} من العناصر", ja: "{} 個の項目の名前を変更", pt: "Renomear {} itens", zh: "重命名 {} 个项目", es: "Cambiar el nombre de {} elementos", de: "{} Elemente umbenennen", fr: "Renommer {} éléments", tr: "{} öğeyi yeniden adlandır", tw: "重新命名 {} 個項目", ko: "{}개 항목 이름 바꾸기", uk: "Перейменувати: {}", pl: "Zmień nazwy ({})", items.len());
     let (inst, class) = (GetModuleHandleW(ptr::null()), w("RxBatchRename"));
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: inst, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(0 as _, IDC_ARROW), ..std::mem::zeroed() });
-    let owner: HWND = ptr::null_mut();
     let (style, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, WS_EX_DLGMODALFRAME);
     let mut r = RECT { left: 0, top: 0, right: ui::sc(520), bottom: ui::sc(430) };
     AdjustWindowRectEx(&mut r, style, 0, ex);
     let (ww, wh) = (r.right - r.left, r.bottom - r.top);
-    let (x, y) = appchooser::centred(owner, ww, wh);
-    let win = CreateWindowExW(ex, class.as_ptr(), w(&title).as_ptr(), style, x, y, ww, wh, owner, ptr::null_mut(), inst, ptr::null());
+    let (x, y) = appchooser::centred(ww, wh);
+    let win = CreateWindowExW(ex, class.as_ptr(), w(&title).as_ptr(), style, x, y, ww, wh, ptr::null_mut(), ptr::null_mut(), inst, ptr::null());
     if win.is_null() { return None; }
     let brush = CreateSolidBrush(ui::pill());
     DLG.set(Some(Dlg { win, edits: [ptr::null_mut(); 2], replace: false, items, taken, plan: Plan::default(), first: 0, ok: false, done: false, hot: Hot::None, tracking: false, brush }));
@@ -278,7 +277,6 @@ pub(super) unsafe fn ask(h: HWND, items: Vec<Item>, taken: HashSet<String>) -> O
     SendMessageW(edits[0], EM_SETSEL, 0, -1);
     ShowWindow(edits[0], SW_SHOW);
     ui::dark_title(win);
-    if !owner.is_null() { EnableWindow(owner, 0); }
     ShowWindow(win, SW_SHOW);
     SetForegroundWindow(win);
     SetFocus(edits[0]);
@@ -288,9 +286,7 @@ pub(super) unsafe fn ask(h: HWND, items: Vec<Item>, taken: HashSet<String>) -> O
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    if !owner.is_null() { EnableWindow(owner, 1); } // before the window goes: or another program's window comes to the front
     DestroyWindow(win);
-    if !owner.is_null() { SetForegroundWindow(owner); }
     let d = DLG.take()?;
     DeleteObject(d.brush as _);
     d.ok.then_some(d.plan.pairs)

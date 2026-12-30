@@ -2,17 +2,6 @@ use std::{ffi::c_void, path::PathBuf};
 use windows::{core::*, Win32::{Foundation::*, System::{Com::*, DataExchange::{IsClipboardFormatAvailable, RegisterClipboardFormatW}, Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock}, Ole::*}, UI::Shell::{Common::ITEMIDLIST, *}}};
 use super::{fileop::{wide, item}, drop_util::hdrop_paths};
 
-/// The item's picture, at most `size` on a side, as an HBITMAP the caller deletes. Blocks: for worker threads.
-pub fn image(path: &PathBuf, size: i32) -> Option<isize> {
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let bmp = SHCreateItemFromParsingName::<_, _, IShellItemImageFactory>(PCWSTR(wide(path).as_ptr()), None)
-            .and_then(|f| f.GetImage(SIZE { cx: size, cy: size }, SIIGBF_RESIZETOFIT));
-        CoUninitialize();
-        bmp.ok().map(|b| b.0 as isize)
-    }
-}
-
 /// Puts `paths` on the system clipboard like Explorer: the shell's own data object plus the "Preferred DropEffect"
 /// marker (copy or cut), so Ctrl+V works in a real Explorer window and in other file managers.
 pub fn clip_set(h: *mut c_void, paths: &[PathBuf], cut: bool) -> Result<()> {

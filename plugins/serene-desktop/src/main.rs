@@ -13,7 +13,6 @@ mod progress; // the Windows 11 style file-operation dialog: percentage, speed, 
 mod shellwin; // registers the window as a shell window: "Show in folder" from other apps selects the file
 mod classic; // the desktop hands Explorer's own folder windows (explorer.exe /select) over to us (#342)
 mod menu; // the folder's own menu, painted in our colours
-mod item_tip; // full-filename and metadata hover tooltip for list items
 mod copy_conflicts;
 mod task_dialog; mod checksum; // "SHA-256 checksum" of a file, compared with the one on the clipboard
 mod power; // the desktop's Alt+F4: shut down, restart, sleep, sign out
@@ -42,14 +41,13 @@ mod clipboard_file;
 mod clipcue; // the cue on files waiting on the clipboard: cut = dimmed icon, copy = outline (#681)
 mod share;
 mod wm; mod runtime_guard; // custom: crash breadcrumbs and a message pump that survives GetMessageW errors
-use wm::{WM_DESKCHANGED, WM_DESTHUMB, WM_JOB, WM_LABEL_FULL, WM_RENAMED, WM_RETRY};
+use wm::{WM_DESKCHANGED, WM_DESTHUMB, WM_JOB, WM_LABEL_FULL, WM_RETRY};
 use places::*;
 use desktop::*; use desk_sys::*;
 use listing::*;
 use actions::*;
 use undo::*;
 use menus::*;
-use startup::*;
 pub(crate) use names::*;
 use edits::*;
 

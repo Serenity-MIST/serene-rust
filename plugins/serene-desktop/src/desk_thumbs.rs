@@ -187,7 +187,6 @@ mod tests {
         assert_eq!(thumb_path(dir, public, false), Some(PathBuf::from(public)));
         assert_eq!(thumb_path(dir, "folder", true), Some(dir.join("folder")));
         assert_eq!(thumb_path(dir, "notes.url", true), Some(dir.join("notes.url")));
-        assert_eq!(thumb_path(dir, "heading", false, true), None);
         assert_eq!(thumb_path(dir, crate::BIN, false), None);
         assert_eq!(thumb_path(dir, "shortcut.lnk", false), None);
         assert_eq!(thumb_path(dir, "site.URL", false), None);

@@ -26,7 +26,7 @@ pub(super) fn start(h: HWND) {
         let dirs: HashSet<&Path> = items.iter().filter_map(|i| i.path.parent()).collect();
         dirs.into_iter().flat_map(|d| fs::read_dir(d).into_iter().flatten().flatten()).map(|e| key(&e.path())).collect()
     });
-    let Some(pairs) = (unsafe { dialog::ask(h, items, taken) }) else { return };
+    let Some(pairs) = (unsafe { dialog::ask(items, taken) }) else { return };
     let (at, error) = run(h, &pairs, true);
     let done: Vec<(PathBuf, PathBuf)> = pairs.into_iter().zip(at).filter(|((from, _), at)| from != at).map(|((from, _), at)| (from, at)).collect();
     if !done.is_empty() {

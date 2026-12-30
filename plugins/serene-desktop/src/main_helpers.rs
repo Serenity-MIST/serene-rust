@@ -36,7 +36,7 @@ pub(crate) fn is_files_address(address: &str) -> bool {
 }
 
 /// Ctrl and the mouse wheel over the desktop: bigger or smaller icons, as in Explorer. True when the message is done with.
-pub(crate) unsafe fn icon_size_wheel(msg: &MSG) -> bool { unsafe {
+pub(crate) fn icon_size_wheel(msg: &MSG) -> bool {
     let list = ST.with_borrow(|st| st.list);
     if msg.wParam & 0x0008 == 0 || msg.hwnd != list { return false; } // MK_CONTROL
     thread_local!(static REST: std::cell::Cell<i32> = const { std::cell::Cell::new(0) });
@@ -45,7 +45,7 @@ pub(crate) unsafe fn icon_size_wheel(msg: &MSG) -> bool { unsafe {
     let size = (0..steps.abs()).fold(desktop_scale(), |s, _| desktop_size_step(s, steps > 0));
     if size != desktop_scale() { set_desktop_scale(size); reload(); }
     true
-}}
+}
 
 /// Wheel `delta` on top of the `rest` of earlier ones -> (whole notches of 120, new rest). Fine wheels and touchpads send
 /// parts of a notch; turning the other way starts again from zero.

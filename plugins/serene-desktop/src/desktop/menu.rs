@@ -24,7 +24,6 @@ const SHORTCUT_ARROWS: i32 = 211;
 pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let dir = cur_dir();
     if full_menu_marker().exists() && full_menu(h, &dir, at) { return; }
-    let menu_at = at.or_else(|| { let mut pt = POINT::default(); GetCursorPos(&mut pt); Some(pt) });
     let m = CreatePopupMenu();
     let mut layouts_menu = layouts::Menu::default();
     let mut apps = super::app_menu::Menu::default();
@@ -105,7 +104,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     menu::item(m, 35, "\u{E7F4}", t!("Параметры экрана", "Display settings", ar: "إعدادات العرض", ja: "ディスプレイ設定", pt: "Configurações de exibição", zh: "显示设置", es: "Configuración de pantalla", de: "Anzeigeeinstellungen", fr: "Paramètres d’affichage", tr: "Ekran ayarları", tw: "顯示設定", uk: "Параметри екрана", pl: "Ustawienia ekranu"), false);
     menu::item(m, 36, "\u{E771}", t!("Персонализация", "Personalize", ar: "إضفاء طابع شخصي", ja: "個人用設定", pt: "Personalizar", zh: "个性化", es: "Personalizar", de: "Anpassen", fr: "Personnaliser", tr: "Kişiselleştir", tw: "個人化", uk: "Персоналізація", pl: "Personalizuj"), false);
     let id = menu::track_at(h, m, at);
-    if apps.run(h, id) || choices.run_at(h, id, at) { return; }
+    if apps.run(h, id) || choices.run_at(id, at) { return; }
     let dir = cur_dir();
     match id {
         90 | 91 | 1000.. => return layouts_menu.run(h, id),

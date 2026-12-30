@@ -8,7 +8,9 @@ mod rows;
 mod select;
 
 use super::*;
-pub(crate) use format::{date_text, friendly_date, size_text, type_text};
+pub(crate) use format::{friendly_date, size_text, type_text};
+#[cfg(test)]
+pub(crate) use format::date_text;
 pub(super) use load::{load, reload};
 pub(super) use rows::desk_rows_changed;
 pub(super) use select::{rename_row, select_row, selected};

@@ -84,7 +84,7 @@ pub(crate) fn drag_update_preview_at(at: (i32, i32)) {
     if ins.is_none() && tgt >= 0 {
         let is_selected = (put(list, LVM_GETITEMSTATE, tgt as usize, LVIS_SELECTED as isize) as u32 & LVIS_SELECTED) != 0;
         if !is_selected {
-            let target = ST.with_borrow(|st| st.rows.get(tgt as usize).is_some_and(|r| (r.dir || r.name == BIN || sh::takes_files(Path::new(&r.name)))));
+            let target = ST.with_borrow(|st| st.rows.get(tgt as usize).is_some_and(|r| r.dir || r.name == BIN || sh::takes_files(Path::new(&r.name))));
             if target { hide_preview_ghost(list); return; }
         }
     }
@@ -210,7 +210,7 @@ pub fn drag_end(h: HWND, list: HWND) -> bool {
         }
     }
     if tgt >= 0 && !sel.contains(&(tgt as usize)) {
-        let target = ST.with_borrow(|st| st.rows.get(tgt as usize).filter(|r| (r.dir || r.name == BIN || sh::takes_files(std::path::Path::new(&r.name)))).map(|r| (crate::exact::row_path(&st.dir, &r.name), r.dir)));
+        let target = ST.with_borrow(|st| st.rows.get(tgt as usize).filter(|r| r.dir || r.name == BIN || sh::takes_files(std::path::Path::new(&r.name))).map(|r| (crate::exact::row_path(&st.dir, &r.name), r.dir)));
         if let Some((t, is_dir)) = target.filter(|_| !paths.is_empty()) {
             let _ = dir;
             use serene_common::shortcuts::{current_mods, MOD_CONTROL};

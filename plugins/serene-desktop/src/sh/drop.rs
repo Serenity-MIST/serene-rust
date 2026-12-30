@@ -2,7 +2,6 @@ use std::{ffi::c_void, path::{Path, PathBuf}};
 use windows::{core::*, Win32::{Foundation::*, System::{Com::*, Ole::*, SystemServices::{MK_RBUTTON, MODIFIERKEYS_FLAGS}}, UI::{Shell::*, WindowsAndMessaging::*}}};
 use super::{fileop::{has_virtual_files, paste_data_object}, drop_util::{DropAt, handle_right_drop, hdrop_paths, takes_files, open_with_files, create_shortcut}};
 
-mod background;
 pub(super) mod lifetime;
 
 #[implement(IDropTarget)]
@@ -28,7 +27,7 @@ impl DropT {
             unsafe { ScreenToClient(list, &mut p); crate::desk_alpha::drop_row(list, p) }
         };
         let row = crate::ST.with_borrow(|st| {
-            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| (r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name))))?;
+            let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name)))?;
             let p = crate::exact::row_path(&st.dir, &r.name);
             Some(if r.name == crate::BIN { DropAt::Bin(p) } else if r.dir { DropAt::Folder(p) } else { DropAt::File(p) })
         });

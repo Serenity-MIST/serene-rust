@@ -139,19 +139,17 @@ impl Drop for Choices {
 }
 
 impl Choices {
-    /// Called after track_at destroys the menu. Leave unrelated background commands to the caller.
-    pub(super) fn run(self, h: HWND, id: i32) -> bool { self.run_at(h, id, None) }
 
     /// Like `run`, placing a newly created desktop item nearest the right-click screen point `at`.
-    pub(super) fn run_at(self, h: HWND, id: i32, at: Option<POINT>) -> bool {
+    pub(super) fn run_at(self, id: i32, at: Option<POINT>) -> bool {
         if id == NEW_TYPE_ID {
-            unsafe { add_type_dialog(h); }
+            unsafe { add_type_dialog(); }
             return true;
         }
         let dir = cur_dir();
         if id == NEW_SHORTCUT_ID {
             if !can_create(&dir) { return true; }
-            if unsafe { shortcut::ask(h, &dir) }.is_some() { reload(); }
+            if unsafe { shortcut::ask(&dir) }.is_some() { reload(); }
             return true;
         }
         let Some(k) = self.kinds.get((id - NEW_ID) as usize) else { return false };
@@ -191,7 +189,6 @@ fn try_create_kind(dir: &PathBuf, kind: &Kind) -> Result<Option<String>, String>
         }
     }
 }
-
 
 mod dialog;
 mod registry;

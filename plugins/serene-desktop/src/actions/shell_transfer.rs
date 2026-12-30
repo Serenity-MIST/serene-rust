@@ -50,10 +50,6 @@ thread_local! {
     static PENDING: RefCell<HashMap<u64, Pending>> = RefCell::new(HashMap::new());
 }
 
-pub(crate) fn busy() -> bool {
-    PENDING.with_borrow(|m| !m.is_empty())
-}
-
 pub(crate) fn has_clipboard(seq: u32) -> bool {
     seq != 0 && PENDING.with_borrow(|m| m.values().any(|p| p.clipboard == seq))
 }
@@ -196,6 +192,8 @@ pub(crate) fn finish_shell_transfer(h: HWND, done: ShellTransferDone) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn busy() -> bool { PENDING.with_borrow(|m| !m.is_empty()) }
 
     #[test]
     fn pending_registry_tracks_multiple_concurrent_transfers_and_clipboard_dedup() {

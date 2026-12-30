@@ -3,6 +3,7 @@ use super::*;
 
 #[cfg(test)]
 mod tests {
+    use crate::listing::date_text;
     #[test]
     fn copy_as_path_quotes_each_on_its_own_line() {
         assert_eq!(super::path_text(&[r"C:\a b\x.txt".into(), r"C:\y".into()]), "\"C:\\a b\\x.txt\"\r\n\"C:\\y\"");
@@ -11,7 +12,7 @@ mod tests {
     #[test]
     fn start_args_selects_files_and_folders_from_any_explorer_syntax() {
         let parse = |items: &[&str]| {
-            let (p, select) = super::parse_start_path(items.iter().map(|s| s.to_string()));
+            let (p, select) = crate::startup::parse_start_path(items.iter().map(|s| s.to_string()));
             (p.to_string_lossy().into_owned(), select)
         };
         let file = |p: &str| (p.to_string(), true);
