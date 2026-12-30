@@ -62,7 +62,7 @@ full="$(dirname "$apk")/Serene-full.apk"
 if [[ -f $full ]]; then
     adb install -r "$full" > /dev/null; expect 'the full app takes the place of the other' $?
     adb shell cmd notification allow_listener $pkg/dev.serene.phone.Notices; adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
-    adb shell "cmd notification post -S messaging --conversation Ada -m Ada:Dinner_at_eight tag1 text" > /dev/null; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
+    adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Dinner_at_eight tag1 text"; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
     shot 7-full
 fi
 adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?

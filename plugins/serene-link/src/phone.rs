@@ -1,7 +1,7 @@
 //! The paired phone as it is now. It connects to this computer whenever it is in the same network and leaves one connection open,
 //! over which it is told things: a copied text, "ring", "send me ...".
 use serde_json::{Value, json};
-use std::{net::{IpAddr, SocketAddr}, sync::{Mutex, mpsc::{Receiver, Sender, channel}}};
+use std::{net::{IpAddr, SocketAddr}, sync::{Mutex, mpsc::{Receiver, Sender, channel}}, time::{Duration, Instant}};
 use crate::PHONE_PORT;
 
 /// What it said about itself.
@@ -9,7 +9,10 @@ use crate::PHONE_PORT;
 pub struct About { pub name: String, pub online: bool, pub battery: Option<u8>, pub charging: bool, pub quiet: bool }
 
 #[derive(Default)]
-struct Now { about: About, at: Option<SocketAddr>, tell: Option<(u64, Sender<String>)>, count: u64 }
+struct Now { about: About, at: Option<SocketAddr>, tell: Option<(u64, Sender<String>)>, count: u64, told: Vec<(Instant, String)> }
+
+/// What was told this short before a new connection may have gone into one that was dead already, which nobody notices for a while.
+const AGAIN: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 pub struct Phone(Mutex<Now>);
@@ -28,6 +31,7 @@ impl Phone {
         n.about.name = name.into();
         // a test tells where the phone is reached: the emulator is behind a network of its own
         n.at = Some(std::env::var("SERENE_LINK_PHONE").ok().and_then(|a| a.parse().ok()).unwrap_or(SocketAddr::new(ip, PHONE_PORT)));
+        for (_, line) in std::mem::take(&mut n.told).into_iter().filter(|t| t.0.elapsed() < AGAIN) { let _ = tx.send(line); }
         n.tell = Some((n.count, tx));
         (n.count, rx)
     }
@@ -50,7 +54,11 @@ impl Phone {
     /// False: it is not there.
     pub fn tell(&self, what: &str, v: Value) -> bool {
         let line = { let mut m = json!({ "t": what }); if let (Some(m), Some(v)) = (m.as_object_mut(), v.as_object()) { m.extend(v.clone()); } m.to_string() };
-        self.0.lock().unwrap().tell.as_ref().is_some_and(|t| t.1.send(line).is_ok())
+        let mut n = self.0.lock().unwrap();
+        let there = n.tell.as_ref().is_some_and(|t| t.1.send(line.clone()).is_ok());
+        n.told.retain(|t| t.0.elapsed() < AGAIN);
+        if there && what != "state" && what != "unpaired" { n.told.push((Instant::now(), line)); }
+        there
     }
 }
 
@@ -64,6 +72,8 @@ fn a_new_connection_takes_over_from_the_old_one() {
     assert!(!p.went(a) && p.about().online);
     assert!(p.tell("clip", json!({ "text": "x" })));
     assert_eq!(serde_json::from_str::<Value>(&rx.recv().unwrap()).unwrap(), json!({ "t": "clip", "text": "x" }));
+    let (b, rx) = { let _ = b; p.came("Pixel", ip) };
+    assert!(rx.try_recv().unwrap().contains("clip"), "said again: the old connection may have been dead");
     p.said(&json!({ "battery": 81, "charging": true }));
     assert_eq!((p.about().battery, p.about().charging, p.at()), (Some(81), true, Some(SocketAddr::new(ip, PHONE_PORT))));
     assert!(p.went(b) && p.at().is_none());

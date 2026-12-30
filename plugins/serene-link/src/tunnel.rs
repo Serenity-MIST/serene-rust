@@ -2,8 +2,8 @@
 //! it as with any server. In between: the password that only this user's programs know, the encrypted connection to the phone, and
 //! patience. When the Wi-Fi drops in the middle of a file, the copy waits here for the phone and goes on where it was.
 //!
-//! `/_serene/...` is not the phone but Serene Link itself: "ring", "send this file", for the taskbar and the file menu; only "search" is
-//! the phone's.
+//! `/_serene/...` is not the phone but Serene Link itself: "ring", "send this file", for the taskbar and the file menu; only "search"
+//! and "debugging" are the phone's.
 use serde_json::{Value, json};
 use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, path::Path, sync::Arc, time::{Duration, Instant}};
 use crate::{LOCAL_PORT, http::{Head, Reader, encode, reply}, serve::Link, tls::{self, Client}};
@@ -88,7 +88,7 @@ fn talk(link: Arc<Link>, tcp: TcpStream) -> io::Result<()> {
             near.from.write_all(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Serene\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
             return Ok(());
         }
-        if let Some(what) = h.path().strip_prefix("/_serene/").filter(|w| *w != "search").map(str::to_string) {
+        if let Some(what) = h.path().strip_prefix("/_serene/").filter(|w| !matches!(*w, "search" | "debugging")).map(str::to_string) {
             let body = near.all(h.length().unwrap_or(0), 4 << 20)?;
             let v: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
             let (status, a) = own(&link, &what, &v);
