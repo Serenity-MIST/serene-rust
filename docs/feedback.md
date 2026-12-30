@@ -20,6 +20,8 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       - [ ] An optional step in the app to set up wireless debugging, once
       - [ ] The PC follows the phone's clipboard by itself: a helper with adb's rights, as scrcpy has it, text only
       - [ ] After a restart of the phone it comes back by itself: `WRITE_SECURE_SETTINGS` granted once, as TwinDesk does (`Clip.kt`)
+      - [ ] It switches wireless debugging on while the phone is locked, too (wished by the owner). To try: before the first unlock after
+            a restart, and the question Android asks once for each Wi-Fi ("Always allow on this network")
       - [ ] When it is off or breaks, the one tap (tile, notification, app) works as before
       Not tried on a real phone yet. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
 - [ ] **0f. For 0.1.5, decided by the owner (2026-12-30): the phone's pictures.** They expected all of them on the PC; only what is taken after
