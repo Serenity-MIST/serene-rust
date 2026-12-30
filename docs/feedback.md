@@ -33,6 +33,12 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       - [ ] The owner chooses the folders, WhatsApp's pictures too
       - [ ] A photo page: small previews of all pictures of the phone on the PC, nothing copied
       - [ ] An index of the phone on the PC: search at once, names are found while the phone is away too
+- [ ] **0i. For 0.1.5: files from the phone onto the desktop** (the owner, 2026-12-30, with a picture). Dragged from Serene Files to the desktop:
+      both stood still, Windows' old "Copying..." window came, and a white block (the picture at the pointer) stayed until it was done.
+      Cause: `sh/drop.rs` let Windows write them and waited. Now the desktop tells Serene Files the folder, which copies with its own progress.
+- [ ] **0j. For 0.1.5: the phone app updates itself** (the owner, 2026-12-30): it says that there is a new version, one tap downloads and installs it.
+      Needs one key for every build: the secrets `SERENE_KEYSTORE` and `SERENE_KEYSTORE_PASSWORD`, which only the owner can save on GitHub
+      (`phone` in `build.yml` takes them already). Give them short steps for it. The first build with it needs one last uninstall.
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
