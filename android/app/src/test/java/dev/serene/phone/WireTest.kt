@@ -55,4 +55,24 @@ class WireTest {
         assertEquals(f, takePiece(f, 0, 0, 0, false, ByteArrayInputStream(ByteArray(0))))
         d.deleteRecursively()
     }
+
+    @Test fun aNewerVersionIsKnown() {
+        assertTrue(Update.newer("v0.1.10", "0.1.9") && Update.newer("v0.2.0", "0.1.10") && Update.newer("v0.1.4.1", "0.1.4"))
+        assertTrue(!Update.newer("v0.1.4", "0.1.4") && !Update.newer("v0.1.3", "0.1.4") && !Update.newer("nonsense", "0.1.4"))
+    }
+
+    @Test fun onlyWhoKnowsTheWordHearsWhatIsCopied() {
+        fun meet(app: String, helper: String): Pair<Boolean, Boolean> {
+            val (toHelper, toApp) = java.io.PipedOutputStream() to java.io.PipedOutputStream()
+            val (atHelper, atApp) = java.io.PipedInputStream(toHelper) to java.io.PipedInputStream(toApp)
+            var served = false
+            val t = kotlin.concurrent.thread { try { served = Helper.serve(helper, atHelper, toApp) } catch (_: java.io.IOException) {}; toApp.close() }
+            val greeted = try { Helper.greet(app, atApp, toHelper) } catch (_: java.io.IOException) { false }
+            t.join()
+            return greeted to served
+        }
+        assertEquals(true to true, meet("word", "word"))
+        assertEquals(false to false, meet("word", "another"))
+        assertEquals("two\nlines ü", Wire.unquote(Wire.quote("two\nlines ü")))
+    }
 }

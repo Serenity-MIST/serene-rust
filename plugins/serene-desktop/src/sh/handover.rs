@@ -6,6 +6,14 @@ use windows::{core::*, Win32::{Foundation::*, System::{Com::*, DataExchange::Reg
 /// `FORMAT` in `files/crates/app/src/suite_handover.rs`.
 const FORMAT: PCWSTR = w!("Serene Copy Into");
 
+/// The same for a paste: what Serene Files put on the clipboard goes into `to`.
+pub fn paste(to: &Path) -> bool {
+    use windows::Win32::System::DataExchange::IsClipboardFormatAvailable;
+    if unsafe { IsClipboardFormatAvailable(RegisterClipboardFormatW(FORMAT)) }.is_err() { return false; }
+    let files = std::path::PathBuf::from(serene_common::launch::program_files_dir()).join(r"serene-files\serene-files.exe");
+    files.is_file() && serene_common::launch::executable_args(&files, &["--set", "paste_into", &to.to_string_lossy()])
+}
+
 /// True: they are on their way into `to`, and nothing is left to do.
 pub(super) fn to_serene_files(data: &IDataObject, to: &Path) -> bool {
     let format = FORMATETC { cfFormat: unsafe { RegisterClipboardFormatW(FORMAT) } as u16, ptd: std::ptr::null_mut(), dwAspect: DVASPECT_CONTENT.0, lindex: -1, tymed: TYMED_HGLOBAL.0 as u32 };

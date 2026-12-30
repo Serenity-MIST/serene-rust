@@ -15,7 +15,8 @@ pub(crate) enum ToastSource {
     ScreenshotSaved { path: PathBuf, size: String, video: bool },
     LowBattery { pct: i32 },
     Reminder,
-    TrayBalloon(Teller),
+    /// Its number in `notif_keep`.
+    TrayBalloon(u32),
 }
 
 /// The tray icon that said it, which is told of a click: its window, its message, its number and the version it speaks.
@@ -23,6 +24,21 @@ pub(crate) enum ToastSource {
 pub(crate) struct Teller { pub(crate) hwnd: isize, pub(crate) message: u32, pub(crate) id: u32, pub(crate) version: u32 }
 
 impl Teller {
+    /// Tells the program that its message was clicked. False: it wants no messages.
+    pub(crate) unsafe fn tell(&self) -> bool {
+        use windows_sys::Win32::{Foundation::{HWND, POINT}, UI::WindowsAndMessaging::{AllowSetForegroundWindow, GetCursorPos, GetWindowThreadProcessId, IsWindow, PostMessageW}};
+        let mut at = POINT { x: 0, y: 0 };
+        unsafe { GetCursorPos(&mut at) };
+        let Some((wp, lp)) = self.click(at.x, at.y) else { return false };
+        let (window, mut pid) = (self.hwnd as HWND, 0);
+        unsafe {
+            if IsWindow(window) == 0 { return false; } // it ended since
+            GetWindowThreadProcessId(window, &mut pid);
+            AllowSetForegroundWindow(pid); // it may open a window now
+            PostMessageW(window, self.message, wp, lp) != 0
+        }
+    }
+
     /// NIN_BALLOONUSERCLICK as `Shell_NotifyIcon` promises it: (wParam, lParam). None: the program wants no messages.
     pub(crate) fn click(&self, x: i32, y: i32) -> Option<(usize, isize)> {
         const CLICKED: u32 = 0x405;

@@ -16,12 +16,37 @@ pub fn get() -> Option<Phone> {
     Some(Phone { name, online: is("Online"), battery: reg::get_dword(KEY, "Battery").filter(|b| *b <= 100), charging: is("Charging") })
 }
 
+/// `dwData` of a notification of the phone, from Serene Link to the taskbar's window (`copied::CLASS`).
+pub const TOLD: usize = 0x5243_4C34;
+
+/// A notification of the phone. `id`: the phone's name for it. `key`: what an answer is sent to, empty when it takes none. `gone`: it was
+/// seen or cleared there.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Told { pub id: String, pub key: String, pub app: String, pub title: String, pub text: String, pub gone: bool }
+
+impl Told {
+    pub fn write(&self) -> String { serde_json::json!([self.id, self.key, self.app, self.title, self.text, self.gone]).to_string() }
+
+    pub fn read(text: &str) -> Option<Self> {
+        let v: serde_json::Value = serde_json::from_str(text).ok()?;
+        let s = |i: usize| v[i].as_str().map(str::to_string);
+        Some(Self { id: s(0)?, key: s(1)?, app: s(2)?, title: s(3)?, text: s(4)?, gone: v[5].as_bool()? })
+    }
+
+    /// False: no taskbar of ours took it.
+    pub fn tell(&self) -> bool { crate::copied::tell(TOLD, &self.write()) }
+}
+
 /// What the owner may switch off (Settings › Phone): copied text, the phone's notifications, music quieter during a call, quiet on both.
 pub const WANTS: [&str; 4] = ["Clipboard", "Notices", "Calls", "Quiet"];
 // not under `KEY`: that one goes with the phone
 const OPTIONS: &str = r"HKCU\Software\Serene\LinkOptions";
 pub fn wants(what: &str) -> bool { reg::get_dword(OPTIONS, what) != Some(0) }
 pub fn set_wants(what: &str, on: bool) { reg::set_dword(OPTIONS, what, on as u32); }
+
+/// Text copied on the phone comes by itself: off until it was set up once, over wireless debugging.
+pub fn helper() -> bool { reg::get_dword(OPTIONS, "Helper") == Some(1) }
+pub fn set_helper(on: bool) { reg::set_dword(OPTIONS, "Helper", on as u32); }
 
 /// The broadcast message after a change.
 pub fn msg() -> u32 {
@@ -64,16 +89,19 @@ pub struct Found { pub name: String, pub path: String, pub folder: bool }
 /// The phone's files with these words in their names, the newest first. It walks its folders, which takes up to three seconds.
 pub fn search(words: &str) -> Vec<Found> {
     if words.trim().chars().count() < 3 || get().is_none_or(|p| !p.online) { return vec![]; }
-    asked(words.trim()).map(|t| read(&t)).unwrap_or_default()
+    let q: String = words.trim().bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    asked(&format!("search?q={q}")).map(|t| read(&t)).unwrap_or_default()
 }
 
-fn asked(words: &str) -> Option<String> {
+/// What the app wrote down, while the phone is connected.
+pub fn log() -> Option<String> { get().filter(|p| p.online).and_then(|_| asked("log")) }
+
+fn asked(what: &str) -> Option<String> {
     use std::{io::{Read, Write}, time::Duration};
     let password = std::fs::read_to_string(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Serene\link\local.txt")).ok()?;
     let mut tcp = std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], 47813).into(), Duration::from_millis(500)).ok()?;
     tcp.set_read_timeout(Some(Duration::from_secs(8))).ok()?;
-    let q: String = words.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    write!(tcp, "GET /_serene/search?q={q} HTTP/1.1\r\nAuthorization: Basic {}\r\nConnection: close\r\n\r\n", base64(format!("serene:{}", password.trim()).as_bytes())).ok()?;
+    write!(tcp, "GET /_serene/{what} HTTP/1.1\r\nAuthorization: Basic {}\r\nConnection: close\r\n\r\n", base64(format!("serene:{}", password.trim()).as_bytes())).ok()?;
     let mut all = vec![];
     tcp.take(4 << 20).read_to_end(&mut all).ok()?;
     let all = String::from_utf8_lossy(&all).into_owned();
@@ -103,4 +131,12 @@ fn what_the_phone_found_is_read() {
     assert_eq!(read(r#"[{"n":"IMG 1.jpg","p":"/DCIM/IMG 1.jpg","d":false},{"n":"bad"},{"n":"x","p":"C:\\x","d":true}]"#), [Found { name: "IMG 1.jpg".into(), path: "/DCIM/IMG 1.jpg".into(), folder: false }]);
     assert!(read("").is_empty() && read("{}").is_empty());
     assert_eq!(base64(b"serene:abc"), "c2VyZW5lOmFiYw==");
+}
+
+#[cfg(test)]
+#[test]
+fn a_notification_arrives_as_it_was_sent() {
+    let t = Told { id: "0|x|1".into(), key: String::new(), app: "Messages".into(), title: "Ada".into(), text: "two\nlines \"here\"".into(), gone: false };
+    assert_eq!(Told::read(&t.write()), Some(t));
+    assert!(Told::read("").is_none() && Told::read("[1,2]").is_none());
 }

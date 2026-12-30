@@ -15,7 +15,7 @@ pub(crate) mod machine_class;
 pub(crate) mod overlay_host;
 pub(crate) mod pipe;
 pub(crate) mod placeholders;
-mod remote_clip;
+pub(crate) mod remote_clip;
 mod remote_drop;
 
 use std::path::{Path, PathBuf};

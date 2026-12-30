@@ -7,6 +7,7 @@ use windows::{core::*, Win32::{Foundation::*, System::{Com::*, Ole::*}, UI::Shel
 mod portable;
 #[allow(clippy::duplicate_mod)]
 mod fileop;
+mod handover;
 mod copy_sink;
 mod rename_sink;
 mod clip;
@@ -33,6 +34,7 @@ pub use fileop::{fileop, test_provider_conflicts};
 
 pub use later::{image_so_far, picture_path};
 pub use clip::{start_thumbs, image, clip_set, has_files, can_paste, can_paste_link, clip_get, clip_clear, clip_text, clip_text_get, data_object_for, when_free};
+pub use handover::paste as paste_handover;
 pub use pad::pad_group;
 
 pub use menu_util::{menu_msg, MenuChoice};

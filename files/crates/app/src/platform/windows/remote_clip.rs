@@ -971,6 +971,8 @@ impl IDataObject_Impl for RemoteData_Impl {
             format_of(formats.descriptor, TYMED_HGLOBAL),
             format_of(formats.contents, TYMED_ISTREAM),
             format_of(formats.effect, TYMED_HGLOBAL),
+            // Serene's desktop looks for it on the clipboard, too.
+            format_of(formats.into, TYMED_HGLOBAL),
         ];
         if self.paths.is_some() {
             list.push(format_of(CF_HDROP.0, TYMED_HGLOBAL));
@@ -1023,6 +1025,8 @@ impl IDataObject_Impl for RemoteData_Impl {
 /// The clipboard sequence number, and the window that owned the clipboard, right after Arke put
 /// remote items there.
 static PLACED: Mutex<Option<(u32, usize)>> = Mutex::new(None);
+/// Those items, for a paste on Serene's desktop.
+static ITEMS: Mutex<Option<Arc<RemoteItems>>> = Mutex::new(None);
 
 thread_local! {
     /// On the owner thread: whether it has OLE yet.
@@ -1052,6 +1056,7 @@ fn place(items: Arc<RemoteItems>) -> Result<u32, ShellError> {
         DROPEFFECT_COPY
     };
     let count = items.sources.len();
+    let kept = Arc::clone(&items);
     let data = RemoteData::create(items, effect, true, None)?;
     let mut tries = 0;
     loop {
@@ -1076,6 +1081,7 @@ fn place(items: Arc<RemoteItems>) -> Result<u32, ShellError> {
         "on the clipboard: {count} items, effect {effect:#x}, sequence {seq}"
     );
     *PLACED.lock() = Some((seq, owner));
+    *ITEMS.lock() = Some(kept);
     ON_CLIPBOARD.with(|d| *d.borrow_mut() = Some(data));
     Ok(seq)
 }
@@ -1091,6 +1097,22 @@ pub(crate) fn clipboard_is(seq: u32) -> bool {
     // SAFETY: only asks which window owns the clipboard.
     let still_ours = unsafe { GetClipboardOwner() }.is_ok_and(|h| h.0.expose_provenance() == owner);
     placed == seq && owner != 0 && still_ours
+}
+
+/// A paste on Serene's desktop: what is on the clipboard goes into `into`, copied by this program.
+pub(crate) fn paste_into(into: PathBuf) -> bool {
+    let seq = PLACED.lock().map(|(seq, _)| seq);
+    if !seq.is_some_and(clipboard_is) {
+        return false;
+    }
+    let Some(items) = ITEMS.lock().clone() else {
+        return false;
+    };
+    crate::suite_handover::take(crate::suite_handover::Handover {
+        sources: items.sources.clone(),
+        into,
+        is_move: items.cut,
+    })
 }
 
 /// Before Arke exits: takes its remote items off the clipboard if they are still there. Their

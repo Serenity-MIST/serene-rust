@@ -67,7 +67,11 @@ class LinkService : Service() {
         contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, pictures)
         thread(name = "link") { stay() }
         startServer()
+        thread(name = "helper") { Helper.follow(this, { running }) { copied(it) } }
     }
+
+    /** Copied in any app; the helper heard it (`Shell.kt`). */
+    private fun copied(text: String) { if (Now.online && text.isNotEmpty() && App.prefs(this).getBoolean("helper-on", true)) work.execute { try { Computer.call(this, "POST /clip", JSONObject().put("text", text)) } catch (e: IOException) { App.log("copied: $e") } } }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         when (i?.action) {
@@ -147,6 +151,7 @@ class LinkService : Service() {
             "open" -> offer(v.optString("address"))
             "quiet" -> quiet(v.optBoolean("on"))
             "answer" -> Replies.send(this, v.optString("key"), v.optString("text"))
+            "helper" -> App.prefs(this).edit().putBoolean("helper-on", v.optBoolean("on", true)).apply()
             "debugging" -> debugging()
             "unpaired" -> forgotten()
         }
@@ -216,7 +221,7 @@ class LinkService : Service() {
 
     private fun newPictures() {
         val p = App.prefs(this)
-        if (!Now.online || !p.getBoolean("photos", true) || !App.mayReadFiles(this)) return
+        if (!Now.online || !p.getBoolean("photos", false) || !App.mayReadFiles(this)) return
         val since = p.getLong("photos-since", 0).takeIf { it > 0 } ?: (System.currentTimeMillis() / 1000).also { p.edit().putLong("photos-since", it).apply() }
         val what = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.RELATIVE_PATH)
         val found = mutableListOf<Triple<Long, String, Pair<Uri, Long>>>()

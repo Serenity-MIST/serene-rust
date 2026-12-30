@@ -137,6 +137,7 @@ pub(crate) fn paste(h: HWND, dir: &PathBuf) -> bool {
             if crate::clipboard_file::available() { crate::clipboard_file::paste_data(h, dir); }
             return false;
         }
+        if sh::paste_handover(dir) { return false; } // nothing of ours to wait for
         return shell_transfer::start_paste_items(h, dir.clone());
     };
     start_transfer(h, paths, dir.clone(), cut, clipboard, AfterTransfer::Paste, None)

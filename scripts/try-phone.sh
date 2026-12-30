@@ -54,6 +54,14 @@ tab 2; shot 3-files; adb shell input tap $((x / 3)) $((y * 17 / 100)); sleep 3; 
 tab 3; shot 5-remote; adb shell input swipe $((x / 3)) $((y / 4)) $((x / 2)) $((y / 3)) 300; adb shell input tap $((x / 2)) $((y / 4)); until_ 10 said 'input u l'; expect 'the touchpad moves and clicks' $?
 said 'input m '; expect 'and says how far' $?
 tab 1; shot 6-home-later
+# the helper with the rights of Android's shell, as the computer starts it over wireless debugging: a text copied in an app is there by itself
+word=$(dav "$at/_serene/helper" | sed 's/.*"word":"\([0-9a-f]*\)".*/\1/')
+adb shell "(CLASSPATH=\$(pm path $pkg | sed 's/^package://') setsid app_process / $pkg.Shell $word > /data/local/tmp/serene.log 2>&1 &)"
+until_ 20 sh -c "curl -s -u '$me' $at/_serene/helper | grep -q '\"running\":true'"; expect 'the helper starts and the app knows it' $?; adb shell cat /data/local/tmp/serene.log | tail -5
+tab 3; adb shell input tap $((x / 3)) $((y * 67 / 100)); sleep 2; adb shell input text copiedbyhand; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; until_ 10 said 'clip copiedbyhand'; expect 'a text copied on the phone is on the computer without a tap' $?; shot 8-copied
+own tell '{"t":"clip","text":"from the computer"}' > /dev/null; sleep 3; ! said 'clip from the computer'; expect 'what came from the computer is not sent back' $?
+adb shell input keyevent 4
+
 # Android's own debugging over the Wi-Fi, for the phone's screen on the computer: the app finds its port
 adb shell settings put global adb_wifi_enabled 1; sleep 4; echo "wireless debugging: $(adb shell settings get global adb_wifi_enabled | tr -d '\r'), the app says $(dav "$at/_serene/debugging")"
 

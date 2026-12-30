@@ -1,5 +1,5 @@
 //! What the phone can do on this computer.
-use super::{clip, code, input, notices, on_window, screen, sound, wide};
+use super::{clip, code, input, notices, on_window, reply, screen, sound, wide};
 use serde_json::{Value, json};
 use serene_common::{launch, t};
 use serene_link::{Computer, LOCAL_PORT, phone::About, tunnel::USER};
@@ -74,6 +74,7 @@ impl Computer for Windows {
             "lock" => { unsafe { windows_sys::Win32::System::Shutdown::LockWorkStation() }; }
             // after the answer is on its way
             "sleep" => { std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_millis(700)); serene_common::power::sleep_now(); }); }
+            "helper" => on_window(screen::show_helper),
             "quiet" if !serene_common::phone::wants("Quiet") => {}
             "quiet" => { let on = value.as_bool().unwrap_or(false); if serene_common::quiet::on() != on { serene_common::quiet::set(on); } }
             _ => return false,
@@ -83,7 +84,7 @@ impl Computer for Windows {
 
     fn input(&self, line: &str) { if let Some(m) = input::read(line) { input::play(m); } }
     fn set_clipboard(&self, text: &str) { clip::write(text); }
-    fn phone_changed(&self, p: &About) { notices::show_state(p); code::paired(); }
+    fn phone_changed(&self, p: &About) { notices::show_state(p); code::paired(); screen::keep_helper(p.online); }
     fn notice(&self, n: &Value) { notices::show(n); }
 
     fn arrived(&self, file: &Path, photo: bool) {
@@ -99,8 +100,11 @@ impl Computer for Windows {
     /// Only a web page: anything else could start a program.
     fn open(&self, address: &str) { if launch::is_safe_http_url(address) { launch::url(address); } }
 
-    fn asked(&self, what: &str, _: &Value) -> bool {
-        match what { "pair" => on_window(code::show), "screen" => on_window(screen::show), _ => return false }
+    fn asked(&self, what: &str, v: &Value) -> bool {
+        match what { "pair" => on_window(code::show), "screen" => on_window(screen::show),
+            "helper" => on_window(screen::show_helper),
+            "helper-off" => { serene_common::phone::set_helper(false); if let Some(l) = super::link() { l.phone.tell("helper", json!({ "on": false })); } }
+            "reply" => { let s = |n: &str| v[n].as_str().unwrap_or_default().to_string(); let (key, who, text) = (s("key"), s("who"), s("text")); on_window(move || reply::show(key, who, text)) } _ => return false }
         true
     }
 

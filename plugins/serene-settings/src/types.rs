@@ -131,6 +131,7 @@ pub(crate) enum Op {
     SereneAutoUpdate, // turns Serene's scheduled auto-update on/off
     WindowsPart(serene_common::parts::Part), // a part of Windows that Serene stands in for
     WindowsRestore,
+    PhoneHelper,
     Phone(usize), // one of `serene_common::phone::WANTS`
     Rest, // Serene rests until it is switched off or Windows starts anew
     AccentWallpaper, // the accent colour comes from the wallpaper

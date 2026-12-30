@@ -2,7 +2,7 @@
 //! phone's name, battery and whether it is there, for the taskbar and Serene Files (`HKCU\Software\Serene\Link`).
 use super::{HOST, LINK, on_window, reply, sound, wide};
 use serde_json::{Value, json};
-use serene_common::{phone::wants, reg, t, tf};
+use serene_common::{phone::{self, wants}, reg, t, tf};
 use serene_link::phone::About;
 use std::{mem::zeroed, path::{Path, PathBuf}, sync::{Mutex, atomic::Ordering::SeqCst}};
 use windows_sys::Win32::{Foundation::HWND, UI::{Shell::*, WindowsAndMessaging::*}};
@@ -78,8 +78,11 @@ pub fn arrived(file: &Path) {
 pub fn show(v: &Value) {
     let s = |n: &str| v[n].as_str().unwrap_or_default().to_string();
     let kind = v["kind"].as_str().unwrap_or_default();
-    if kind == "message" && !wants("Notices") { return; }
+    if matches!(kind, "message" | "gone") && !wants("Notices") { return; }
+    let told = |text: String, title: String, app: String| phone::Told { id: s("id"), key: s("key"), app, title, text, gone: kind == "gone" }.tell();
     match kind {
+        "gone" => { told(String::new(), String::new(), String::new()); }
+        "message" if !s("id").is_empty() && told(s("text"), s("title"), s("app")) => {} // the taskbar has it, with its own list
         "message" => {
             let title = [s("title"), s("app")].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
             let click = if s("key").is_empty() { Click::Nothing } else { Click::Reply { key: s("key"), who: s("title"), text: s("text") } };

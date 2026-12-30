@@ -64,6 +64,9 @@ pub fn main() {
         Some("--ring") => if ask("ring", &json!({})) != Some(200) { not_there() },
         Some("--send") => if ask("send", &json!({ "files": &a[1..] })) != Some(200) { not_there() },
         Some("--open") => if ask("open", &json!({ "address": a.get(1) })) != Some(200) { not_there() },
+        Some("--reply") => { let t = |i: usize| a.get(i).cloned().unwrap_or_default(); if ask("reply", &json!({ "key": t(1), "who": t(2), "text": t(3) })) != Some(200) { not_there() } }
+        Some("--helper") => if ask("helper", &json!({})) != Some(200) { not_there() },
+        Some("--helper-off") => if ask("helper-off", &json!({})).is_none() { serene_common::phone::set_helper(false) },
         Some("--screen") => if ask("screen", &json!({})) != Some(200) { not_there() },
         Some(_) => {}
     }

@@ -206,10 +206,16 @@ impl IDropTarget_Impl for DropT_Impl {
         if self.virtual_files.get() {
             // no files on disk (a mail attachment): the folder's own drop target writes them
             if let DropAt::Folder(dir) = &to {
+                // before the files are written, which can take minutes: the picture at the pointer would stay for as long
+                self.notify_drop(&o, pt, DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0));
+                if super::handover::to_serene_files(o.ok()?, dir) {
+                    unsafe { *e = DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0) };
+                    crate::undo::record_unsupported();
+                    return Ok(());
+                }
                 let done = paste_data_object(HWND(self.main as *mut c_void), o.ok()?, dir)?;
                 let eff = if done { DROPEFFECT(DROPEFFECT_COPY.0 & allowed.0) } else { DROPEFFECT_NONE };
                 unsafe { *e = eff };
-                self.notify_drop(&o, pt, eff);
                 if done { crate::undo::record_unsupported(); }
                 unsafe { let _ = PostMessageW(Some(HWND(self.main as *mut c_void)), crate::WM_APP, WPARAM(0), LPARAM(0)); }
                 return Ok(());

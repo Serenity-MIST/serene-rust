@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); opened(i) }
-    override fun onResume() { super.onResume(); allowed++; LinkService.start(this) }
+    override fun onResume() { super.onResume(); allowed++; Update.look(this); LinkService.start(this) }
 
     private fun opened(i: Intent?) { i?.data?.takeIf { it.scheme == "serene" }?.let { pair(it.toString()) } }
 
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
             Dim("On your PC open Serene Settings › Phone, and choose \"Connect a phone\". Then scan the code it shows. Your phone and PC have to be in the same Wi-Fi.", lines = 8)
             Button({ scan() }, Modifier.fillMaxWidth().height(52.dp)) { Text("Scan the code", fontSize = 16.sp) }
             if (pairing.isNotEmpty()) Dim(pairing, lines = 8)
-            Dim("Everything stays at home: no account, no server, nothing goes to the internet.")
+            Dim("Everything stays at home: no account, no server. The app only asks GitHub whether there is a newer version of it.")
         }
     }
 
@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
             Title(pc.name, Modifier.padding(horizontal = 4.dp))
             Dim(if (Now.online) "Connected" else "Not here. It connects by itself when both are in your Wi-Fi.", Modifier.padding(horizontal = 4.dp))
             Missing()
+            NewVersion()
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
                 Big(Icons.folder, "Files on the PC", Modifier.weight(1f).fillMaxHeight()) { go(1) }
                 Big(Icons.upload, "Send files", Modifier.weight(1f).fillMaxHeight()) { pick.launch(arrayOf("*/*")) }
@@ -200,6 +201,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The computer opens its window with the steps; here Android's own page for it. */
+    private fun setUpHelper() {
+        val app = applicationContext
+        thread {
+            try { Computer.call(app, "POST /do", JSONObject().put("what", "helper")) } catch (_: Exception) { return@thread say(app, "The PC is not reachable right now") }
+            say(app, "Go on at your PC: it shows the steps")
+            if (!Debugging.mayTurnOn(app)) runOnUiThread { try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) } catch (_: Exception) {} }
+        }
+    }
+
+    @Composable
+    private fun NewVersion() {
+        val v = Update.version ?: return
+        Card(Modifier.fillMaxWidth()) {
+            Line(Icons.download, "Serene $v is here", Update.trouble.ifEmpty { "You have ${BuildConfig.VERSION_NAME}. Your PC stays connected." }, true)
+            if (Update.share in 0f..1f) LinearProgressIndicator({ Update.share }, Modifier.fillMaxWidth().padding(12.dp))
+            else Button({ Update.install(this@MainActivity) }, Modifier.align(Alignment.End)) { Text(if (Update.trouble.isEmpty()) "Update" else "Try again") }
+        }
+    }
+
     private fun files() {
         if (Build.VERSION.SDK_INT < 30) return permissions()
         try { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) } catch (_: Exception) { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
@@ -209,12 +230,15 @@ class MainActivity : ComponentActivity() {
     private fun Options() {
         allowed
         val p = App.prefs(this)
-        var photos by rememberSaveable { mutableStateOf(p.getBoolean("photos", true)) }
+        var photos by rememberSaveable { mutableStateOf(p.getBoolean("photos", false)) }
         val quiet = getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
         Card(Modifier.fillMaxWidth()) {
-            Line(Icons.image, "New photos go to the PC", "Into Pictures › Phone, screenshots too, as soon as they are taken.") {
+            Line(Icons.image, "Copy new photos to the PC", "Into Pictures › Phone, screenshots too. Off: the PC still shows them, without a copy.") {
                 Switch(photos, { photos = it; p.edit().putBoolean("photos", it).putLong("photos-since", System.currentTimeMillis() / 1000).apply() })
             }
+            // optional, once: Android lets no app read the clipboard by itself, but a helper started over wireless debugging may
+            Line(Icons.paste, "Copied text goes to the PC by itself", if (Helper.running) "Copy anything here, paste it there." else if (Debugging.mayTurnOn(this@MainActivity)) "It starts when your PC is there." else "Optional: tap to set it up once, together with your PC. Until then, use Send clipboard.",
+                click = if (Helper.running) null else { { setUpHelper() } }) { if (Helper.running) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
             Line(Icons.moon, "Quiet on one is quiet on both", if (quiet) "Do Not Disturb goes both ways." else "Tap to let Serene turn Do Not Disturb on and off.", click = { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }) { if (quiet) Icon(Icons.check, null, tint = MaterialTheme.colorScheme.primary) }
             Line(Icons.computer, "Disconnect this PC", "Serene ${BuildConfig.VERSION_NAME}", click = {
                 val app = applicationContext

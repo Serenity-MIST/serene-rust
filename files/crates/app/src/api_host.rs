@@ -57,6 +57,16 @@ fn api_window(cx: &App, target: api::Target) -> Option<gpui::WindowHandle<Worksp
 fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     match action {
         api::Action::FreshRedraw => crate::fresh_redraw::run(cx),
+        // Not a setting, but it comes the same way: a paste on Serene's desktop (`suite_handover.rs`).
+        api::Action::Set { setting, value } if setting == crate::suite_handover::PASTE => {
+            #[cfg(windows)]
+            if let Some(into) = value.as_str() {
+                let taken = crate::platform::windows::remote_clip::paste_into(into.into());
+                log::info!("a paste on the desktop: {}", if taken { "copied here" } else { "nothing to copy" });
+            }
+            #[cfg(not(windows))]
+            let _ = value;
+        }
         api::Action::Set { setting, value } => {
             crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
                 store.update(|s| s.set_from_outside(&setting, value), cx);

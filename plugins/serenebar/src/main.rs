@@ -68,6 +68,8 @@ mod loose; // which loose .exe files serene-search finds become Start rows: pure
 mod dropopen; // what a drop on an app's button does: pure, testable on the host
 mod notif; // notifications under the calendar
 mod notif_activate; // documented app-notification activation and fallbacks
+mod notif_keep;
+mod notif_phone;
 mod notif_state;
 mod wall_accent; // the accent colour from the wallpaper
 mod notif_when; // the time beside a notification

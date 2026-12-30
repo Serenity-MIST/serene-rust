@@ -92,3 +92,29 @@ class Head(var first: String, val fields: MutableList<Pair<String, String>> = mu
         }
     }
 }
+
+/** Small things both ends of a connection say. */
+object Wire {
+    fun random(bytes: Int): String = ByteArray(bytes).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+    /** That one knows `word`, without saying it. */
+    fun proof(word: String, about: String): String = javax.crypto.Mac.getInstance("HmacSHA256").run { init(javax.crypto.spec.SecretKeySpec(word.toByteArray(), "HmacSHA256")); doFinal(about.toByteArray()) }.joinToString("") { "%02x".format(it) }
+
+    fun same(a: String, b: String) = java.security.MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
+
+    /** A text of several lines as one. */
+    fun quote(s: String): String = java.util.Base64.getEncoder().encodeToString(s.toByteArray())
+    fun unquote(s: String): String = try { java.util.Base64.getDecoder().decode(s).decodeToString() } catch (_: IllegalArgumentException) { "" }
+
+    /** Null at the end, or when it is longer than `most`. */
+    fun line(from: InputStream, most: Int): String? {
+        val b = java.io.ByteArrayOutputStream()
+        while (true) {
+            val c = from.read()
+            if (c < 0) return null
+            if (c == '\n'.code) return b.toString("UTF-8")
+            if (b.size() >= most) return null
+            b.write(c)
+        }
+    }
+}

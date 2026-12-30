@@ -145,6 +145,7 @@ fn refresh_list_inner(force: bool, from_event: bool) -> Option<ReadStats> {
     let files_before = stamp();
     let (next, stats) = read(force || floor_due);
     let mut list = LIST.lock().unwrap_or_else(|e| e.into_inner());
+    let next = if stats.read_err_hr.is_some() { next } else { crate::notif_keep::with_ours(next, list.as_deref()) };
     let unchanged = if stats.read_err_hr.is_some() { true } else { *list == next };
     if stats.read_err_hr.is_none() { *list = next; } // preserve cached LIST across transient RPC errors
     drop(list);
@@ -245,16 +246,19 @@ pub fn poll(pop: bool) {
 }
 
 pub fn activate(id: u32) -> bool {
+    if let Some(done) = crate::notif_keep::open(id) { return done; }
     crate::notif_activate::activate_sync(id)
 }
 
 pub fn dismiss(id: u32) {
+    crate::notif_keep::forget(id);
     if let Some(v) = LIST.lock().unwrap_or_else(|e| e.into_inner()).as_mut() { v.retain(|n| n.id != id); }
     record_seen(&mut SEEN.lock().unwrap_or_else(|e| e.into_inner()), &[id]);
     run(Some(Box::new(move |l| _ = l.RemoveNotification(id))), true);
 }
 
 pub fn clear() {
+    crate::notif_keep::forget_all();
     let ids: Vec<u32> = LIST.lock().unwrap_or_else(|e| e.into_inner()).as_mut().map(|v| v.drain(..).map(|n| n.id).collect()).unwrap_or_default();
     record_seen(&mut SEEN.lock().unwrap_or_else(|e| e.into_inner()), &ids);
     run(Some(Box::new(move |l| {

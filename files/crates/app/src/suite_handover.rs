@@ -10,6 +10,9 @@ use std::sync::OnceLock;
 /// The format in which the desktop puts the folder on the data object.
 pub(crate) const FORMAT: &str = "Serene Copy Into";
 
+/// `serene-files.exe --set paste_into <folder>`: what is on the clipboard is pasted there.
+pub(crate) const PASTE: &str = "paste_into";
+
 /// Files to copy or move, and where to.
 pub(crate) struct Handover {
     pub(crate) sources: Vec<PathBuf>,

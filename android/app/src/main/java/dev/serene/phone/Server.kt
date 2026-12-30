@@ -103,6 +103,9 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
         if (h.method == "PUT") return put(h, input, output)
         skip(h, input)
         if (h.path == "/_serene/search") return reply(output, 200, search(h.query("q") ?: "").toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/log") return reply(output, 200, App.readLogs(c).toByteArray(), "text/plain; charset=utf-8")
+        if (h.path == "/_serene/helper") return reply(output, 200, JSONObject().put("running", Helper.running).put("word", Helper.word(c)).put("may", Debugging.mayTurnOn(c)).toString().toByteArray(), "application/json")
+        if (h.path == "/_serene/debugging" && h.query("on") != null) Debugging.turnOn(c)
         if (h.path == "/_serene/debugging") return reply(output, 200, Debugging.look(c).toString().toByteArray(), "application/json")
         val f = tree.file(h.path) ?: return reply(output, 403)
         when (h.method) {

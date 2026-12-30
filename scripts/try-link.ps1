@@ -28,6 +28,11 @@ Said 'POST /notice {"kind":"message","app":"Messages","title":"Ada","text":"Are 
 [K]::Click($s.Width - 200, $s.Height - 98); Start-Sleep 2; Shot '30-phone-answer'
 if ([K]::FindWindow('SereneLinkReply', [NullString]::Value) -ne [IntPtr]::Zero) { [System.Windows.Forms.SendKeys]::SendWait('on my way{ENTER}') }
 Expect 'a message is answered from the computer' (Heard 'on my way')
+# the list under the calendar keeps what popped up; what is cleared on the phone goes from it
+Said 'POST /notice {"kind":"message","app":"Messages","title":"Bo","text":"See you at nine","key":"k2","id":"n2"}'
+Said 'POST /notice {"kind":"message","app":"Mail","title":"Cy","text":"The tickets are here","key":"","id":"n3"}'; Start-Sleep 9
+[K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '30-phone-notes'
+Said 'POST /notice {"kind":"gone","id":"n3"}'; Start-Sleep 2; Shot '30-phone-notes-cleared'; [K]::Chord(0x1B); Start-Sleep 1
 $tip = New-Object System.Windows.Forms.NotifyIcon; $tip.Icon = [System.Drawing.SystemIcons]::Information; $tip.Visible = $true; Start-Sleep 1; $tip.ShowBalloonTip(5000, 'Another program', 'says something', 'None'); Start-Sleep 2; Shot '30-other-message'; $tip.Dispose()
 Said 'POST /notice {"kind":"call","state":"ringing","who":"Ada"}'; Start-Sleep 2; Shot '30-phone-call'; Said 'POST /notice {"kind":"call","state":"over"}'
 Expect 'what the phone says is taken' (Heard 'said Some(200) to POST /notice')
@@ -47,6 +52,12 @@ $fw = Get-Process serene-files -ErrorAction SilentlyContinue | Where-Object Main
 if ($fw) { [K]::Front($fw.MainWindowHandle); Start-Sleep 1; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 1; [K]::Chord(0x11, 0x41); Start-Sleep 1; [K]::Chord(0x11, 0x43); Start-Sleep 2; Shot '30-phone-files-copied' }
 Start-Process $filesExe -ArgumentList "`"$to`""; Start-Sleep 5; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 1; [K]::Chord(0x11, 0x56); Start-Sleep 5; Shot '30-phone-files-pasted'
 Expect 'a file of the phone is pasted here' ((Get-Content "$to\from the phone.txt" -Raw -ErrorAction SilentlyContinue) -eq 'written on the phone')
+# on the desktop: Serene Files copies it, not Windows' old window
+Get-Process serene-files -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [K]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }; Start-Sleep 1
+$there = Join-Path ([Environment]::GetFolderPath('Desktop')) 'from the phone.txt'; Remove-Item $there -ErrorAction SilentlyContinue
+[K]::Click($s.Width * 0.6, 200); Start-Sleep 1; [K]::Chord(0x11, 0x56); Start-Sleep 6; Shot '30-phone-desktop-pasted'
+Expect "a file of the phone is pasted on the desktop" ((Get-Content $there -Raw -ErrorAction SilentlyContinue) -eq 'written on the phone')
+Expect 'by Serene Files itself' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene Files" -Recurse -Filter *.log -ErrorAction SilentlyContinue | Select-String 'a paste on the desktop: copied here'))
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
 function Link-End {

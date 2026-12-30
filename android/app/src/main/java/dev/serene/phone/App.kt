@@ -35,6 +35,10 @@ class Copy(val name: String, val up: Boolean) {
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        logs = filesDir
+        log("starts ${BuildConfig.VERSION_NAME}")
+        val crash = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e -> log("crash: ${e.stackTraceToString().take(4000)}"); crash?.uncaughtException(t, e) }
         val n = getSystemService(NotificationManager::class.java)
         n.createNotificationChannel(NotificationChannel(LINK, "Connection to the PC", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         n.createNotificationChannel(NotificationChannel(NEWS, "From the PC", NotificationManager.IMPORTANCE_DEFAULT))
@@ -56,7 +60,23 @@ class App : Application() {
         const val NEWS = "news"
         const val RING = "ring"
         fun prefs(c: Context) = c.getSharedPreferences("serene", Context.MODE_PRIVATE)
-        fun log(s: String) { android.util.Log.i("Serene", s) }
+        /** Also into a file that "Save logs" on the computer asks for: two of them, so that it never grows past 200 KB. */
+        fun log(s: String) {
+            android.util.Log.i("Serene", s)
+            val dir = logs ?: return
+            synchronized(this) {
+                try {
+                    val f = java.io.File(dir, "log.txt")
+                    if (f.length() > 100_000) f.renameTo(java.io.File(dir, "log-old.txt"))
+                    f.appendText("[${System.currentTimeMillis() / 1000}] $s\n")
+                } catch (_: java.io.IOException) {}
+            }
+        }
+        private var logs: java.io.File? = null
+        fun readLogs(c: Context): String {
+            val head = "Serene ${BuildConfig.VERSION_NAME}${if (BuildConfig.NOTICES) " full" else ""}, Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, files allowed: ${mayReadFiles(c)}\n"
+            return head + listOf("log-old.txt", "log.txt").map { java.io.File(c.filesDir, it) }.filter { it.isFile }.joinToString("") { it.readText() }
+        }
 
         fun mayReadFiles(c: Context) = if (android.os.Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
             else c.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED

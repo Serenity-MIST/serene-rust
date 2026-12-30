@@ -63,6 +63,7 @@ pub fn collect(desktop: &Path) -> Result<PathBuf, String> {
     let about = format!("Serene {}\r\nWindows build {}\r\n", env!("SERENE_VERSION"), crate::windows_build());
     let _ = std::fs::write(folder.join("about.txt"), about);
     let _ = std::fs::write(folder.join("now.txt"), now(&roots));
+    if let Some(log) = crate::phone::log() { let _ = std::fs::write(folder.join("phone.log"), log); }
     let to = desktop.join("Serene logs.zip");
     let _ = std::fs::remove_file(&to);
     // Windows' own tar writes a zip when the name says so

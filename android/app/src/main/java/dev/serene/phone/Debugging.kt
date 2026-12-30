@@ -3,6 +3,7 @@ package dev.serene.phone
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.provider.Settings
 import org.json.JSONObject
 import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
@@ -13,6 +14,14 @@ import java.util.concurrent.TimeUnit
 object Debugging {
     private const val CONNECT = "_adb-tls-connect._tcp"
     private const val PAIR = "_adb-tls-pairing._tcp"
+
+    /** The computer was allowed it once, over this very debugging: from then on it is switched on without anybody, the phone locked or not. */
+    fun mayTurnOn(c: Context) = c.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun turnOn(c: Context) {
+        if (!mayTurnOn(c) || Settings.Global.getInt(c.contentResolver, "adb_wifi_enabled", 0) == 1) return
+        try { Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1); App.log("debugging: on"); Thread.sleep(1500) } catch (e: SecurityException) { App.log("debugging: $e") }
+    }
 
     fun look(c: Context): JSONObject {
         val nsd = c.getSystemService(NsdManager::class.java)
