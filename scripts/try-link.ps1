@@ -1,0 +1,56 @@
+# The phone on the computer, with a made-up phone (plugins/serene-link/examples/phone.rs) in place of a real one: its state, files, messages
+# and the copied text, both ways. Part of try-install.ps1, which has the functions used here; try-phone.sh tests the real app.
+$home_ = Join-Path $env:RUNNER_TEMP 'phone'; $root = "$home_\storage"
+New-Item -ItemType Directory -Force "$root\DCIM", "$root\Download", "$root\Music" | Out-Null
+Set-Content "$root\DCIM\rome holiday.jpg" 'x'; Set-Content "$root\Download\from the phone.txt" 'written on the phone' -NoNewline
+$link = "$pf\serenebar\serene-link.exe"; $key = 'HKCU:\Software\Serene\Link'
+Expect 'Serene Link is installed and rests without a phone' ((Test-Path $link) -and -not (Up serene-link))
+Expect 'the phone may reach this computer in the home network only' ([bool](Get-NetFirewallRule -DisplayName 'Serene Link' -ErrorAction SilentlyContinue | Get-NetFirewallAddressFilter | Where-Object RemoteAddress -eq 'LocalSubnet'))
+function Heard([string]$what, [int]$seconds = 10) { foreach ($n in 1..($seconds * 2)) { if ((Get-Content "$home_\heard.txt" -Raw -ErrorAction SilentlyContinue) -like "*$what*") { return $true }; Start-Sleep -Milliseconds 500 }; $false }
+function Said([string]$line) { [IO.File]::AppendAllText("$home_\ask.txt", "$line`n"); Start-Sleep 1 }
+
+$phone = Start-Process (Resolve-Path 'phone-test\phone.exe') -ArgumentList "`"$root`"", "`"$env:LOCALAPPDATA\Serene\link`"" -PassThru -WindowStyle Hidden; Start-Sleep 2
+Start-Process $link; $on = Heard 'connected 200' 15; Start-Sleep 2
+Expect 'a paired phone connects' $on
+$now = Get-ItemProperty $key -ErrorAction SilentlyContinue
+Expect "it is known with its name and battery ($($now.Name), $($now.Battery) %)" ($now.Name -eq 'Pixel 9' -and $now.Online -eq 1 -and $now.Battery -eq 73)
+$mb = [int]((Get-Process serene-link -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB); Expect "Serene Link takes $mb MB of at most 10" ($mb -gt 0 -and $mb -le 10)
+[K]::Click($s.Width - 130, $s.Height - 24); Start-Sleep 3; Shot '30-phone-panel'; [K]::Click($s.Width / 2, 60); Start-Sleep 1
+Start-Process "$pf\serene-settings\serene-settings.exe" 'phone'; Start-Sleep 5; Shot '30-phone-settings'; Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+
+Set-Clipboard 'copied on the computer'; Expect 'a text copied here is on the phone' (Heard 'copied on the computer')
+Said 'POST /clip {"text":"copied on the phone"}'; Expect 'a text of the phone is here' ((Get-Clipboard) -eq 'copied on the phone')
+Said 'POST /notice {"kind":"message","app":"Messages","title":"Ada","text":"Are you coming tonight?","key":"k1"}'; Start-Sleep 2; Shot '30-phone-message'
+Said 'POST /notice {"kind":"call","state":"ringing","who":"Ada"}'; Start-Sleep 2; Shot '30-phone-call'; Said 'POST /notice {"kind":"call","state":"over"}'
+Expect 'what the phone says is taken' (Heard 'said Some(200) to POST /notice')
+Said 'POST /do {"what":"volume","value":0.3}'; Expect 'the phone is answered when it wants something done' (Heard 'to POST /do')
+Start-Process $link -ArgumentList '--ring' -Wait; Expect 'the phone is rung' (Heard '"ring"')
+$mine = Join-Path $env:PUBLIC 'for the phone.txt'; Set-Content $mine 'from the computer' -NoNewline
+Start-Process $link -ArgumentList '--send', "`"$mine`"" -Wait; Start-Sleep 3
+Expect 'a file is sent to the phone' ((Get-Content "$root\Download\for the phone.txt" -Raw -ErrorAction SilentlyContinue) -eq 'from the computer')
+
+# Serene Files: the phone under This PC, and its files with no question for a password
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+Start-Process $filesExe -ArgumentList 'http://serene@127.0.0.1:47813/Download'; $listed = Heard 'asked PROPFIND /Download' 15; Start-Sleep 3; Shot '30-phone-files'
+Expect "Serene Files lists the phone's files" $listed
+# as with a stick: one file is copied here with the keys
+$to = Join-Path $env:PUBLIC 'copied'; New-Item -ItemType Directory -Force $to | Out-Null
+$fw = Get-Process serene-files -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+if ($fw) { [K]::Front($fw.MainWindowHandle); Start-Sleep 1; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 1; [K]::Chord(0x11, 0x41); Start-Sleep 1; [K]::Chord(0x11, 0x43); Start-Sleep 2; Shot '30-phone-files-copied' }
+Start-Process $filesExe -ArgumentList "`"$to`""; Start-Sleep 5; [K]::Click($s.Width / 2, $s.Height / 2); Start-Sleep 1; [K]::Chord(0x11, 0x56); Start-Sleep 5; Shot '30-phone-files-pasted'
+Expect 'a file of the phone is pasted here' ((Get-Content "$to\from the phone.txt" -Raw -ErrorAction SilentlyContinue) -eq 'written on the phone')
+Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+
+function Link-End {
+    Search 'rome holiday'; Start-Sleep 2; Shot '30-phone-search'; Expect 'the search asks the phone too' (Heard '/_serene/search'); Away
+    Start-Process $link -ArgumentList '--screen' -Wait; Start-Sleep 2; Shot '30-phone-screen'
+    Expect "the window for the phone's screen opens" ([K]::FindWindow('SereneLinkScreen', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Chord(0x0D); Start-Sleep 25; Shot '30-phone-screen-next'
+    Expect 'the viewer is fetched and is the right one' ([bool](Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe -ErrorAction SilentlyContinue))
+    $help = & (Get-ChildItem "$env:LOCALAPPDATA\Serene\link\screen" -Recurse -Filter scrcpy.exe | Select-Object -First 1).FullName --help 2>&1 | Out-String; Expect 'it knows what we ask of it' ($help -like '*--serial*' -and $help -like '*--window-title*')
+    Start-Process $link -ArgumentList '--unpair' -Wait; Start-Sleep 2
+    Expect 'the phone is let go: it is told, and nothing of it is left' ((Heard '"unpaired"') -and -not (Test-Path $key))
+    Stop-Process $phone -Force -ErrorAction SilentlyContinue; Get-Process serene-link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    Start-Process $link -ArgumentList '--pair'; Start-Sleep 3; Shot '30-phone-pair'
+    Expect 'the code for a new phone is shown' ([K]::FindWindow('SereneLinkCode', [NullString]::Value) -ne [IntPtr]::Zero); [K]::Close('Connect a phone'); Start-Sleep 3
+    Expect 'without a phone Serene Link does not stay' (-not (Up serene-link))
+}

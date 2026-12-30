@@ -54,7 +54,7 @@ function Run([string[]]$a, [int]$seconds) {
 # What each program really takes: private = its own, working = with what it shares.
 function Memory([string]$file) { Get-Process | Sort-Object ProcessName | Format-Table ProcessName, Id, @{ n = 'WorkingMB'; e = { [int]($_.WorkingSet64 / 1MB) } }, @{ n = 'PrivateMB'; e = { [int]($_.PrivateMemorySize64 / 1MB) } }, @{ n = 'CpuS'; e = { [math]::Round($_.CPU, 1) } } -AutoSize | Out-String | Set-Content (Join-Path $Shots $file) }
 # No version may get heavier unnoticed: what a part may have of its own at most, in MB. A part that needs more needs a reason.
-$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
+$most = @{ serenebar = 30; 'serene-desktop' = 25; 'serene-files' = 60; 'serene-index' = 90; serenekeys = 5; 'serene-link' = 10; 'serene-launcher' = 12; 'serene-session' = 8; 'view-bar-spotify' = 10 }
 function Light([string]$when, [int]$all, [int]$bar = $most.serenebar) {
     $sum = 0
     foreach ($g in Get-Process | Where-Object { $most.ContainsKey($_.ProcessName) } | Group-Object ProcessName) {
@@ -142,7 +142,7 @@ Start-Process "$pf\serene-settings\serene-settings.exe"; Start-Sleep 6; Shot '05
 Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord; [K]::ModeChanged(); Start-Sleep 3; Shot '05-settings-dark'
 Expect 'Settings opens' (Up serene-settings)
 Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
-foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
+foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health', 'phone', 'serenebar/taskbar', 'serenebar/position', 'serenebar/menu', 'defaultapps') {
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
@@ -181,7 +181,9 @@ if ($fw) {
 }
 Get-Process serene-files -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 
+if (Test-Path phone-test\phone.exe) { . "$PSScriptRoot\try-link.ps1" }
 . "$PSScriptRoot\try-search.ps1"
+if (Test-Path phone-test\phone.exe) { Link-End }
 } # ---- end of part 1
 function Resting { try { [System.Threading.EventWaitHandle]::OpenExisting('Global\SereneFullScreen', 'Synchronize').Dispose(); $true } catch { $false } }
 if ($Half -eq 1) { if ($script:bad) { Write-Host "`nFailed: $($script:bad -join '; ')"; exit 1 }; return }
