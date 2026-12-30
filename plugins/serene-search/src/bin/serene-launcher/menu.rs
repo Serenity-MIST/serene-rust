@@ -3,7 +3,7 @@ use crate::*;
 // ---------------------------------------------------------------- right-click actions
 
 // item 4 is "Add to Start" / "Remove from Start", item 5 "Pin to top of search" / "Unpin from search" (labels picked when drawing)
-pub(crate) fn menu_labels() -> [&'static str; 9] {
+pub(crate) fn menu_labels() -> [&'static str; 10] {
     [
         serene_common::t!("Открыть", "Open", ar: "فتح", ja: "開く", pt: "Abrir", zh: "打开", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", ko: "열기", uk: "Відкрити", pl: "Otwórz"),
         serene_common::t!("Запуск от имени администратора", "Run as administrator", ar: "تشغيل كمسؤول", ja: "管理者として実行", pt: "Executar como administrador", zh: "以管理员身份运行", es: "Ejecutar como administrador", de: "Als Administrator ausführen", fr: "Exécuter en tant qu’administrateur", tr: "Yönetici olarak çalıştır", tw: "以系統管理員身分執行", ko: "관리자 권한으로 실행", uk: "Запуск від імені адміністратора", pl: "Uruchom jako administrator"),
@@ -13,6 +13,7 @@ pub(crate) fn menu_labels() -> [&'static str; 9] {
         serene_common::t!("Закрепить вверху поиска", "Pin to top of search", ar: "التثبيت في أعلى البحث", ja: "検索の先頭にピン留め", pt: "Fixar no topo da busca", zh: "在搜索中置顶", es: "Fijar al principio de la búsqueda", de: "In der Suche oben anheften", fr: "Épingler en haut de la recherche", tr: "Aramada en üste sabitle", tw: "在搜尋中置頂", ko: "검색 결과 맨 위에 고정", uk: "Закріпити вгорі пошуку", pl: "Przypnij na górze wyszukiwania"),
         serene_common::t!("Переименовать", "Rename", ar: "إعادة تسمية", ja: "名前の変更", pt: "Renomear", zh: "重命名", es: "Cambiar nombre", de: "Umbenennen", fr: "Renommer", tr: "Yeniden adlandır", tw: "重新命名", ko: "이름 바꾸기", uk: "Перейменувати", pl: "Zmień nazwę"),
         serene_common::t!("В корзину", "Move to Recycle Bin", ar: "النقل إلى سلة المحذوفات", ja: "ごみ箱に移動", pt: "Mover para a Lixeira", zh: "移动到回收站", es: "Mover a la Papelera de reciclaje", de: "In den Papierkorb verschieben", fr: "Déplacer vers la Corbeille", tr: "Geri Dönüşüm Kutusu'na taşı", tw: "移至資源回收筒", ko: "휴지통으로 이동", uk: "У Кошик", pl: "Przenieś do Kosza"),
+        serene_common::t!("Просмотр (Ctrl+Пробел)", "Look at it (Ctrl+Space)", ar: "معاينة (Ctrl+Space)", ja: "プレビュー (Ctrl+Space)", pt: "Visualizar (Ctrl+Espaço)", zh: "预览 (Ctrl+Space)", es: "Vista previa (Ctrl+Espacio)", de: "Ansehen (Strg+Leertaste)", fr: "Aperçu (Ctrl+Espace)", tr: "Önizle (Ctrl+Boşluk)", tw: "預覽 (Ctrl+Space)", ko: "미리 보기 (Ctrl+Space)", uk: "Перегляд (Ctrl+Пробіл)", pl: "Podgląd (Ctrl+Spacja)"),
         serene_common::t!("Удалить навсегда и очистить реестр", "Delete forever + clean registry", ar: "الحذف نهائيًا + تنظيف السجل", ja: "完全に削除してレジストリを整理", pt: "Excluir para sempre e limpar o registro", zh: "永久删除并清理注册表", es: "Eliminar para siempre + limpiar el registro", de: "Endgültig löschen + Registrierung bereinigen", fr: "Supprimer définitivement et nettoyer le registre", tr: "Kalıcı sil + kayıt defterini temizle", tw: "永久刪除並清理登錄檔", ko: "영구 삭제 및 레지스트리 정리", uk: "Видалити назавжди й очистити реєстр", pl: "Usuń na zawsze + wyczyść rejestr"),
     ]
 }
@@ -120,7 +121,7 @@ pub(crate) unsafe fn open_menu(h: HWND, row: usize, x: i32, y: i32) {
             } else if serene_common::apps::id_of(&path).is_some() {
                 vec![0, 4, 5] // open, add to Start, pin in search
             } else {
-                (0..menu_labels().len()).collect()
+                vec![0, 8, 1, 2, 3, 4, 5, 6, 7, 9] // the look right after opening
             };
             s.menu = Some(MenuSt { x, y, hot: 0, path, len: items.len(), items, f: 0.0 });
             s.th = target_height(s); // room for the menu even under a single result
@@ -168,7 +169,8 @@ pub(crate) unsafe fn run_menu(h: HWND, i: usize) {
             }
         },
         6 => begin_rename(h, &p),
-        _ => remove(h, &p, i == 8),
+        8 => look::toggle(h),
+        _ => remove(h, &p, i == 9),
     }
 }
 

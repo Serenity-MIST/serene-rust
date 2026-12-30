@@ -54,6 +54,7 @@ pub(crate) fn append_input(s: &mut St, c: u16) -> bool {
 }
 
 pub(crate) unsafe fn on_char(h: HWND, c: u16) {
+    if c == 0x20 && GetKeyState(VK_CONTROL as i32) < 0 && GetKeyState(VK_MENU as i32) >= 0 { return; } // Ctrl+Space: a look, no text
     if c >= 0x20 && c != 0x7f && st(|s| s.menu.is_none() && s.purge.is_none() && append_input(s, c)) {
         text_changed(h);
     }

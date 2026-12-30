@@ -65,8 +65,11 @@ pub mod proxy;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
+#[cfg(feature = "dwrite")] // both that read it have the windows crate by it
+pub mod recent;
 pub mod reg;
 pub mod content;
+pub mod copied;
 pub mod extract;
 pub mod scrollbar;
 pub mod search;
@@ -76,6 +79,7 @@ pub mod shortcuts;
 pub mod startmenu;
 pub mod startup;
 pub mod storage;
+pub mod story;
 pub mod store;
 pub mod style;
 pub mod tables;

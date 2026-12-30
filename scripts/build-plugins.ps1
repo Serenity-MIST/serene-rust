@@ -21,16 +21,16 @@ function Build([string]$dir, [string[]]$a) {
 }
 $built = @(Build $root '--workspace', '--exclude', 'serene-setup' # plugins before the launcher
     Build "$root\plugins\serene-search" @()) # separate workspace (panic = unwind)
-# Serene Files, the file manager: a workspace of its own. CI builds it in a job of its own and puts the exes in place.
-$prebuilt = $env:SERENE_FILES_PREBUILT -eq '1'
-if (-not $prebuilt) { $built += @(Build "$root\files" '-p', 'arke-app', '-p', 'arke-indexd', '-p', 'serene-settings-window') }
+# Serene Files, the file manager: a workspace of its own. CI builds it beside this, in a job of its own.
+$elsewhere = $env:SERENE_FILES_ELSEWHERE -eq '1'
+if (-not $elsewhere) { $built += @(Build "$root\files" '-p', 'arke-app', '-p', 'arke-indexd', '-p', 'serene-settings-window') }
 # Validate every expected executable against this build before changing the payload.
 $payload = foreach ($l in Get-Content "$root\payload.txt") {
     if ($l -match '^\s*(#|$)') { continue }
     $name, $src = $l -split '=', 2
     $source = [IO.Path]::GetFullPath((Join-Path $root $src.Trim()))
-    $ours = $prebuilt -and $src.Trim().StartsWith('files/')
-    if ((-not $ours -and $built -notcontains $source) -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    if ($elsewhere -and $src.Trim().StartsWith('files/')) { continue }
+    if ($built -notcontains $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "Expected build output not found: $source"
     }
     @{ name = $name.Trim(); source = $source }

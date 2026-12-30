@@ -153,6 +153,9 @@ pub(crate) unsafe fn open(path: &[u16]) {
     // front either; it did get the click, which lets it hand that right on (#207)
     AllowSetForegroundWindow(u32::MAX); // ASFW_ANY
     here::expect(&p);
+    // an app by its name; of a document or an address only that there was one
+    let app = [".lnk", ".exe", ".appref-ms"].iter().any(|e| p.to_lowercase().ends_with(e)) || p.to_lowercase().starts_with(r"shell:appsfolder\");
+    serene_common::story::tell("taskbar", &format!("opens {}", if app { &p } else { "something that is no app" }));
     if serene_common::open_this_pc(&p) || serene_common::open_recycle_bin(&p) {
         return;
     }

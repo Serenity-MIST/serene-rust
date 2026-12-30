@@ -123,6 +123,15 @@ pub(crate) fn power_question(p: u8) -> &'static str {
     }
 }
 
+/// The question, and what is still at work when it would be cut off: not for a lock or another user, nothing ends there.
+pub(crate) fn power_ask(p: u8) -> String {
+    let ends = matches!(p, 2 | 3 | 5);
+    match unsafe { ends.then(|| progress::work()).flatten() } {
+        Some(work) => tf!("{} ещё работает. {}", "{} is still working. {}", ar: "{} لا يزال يعمل. {}", ja: "{} はまだ処理中です。{}", pt: "{} ainda está trabalhando. {}", zh: "{} 仍在工作。{}", es: "{} sigue trabajando. {}", de: "{} arbeitet noch. {}", fr: "{} travaille encore. {}", tr: "{} hâlâ çalışıyor. {}", tw: "{} 仍在工作。{}", ko: "{}이(가) 아직 작업 중입니다. {}", uk: "{} ще працює. {}", pl: "{} jeszcze pracuje. {}", work.text(), power_question(p)),
+        None => power_question(p).into(),
+    }
+}
+
 /// Action labels shared with the Start menu confirmation.
 pub(crate) fn power_verb(p: u8) -> &'static str {
     match p {
@@ -154,7 +163,7 @@ pub(crate) unsafe fn ask_power(p: u8) -> bool {
     if !should_ask_power(power_confirm()) {
         return true;
     }
-    dialog::confirm(fly::power_face(p).0, power_question(p).to_string(), power_verb(p), matches!(p, 2 | 3))
+    dialog::confirm(fly::power_face(p).0, power_ask(p), power_verb(p), matches!(p, 2 | 3))
 }
 
 /// Restart, shut down or hibernate only when the selected key is still available.

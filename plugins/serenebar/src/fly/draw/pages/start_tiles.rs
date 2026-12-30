@@ -199,7 +199,7 @@ fn power_hint(over: Option<Act>, confirm: i32, note: &str, user: impl FnOnce() -
         return power_face(p).1.to_string();
     }
     match confirm {
-        p @ 0..=6 => crate::power_question(p as u8).to_string(),
+        p @ 0..=6 => crate::power_ask(p as u8),
         _ if !note.is_empty() => note.to_string(),
         _ => user(),
     }

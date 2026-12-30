@@ -2,6 +2,32 @@
 
 In the owner's order. Collected first, fixed together after.
 
+## For 0.1.3: smarter search and file work
+
+Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show all of it.
+
+- [ ] **0. After a restart the apps on the taskbar still have the problem in 0.1.2** (the owner, on their PC; taken to be the pins that go).
+      Not seen here: a pin file outlives two sign-ins as Windows does them. New in 0.1.3, as the owner asked ("logs of everything"): `Serene\story.log` has every start of a part,
+      the end of a session with the pin files that are there, every pin made, taken away or read, and every app the taskbar opens. "Save logs"
+      adds how things stand at that moment (`now.txt`).
+
+- [x] **0b. Serene Files: sometimes the sizes of folders do not appear** (picture: a home folder, "…" in every row). They were worked out one
+      at a time in the order the rows were first drawn: a huge folder, or a phone's that does not answer (`CrossDevice`), held up all
+      after it. Now four at once, the rows on screen first (`files/crates/app/src/explorer/sizes.rs`).
+- [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
+      number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
+      is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
+      changed file is asked for its size), folder totals answered to Serene Files at once; the count in Settings.
+- [x] 1. The search finds open windows (a click goes there)
+- [x] 2. The search finds copied texts, only on a word of its own ("clip:"), never by itself
+- [x] 3. Look at a file from the search without opening it
+- [x] 4. One list of recent files for the search, the desktop and Serene Files
+- [x] 5. A running copy or download, of any program, shows in the quick panel, and Restart, Shut down and Sign out say so before they cut it off
+- [x] 6. Icons shared between the parts: measured and dropped. All parts but the file index take 42 MB together, of which icons kept twice are about 1 MB
+- [x] 7. The full test in parts that run beside each other, small tests for what changed, so that a fix is there sooner
+
+Still to see on a real Windows: 1 to 5 in the pictures of the full test (`scripts/try-search.ps1`).
+
 ## For 0.1.2
 
 The checklist, agreed with the owner. When they ask for the list, show all of it, always all of these lines; tick a line here when it is done.

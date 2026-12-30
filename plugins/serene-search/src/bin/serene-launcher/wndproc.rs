@@ -154,7 +154,7 @@ pub(crate) unsafe extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LP
             let ctrl = GetKeyState(VK_CONTROL as i32) < 0 && GetKeyState(VK_MENU as i32) >= 0; // AltGr is Ctrl+Alt: it types letters
             match wp as u16 {
                 VK_ESCAPE => {
-                    if st(|s| s.rename.is_some()) { end_rename(h, None) } else { hide(h) }
+                    if st(|s| s.rename.is_some()) { end_rename(h, None) } else if !look::close() { hide(h) }
                 }
                 VK_RETURN => {
                     if st(|s| s.rename.is_some()) { finish_rename(h) } else if let Some(ctrl) = st(|s| s.press_enter(ctrl, Instant::now())) { open(h, ctrl) }
@@ -167,6 +167,7 @@ pub(crate) unsafe extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LP
                     st(|s| s.erase(key == VK_DELETE, ctrl));
                     text_changed(h);
                 }
+                VK_SPACE if ctrl => look::toggle(h),
                 0x41 if ctrl => {
                     st(|s| s.reset_edit(true));
                     ime_follow(h);

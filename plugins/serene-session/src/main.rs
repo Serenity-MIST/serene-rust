@@ -47,8 +47,8 @@ fn main() {
     serene_common::launch::only_starts();
     let a: Vec<String> = serene_common::launch::args().skip(1).collect();
     let code = match a.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        [] => { if !bootstrap() && overlay_boot::claim_supervisor() { run_shell(); } 0 }
-        ["--overlay"] => { if !serene_common::launch::leave_job() { overlay(); } 0 }
+        [] => { serene_common::story::started("sign-in"); if !bootstrap() && overlay_boot::claim_supervisor() { run_shell(); } 0 }
+        ["--overlay"] => { if !serene_common::launch::leave_job() { serene_common::story::started("sign-in"); overlay(); } 0 }
         ["--dry-run"] => {
             println!("{}", serene_common::tf!("desktop policy: {:?}", "desktop policy: {:?}", ar: "سياسة سطح المكتب: {:?}", tw: "桌面原則：{:?}", uk: "політика робочого столу: {:?}", es: "política del escritorio: {:?}", de: "Desktop-Richtlinie: {:?}", pl: "desktop policy: {:?}", DesktopPolicy::new(replace_on(), reg::get_dword(r"HKCU\Software\serene-session", "NativeDesktop") == Some(1))));
             println!("{}", serene_common::tf!("wallpaper: {:?}", "wallpaper: {:?}", ar: "الخلفية: {:?}", tw: "桌布：{:?}", uk: "шпалери: {:?}", es: "fondo de pantalla: {:?}", de: "Hintergrundbild: {:?}", pl: "wallpaper: {:?}", reg::get_text(r"HKCU\Control Panel\Desktop", "WallPaper")));

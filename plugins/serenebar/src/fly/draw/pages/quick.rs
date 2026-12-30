@@ -163,6 +163,16 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
             SelectObject(dc, f_semi);
             text(dc, &format!("{pct}%"), r(54, h - 48, 98, h - 12), pal().text, DT_LEFT);
         }
+        // between them: a copy or a download that is still at it, from any program
+        if let Some(work) = crate::progress::work() {
+            let place = r(if pct >= 0 { 114 } else { 20 }, h - 48, w - 66, h - 12);
+            SelectObject(dc, f_small);
+            text(dc, &work.text(), RECT { bottom: place.bottom - sc(10), ..place }, pal().dim, DT_LEFT | DT_END_ELLIPSIS);
+            let line = RECT { top: place.bottom - sc(9), bottom: place.bottom - sc(6), ..place };
+            fill(dc, line, mix(card, pal().text, 0.12), sc(3));
+            let done = (line.right - line.left) * work.percent.unwrap_or(100) as i32 / 100;
+            if done > sc(3) { fill(dc, RECT { right: line.left + done, ..line }, pal().accent, sc(3)); }
+        }
         let gear = r(w - 54, h - 50, w - 14, h - 10);
         let hg = over == Some(Act::Settings("ms-settings:"));
         panel(dc, gear, card, edge(card), sc(40));

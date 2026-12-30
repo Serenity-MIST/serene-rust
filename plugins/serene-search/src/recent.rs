@@ -1,8 +1,10 @@
-//! Search history: the files opened from the search results, shown while the search box is empty.
-//! One entry per line in %LOCALAPPDATA%\Serene\search-history.tsv: unix seconds, a TAB, the full path.
+//! The recent files shown while the search box is empty: the files opened from the search, and those Windows noted, which the desktop
+//! and Serene Files show too (`serene_common::recent`). Windows' own are read again each time the card opens and stay in memory only.
+//! What the search opened goes into Windows' list as well, and into a history of its own, which also has programs. One entry per line in %LOCALAPPDATA%\Serene\search-history.tsv: unix seconds, a TAB, the full path.
 //! The file is newest first; entries whose file no longer exists are skipped on read.
 use std::{
     path::{Path, PathBuf},
+    sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -80,8 +82,38 @@ fn rename_in(f: &Path, old: &str, new: &str) {
     }
 }
 
+/// The list as it was put together last, until something of it changes.
+static JOINED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn joined() -> std::sync::MutexGuard<'static, Vec<String>> { JOINED.lock().unwrap_or_else(|e| e.into_inner()) }
+
+/// Our history and what Windows noted (seconds since 1601), each file once, the newest first.
+fn join(own: Vec<Entry>, windows: Vec<(PathBuf, u64)>) -> Vec<String> {
+    const TICKS: u64 = 10_000_000;
+    const TO_1970: u64 = 11_644_473_600;
+    let mut all = own;
+    all.extend(windows.into_iter().map(|(p, t)| ((t / TICKS).saturating_sub(TO_1970), p.to_string_lossy().into_owned())));
+    all.sort_by_key(|e| std::cmp::Reverse(e.0));
+    let mut seen = std::collections::HashSet::new();
+    all.retain(|(_, p)| seen.insert(p.to_lowercase()));
+    all.into_iter().map(|e| e.1).take(MAX).collect()
+}
+
+/// Looks again what was opened anywhere. Reads some hundred small files, on a thread with COM. One on another computer
+/// stays out: whether it is still there takes too long to find out.
+pub fn look() -> Vec<String> {
+    use serene_common::recent;
+    let own = history_file().map(|f| read_file(&f)).unwrap_or_default();
+    let windows = if recent::allowed() { recent::targets() } else { vec![] };
+    let all = join(own, windows.into_iter().filter(|(p, _)| !recent::remote(p)).collect());
+    joined().clone_from(&all);
+    all
+}
+
 /// Paths of recently opened files, newest first. Some may be gone: see `gone`.
 pub fn paths() -> Vec<String> {
+    let known = joined().clone();
+    if !known.is_empty() { return known; }
     let Some(f) = history_file() else { return vec![] };
     read_file(&f).into_iter().map(|(_, p)| p).take(MAX).collect()
 }
@@ -101,6 +133,18 @@ pub fn drop_gone(rows: &mut Vec<String>, sel: usize, gone: &[String]) -> usize {
 
 /// Moves `path` to the top of the history (no duplicates, any case), at most MAX kept.
 pub fn remember(path: &str) {
+    let mut known = joined();
+    if !known.is_empty() {
+        known.retain(|p| !p.eq_ignore_ascii_case(path));
+        known.insert(0, path.to_string());
+    }
+    drop(known);
+    // Windows has no programs in its list either
+    let program = Path::new(path).extension().is_some_and(|e| ["exe", "lnk", "bat", "cmd", "msi"].iter().any(|x| e.eq_ignore_ascii_case(x)));
+    if !program {
+        let path = PathBuf::from(path);
+        std::thread::spawn(move || serene_common::files::add_to_recent(&path)); // a slow disk must not hold the card
+    }
     if let Some(f) = history_file() {
         remember_in(&f, path);
     }
@@ -108,6 +152,7 @@ pub fn remember(path: &str) {
 
 /// Drops a path from the history (its file is gone).
 pub fn forget(path: &str) {
+    joined().retain(|p| !p.eq_ignore_ascii_case(path));
     if let Some(f) = history_file() {
         forget_in(&f, path);
     }
@@ -115,6 +160,7 @@ pub fn forget(path: &str) {
 
 /// A file renamed inside the card keeps its place in the history under the new name.
 pub fn rename(old: &str, new: &str) {
+    joined().iter_mut().filter(|p| p.eq_ignore_ascii_case(old)).for_each(|p| *p = new.to_string());
     if let Some(f) = history_file() {
         rename_in(&f, old, new);
     }
@@ -138,6 +184,16 @@ mod tests {
         std::fs::write(&f, "100\tC:\\a.txt\n200\tC:\\b.txt\nnot a line\n300\tC:\\A.TXT\n\n400\t\n").unwrap();
         assert_eq!(read_file(&f), vec![(100, r"C:\a.txt".into()), (200, r"C:\b.txt".into())]);
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn files_opened_anywhere_stand_in_one_list() {
+        let at = |secs: u64| (secs + 11_644_473_600) * 10_000_000;
+        let own = vec![(300, r"C:\b.txt".into()), (100, r"C:\app.exe".into())];
+        let windows = vec![(PathBuf::from(r"C:\new.txt"), at(400)), (PathBuf::from(r"C:\B.TXT"), at(200)), (PathBuf::from(r"C:\c.txt"), at(150))];
+        assert_eq!(join(own, windows), [r"C:\new.txt", r"C:\b.txt", r"C:\c.txt", r"C:\app.exe"]);
+        assert!(join(vec![], vec![]).is_empty());
+        assert_eq!(join((0..99).map(|i| (i, format!("{i}"))).collect(), vec![]).len(), MAX);
     }
 
     #[test]

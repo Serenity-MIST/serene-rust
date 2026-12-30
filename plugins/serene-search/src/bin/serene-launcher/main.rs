@@ -12,6 +12,7 @@
 mod common;
 #[path = "../../coverage.rs"]
 mod coverage;
+mod copied;
 mod drives;
 #[path = "../../regsweep.rs"]
 mod regsweep;
@@ -80,6 +81,7 @@ mod ime;
 mod input;
 mod launch;
 mod lifecycle;
+mod look;
 mod menu;
 mod menu_anim;
 mod mods;
@@ -87,6 +89,7 @@ mod purge;
 mod render;
 mod render_purge;
 mod state;
+mod windows_open;
 mod wndproc;
 use format::*;
 use hotkeys::*;
@@ -152,6 +155,7 @@ fn main() {
             return;
         }
 
+        serene_common::story::started("search");
         serene_common::shortcuts::allow_broadcast(main as _);
         SetTimer(main, T_SHORTCUTS, 30_000, None);
         st(|s| s.scale = scale);

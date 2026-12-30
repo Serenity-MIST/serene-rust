@@ -14,6 +14,7 @@ fn main() {
                 CreateMutexW(std::ptr::null(), 0, name.as_ptr());
                 if GetLastError() == ERROR_ALREADY_EXISTS { std::process::exit(0); }
             }
+            serene_common::story::started("keys");
             detach_console(); // console exe, but the watchdog needs no window
             watchdog::run(); // brings the taskbar back if serenebar dies (global Win+ hotkeys live in serenebar's elevated hook)
             0

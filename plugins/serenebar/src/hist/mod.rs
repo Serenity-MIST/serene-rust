@@ -99,6 +99,7 @@ thread_local! {
 pub unsafe fn init(bar: HWND) {
     HIST.set(saved::read());
     AddClipboardFormatListener(bar);
+    ask::listen();
 }
 
 pub unsafe fn invalidate() {
@@ -134,6 +135,7 @@ pub(super) fn empty_hint(snip: serene_common::shortcuts::Shortcut) -> String {
     }
 }
 
+mod ask;
 mod clipboard;
 mod draw;
 mod files;
