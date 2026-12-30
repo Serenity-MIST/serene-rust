@@ -130,6 +130,15 @@ Added by the owner on 2026-12-29:
 - [ ] For 0.1.6: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
 
+Ideas of 2026-12-30, with what the owner said. No version set yet:
+
+- [ ] **PC care: wanted most of all.** Says in plain words what makes the PC slow or fills the disk, with one button to fix it. Parts of it are there
+      (the Task Manager's Speed page and heat map, the disk cleaner).
+- [ ] When this, then that ("headphones in: open music"): as a switch that is off until it is wanted.
+- [ ] Your day, one panel: reminders, calendar, weather, running downloads, the battery of phone and PC with whether they are charging.
+- [ ] Not answered yet: one search that also does things; photos by what is in them; a shelf (asked whether that is not the clipboard).
+- Not wanted: windows and tabs back after a restart, modes (Game, Work, Sleep), undo for everything.
+
 Not to do: hooks into Explorer, web views, programs kept loaded, web results in Start, one central program that all parts need.
 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
