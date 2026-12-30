@@ -10,26 +10,30 @@
 <p align="center">
   <a href="#install"><b>Install</b></a> ·
   <a href="#what-it-replaces">What it replaces</a> ·
+  <a href="#your-phone">Your phone</a> ·
   <a href="#light-on-your-pc">Speed</a> ·
   <a href="#questions">Questions</a> ·
   <a href="#credits">Credits</a>
 </p>
 
 Serene Shell swaps the parts of Windows you look at all day for quieter, quicker ones: the taskbar, Start, the desktop,
-the file manager, Settings, Task Manager and search. One installer puts them all in, and one uninstall gives you Windows back.
+the file manager, Settings, Task Manager and search. They share one look, light or dark with Windows, and your Android phone joins in.
+One installer puts them all in, and one uninstall gives you Windows back.
 
 ## What it replaces
 
 | Windows' | Serene's |
 |---|---|
-| **Taskbar** | Black, on the left, small icons without names. Show desktop hides in the far right corner. |
+| **Taskbar** | See-through, with Start and your apps in the middle. Show desktop hides in the far right corner. |
 | **Start** | Every app in two compact columns under its letter, with search on top. |
-| **Quick settings and calendar** | Sound, night light and the other switches in one panel; reminders under the calendar. |
+| **Quick settings** | Sound, night light, what is playing and the other switches in one panel. |
+| **Calendar and notifications** | Reminders and every notification under the calendar, the phone's too. They stay until you clear them. |
 | **Desktop** | Icons close together, without names if you like. Live wallpapers can run behind them. |
-| **File Explorer** | Serene Files: tabs, split view, quick look, tags, workspaces and search over the whole PC. |
-| **Settings** | Plain and searchable, white or black with Windows. |
+| **File Explorer** | Serene Files: tabs, split view, quick look, tags, workspaces, folder sizes at once, and a gallery of all your photos and videos. |
+| **Search** | Apps, files, settings and the phone's files in one box, as you type. |
+| **Settings** | Windows' settings and Serene's in one place, with a search. |
 | **Task Manager** | Processes, performance, start-up apps and services, with a memory and processor heat map. |
-| **Phone Link** | Your Android phone under This PC like a USB stick, the PC's folders on the phone, one clipboard, and the phone as a touchpad and remote. At home only: no account, no server. |
+| **Phone Link** | Files, clipboard, notifications and more, see [Your phone](#your-phone). |
 
 You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on again one by one in Settings.
 
@@ -38,7 +42,7 @@ You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on
 <table>
   <tr>
     <td width="50%"><img src="docs/images/files.png" alt="Serene Files searching the whole PC"><br><b>Serene Files</b> finds a file anywhere on the PC as you type.</td>
-    <td width="50%"><img src="docs/images/settings.png" alt="Settings in dark mode"><br><b>Settings</b> has Windows' settings and Serene's in one place.</td>
+    <td width="50%"><img src="docs/images/settings.png" alt="Settings in dark mode"><br><b>Settings</b>, light or dark with Windows.</td>
   </tr>
 </table>
 
@@ -48,6 +52,28 @@ You can turn Windows' own Start, search, widgets, Phone Link and Task Manager on
 <img src="docs/images/task-manager.png" alt="Task Manager with its heat map">
 </details>
 
+## Your phone
+
+![The phone's files, notifications and app](docs/images/phone.png)
+
+At home, over your own Wi-Fi. No account, and no server in between.
+
+- **Its files under This PC**, like a USB stick, and the PC's folders on the phone. Drag, copy and paste both ways.
+- **Its photos and videos** in Pictures, Videos and the Gallery, without filling the PC: a file is fetched when you open it.
+- **One clipboard.** What you copy on the PC is on the phone, and the other way round: by itself after a one-time setup, or with one tap.
+- **Search finds its files**, also while it is away.
+- **Notifications** on the PC, with answers to messages from there. Do Not Disturb goes both ways.
+- **Touchpad and remote:** the phone moves the pointer, types, and controls music and sound.
+- **Its screen on the PC**, and a ring when you cannot find it.
+
+To connect it, open Settings › Phone on the PC and scan the code with the app. You need Android 10 or later. There are two apps on the
+[Releases](https://github.com/Serenity-MIST/serene-rust/releases) page:
+
+| | |
+|---|---|
+| `Serene.apk` | Everything above except notifications. |
+| `Serene-full.apk` | Also notifications, answers and music that gets quieter during a call. Android asks extra questions before it allows that. |
+
 ## Light on your PC
 
 Every build is installed, measured, crashed on purpose and removed again on a clean Windows test machine. From one of those runs:
@@ -55,20 +81,19 @@ Every build is installed, measured, crashed on purpose and removed again on a cl
 | | |
 |---|---|
 | Start, the quick panel or the calendar is on the screen | about **0.1 s** after the click |
-| Processor time of everything together behind a full screen window | **0.14 s** in 20 s |
-| The taskbar or the desktop is back after a crash | in **5 to 6 s**, by itself |
+| Processor time of everything together behind a full screen window | **0.06 s** in 20 s |
+| Memory of everything together at rest | about **100 MB** |
+| The taskbar or the desktop is back after a crash | in **3 to 6 s**, by itself |
 
 While something is full screen, the file index waits too.
 
 ## Install
 
 > [!IMPORTANT]
-> This is the first version and it has not been tried on many PCs yet. Make a restore point first.
+> Serene is young and has not been tried on many PCs yet. Make a restore point first.
 
 1. **Remove other taskbar replacements** (WinRust, Seelen UI and the like) and restart. The installer stops while one is there.
-2. **Download `Serene.exe`** from [Releases](https://github.com/Serenity-MIST/serene-rust/releases). If there is none yet, open the
-   newest [build](https://github.com/Serenity-MIST/serene-rust/actions/workflows/build.yml), signed in to GitHub, and take
-   **Serene** under Artifacts.
+2. **Download `Serene.exe`** from [Releases](https://github.com/Serenity-MIST/serene-rust/releases/latest).
 3. **Run it** and say yes to the administrator prompt. It asks once.
 
 The file is not signed yet, so Windows may warn you: "More info", then "Run anyway". You need 64-bit Windows 11.
@@ -92,15 +117,15 @@ Wait ten seconds: it is started again by itself. If it is not, press Ctrl+Shift+
 <details>
 <summary><b>How does it update?</b></summary>
 <br>
-Serene looks for new releases itself. You can also run a newer <code>Serene.exe</code> over the installed one. A download that broke
-off or was changed on the way is thrown away.
+Serene looks for new versions and installs them itself, and a version that does not start is taken back. You can also run a newer
+<code>Serene.exe</code> over the installed one. The phone app finds its own updates too; Android may ask you before it installs one.
 </details>
 
 <details>
 <summary><b>Can I change how it looks?</b></summary>
 <br>
 It has one look, light or dark with Windows. The accent colour is yours to pick (from your wallpaper, or your own), and so are the
-taskbar's place, size and transparency.
+taskbar's place and size.
 </details>
 
 <details>
