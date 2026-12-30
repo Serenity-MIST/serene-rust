@@ -46,6 +46,7 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       one that its program takes back is gone too.
       - [ ] A list of our own: everything that popped up stays until it is cleared, the phone's too
       - [ ] The phone's messages are answered in the list
+      - [ ] Seen or cleared on the phone: gone here too. Cleared here: it stays on the phone (the owner; one way only)
       - [ ] Those of programs on the PC: a click opens the program. To look into: whether their own reply field can be used from outside
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
