@@ -65,10 +65,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             2 => FLASH.with_borrow_mut(|f| f.retain(|&x| x != w)), // destroyed
             6 => { // HSHELL_REDRAW: another title or icon
                 if crate::apps::own_picture::changed(w) {
-                    META.with_borrow_mut(|m| m.remove(&(w as usize)));
-                    refresh_buttons();
-                    second::invalidate();
-                    InvalidateRect(hwnd, null(), 0);
+                    crate::bar_timer::new_pictures(hwnd, &[w]);
                 }
                 return 0;
             }

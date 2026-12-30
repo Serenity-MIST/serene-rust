@@ -11,6 +11,8 @@ thread_local! {
     static OWN: RefCell<HashMap<usize, (usize, HICON)>> = RefCell::new(HashMap::new());
     /// Copies no longer in use. A button may be painted once more with one: the last few stay.
     static OLD: RefCell<std::collections::VecDeque<HICON>> = const { RefCell::new(std::collections::VecDeque::new()) };
+    /// Windows seen a moment ago, and for how many seconds.
+    static YOUNG: RefCell<Vec<(usize, u32)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Whether these are two pictures, and not one at two sizes: how far their pixels are apart on average.
@@ -60,7 +62,10 @@ pub(super) unsafe fn of(w: HWND, exe: HICON) -> Option<HICON> {
     let copy = if other { CopyIcon(given) } else { null_mut() };
     let stale = OWN.with_borrow_mut(|m| {
         let mut stale: Vec<HICON> = if m.len() > 256 { m.drain().map(|(_, v)| v.1).collect() } else { Vec::new() };
-        stale.extend(m.insert(w as usize, (given as usize, copy)).map(|v| v.1));
+        match m.insert(w as usize, (given as usize, copy)) {
+            Some(v) => stale.push(v.1),
+            None => YOUNG.with_borrow_mut(|y| if y.len() < 64 { y.push((w as usize, 0)) }),
+        }
         stale
     });
     stale.into_iter().for_each(retire);
@@ -76,6 +81,30 @@ pub(crate) fn or(wins: &[HWND], usual: HICON) -> HICON {
 pub(crate) unsafe fn changed(w: HWND) -> bool {
     let given = crate::paint::window_icon(w) as usize;
     OWN.with_borrow(|m| m.get(&(w as usize)).is_some_and(|v| v.0 != given))
+}
+
+/// A new window is asked again after 1, 2, 4 and 8 seconds.
+fn due(age: u32) -> bool { age.is_power_of_two() }
+const GROWN: u32 = 8;
+
+/// Once a second: a program busy with its start may not have answered when its window was new, and says nothing later.
+/// The windows whose picture is another now.
+pub(crate) unsafe fn settle() -> Vec<HWND> {
+    let ask: Vec<usize> = YOUNG.with_borrow_mut(|y| {
+        y.iter_mut().for_each(|e| e.1 += 1);
+        let ask = y.iter().filter(|e| due(e.1)).map(|e| e.0).collect();
+        y.retain(|e| e.1 < GROWN);
+        ask
+    });
+    // one that still does not answer keeps what it has
+    let answers = |w: HWND| SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_ERRORONEXIT, 40, null_mut()) != 0;
+    ask.into_iter().map(|w| w as HWND).filter(|&w| IsWindow(w) != 0 && answers(w) && changed(w)).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn a_new_window_is_asked_four_times_and_then_left_alone() {
+    assert_eq!((1..=GROWN).filter(|&a| due(a)).collect::<Vec<_>>(), [1, 2, 4, 8]);
 }
 
 #[cfg(test)]

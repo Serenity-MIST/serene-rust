@@ -20,6 +20,15 @@ pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     }
 }
 
+/// These windows wear another icon now.
+pub(crate) unsafe fn new_pictures(hwnd: HWND, wins: &[HWND]) {
+    if wins.is_empty() { return; }
+    META.with_borrow_mut(|m| wins.iter().for_each(|&w| { m.remove(&(w as usize)); }));
+    refresh_buttons();
+    second::invalidate();
+    InvalidateRect(hwnd, null(), 0);
+}
+
 /// Defers timer work only during an active in-flight slide; an overdue slide self-heals instead of stalling status/windows.
 pub(crate) fn should_defer_for_slide(sliding: bool, overdue: bool) -> bool {
     sliding && !overdue
@@ -174,6 +183,7 @@ pub(super) unsafe fn on_timer(hwnd: HWND, wp: WPARAM) {
             if wp == 1 { keep_maximized_clear_of_bar(GetForegroundWindow()); }
             if !fly::any_open() { notify_ui::flush_pending(); }
             refresh_status();
+            new_pictures(hwnd, &crate::apps::own_picture::settle());
             argus::poll(hwnd); // an Argus readings strip is taken over, followed, or given back here
             if widgets::poll() {
                 if HOT.get() == CPU_METER && IsWindowVisible(TIPWND.get()) != 0 {
