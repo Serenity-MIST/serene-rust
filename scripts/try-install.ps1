@@ -160,6 +160,11 @@ foreach ($page in 'display', 'personal', 'wallpaper', 'files', 'about', 'health'
     Start-Process "$pf\serene-settings\serene-settings.exe" $page; Start-Sleep 5; Shot "05-settings-$($page.Replace('/', '-'))"
     Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
+# PC care with something to find: a program that keeps the processor busy without a window
+$busy = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', 'while (1) {}'
+Start-Process "$pf\serene-settings\serene-settings.exe" 'care'; Start-Sleep 14; Shot '05-settings-care'
+Expect 'the page PC care stays open while it measures' (Up serene-settings)
+$busy | Stop-Process -Force; Get-Process serene-settings -ErrorAction SilentlyContinue | Stop-Process -Force
 $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [K]::Click($s.Width - 60, $s.Height - 20); Start-Sleep 3; Shot '06-calendar'; [K]::Chord(0x1B); Start-Sleep 1
 

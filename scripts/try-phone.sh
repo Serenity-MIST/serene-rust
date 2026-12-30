@@ -101,7 +101,7 @@ if [[ -f $full ]]; then
     adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Dinner_at_eight tag1 text"; until_ 20 said 'Dinner_at_eight'; expect 'a message of the phone is told to the computer' $?
     shot 7-full
     # the owner says that this app stays on the phone
-    tab 1; tap Settings; tap 'Notifications on the PC'; sleep 3; shot 12-apps; tap 'Shell'; adb shell input tap $((x * 88 / 100)) $(python3 -I -c "import re,sys; s=open(sys.argv[1]).read(); a=re.search(r'text=\"Shell\".*?bounds=\"\[\d+,(\d+)\]\[\d+,(\d+)\]', s); print((int(a[1])+int(a[2]))//2)" "$w/ui.xml"); sleep 1; shot 13-muted
+    tab 1; tap Settings; tap 'Notifications on the PC'; sleep 3; shot 12-apps; tap 'Shell'; sleep 1; shot 13-muted
     adb shell "cmd notification post --style messaging --conversation Ada --message Ada:Quiet_please tag2 text"; sleep 6; ! said 'Quiet_please'; expect 'an app that stays on the phone is not told' $?
 fi
 adb logcat -d -s Serene:I AndroidRuntime:E | tail -60 > "$shots/phone.log"; cp "$w/link.log" "$shots/pc.log"; ! grep -q "FATAL EXCEPTION" "$shots/phone.log"; expect 'nothing crashed' $?

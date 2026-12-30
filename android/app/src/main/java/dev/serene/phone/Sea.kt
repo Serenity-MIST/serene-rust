@@ -35,7 +35,7 @@ fun Sea(day: Boolean, m: Modifier = Modifier, content: @Composable BoxScope.() -
         Canvas(Modifier.matchParentSize()) {
             if (size.minDimension <= 0f) return@Canvas // a glow without a size is an error
             drawRect(Brush.verticalGradient(listOf(top, low)))
-            val sun = Offset(size.width * .80f, size.height * (.86f - .50f * up))
+            val sun = Offset(size.width * .80f, size.height * (.86f - .25f * up)) // low enough to leave the name of the PC and the gear alone
             val r = size.minDimension * .11f
             drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = .10f + .22f * up), Color.Transparent), sun, r * 3.4f), r * 3.4f, sun)
             drawCircle(lerp(Color(0xFF8790B8), Color(0xFFFDFDFF), up), r, sun)
