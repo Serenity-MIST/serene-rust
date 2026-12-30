@@ -1,0 +1,14 @@
+[1798647502] serene-search: installed restore point was not created: powershell -NoProfile -Command Checkpoint-Computer -Description 'Before Serene Shell' -RestorePointType MODIFY_SETTINGS: Checkpoint-Computer : This functionality is not supported on this operating system.
+At line:1 char:1
++ Checkpoint-Computer -Description 'Before Serene Shell' -RestorePointT ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Checkpoint-Computer], ArgumentException
+    + FullyQualifiedErrorId : CheckpointComputerNotSupported,Microsoft.PowerShell.Commands.CheckpointComputerCommand
+[1798647504] serene-tasks: installed 
+[1798647542] serenebar: installed 
+[1798647544] serene-desktop: installed 
+[1798647546] serene-settings: installed 
+[1798647549] serene-files: installed 
+[1798647733] autoupdate: ERROR v0.1.5: older than the installed release, refused
+[1798647800] serene-search: KeepWindowsSearch=1 
+[1798647800] serene-search: KeepWindowsSearch=0 

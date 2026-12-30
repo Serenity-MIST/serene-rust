@@ -1,0 +1,42 @@
+pair serene://pair?h=10.0.2.2&p=47810&f=c4f7aec4bdba15748905335d0ec48c8b87ded55af14d2eda1f229e460c6acb4d&s=4a5cd46242139b56ca207c5c0a1645f1&n=Test%20PC
+phone About { name: "sdk_gphone64_x86_64", online: false, battery: None, charging: false, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: None, charging: false, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files false
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+clip a shared text
+files true
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files true
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+files true
+input m 11.805303 13.11558
+input m 17.48848 19.436024
+input m 15.488149 17.204853
+input m 14.207826 15.787229
+input m 7.1055017 7.8975725
+input m 20.33736 22.59433
+input m 15.485064 17.205936
+input m 11.233354 12.481644
+input m 13.592159 15.101654
+input m 14.207489 15.785494
+input m 14.208498 15.790696
+input m 12.984092 14.422219
+input m 14.208498 15.790696
+input m 14.207489 15.785494
+input m 14.209489 15.787565
+input m 12.985042 14.427237
+input m 14.205825 15.785156
+input m 12.985042 14.427237
+input d l
+input u l
+clip copiedbyhand
+clip copiedbyhand
+input 
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+phone About { name: "sdk_gphone64_x86_64", online: true, battery: Some(100), charging: true, quiet: false }
+notice {"app":"Shell","id":"0|com.android.shell|2020|tag1|2000","key":"","kind":"message","text":"Dinner_at_eight","title":"Ada"}

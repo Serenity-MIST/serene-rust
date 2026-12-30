@@ -1,0 +1,62 @@
+[2026-12-30T16:20:16.173+00:00 INFO  arke_app::crashlog] main started (0.15.2 C:\Program Files\***\serene-files.exe)
+[2026-12-30T16:20:16.173+00:00 INFO  arke_platform::windows::app_id] taskbar: process AppUserModelID Serene.Files.5d987eb7d3447261 set
+[2026-12-30T16:20:16.174+00:00 INFO  arke_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
+[2026-12-30T16:20:16.174+00:00 INFO  arke_app::open_request] opened with ["C:\\Windows"]
+[2026-12-30T16:20:16.175+00:00 INFO  arke_app] resident mode
+[2026-12-30T16:20:16.179+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
+[2026-12-30T16:20:16.180+00:00 INFO  arke_core::service] listed 107 entries (4 hidden): enumerate 0.7 ms, sort 0.2 ms, C:\Windows
+[2026-12-30T16:20:16.186+00:00 INFO  arke_app::platform::windows::folder_com] folder COM: class registered
+[2026-12-30T16:20:16.188+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
+[2026-12-30T16:20:16.194+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
+[2026-12-30T16:20:16.194+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 18.5 ms on another thread
+[2026-12-30T16:20:16.198+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 4.5 ms on another thread
+[2026-12-30T16:20:16.238+00:00 INFO  arke_platform::windows::openinfolder] shell window registered for C:\***
+[2026-12-30T16:20:16.241+00:00 INFO  arke_app::open_request] open from first launch (command line, shortcut, jump list or file association): C:\Windows
+[2026-12-30T16:20:16.242+00:00 INFO  gpui_windows::directx_devices] waited 0.0 ms for the DirectX devices, 66.3 ms after they were started
+[2026-12-30T16:20:16.242+00:00 INFO  arke_platform::windows::devnotify] watching 1 drives for removal
+[2026-12-30T16:20:16.242+00:00 INFO  arke_app::suite_index] global search: Serene's search service has drives ['C', 'D']
+[2026-12-30T16:20:16.251+00:00 INFO  arke_app::platform::windows] taskbar pins: 0 of 2 shortcuts given Serene.Files.5d987eb7d3447261, 0 could not be
+[2026-12-30T16:20:16.263+00:00 INFO  arke_platform::windows::app_id] taskbar: window property store set
+[2026-12-30T16:20:16.264+00:00 INFO  arke_platform::windows::app_id] taskbar: window AppUserModelID set
+[2026-12-30T16:20:16.264+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchCommand set
+[2026-12-30T16:20:16.264+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchDisplayNameResource set
+[2026-12-30T16:20:16.264+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchIconResource set
+[2026-12-30T16:20:16.272+00:00 INFO  arke_app::explorer::frame] cold start: first frame 99.5 ms
+[2026-12-30T16:20:16.272+00:00 INFO  arke_app::explorer::frame] cold start: first full listing 99.5 ms (107 items)
+[2026-12-30T16:20:16.294+00:00 INFO  arke_core::service] listed 107 entries (4 hidden): enumerate 0.3 ms, sort 0.1 ms, C:\Windows
+[2026-12-30T16:20:16.296+00:00 INFO  arke_app::follow_settings] Win+E: Windows direct launch off (session 2, direct launch handlers: none)
+[2026-12-30T16:20:16.407+00:00 INFO  arke_app::platform::windows] cloud folders: sync roots [], pinned [], shown []
+[2026-12-30T16:20:16.498+00:00 INFO  arke_app::quick_access] synced 6 Quick Access pins
+[2026-12-30T16:20:19.243+00:00 INFO  arke_platform::windows::openinfolder] shell window for C:\Windows: 0 items selected, closed after 3004 ms
+[2026-12-30T16:20:24.175+00:00 INFO  gpui_windows::events] window closed in 2.1 ms: drop target 0.5 ms, the app's close handlers 0.0 ms, accessibility 0.0 ms, Direct Manipulation 1.3 ms, renderer 0.3 ms
+[2026-12-30T16:20:24.177+00:00 INFO  arke_app::resident_service] last window closed, not staying in the background: quitting
+[2026-12-30T16:20:24.178+00:00 INFO  arke_app::resident] no window open: freed caches, lowered memory priority, EcoQoS on
+[2026-12-30T16:20:24.179+00:00 INFO  arke_app::droppable] dropped caches (network folder listings, compressed thumbnails, decoded thumbnails and previews, rendered PDF pages): working set 80 -> 80 -> 77 MB, commit 35 -> 35 -> 31 MB (before, caches freed, heap trimmed)
+[2026-12-30T16:20:24.181+00:00 INFO  gpui_windows::platform] no window open: GPU memory released in 1.1 ms
+[2026-12-30T16:20:28.196+00:00 INFO  arke_app::crashlog] main started (0.15.2 C:\Program Files\***\serene-files.exe)
+[2026-12-30T16:20:28.197+00:00 INFO  arke_platform::windows::app_id] taskbar: process AppUserModelID Serene.Files.5d987eb7d3447261 set
+[2026-12-30T16:20:28.197+00:00 INFO  arke_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
+[2026-12-30T16:20:28.197+00:00 INFO  arke_app::open_request] opened with ["C:\\Users\\***\\***"]
+[2026-12-30T16:20:28.198+00:00 INFO  arke_app] resident mode
+[2026-12-30T16:20:28.201+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
+[2026-12-30T16:20:28.203+00:00 INFO  arke_core::service] listed 0 entries (0 hidden): enumerate 0.5 ms, sort 0.0 ms, C:\Users\***\***
+[2026-12-30T16:20:28.208+00:00 INFO  arke_app::platform::windows::folder_com] folder COM: class registered
+[2026-12-30T16:20:28.213+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
+[2026-12-30T16:20:28.219+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
+[2026-12-30T16:20:28.219+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 20.1 ms on another thread
+[2026-12-30T16:20:28.223+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 4.0 ms on another thread
+[2026-12-30T16:20:28.239+00:00 INFO  arke_platform::windows::openinfolder] shell window registered for C:\Users\***\***
+[2026-12-30T16:20:28.260+00:00 INFO  arke_app::open_request] open from first launch (command line, shortcut, jump list or file association): C:\Users\***\***
+[2026-12-30T16:20:28.261+00:00 INFO  gpui_windows::directx_devices] waited 0.0 ms for the DirectX devices, 62.0 ms after they were started
+[2026-12-30T16:20:28.261+00:00 INFO  arke_platform::windows::devnotify] watching 1 drives for removal
+[2026-12-30T16:20:28.262+00:00 INFO  arke_app::suite_index] global search: Serene's search service has drives ['C', 'D']
+[2026-12-30T16:20:28.283+00:00 INFO  arke_platform::windows::app_id] taskbar: window property store set
+[2026-12-30T16:20:28.283+00:00 INFO  arke_platform::windows::app_id] taskbar: window AppUserModelID set
+[2026-12-30T16:20:28.283+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchCommand set
+[2026-12-30T16:20:28.283+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchDisplayNameResource set
+[2026-12-30T16:20:28.283+00:00 INFO  arke_platform::windows::app_id] taskbar: window RelaunchIconResource set
+[2026-12-30T16:20:28.289+00:00 INFO  arke_app::platform::windows] cloud folders: sync roots [], pinned [], shown []
+[2026-12-30T16:20:28.290+00:00 INFO  arke_app::explorer::frame] cold start: first frame 93.7 ms
+[2026-12-30T16:20:28.290+00:00 INFO  arke_app::explorer::frame] cold start: first full listing 93.7 ms (0 items)
+[2026-12-30T16:20:28.304+00:00 INFO  arke_app::follow_settings] Win+E: Windows direct launch off (session 2, direct launch handlers: none)
+[2026-12-30T16:20:31.237+00:00 INFO  arke_platform::windows::openinfolder] shell window for C:\Users\***\***: 0 items selected, closed after 2998 ms

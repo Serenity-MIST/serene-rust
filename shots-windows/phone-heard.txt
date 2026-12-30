@@ -1,0 +1,49 @@
+   1515 connected 200
+   1530 asked GET /_serene/index?was= HTTP/1.1
+   1531 broke peer closed connection without sending TLS close_notify: https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eof
+   1536 told {"t":"state","state":{"volume":0,"muted":false,"title":"","artist":"","playing":false,"accent":"#60acdb","light":false,"quiet":false,"name":"runnervm8z2it"}}
+  13613 told {"t":"clip","text":"copied on the computer"}
+  14236 said Some(200) to POST /clip
+  15243 said Some(200) to POST /notice
+  20790 told {"t":"answer","key":"k1","text":"on my way"}
+  20862 said Some(200) to POST /notice
+  21871 said Some(200) to POST /notice
+  35109 said Some(200) to POST /notice
+  42533 said Some(200) to POST /notice
+  45547 said Some(200) to POST /notice
+  46554 said Some(404) to POST /do
+  47508 told {"t":"ring"}
+  48525 asked PUT /Download/for%20the%20phone.txt HTTP/1.1
+  48527 broke peer closed connection without sending TLS close_notify: https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eof
+  53665 asked PROPFIND /Download/ HTTP/1.1
+  63687 broke A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond. (os error 10060)
+  69130 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  69132 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  69133 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  69134 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  69135 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  69136 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  69137 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  69138 asked GET /Download/for%20the%20phone.txt HTTP/1.1
+  69139 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  69140 asked GET /Download/from%20the%20phone.txt HTTP/1.1
+  76068 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  76069 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  76070 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  76071 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  76072 asked PROPFIND /Download/for%20the%20phone.txt HTTP/1.1
+  76074 asked GET /Download/for%20the%20phone.txt HTTP/1.1
+  76075 asked PROPFIND /Download/from%20the%20phone.txt HTTP/1.1
+  76076 asked GET /Download/from%20the%20phone.txt HTTP/1.1
+  82226 broke peer closed connection without sending TLS close_notify: https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eof
+  87519 told {"t":"clip","text":"copied words 4711"}
+  88522 told {"t":"clip","text":"something else"}
+  95029 told {"t":"clip","text":"copied words 4711"}
+ 145032 told {}
+ 148508 asked GET /_serene/debugging?on=1 HTTP/1.1
+ 148508 broke peer closed connection without sending TLS close_notify: https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eof
+ 148508 told {"t":"debugging"}
+ 155745 told {"t":"unpaired"}
+ 156055 lost An existing connection was forcibly closed by the remote host. (os error 10054)
+ 159082 lost No connection could be made because the target machine actively refused it. (os error 10061)
+ 162104 lost No connection could be made because the target machine actively refused it. (os error 10061)

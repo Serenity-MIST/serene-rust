@@ -1,0 +1,4 @@
+Start is on the screen after 87, 79, 78, 79, 79, 109 ms
+the quick panel is on the screen after 95, 95, 95, 125, 107, 95 ms
+the calendar is on the screen after 107, 94, 95, 95, 108, 98 ms
+to compare, a menu drawn by GPUI is on the screen after 109, 79, 95, 80, 93, 79 ms

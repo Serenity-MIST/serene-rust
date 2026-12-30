@@ -1,0 +1,45 @@
+[1798647467] search: starts, 0.1.6, Windows runs for 1150 s, administrator: true, process 3248
+[1798647473] taskbar: starts, 0.1.6, Windows runs for 1156 s, administrator: true, process 7772
+[1798647473] keys: starts, 0.1.6, Windows runs for 1156 s, administrator: true, process 1516
+[1798647473] pins: read: ours: none; Windows' folder: File Explorer, Microsoft Edge; Windows' list: 2; shown 2 of 2
+[1798647479] sign-in: starts, 0.1.6, Windows runs for 1162 s, administrator: true, process 8484
+[1798647479] pins: read: ours: none; Windows' folder: File Explorer, Microsoft Edge; Windows' list: 2; shown 2 of 2
+[1798647480] desktop: starts, 0.1.6, Windows runs for 1162 s, administrator: true, process 916
+[1798647483] pins: read: ours: none; Windows' folder: File Explorer, Microsoft Edge; Windows' list: 2; shown 2 of 2
+[1798647583] task manager: starts, 0.1.6, Windows runs for 1266 s, administrator: true, process 8052
+[1798647589] settings: starts, 0.1.6, Windows runs for 1272 s, administrator: true, process 3820
+[1798647590] settings: page 16
+[1798647599] settings: starts, 0.1.6, Windows runs for 1281 s, administrator: true, process 8856
+[1798647599] settings: page 0
+[1798647604] settings: starts, 0.1.6, Windows runs for 1286 s, administrator: true, process 7904
+[1798647604] settings: page 8
+[1798647609] settings: starts, 0.1.6, Windows runs for 1292 s, administrator: true, process 4032
+[1798647609] settings: page 9
+[1798647614] settings: starts, 0.1.6, Windows runs for 1297 s, administrator: true, process 5580
+[1798647614] settings: page 17
+[1798647619] settings: starts, 0.1.6, Windows runs for 1302 s, administrator: true, process 4356
+[1798647619] settings: page 15
+[1798647624] settings: starts, 0.1.6, Windows runs for 1307 s, administrator: true, process 2572
+[1798647624] settings: page 18
+[1798647629] settings: starts, 0.1.6, Windows runs for 1312 s, administrator: true, process 6816
+[1798647629] settings: page 19
+[1798647634] settings: starts, 0.1.6, Windows runs for 1317 s, administrator: true, process 3244
+[1798647634] settings: page 10
+[1798647639] settings: starts, 0.1.6, Windows runs for 1322 s, administrator: true, process 4524
+[1798647639] settings: page 10
+[1798647644] settings: starts, 0.1.6, Windows runs for 1327 s, administrator: true, process 1880
+[1798647644] settings: page 10
+[1798647649] settings: starts, 0.1.6, Windows runs for 1332 s, administrator: true, process 4516
+[1798647649] settings: page 6
+[1798647654] settings: starts, 0.1.6, Windows runs for 1337 s, administrator: true, process 2256
+[1798647654] settings: page 20
+[1798647668] settings: says: powershell steps back for other programs
+[1798647683] settings: page 21
+[1798647688] settings: says: Put back: powershell steps back for other programs
+[1798647773] phone link: starts, 0.1.6, Windows runs for 1456 s, administrator: true, process 6180
+[1798647773] phone link: the phone connected
+[1798647780] settings: starts, 0.1.6, Windows runs for 1463 s, administrator: true, process 1176
+[1798647780] settings: page 19
+[1798647821] phone link: a file sent to the phone: 0.0 MB in 0.0 s, 0.0 MB/s, 0.0 s of it for this computer's disk, 0 breaks
+[1798647934] phone link: the running one did not let the phone go: forgotten without it
+[1798647938] phone link: starts, 0.1.6, Windows runs for 1621 s, administrator: true, process 6284
