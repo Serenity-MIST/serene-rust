@@ -38,7 +38,8 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
       Cause: `sh/drop.rs` let Windows write them and waited. Now the desktop tells Serene Files the folder, which copies with its own progress.
 - [ ] **0j. For 0.1.5: the phone app updates itself** (the owner, 2026-12-30): it says that there is a new version, one tap downloads and installs it.
       Needs one key for every build: the secrets `SERENE_KEYSTORE` and `SERENE_KEYSTORE_PASSWORD`, which only the owner can save on GitHub
-      (`phone` in `build.yml` takes them already). Give them short steps for it. The first build with it needs one last uninstall.
+      (`phone` in `build.yml` takes them already). Saved by the owner on 2026-12-30; the key itself is only on their PC. The first build with it
+      needs one last uninstall. `main` is protected since then: changes come through a pull request only.
 - [ ] **0c. Folder sizes from the index, and the count of what is indexed** (the owner asked why sizes are not indexed, and could not find the
       number of indexed items, which Arke showed on its Search page). Our search service keeps names only, and Arke's own index with its page
       is off and hidden, so that there are not two. To do: sizes in `serene-index` (the file table has them; the change journal does not, so a
