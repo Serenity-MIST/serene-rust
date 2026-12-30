@@ -535,11 +535,43 @@ impl Explorer {
         self.navigate(path, kind, cx);
     }
 
+    /// Opens a folder of the owner's phone once Serene Link has the phone again, however long that
+    /// takes, unless something else is opened here first.
+    fn open_when_the_phone_is_back(&self, path: PathBuf, cx: &Context<Self>) {
+        let token = self.retry_token;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(2)).await;
+                let there = cx
+                    .background_executor()
+                    .spawn(async { crate::suite_phone::is_there() })
+                    .await;
+                let waiting = this.update(cx, |this, cx| {
+                    let waiting = this.retry_token == token
+                        && this.error_action == Some(ErrorAction::Retry(path.clone()));
+                    if waiting && there {
+                        log::info!("the phone is back, reopening {}", path.display());
+                        this.retry(path.clone(), cx);
+                    }
+                    waiting && !there
+                });
+                if !waiting.unwrap_or(false) {
+                    return;
+                }
+            }
+        })
+        .detach();
+    }
+
     /// While the server is unreachable, probe in the background with backoff (5, 10, 20, 30 s, up
     /// to
     /// 10 min). Reopens automatically if the server is back and the user hasn't navigated away.
     /// Only probes; doesn't relist or repeat the error.
     pub(super) fn schedule_auto_retry(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if crate::suite_phone::is_on_it(&path) {
+            self.open_when_the_phone_is_back(path, cx);
+            return;
+        }
         // SFTP and WebDAV servers aren't probed, nor the server an archive is on; Retry is one
         // click.
         if arke_core::site::off_disk(&path) {

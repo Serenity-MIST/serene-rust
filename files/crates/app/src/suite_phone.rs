@@ -26,7 +26,10 @@ pub(crate) fn place() -> Option<Place> {
 
 /// A folder or a file on the phone, as the taskbar, the search and Settings ask for it on the command line.
 pub(crate) fn is_on_it(path: &Path) -> bool {
-    path.to_str().is_some_and(|path| path.starts_with(FILES))
+    path.to_str().is_some_and(|path| {
+        // Its storage itself is also written without the slash.
+        path.starts_with(FILES) || path == FILES.trim_end_matches('/')
+    })
 }
 
 /// What to call `path` when it is the phone's storage itself.
@@ -55,6 +58,11 @@ pub(crate) fn small_picture(path: &Path) -> Option<std::io::Result<Option<Vec<u8
     return Some(arke_platform::windows::suite_phone::small_picture(&_on_it));
     #[cfg(not(windows))]
     None
+}
+
+/// Whether the phone is connected now.
+pub(crate) fn is_there() -> bool {
+    connected().is_some()
 }
 
 fn connected() -> Option<String> {
@@ -123,6 +131,9 @@ mod tests {
     #[test]
     fn only_the_storage_itself_has_the_phones_name() {
         *NAME.lock() = Some("Pixel".into());
+        assert!(is_on_it(Path::new("http://serene@127.0.0.1:47813")));
+        assert!(is_on_it(Path::new("http://serene@127.0.0.1:47813/DCIM")));
+        assert!(!is_on_it(Path::new("http://serene@127.0.0.1:478130/DCIM")));
         assert_eq!(name(Path::new("http://serene@127.0.0.1:47813/")).as_deref(), Some("Pixel"));
         assert_eq!(name(Path::new("http://serene@127.0.0.1:47813/DCIM")), None);
         assert_eq!(name(Path::new("http://nas/")), None);

@@ -812,13 +812,6 @@ pub fn mouse_hover_time() -> Duration {
     Duration::from_millis(MOUSE_HOVER_MS)
 }
 
-/// The desktop's accent color as 0xRRGGBB, from the portal's `accent-color`; `None` when it has
-/// none (before it has been read, too: see [`double_click_time`]).
-pub fn system_accent() -> Option<u32> {
-    refresh_settings_if_stale();
-    u32::try_from(ACCENT.load(Ordering::Relaxed)).ok()
-}
-
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const SETTINGS: &str = "org.freedesktop.portal.Settings";

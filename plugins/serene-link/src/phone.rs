@@ -17,10 +17,20 @@ const AGAIN: Duration = Duration::from_secs(30);
 #[derive(Default)]
 pub struct Phone(Mutex<Now>);
 
+/// A test tells where the phone is reached: the emulator is behind a network of its own.
+fn place(ip: IpAddr) -> Option<SocketAddr> { Some(std::env::var("SERENE_LINK_PHONE").ok().and_then(|a| a.parse().ok()).unwrap_or(SocketAddr::new(ip, PHONE_PORT))) }
+
 impl Phone {
     pub fn about(&self) -> About { self.0.lock().unwrap().about.clone() }
     /// Where its files are, while it is connected.
     pub fn at(&self) -> Option<SocketAddr> { let n = self.0.lock().unwrap(); n.about.online.then_some(n.at).flatten() }
+
+    /// Where to try, whether it is connected or not: where it was last. Its files are open there also while the connection that stays
+    /// broke off, which a phone in a pocket may not notice for hours.
+    pub fn near(&self, stored: Option<&str>) -> Option<SocketAddr> {
+        let n = self.0.lock().unwrap();
+        n.at.or_else(|| place(stored?.parse().ok()?))
+    }
 
     /// It connected; the lines to tell it come out here. A connection before it ends with this one.
     pub fn came(&self, name: &str, ip: IpAddr) -> (u64, Receiver<String>) {
@@ -29,8 +39,7 @@ impl Phone {
         n.count += 1;
         n.about.online = true;
         n.about.name = name.into();
-        // a test tells where the phone is reached: the emulator is behind a network of its own
-        n.at = Some(std::env::var("SERENE_LINK_PHONE").ok().and_then(|a| a.parse().ok()).unwrap_or(SocketAddr::new(ip, PHONE_PORT)));
+        n.at = place(ip);
         for (_, line) in std::mem::take(&mut n.told).into_iter().filter(|t| t.0.elapsed() < AGAIN) { let _ = tx.send(line); }
         n.tell = Some((n.count, tx));
         (n.count, rx)
@@ -77,4 +86,6 @@ fn a_new_connection_takes_over_from_the_old_one() {
     p.said(&json!({ "battery": 81, "charging": true }));
     assert_eq!((p.about().battery, p.about().charging, p.at()), (Some(81), true, Some(SocketAddr::new(ip, PHONE_PORT))));
     assert!(p.went(b) && p.at().is_none());
+    assert_eq!(p.near(Some("10.0.0.9")), Some(SocketAddr::new(ip, PHONE_PORT)), "where it was last");
+    assert_eq!((Phone::default().near(Some("10.0.0.5")), Phone::default().near(None)), (Some(SocketAddr::new(ip, PHONE_PORT)), None));
 }

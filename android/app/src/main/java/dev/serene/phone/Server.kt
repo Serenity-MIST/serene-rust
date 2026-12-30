@@ -57,7 +57,7 @@ class Tree(private val roots: Map<String, File>) {
 }
 
 /** This phone's files for the paired computer: WebDAV (Serene Files on the computer speaks it) over a connection only that computer gets. */
-class Server(private val c: Context, private val tree: Tree, private val print: () -> String?, port: Int = PORT) {
+class Server(private val c: Context, private val tree: Tree, private val print: () -> String?, private val asked: (Boolean) -> Unit = {}, port: Int = PORT) {
     private val socket = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
     private val pool = Executors.newCachedThreadPool()
     private val open = AtomicInteger()
@@ -85,6 +85,7 @@ class Server(private val c: Context, private val tree: Tree, private val print: 
             while (true) {
                 val h = Head.read(input) ?: return
                 if (print() != who) return
+                asked(h["X-Serene-Knock"] != null)
                 answer(h, input, output)
                 output.flush()
             }

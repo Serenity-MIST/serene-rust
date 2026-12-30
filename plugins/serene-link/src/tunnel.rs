@@ -31,7 +31,8 @@ impl Far {
     fn get(&mut self) -> io::Result<&mut Reader<Client>> {
         if self.to.is_none() {
             let gone = || io::Error::new(io::ErrorKind::NotConnected, "the phone is not there");
-            let (at, phone) = (self.link.phone.at().ok_or_else(gone)?, self.link.store.paired().ok_or_else(gone)?);
+            let phone = self.link.store.paired().ok_or_else(gone)?;
+            let at = self.link.phone.near(phone.address.as_deref()).ok_or_else(gone)?;
             self.to = Some(Reader::new(tls::connect(&self.link.store, at, &phone.print)?));
         }
         self.to.as_mut().ok_or_else(|| io::ErrorKind::NotConnected.into())
@@ -69,8 +70,33 @@ impl Far {
     }
 }
 
+/// What the phone answers to by connecting anew.
+pub const KNOCK: &str = "X-Serene-Knock";
+
+/// Tells the phone that it is not connected here. It may not know: a phone that sleeps notices a broken connection late and tries again
+/// even later, but a packet for it wakes it up. False: it is not there.
+fn knock(link: &Arc<Link>) -> bool {
+    let mut far = Far { link: link.clone(), to: None };
+    let h = Head { first: "OPTIONS / HTTP/1.1".into(), fields: vec![("Content-Length".into(), "0".into()), (KNOCK.into(), "1".into())] };
+    far.once(&h, b"").is_ok_and(|a| a.status() < 300)
+}
+
+/// Knocks while the phone is away: soon at first, then each minute.
+fn look_for_it(link: &Arc<Link>) {
+    let mut wait = FIRST;
+    loop {
+        std::thread::sleep(wait);
+        if link.store.paired().is_none() || link.phone.at().is_some() { wait = FIRST; continue; }
+        knock(link);
+        wait = (wait * 3 / 2).min(Duration::from_secs(60));
+    }
+}
+const FIRST: Duration = Duration::from_secs(4);
+
 pub fn listen(link: Arc<Link>) -> io::Result<()> {
     let l = TcpListener::bind(("127.0.0.1", LOCAL_PORT))?;
+    let looks = link.clone();
+    std::thread::Builder::new().stack_size(256 << 10).spawn(move || look_for_it(&looks))?;
     std::thread::spawn(move || for tcp in l.incoming().flatten() {
         let link = link.clone();
         let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || talk(link, tcp));
@@ -192,7 +218,7 @@ fn own(link: &Arc<Link>, what: &str, v: &Value) -> (u16, Value) {
         "unpair" => { link.unpair(); (200, json!({})) }
         "send" => {
             let files: Vec<String> = v["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(Into::into)).collect();
-            if link.phone.at().is_none() { return yes(false); }
+            if link.phone.at().is_none() && !knock(link) { return yes(false); }
             let link = link.clone();
             std::thread::spawn(move || {
                 let mut far = Far { link: link.clone(), to: None };

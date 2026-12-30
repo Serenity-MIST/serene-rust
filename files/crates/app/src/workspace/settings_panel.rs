@@ -39,7 +39,7 @@ use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::redraw::Stores;
 use crate::scrollbar::ScrollbarDrag;
-use crate::settings::{Accent, NewTabAction, Settings, SettingsStore, StartLocation};
+use crate::settings::{NewTabAction, Settings, SettingsStore, StartLocation};
 use crate::text_input::TextInput;
 use crate::theme;
 
@@ -76,7 +76,7 @@ pub(in crate::workspace) use rows::{
     row_icon, row_text, set, text_button, text_column,
 };
 pub(in crate::workspace) use startup::{AUTOSTART_TITLE, START_MENU_TITLE};
-pub(in crate::workspace) use tiles::{Held, OnPick, TileLook, radio_group_with};
+pub(in crate::workspace) use tiles::{Held, OnPick, radio_group_with};
 
 actions!(
     workspace,
@@ -162,15 +162,11 @@ pub(crate) struct SettingsPanel {
     /// The categories with their names open over the page while the pointer rests on them as
     /// icons (#772), as the collapsed sidebar opens over the content.
     nav_flyout: NavFlyout,
-    /// The theme tiles and the accent swatches, one tab stop each (#322).
-    radios: [FocusHandle; 2],
     scroll: ScrollHandle,
     scrollbar_drag: ScrollbarDrag,
     /// The report text box in About › Report a problem, which scrolls inside the page.
     report_scroll: ScrollHandle,
     report_scrollbar: ScrollbarDrag,
-    /// Accent hex input (`#RRGGBB`).
-    accent_input: Entity<TextInput>,
     /// Expanded cards.
     expanded: HashSet<&'static str>,
     /// Background image path input.
@@ -774,12 +770,6 @@ impl SettingsPanel {
         crate::components::Switch::settle();
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
         let mut subscriptions = Vec::new();
-        let accent_input = cx.new(|cx| {
-            let mut input = TextInput::new("#RRGGBB", cx).key_stop();
-            input.set_text(Accent::hex(appearance::accent_color(settings.accent)), cx);
-            input
-        });
-        subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
         let image_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();
@@ -846,7 +836,6 @@ impl SettingsPanel {
         // window): the boxes follow and the page redraws.
         let store = SettingsStore::global(cx);
         subscriptions.push(cx.observe_in(&store, window, |this, _, window, cx| {
-            this.sync_accent_input(window, cx);
             this.read_font_weights(cx);
             this.translate_boxes(cx);
             this.sync_text_boxes(window, cx);
@@ -893,19 +882,12 @@ impl SettingsPanel {
             focus: cx.focus_handle(),
             nav_focus: stop_handle(cx),
             nav_flyout: NavFlyout::default(),
-            radios: std::array::from_fn(|_| stop_handle(cx)),
             scroll: ScrollHandle::new(),
             scrollbar_drag: ScrollbarDrag::default(),
             report_scroll: ScrollHandle::new(),
             report_scrollbar: ScrollbarDrag::default(),
-            accent_input,
-            // Everything starts collapsed to keep the page short, but a color of the user's own
-            // shows its hue strip and code.
-            expanded: if appearance::custom_accent(settings.accent) {
-                HashSet::from([appearance::CUSTOM])
-            } else {
-                HashSet::new()
-            },
+            // Everything starts collapsed to keep the page short.
+            expanded: HashSet::new(),
             image_input,
             fonts: Rc::default(),
             font_weights: Default::default(),
@@ -1695,11 +1677,13 @@ impl Render for SettingsPanel {
 /// What tests read of the Settings view.
 #[cfg(test)]
 impl SettingsPanel {
-    pub(crate) fn accent_input_for_test(&self) -> Entity<TextInput> {
-        self.accent_input.clone()
-    }
 
     /// Vertical scroll offsets of the page and of the report text box.
+    pub(crate) fn image_input_for_test(&self) -> Entity<TextInput> {
+        self.image_input.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn scroll_for_test(&self) -> (Pixels, Pixels) {
         (self.scroll.offset().y, self.report_scroll.offset().y)
     }

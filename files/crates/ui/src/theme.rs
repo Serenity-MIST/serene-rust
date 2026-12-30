@@ -18,7 +18,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use arke_core::filetype::FileKind;
 use arke_core::tags::TagColor;
@@ -957,107 +957,16 @@ pub(crate) const DARK: Palette = Palette {
     kind_c: 0.12,
 };
 
-/// Dark, gray: the dark theme of Arke 0.4 and earlier, a softer gray with white text, kept for
-/// those who prefer it. Contrast on surface/ground: muted 7.6/8.1, subtle 4.8/5.0, signal 6.6/7.5.
-pub(crate) const GRAY: Palette = Palette {
-    ground: hex(0x1c1c1c),
-    surface: hex(0x272727),
-    // Floating layers sit clearly above the paper (#272727); at #2c2c2c menus melted into it.
-    overlay: hex(0x353535),
-    ink: hex(0xf3f3f3),
-    danger_surface: hex(0x442726),
-    a_muted: 0.70,
-    a_subtle: 0.52,
-    a_disabled: 0.32,
-    a_line: 0.09,
-    a_line_strong: 0.20,
-    a_wash: 0.05,
-    a_wash_strong: 0.09,
-    a_signal_wash: 0.15,
-    a_selected: 0.20,
-    a_fill_disabled: 0.11,
-    ..DARK
-};
-
-/// Dark, pure black (#2402): the window is #000000 throughout, which an OLED panel shows by
-/// turning its pixels off. Menus, dialogs and the like stay a step above it, and lines, washes
-/// and the selection are stronger, as black gives them less to stand on.
-pub(crate) const PURE: Palette = Palette {
-    ground: hex(0x000000),
-    surface: hex(0x000000),
-    overlay: hex(0x1a1b1e),
-    a_line: 0.13,
-    a_line_strong: 0.21,
-    a_wash: 0.07,
-    a_wash_strong: 0.11,
-    a_signal_wash: 0.14,
-    a_selected: 0.25,
-    a_fill_disabled: 0.14,
-    ..DARK
-};
-
-/// Which dark theme is used.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum DarkStyle {
-    /// Near-black ([`DARK`]).
-    #[default]
-    Black,
-    /// The gray of Arke 0.4 ([`GRAY`]).
-    Gray,
-    /// #000000 ([`PURE`]). Nothing may lighten it, so while it shows there is no material and no
-    /// background tint, and the frame is the paper's color.
-    Pure,
-}
-
-impl DarkStyle {
-    const fn palette(self) -> &'static Palette {
-        match self {
-            Self::Black => &DARK,
-            Self::Gray => &GRAY,
-            Self::Pure => &PURE,
-        }
-    }
-}
-
-/// What differs between the dark styles besides the palette.
-struct DarkShade {
-    /// Base of the translucent paper under Mica.
-    mica_paper: u32,
-    /// How much of the frame color lies over Mica (untinted).
-    frame_over_mica: f32,
-    /// Neutral selection strength.
-    selection: f32,
-}
-
-const BLACK_SHADE: DarkShade = DarkShade {
-    mica_paper: 0x001e_1f22,
-    // Half, so the near-black ground still reads through the material.
-    frame_over_mica: 0.5,
-    selection: 0.11,
-};
-const GRAY_SHADE: DarkShade = DarkShade {
-    mica_paper: 0x003a_3a3a,
-    frame_over_mica: 0.35,
-    selection: 0.13,
-};
-const PURE_SHADE: DarkShade = DarkShade {
-    // Never over a material ([`mica`]).
-    mica_paper: 0x0000_0000,
-    frame_over_mica: 1.,
-    selection: 0.15,
-};
+/// Base of the translucent paper under Mica in the dark theme.
+const MICA_PAPER_DARK: u32 = 0x001e_1f22;
+/// How much of the frame color lies over Mica in the dark theme: half, so the near-black ground
+/// still reads through the material.
+const FRAME_OVER_MICA_DARK: f32 = 0.5;
+/// Neutral selection strength in the dark theme.
+const SELECTION_DARK: f32 = 0.11;
 
 static IS_DARK: AtomicBool = AtomicBool::new(false);
-/// The dark theme's [`DarkStyle`], as its number.
-static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
-/// The backdrop is Acrylic rather than Mica (only counts while [`MICA`] is on).
-static ACRYLIC: AtomicBool = AtomicBool::new(false);
-/// The frame (sidebar, top bar) takes the paper's color, as the file list (#576).
-static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
-/// The light theme's paper (the file list, the preview) is opaque white, whatever the material.
-static WHITE_PAPER: AtomicBool = AtomicBool::new(false);
 /// Bumped on every mode or accent change. Each window remembers the version it drew and repaints fully on mismatch.
 static LOOK: AtomicU32 = AtomicU32::new(0);
 
@@ -1095,19 +1004,6 @@ const ACCENT_CONTRAST: f32 = 4.5;
 /// Max OKLCH lightness of the dark theme signal; brighter and text on the wash drops below 10:1.
 const ACCENT_DARK_MAX_L: f32 = 0.75;
 
-/// Settings page swatches (besides Arke orange). Names are locale key suffixes.
-pub const ACCENT_PRESETS: [(&str, u32); 9] = [
-    ("blue", 0x0078d4),
-    ("indigo", 0x5b5fc7),
-    ("purple", 0x8e4ec6),
-    ("pink", 0xd6338a),
-    ("red", 0xd13438),
-    ("amber", 0xc27c0e),
-    ("green", 0x2e8b3a),
-    ("teal", 0x0e8a8a),
-    ("graphite", 0x69797e),
-];
-
 /// Color of one hue strip cell (`hue` is the OKLCH angle).
 pub fn accent_from_hue(hue: f32) -> u32 {
     pack(in_gamut(0.62, 0.16, hue))
@@ -1120,13 +1016,13 @@ pub fn set_accent(color: Option<u32>) -> bool {
         Some(rgb) => {
             let color = hex(rgb & 0x00ff_ffff);
             let (light, on_light) = accent_for(color, &LIGHT);
-            let (dark, on_dark) = accent_for(color, dark_palette());
+            let (dark, on_dark) = accent_for(color, &DARK);
             [pack(light), pack(on_light), pack(dark), pack(on_dark)]
         }
     };
     let strengths = |of: fn(&Palette) -> f32| match color {
         None => [NO_ACCENT; 2],
-        Some(_) => [(values[0], &LIGHT), (values[2], dark_palette())]
+        Some(_) => [(values[0], &LIGHT), (values[2], &DARK)]
             .map(|(signal, palette)| wash_strength(hex(signal), palette, of(palette)).to_bits()),
     };
     for (slots, of) in [
@@ -1147,24 +1043,11 @@ pub fn set_accent(color: Option<u32>) -> bool {
     changed
 }
 
-/// Default accent (Arke orange) as it appears in the light theme, for the settings swatches and hex input.
-pub const ARKE_ACCENT: u32 = 0x00c2_410c;
-
-/// Signal color actually used for `color` in the current theme. Swatches use it so they match the result.
-pub fn accent_preview(color: u32) -> Rgba {
-    accent_for(hex(color & 0x00ff_ffff), p()).0
-}
-
-/// Default accent (Arke orange) in the current theme.
-pub fn accent_default() -> Rgba {
-    p().signal
-}
-
 /// Turns a user color into this theme's signal color plus the text color drawn on it.
 ///
 /// Hue and chroma are kept; only lightness moves (darker in light theme, lighter in dark theme) until it reaches
-/// [`ACCENT_CONTRAST`] against both paper and frame, and the text on it does against it (on pure
-/// black a color can pass the first and be too dark for dark text, too light for white). Colors
+/// [`ACCENT_CONTRAST`] against both paper and frame, and the text on it does against it (a
+/// color can pass the first and be too dark for dark text, too light for white). Colors
 /// that already pass are left unchanged.
 fn accent_for(color: Rgba, palette: &Palette) -> (Rgba, Rgba) {
     let (l, c, h) = to_oklch(color);
@@ -1266,8 +1149,7 @@ pub fn mica_available() -> bool {
 }
 
 /// Mica window background (Windows 11): the frame becomes translucent and shows the material.
-/// Off when the user picks Solid; cannot turn on where unavailable. Mica Alt and Acrylic count as
-/// Mica here: the same surfaces show them.
+/// Cannot turn on where unavailable.
 pub fn set_mica(on: bool) {
     let on = on && mica_available();
     if MICA.swap(on, Ordering::Relaxed) != on {
@@ -1275,239 +1157,17 @@ pub fn set_mica(on: bool) {
     }
 }
 
-/// Whether a translucent background (Mica, Mica Alt or Acrylic) is on. Pure black has none.
+/// Whether the translucent background is on.
 pub fn mica() -> bool {
-    MICA.load(Ordering::Relaxed) && !pure_black()
+    MICA.load(Ordering::Relaxed)
 }
 
-/// The material behind the translucent surfaces is Acrylic, which shows the windows behind and
-/// not only the wallpaper, so those surfaces get a heavier layer ([`ACRYLIC_COVER`]).
-pub fn set_acrylic(on: bool) {
-    if ACRYLIC.swap(on, Ordering::Relaxed) != on {
-        LOOK.fetch_add(1, Ordering::Relaxed);
-    }
-}
-
-/// Whether the translucent background is Acrylic.
-pub fn acrylic() -> bool {
-    mica() && ACRYLIC.load(Ordering::Relaxed)
-}
-
-/// How much of what Mica's layers leave showing Acrylic's layers cover too. Acrylic is lighter
-/// and busier than Mica (other windows' text and edges show through, blurred), so the layers need
-/// more of their own color for text to stay legible over it. The frame (sidebar and top bar) shows
-/// more of what is behind; the paper under the list keeps more of its color, since most of the
-/// text is there. Each is the lowest that keeps muted text at 4.5:1 over a mid-gray backdrop.
-const ACRYLIC_FRAME_COVER: f32 = 0.2;
-const ACRYLIC_PAPER_COVER: f32 = 0.42;
-
-/// The opacity of a layer over Acrylic, for one whose opacity over Mica is `mica`, covering
-/// `cover` of what Mica's layer leaves showing.
-const fn acrylic_alpha(mica: f32, cover: f32) -> f32 {
-    mica + (1. - mica) * cover
-}
-
-/// The opacity of a translucent layer over the current material, given its opacity over Mica.
-fn over_material(mica: f32, cover: f32) -> f32 {
-    if acrylic() {
-        acrylic_alpha(mica, cover)
-    } else {
-        mica
-    }
-}
-
-// --- Background tint ---
-
-/// Frame (sidebar, top bar) tint: light theme ground, dark theme ground (0xRRGGBB).
-static TINT: [AtomicU32; 2] = [AtomicU32::new(NO_ACCENT), AtomicU32::new(NO_ACCENT)];
-/// Paper gets a lighter tint: light and dark surface, plus the translucent paper base under Mica (light, dark).
-static PAPER_TINT: [AtomicU32; 4] = [
-    AtomicU32::new(NO_ACCENT),
-    AtomicU32::new(NO_ACCENT),
-    AtomicU32::new(NO_ACCENT),
-    AtomicU32::new(NO_ACCENT),
-];
-/// Floating layers (menus, dropdowns, tooltips, dialogs) in the dark theme get the frame's tint
-/// at their own lightness, so they belong to the window they float over (#798). The light
-/// theme's white overlays stay white.
-static OVERLAY_TINT: AtomicU32 = AtomicU32::new(NO_ACCENT);
-
-/// Max tint chroma (OKLCH): visible without competing with content.
-const TINT_CHROMA: f32 = 0.035;
-/// Paper gets half the tint: same hue as the frame, without skewing file icon and thumbnail colors.
-const PAPER_TINT_CHROMA: f32 = 0.016;
-/// Base color of the translucent paper under Mica in the light theme (dark: [`DarkShade`]).
+/// Base color of the translucent paper under Mica in the light theme.
 const MICA_PAPER_LIGHT: u32 = 0x00ff_ffff;
-/// The light theme's paper with "White files area" chosen: opaque, over any material.
-const WHITE: u32 = 0x00ff_ffff;
 /// Opacity of the paper over Mica: light, dark.
 const PAPER_OVER_MICA: [f32; 2] = [0.7, 0.45];
-/// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
+/// Opacity of the frame over Mica in the light theme.
 const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
-/// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
-/// color.
-const TINTED_FRAME_OVER_MICA: f32 = 0.78;
-
-/// Tints the frame with the hue of `color` (`None` is neutral gray). Pure black isn't tinted.
-/// Returns whether it changed.
-pub fn set_tint(color: Option<u32>) -> bool {
-    let light = color.map(|rgb| hex(rgb & 0x00ff_ffff));
-    let dark = light.filter(|_| dark_style() != DarkStyle::Pure);
-    let stored = |tint: Option<Rgba>| tint.map_or(NO_ACCENT, pack);
-    let values = [
-        stored(light.map(|color| tint_for(color, &LIGHT))),
-        stored(dark.map(|color| tint_for(color, dark_palette()))),
-    ];
-    let like = |color: Option<Rgba>, base: Rgba| {
-        stored(color.map(|color| tint_like(color, base, PAPER_TINT_CHROMA)))
-    };
-    let paper = [
-        like(light, LIGHT.surface),
-        like(dark, dark_palette().surface),
-        like(light, hex(MICA_PAPER_LIGHT)),
-        like(dark, hex(dark_shade().mica_paper)),
-    ];
-    let overlay = stored(dark.map(|color| tinted_overlay(color, dark_palette())));
-    let mut changed = OVERLAY_TINT.swap(overlay, Ordering::Relaxed) != overlay;
-    for (slot, value) in TINT.iter().zip(values) {
-        changed |= slot.swap(value, Ordering::Relaxed) != value;
-    }
-    for (slot, value) in PAPER_TINT.iter().zip(paper) {
-        changed |= slot.swap(value, Ordering::Relaxed) != value;
-    }
-    if changed {
-        LOOK.fetch_add(1, Ordering::Relaxed);
-    }
-    changed
-}
-
-/// Paper tinted with `color` in the current theme, for the settings preview.
-pub fn paper_preview(color: Option<u32>) -> Rgba {
-    let surface = p().surface;
-    color.map_or(surface, |rgb| {
-        tint_like(hex(rgb & 0x00ff_ffff), surface, PAPER_TINT_CHROMA)
-    })
-}
-
-/// Frame tinted with `color` in the current theme, for the settings preview (`None` is neutral gray).
-pub fn tint_preview(color: Option<u32>) -> Rgba {
-    let palette = p();
-    color.map_or(palette.ground, |rgb| {
-        tint_for(hex(rgb & 0x00ff_ffff), palette)
-    })
-}
-
-/// A mini window drawn in the light or dark theme whatever the current one is, for the Theme
-/// preview tiles in Settings. Follows the chosen accent and background tint.
-pub struct ModePreview {
-    /// The window frame around the paper.
-    pub frame: Rgba,
-    /// The paper the list is on.
-    pub paper: Rgba,
-    /// Text lines and the selected row's label.
-    pub ink: Rgba,
-    /// Secondary lines and the sidebar.
-    pub ink_faint: Rgba,
-    /// The selected row and the accent marks.
-    pub accent: Rgba,
-}
-
-/// Colors for a theme tile: light (`None`), or dark in that style. The stored tint and accent are
-/// worked out for the style in use, so another dark tile shows its plain palette with the accent.
-pub fn mode_preview(style: Option<DarkStyle>) -> ModePreview {
-    let palette = style.map_or(&LIGHT, DarkStyle::palette);
-    let dark = style.is_some();
-    let slot = usize::from(dark);
-    let in_use = style.is_none_or(|style| style == dark_style());
-    let stored = |value: u32| (value != NO_ACCENT).then(|| hex(value));
-    let tinted = |value: u32| stored(value).filter(|_| in_use);
-    ModePreview {
-        frame: if FRAME_PAPER.load(Ordering::Relaxed) {
-            palette.surface
-        } else {
-            tinted(TINT[slot].load(Ordering::Relaxed)).unwrap_or(palette.ground)
-        },
-        paper: if !dark && WHITE_PAPER.load(Ordering::Relaxed) {
-            hex(WHITE)
-        } else {
-            tinted(PAPER_TINT[slot].load(Ordering::Relaxed)).unwrap_or(palette.surface)
-        },
-        ink: alpha(palette.ink, palette.a_muted),
-        ink_faint: alpha(palette.ink, palette.a_disabled),
-        accent: stored(ACCENT[slot * 2].load(Ordering::Relaxed)).unwrap_or(palette.signal),
-    }
-}
-
-/// Frame color: same lightness as the original ground (text contrast unchanged), with the hue and a little chroma of `color`.
-fn tint_for(color: Rgba, palette: &Palette) -> Rgba {
-    tint_like(color, palette.ground, TINT_CHROMA)
-}
-
-/// The dark theme's overlay tinted with `color` the way the frame is ([`tint_for`]): the
-/// overlay's lightness, so text on menus keeps its contrast, with the tint's hue and chroma.
-fn tinted_overlay(color: Rgba, palette: &Palette) -> Rgba {
-    tint_like(color, palette.overlay, TINT_CHROMA)
-}
-
-/// Lightness of `base`, hue of `color`, chroma capped at `max_chroma`.
-fn tint_like(color: Rgba, base: Rgba, max_chroma: f32) -> Rgba {
-    let (_, chroma, hue) = to_oklch(color);
-    let (lightness, _, _) = to_oklch(base);
-    in_gamut(lightness, chroma.min(max_chroma), hue)
-}
-
-/// Tinted paper (`which`: 0 is surface, 2 the Mica paper base), or `None` if untinted.
-fn paper_tint(which: usize) -> Option<Rgba> {
-    let value = PAPER_TINT[which + usize::from(is_dark())].load(Ordering::Relaxed);
-    (value != NO_ACCENT).then(|| hex(value))
-}
-
-/// Draws the frame (sidebar, top bar) in the paper's color, like the file list: its white in
-/// the light theme, its dark in the dark one, instead of a frame of its own (#576). Under a
-/// translucent material it is the paper's layer, so the material shows through as much as it
-/// does under the list. Returns whether it changed.
-pub fn set_frame_paper(on: bool) -> bool {
-    let changed = FRAME_PAPER.swap(on, Ordering::Relaxed) != on;
-    if changed {
-        LOOK.fetch_add(1, Ordering::Relaxed);
-    }
-    changed
-}
-
-/// Whether the frame is drawn in the paper's color ([`set_frame_paper`]); in pure black it has no
-/// other.
-pub fn frame_is_paper() -> bool {
-    FRAME_PAPER.load(Ordering::Relaxed) || pure_black()
-}
-
-/// Draws the light theme's paper in opaque white instead of its near-white over the material;
-/// the dark theme is unchanged. Returns whether it changed.
-pub fn set_white_paper(on: bool) -> bool {
-    let changed = WHITE_PAPER.swap(on, Ordering::Relaxed) != on;
-    if changed {
-        LOOK.fetch_add(1, Ordering::Relaxed);
-    }
-    changed
-}
-
-/// The paper is opaque white now: [`set_white_paper`] in the light theme.
-fn white_paper() -> bool {
-    !is_dark() && WHITE_PAPER.load(Ordering::Relaxed)
-}
-
-/// Window ground, tinted when a background tint is set.
-fn ground() -> Rgba {
-    let value = TINT[usize::from(is_dark())].load(Ordering::Relaxed);
-    if value == NO_ACCENT {
-        p().ground
-    } else {
-        hex(value)
-    }
-}
-
-fn tinted() -> bool {
-    TINT[usize::from(is_dark())].load(Ordering::Relaxed) != NO_ACCENT
-}
 
 /// Switches theme to follow the system light/dark mode. Windows must repaint afterwards.
 pub fn set_dark(dark: bool) {
@@ -1521,43 +1181,8 @@ pub fn is_dark() -> bool {
     IS_DARK.load(Ordering::Relaxed)
 }
 
-/// Picks the dark theme's style. Returns whether it changed; set it before the accent and tint,
-/// which are worked out against the palette.
-pub fn set_dark_style(style: DarkStyle) -> bool {
-    let changed = DARK_STYLE.swap(style as u8, Ordering::Relaxed) != style as u8;
-    if changed {
-        LOOK.fetch_add(1, Ordering::Relaxed);
-    }
-    changed
-}
-
-fn dark_style() -> DarkStyle {
-    let stored = DARK_STYLE.load(Ordering::Relaxed);
-    [DarkStyle::Gray, DarkStyle::Pure]
-        .into_iter()
-        .find(|style| *style as u8 == stored)
-        .unwrap_or_default()
-}
-
-/// The window is showing in pure black.
-pub fn pure_black() -> bool {
-    is_dark() && dark_style() == DarkStyle::Pure
-}
-
-fn dark_palette() -> &'static Palette {
-    dark_style().palette()
-}
-
-fn dark_shade() -> &'static DarkShade {
-    match dark_style() {
-        DarkStyle::Black => &BLACK_SHADE,
-        DarkStyle::Gray => &GRAY_SHADE,
-        DarkStyle::Pure => &PURE_SHADE,
-    }
-}
-
 fn p() -> &'static Palette {
-    if is_dark() { dark_palette() } else { &LIGHT }
+    if is_dark() { &DARK } else { &LIGHT }
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -1589,46 +1214,30 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
 /// so text stays readable on bright wallpapers.
 pub fn frame() -> Rgba {
-    if frame_is_paper() {
-        return paper();
-    }
-    let base = mix(ground(), signal(), p().frame_tint);
+    let base = mix(p().ground, signal(), p().frame_tint);
     if !mica() {
         return base;
     }
-    // Use a heavier layer when tinted, otherwise the material washes out the color.
     alpha(
         base,
-        over_material(
-            if tinted() {
-                TINTED_FRAME_OVER_MICA
-            } else if is_dark() {
-                dark_shade().frame_over_mica
-            } else {
-                FRAME_OVER_MICA_LIGHT
-            },
-            ACRYLIC_FRAME_COVER,
-        ),
+        if is_dark() {
+            FRAME_OVER_MICA_DARK
+        } else {
+            FRAME_OVER_MICA_LIGHT
+        },
     )
 }
 
 /// The frame's color without Mica's transparency, for what is drawn over the content (the
 /// collapsed sidebar opened on hover), which must hide what is under it.
 pub fn frame_solid() -> Rgba {
-    if frame_is_paper() {
-        return surface();
-    }
-    mix(ground(), signal(), p().frame_tint)
+    mix(p().ground, signal(), p().frame_tint)
 }
 
-/// The highlight of the active tab in the sidebar: the paper, as if the list showed through, or
-/// the neutral selection when the frame is the paper already and the paper wouldn't show on it. In the dark theme the paper is only a step above
+/// The highlight of the active tab in the sidebar: the paper, as if the list showed through. In the dark theme the paper is only a step above
 /// the frame, so the active tab hardly stood out from the others (#1150): it is lifted a little
 /// toward the ink ([`HERE_LIFT_DARK`]), about as far as the selection is from the paper.
 pub fn here_fill() -> Rgba {
-    if frame_is_paper() {
-        return selection();
-    }
     let paper = paper();
     if !is_dark() {
         return paper;
@@ -1640,7 +1249,7 @@ pub fn here_fill() -> Rgba {
 }
 
 /// How far [`here_fill`] moves from the paper toward the ink in the dark theme: the near-black
-/// paper #18191b becomes #252628, the gray one's #272727 #353535 (the overlay's gray).
+/// paper #18191b becomes #252628.
 const HERE_LIFT_DARK: f32 = 0.07;
 
 /// The edge of [`here_fill`]: the hairline in the light theme; a little stronger in the dark one
@@ -1655,22 +1264,17 @@ pub fn here_line() -> Rgba {
 
 /// Paper (list, preview): a translucent layer over the material under Mica (like WinUI's Layer), solid surface otherwise.
 pub fn paper() -> Rgba {
-    if white_paper() {
-        return hex(WHITE);
-    }
     if !mica() {
         return surface();
     }
-    let base = paper_tint(2).unwrap_or_else(|| {
-        hex(if is_dark() {
-            dark_shade().mica_paper
+    let dark = is_dark();
+    alpha(
+        hex(if dark {
+            MICA_PAPER_DARK
         } else {
             MICA_PAPER_LIGHT
-        })
-    });
-    alpha(
-        base,
-        over_material(PAPER_OVER_MICA[usize::from(is_dark())], ACRYLIC_PAPER_COVER),
+        }),
+        PAPER_OVER_MICA[usize::from(dark)],
     )
 }
 
@@ -1680,7 +1284,7 @@ pub fn selection() -> Rgba {
     alpha(
         p().ink,
         if is_dark() {
-            dark_shade().selection
+            SELECTION_DARK
         } else {
             0.10
         },
@@ -1744,17 +1348,11 @@ pub fn tray() -> Rgba {
 }
 /// Paper: file list, preview.
 pub fn surface() -> Rgba {
-    paper_tint(0).unwrap_or_else(|| p().surface)
+    p().surface
 }
 /// Overlays: menus, tooltips, dialogs. In the dark theme they take the background tint, when one
 /// is set, like the sidebar (#798); the light theme's stay white.
 pub fn overlay() -> Rgba {
-    if is_dark() {
-        let value = OVERLAY_TINT.load(Ordering::Relaxed);
-        if value != NO_ACCENT {
-            return hex(value);
-        }
-    }
     p().overlay
 }
 /// Content set aside while something else is edited over it (the layout editor's file list):
@@ -1842,7 +1440,7 @@ pub fn text() -> Rgba {
 }
 /// The dark theme's text color, whatever theme is showing (for icons made once, drawn only on dark).
 pub fn dark_text() -> Rgba {
-    dark_palette().ink
+    DARK.ink
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub fn text_muted() -> Rgba {
@@ -2064,9 +1662,9 @@ pub fn tag(color: TagColor) -> Rgba {
 /// [`tag`] for a color the user mixed, worked out once for each look.
 fn mixed_tag(rgb: u32) -> Rgba {
     thread_local! {
-        static MIXED: RefCell<HashMap<(u32, bool, DarkStyle), Rgba>> = RefCell::default();
+        static MIXED: RefCell<HashMap<(u32, bool), Rgba>> = RefCell::default();
     }
-    let look = (rgb, is_dark(), dark_style());
+    let look = (rgb, is_dark());
     MIXED.with_borrow_mut(|mixed| {
         *mixed
             .entry(look)
@@ -2624,6 +2222,12 @@ pub(crate) fn to_oklch(color: Rgba) -> (f32, f32, f32) {
 mod tests {
     use super::*;
 
+    /// Accents a person could pick for the whole of Serene Shell.
+    const ACCENTS: [u32; 11] = [
+        0x0a84ff, 0x0078d4, 0x5b5fc7, 0x8e4ec6, 0xd6338a, 0xd13438, 0xc27c0e, 0x2e8b3a, 0x0e8a8a,
+        0x69797e, 0xc2410c,
+    ];
+
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
     /// it; and a dialog's button bar, with the space above it, keeps the dialog's padding.
     #[test]
@@ -2638,7 +2242,7 @@ mod tests {
     #[test]
     fn places_read_in_both_themes() {
         for &icon in crate::place_art::PLACES {
-            for (dark, p) in [(false, &LIGHT), (true, &DARK), (true, &GRAY), (true, &PURE)] {
+            for (dark, p) in [(false, &LIGHT), (true, &DARK)] {
                 let colors = place_colors_in(icon, dark).expect("a place");
                 for (part, color) in [("front", colors.deep), ("badge", colors.badge)] {
                     for bg in [p.surface, p.ground] {
@@ -2723,9 +2327,7 @@ mod tests {
         // Read the palettes directly instead of the global mode and accent, which other tests change concurrently.
         let shades = [
             (false, &LIGHT, 0.10),
-            (true, &DARK, BLACK_SHADE.selection),
-            (true, &GRAY, GRAY_SHADE.selection),
-            (true, &PURE, PURE_SHADE.selection),
+            (true, &DARK, SELECTION_DARK),
         ];
         for (dark, p, selection) in shades {
             for bg in [p.surface, p.ground] {
@@ -2794,7 +2396,7 @@ mod tests {
     /// Any accent stays legible in both themes, and text on its wash still reaches 10:1.
     #[test]
     fn any_accent_is_legible_in_both_themes() {
-        let mut colors: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
+        let mut colors: Vec<u32> = ACCENTS.to_vec();
         colors.extend((0..36).map(|i| accent_from_hue(i as f32 * 10.)));
         // Extremes: black, white, pure colors, very light, very dark.
         colors.extend([
@@ -2802,7 +2404,7 @@ mod tests {
             0xfff4c2, 0x10203a, 0x808080,
         ]);
         for rgb in colors {
-            for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
+            for palette in [&LIGHT, &DARK] {
                 let (signal, on) = accent_for(hex(rgb), palette);
                 for bg in [palette.surface, palette.ground] {
                     assert!(
@@ -2835,114 +2437,21 @@ mod tests {
     /// Selected rows stand out from the paper the same with any preset accent as with Arke orange.
     #[test]
     fn accent_washes_stand_out_alike() {
-        for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
+        for palette in [&LIGHT, &DARK] {
             for strength in [palette.a_signal_wash, palette.a_selected] {
                 let arke = contrast(
                     mix(palette.surface, palette.signal, strength),
                     palette.surface,
                 );
-                for &(name, rgb) in &ACCENT_PRESETS {
+                for rgb in ACCENTS {
                     let (signal, _) = accent_for(hex(rgb), palette);
                     let wash = wash_strength(signal, palette, strength);
                     let ratio = contrast(mix(palette.surface, signal, wash), palette.surface);
                     assert!(
                         (ratio - arke).abs() < 0.01,
-                        "{name}: {ratio:.3} vs {arke:.3}"
+                        "{rgb:06x}: {ratio:.3} vs {arke:.3}"
                     );
                 }
-            }
-        }
-    }
-
-    /// Text and signal colors stay legible on tinted frames.
-    #[test]
-    fn tinted_frames_keep_text_legible() {
-        let mut tints: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
-        tints.extend((0..36).map(|i| accent_from_hue(i as f32 * 10.)));
-        tints.extend([0x000000, 0xffffff, 0xff0000, 0xffff00, 0x0000ff]);
-        for rgb in tints {
-            for palette in [&LIGHT, &DARK, &GRAY, &PURE] {
-                let bg = tint_for(hex(rgb), palette);
-                let paper = tint_like(hex(rgb), palette.surface, PAPER_TINT_CHROMA);
-                let ink = |a: f32| alpha(palette.ink, a);
-                for under in [bg, paper] {
-                    assert!(
-                        contrast(ink(palette.a_muted), under) >= 7.0,
-                        "{rgb:06x} muted {:.2}",
-                        contrast(ink(palette.a_muted), under)
-                    );
-                    assert!(
-                        contrast(ink(palette.a_subtle), under) >= 4.5,
-                        "{rgb:06x} subtle {:.2}",
-                        contrast(ink(palette.a_subtle), under)
-                    );
-                }
-                // Default accent and every swatch, on the tinted frame.
-                let accents = std::iter::once(palette.signal).chain(
-                    ACCENT_PRESETS
-                        .iter()
-                        .map(|&(_, c)| accent_for(hex(c), palette).0),
-                );
-                for signal in accents {
-                    assert!(
-                        contrast(signal, bg) >= 4.3,
-                        "{rgb:06x} signal color {:06x} on it: {:.2}",
-                        pack(signal),
-                        contrast(signal, bg)
-                    );
-                }
-            }
-        }
-    }
-
-    /// Acrylic's frame and paper are heavier than Mica's, and muted text on them keeps 4.5:1
-    /// over a busy backdrop: mid gray, what light and dark windows behind average to once
-    /// blurred, before the system's own tint (which only helps).
-    #[test]
-    fn acrylic_layers_keep_text_legible() {
-        let backdrop = hex(0x0080_8080);
-        let [paper_light, paper_dark] = PAPER_OVER_MICA;
-        let themes = [
-            (
-                &LIGHT,
-                FRAME_OVER_MICA_LIGHT,
-                hex(MICA_PAPER_LIGHT),
-                paper_light,
-            ),
-            (
-                &DARK,
-                BLACK_SHADE.frame_over_mica,
-                hex(BLACK_SHADE.mica_paper),
-                paper_dark,
-            ),
-            (
-                &GRAY,
-                GRAY_SHADE.frame_over_mica,
-                hex(GRAY_SHADE.mica_paper),
-                paper_dark,
-            ),
-        ];
-        for (palette, frame_over, paper, paper_over) in themes {
-            let layers = [
-                ("frame", palette.ground, frame_over, ACRYLIC_FRAME_COVER),
-                (
-                    "tinted frame",
-                    palette.ground,
-                    TINTED_FRAME_OVER_MICA,
-                    ACRYLIC_FRAME_COVER,
-                ),
-                ("paper", paper, paper_over, ACRYLIC_PAPER_COVER),
-            ];
-            for (name, base, over, cover) in layers {
-                let heavier = acrylic_alpha(over, cover);
-                assert!(heavier > over && heavier < 1., "{name}: {heavier}");
-                let under = mix(backdrop, base, heavier);
-                let muted = contrast(alpha(palette.ink, palette.a_muted), under);
-                assert!(
-                    muted >= 4.5,
-                    "{name} over Acrylic, ink {:06x}: {muted:.2}",
-                    pack(palette.ink)
-                );
             }
         }
     }
@@ -3059,103 +2568,27 @@ mod tests {
     #[test]
     fn dark_menus_have_soft_shadows_and_no_outline() {
         set_dark(true);
-        for style in [DarkStyle::Black, DarkStyle::Gray, DarkStyle::Pure] {
-            set_dark_style(style);
-            let shadows = elev_menu();
-            for s in &shadows {
-                assert!(
-                    s.inset || s.spread_radius == px(0.),
-                    "{style:?}:no ring around the menu: {s:?}"
-                );
-            }
-            let drops: Vec<BoxShadow> = shadows.iter().filter(|s| !s.inset).cloned().collect();
-            assert_eq!(drops.len(), 2, "{style:?}:contact and ambient");
+        let shadows = elev_menu();
+        for s in &shadows {
             assert!(
-                drops.iter().all(|s| s.blur_radius >= px(2.)),
-                "{style:?}:every layer is soft"
+                s.inset || s.spread_radius == px(0.),
+                "no ring around the menu: {s:?}"
             );
-            let edge = shadows.iter().find(|s| s.inset).expect("a lit inner edge");
-            assert!(edge.color.a < 0.11, "{style:?}:a faint edge");
-            for (room, top) in [
-                (crate::popup::SHADOW_TOP, true),
-                (crate::popup::SHADOW_X, false),
-            ] {
-                let cut = shadow_darkness(&drops, room, top);
-                assert!(cut < 0.01, "{style:?}:{cut:.4} cut off {room} px out");
-            }
         }
-        set_dark_style(DarkStyle::Black);
-    }
-
-    /// Pure black is #000000 from edge to edge whatever material, tint and frame are set, with
-    /// menus a step above it; light and the other dark styles have what was set back at once
-    /// (#2402).
-    #[test]
-    fn pure_black_stays_black() {
-        set_mica_available(true);
-        set_dark(true);
-        set_dark_style(DarkStyle::Pure);
-        set_tint(Some(0x008b_3a2b));
-        for (name, color) in [
-            ("frame", frame()),
-            ("solid frame", frame_solid()),
-            ("paper", paper()),
-            ("surface", surface()),
+        let drops: Vec<BoxShadow> = shadows.iter().filter(|s| !s.inset).cloned().collect();
+        assert_eq!(drops.len(), 2, "contact and ambient");
+        assert!(
+            drops.iter().all(|s| s.blur_radius >= px(2.)),
+            "every layer is soft"
+        );
+        let edge = shadows.iter().find(|s| s.inset).expect("a lit inner edge");
+        assert!(edge.color.a < 0.11, "a faint edge");
+        for (room, top) in [
+            (crate::popup::SHADOW_TOP, true),
+            (crate::popup::SHADOW_X, false),
         ] {
-            assert_eq!((pack(color), color.a), (0, 1.), "{name}");
-        }
-        assert!(!mica() && !acrylic());
-        assert_eq!(pack(overlay()), pack(PURE.overlay));
-        assert_eq!(here_fill(), selection(), "the active tab shows on black");
-
-        set_dark(false);
-        assert!(mica() && !frame_is_paper(), "light keeps its material");
-        assert_ne!(pack(ground()), pack(LIGHT.ground), "and its tint");
-        set_dark(true);
-        set_dark_style(DarkStyle::Black);
-        set_tint(Some(0x008b_3a2b));
-        assert!(mica(), "the near-black style too");
-        assert_ne!(pack(ground()), pack(DARK.ground));
-
-        set_tint(None);
-        set_mica_available(false);
-    }
-
-    /// Floating layers take the background tint in the dark theme, like the sidebar (#798): the
-    /// tint's hue at the overlay's own lightness, so text on menus reads as before. Without a
-    /// tint, and in the light theme, the overlay is unchanged.
-    #[test]
-    fn dark_overlays_follow_the_background_tint() {
-        set_dark(true);
-        set_dark_style(DarkStyle::Black);
-        set_tint(None);
-        assert_eq!(pack(overlay()), pack(DARK.overlay), "no tint: unchanged");
-        let rust = 0x008b_3a2b;
-        set_tint(Some(rust));
-        let tinted = overlay();
-        assert_ne!(pack(tinted), pack(DARK.overlay));
-        let (l, c, h) = to_oklch(tinted);
-        let (base_l, _, _) = to_oklch(DARK.overlay);
-        let (_, _, tint_h) = to_oklch(hex(rust));
-        assert!((l - base_l).abs() < 0.005, "same lightness: {l} {base_l}");
-        assert!(c > 0.02, "visibly tinted: {c}");
-        assert!((h - tint_h).abs() < 5., "the tint's hue: {h} {tint_h}");
-        set_dark(false);
-        assert_eq!(pack(overlay()), pack(LIGHT.overlay), "light: unchanged");
-        set_tint(None);
-
-        // Text on a tinted overlay keeps its contrast, whatever the tint.
-        let mut tints: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
-        tints.extend((0..36).map(|i| accent_from_hue(i as f32 * 10.)));
-        tints.extend([0x000000, 0xffffff, 0xff0000, 0xffff00, 0x0000ff]);
-        for palette in [&DARK, &GRAY] {
-            for &rgb in &tints {
-                let under = tinted_overlay(hex(rgb), palette);
-                let subtle = contrast(alpha(palette.ink, subtle_raised(palette)), under);
-                assert!(subtle >= 4.5, "{rgb:06x}: subtle {subtle:.2}");
-                let muted = contrast(alpha(palette.ink, palette.a_muted), under);
-                assert!(muted >= 6.0, "{rgb:06x}: muted {muted:.2}");
-            }
+            let cut = shadow_darkness(&drops, room, top);
+            assert!(cut < 0.01, "{cut:.4} cut off {room} px out");
         }
     }
 
@@ -3185,10 +2618,9 @@ mod tests {
     /// paper, its hue kept, and the text on it still reads (3:1, as a control's state must).
     #[test]
     fn filled_states_step_toward_the_paper() {
-        let mut colors: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
-        colors.push(ARKE_ACCENT);
+        let mut colors: Vec<u32> = ACCENTS.to_vec();
         colors.extend((0..12).map(|i| accent_from_hue(i as f32 * 30.)));
-        for (dark, palette) in [(false, &LIGHT), (true, &DARK), (true, &GRAY), (true, &PURE)] {
+        for (dark, palette) in [(false, &LIGHT), (true, &DARK)] {
             let fills = colors
                 .iter()
                 .map(|&rgb| accent_for(hex(rgb), palette))
@@ -3238,8 +2670,6 @@ mod tests {
         for (name, p) in [
             ("light", &LIGHT),
             ("dark", &DARK),
-            ("gray", &GRAY),
-            ("pure black", &PURE),
         ] {
             let fill = mix(p.surface, p.ink, p.a_fill_disabled);
             assert!(

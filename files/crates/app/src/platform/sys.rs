@@ -129,7 +129,7 @@ pub(crate) use super::port::sys::keyboard_cues_always;
 pub(crate) use super::port::sys::{
     double_click_time, mouse_hover_time, move_cursor_to, pointer_is_touch_or_pen,
     refresh_ui_settings, set_dark_frame, snap_to_default_button, supports_mica, sync_ui_settings,
-    system_accent, wheel_lines_per_notch,
+    wheel_lines_per_notch,
 };
 #[cfg(windows)]
 pub(crate) use super::windows::menu::keyboard_cues_always;
@@ -137,7 +137,7 @@ pub(crate) use super::windows::menu::keyboard_cues_always;
 pub(crate) use super::windows::{
     double_click_time, mouse_hover_time, move_cursor_to, pointer_is_touch_or_pen,
     refresh_ui_settings, set_dark_frame, snap_to_default_button, supports_mica, sync_ui_settings,
-    system_accent, wheel_lines_per_notch,
+    wheel_lines_per_notch,
 };
 
 // Arke's own windows

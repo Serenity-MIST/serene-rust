@@ -66,7 +66,7 @@ jobs:
             --jq '.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | "\(.workflow_run.id) \(.workflow_run.head_sha)"' > earlier.txt || true
           while read -r id sha; do
             git fetch -q --depth 1 origin "$sha" || continue
-            if git diff --quiet "$sha" HEAD -- files common assets vendor plugins/serene-settings plugins/serene-desktop/picker; then
+            if git diff --quiet "$sha" HEAD -- files common assets plugins/serene-settings plugins/serene-desktop/picker; then
               echo "the same as in run $id ($sha)"
               echo "id=$id" >> "$GITHUB_OUTPUT"
               break

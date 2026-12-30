@@ -187,19 +187,17 @@ mod lenient {
     fields!(page, expanded, searches, scope, split);
 }
 
-/// 0.10 fails to parse a settings file whose `material` it doesn't know and then uses every
-/// default. So the file never holds `acrylic` there: it is written as `"material": "mica"` plus
-/// `"backdrop": "acrylic"`, which 0.10 ignores.
-const BACKDROP_KEY: &str = "backdrop";
-const BACKDROP_ACRYLIC: &str = "acrylic";
-
-/// Keys that are not fields but are read or written by code of their own, so they are never kept
-/// in [`Settings::other`] and written back: `backdrop` is written by [`downgrade_material`] only
-/// for Acrylic, and a kept one would bring Acrylic back after it was turned off (or be written
-/// twice); the old switches the migrations read are dropped on the next save, as before; the
+/// Keys that are not fields but are read or written by code of their own, or that no version since
+/// 0.1.5 has (its one look is Serene Shell's), so they are never kept in [`Settings::other`] and
+/// written back: the old switches the migrations read are dropped on the next save, as before; the
 /// export marker belongs in backups only.
-const HANDLED_KEYS: [&str; 6] = [
-    BACKDROP_KEY,
+const HANDLED_KEYS: [&str; 11] = [
+    "theme",
+    "dark_shade",
+    "accent",
+    "tint",
+    "material",
+    "backdrop",
     OLD_TAB_SWITCH,
     OLD_THIS_PC_COLLAPSED,
     // Read by `legacy_tools::migrate` (Windows only).
@@ -207,17 +205,6 @@ const HANDLED_KEYS: [&str; 6] = [
     "space_quicklook",
     EXPORT_MARK,
 ];
-
-/// Rewrites a serialized settings object so 0.10 can read it (see [`BACKDROP_KEY`]).
-fn downgrade_material(value: &mut serde_json::Value) {
-    let Some(object) = value.as_object_mut() else {
-        return;
-    };
-    if object.get("material").and_then(serde_json::Value::as_str) == Some("acrylic") {
-        object.insert("material".into(), "mica".into());
-        object.insert(BACKDROP_KEY.into(), BACKDROP_ACRYLIC.into());
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -289,122 +276,26 @@ pub(crate) enum LastTabAction {
     Home,
 }
 
-/// Dark, light, or follow the system.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum ThemeMode {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (the default: the
-/// accent of the whole Serene Shell, `workspace::look::suite_accent`),
-/// `"windows"` (system accent) or `"#rrggbb"`. Anything else falls back to the default.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "String", into = "String")]
-pub(crate) enum Accent {
-    #[default]
-    Arke,
-    Windows,
-    /// 0xRRGGBB
-    Color(u32),
-}
-
-impl Accent {
-    /// Parses `#rrggbb`, `rrggbb` or `#rgb`, case-insensitive.
-    pub(crate) fn parse_hex(text: &str) -> Option<u32> {
-        let digits = text.trim().trim_start_matches('#');
-        if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
-            return None;
-        }
-        let value = u32::from_str_radix(digits, 16).ok()?;
-        match digits.len() {
-            6 => Some(value),
-            3 => {
-                let (r, g, b) = ((value >> 8) & 0xf, (value >> 4) & 0xf, value & 0xf);
-                Some(((r * 17) << 16) | ((g * 17) << 8) | (b * 17))
-            }
-            _ => None,
-        }
+/// Parses `#rrggbb`, `rrggbb` or `#rgb`, case-insensitive, as 0xRRGGBB.
+pub(crate) fn parse_hex(text: &str) -> Option<u32> {
+    let digits = text.trim().trim_start_matches('#');
+    if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
     }
-
-    pub(crate) fn hex(color: u32) -> String {
-        format!("#{:06X}", color & 0x00ff_ffff)
+    let value = u32::from_str_radix(digits, 16).ok()?;
+    match digits.len() {
+        6 => Some(value),
+        3 => {
+            let (r, g, b) = ((value >> 8) & 0xf, (value >> 4) & 0xf, value & 0xf);
+            Some(((r * 17) << 16) | ((g * 17) << 8) | (b * 17))
+        }
+        _ => None,
     }
 }
 
-impl From<String> for Accent {
-    fn from(text: String) -> Self {
-        match text.trim().to_ascii_lowercase().as_str() {
-            "windows" => Self::Windows,
-            other => Self::parse_hex(other).map_or(Self::Arke, Self::Color),
-        }
-    }
-}
-
-impl From<Accent> for String {
-    fn from(accent: Accent) -> Self {
-        match accent {
-            Accent::Arke => "serene-files".into(),
-            Accent::Windows => "windows".into(),
-            Accent::Color(color) => Accent::hex(color).to_ascii_lowercase(),
-        }
-    }
-}
-
-/// Tint applied to the frame (sidebar, top bar). Stored as a string: `"none"` (neutral gray),
-/// `"accent"` (follow accent), `"paper"` (the file list's color, #576), `"white"` (the frame
-/// untinted, the file list opaque white in the light theme) or `"#rrggbb"`. A version that doesn't
-/// know a value reads it as `"none"`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "String", into = "String")]
-pub(crate) enum Tint {
-    #[default]
-    None,
-    Accent,
-    /// The paper's color, as the file list: its white in the light theme, its dark in the dark
-    /// one (#576).
-    Paper,
-    /// No tint, and the file list in pure white in the light theme instead of its near-white over
-    /// the material; the dark theme is as `None`.
-    White,
-    Color(u32),
-}
-
-impl From<String> for Tint {
-    fn from(text: String) -> Self {
-        match text.trim().to_ascii_lowercase().as_str() {
-            "accent" => Self::Accent,
-            "paper" => Self::Paper,
-            "white" => Self::White,
-            other => Accent::parse_hex(other).map_or(Self::None, Self::Color),
-        }
-    }
-}
-
-impl From<Tint> for String {
-    fn from(tint: Tint) -> Self {
-        match tint {
-            Tint::None => "none".into(),
-            Tint::Accent => "accent".into(),
-            Tint::Paper => "paper".into(),
-            Tint::White => "white".into(),
-            Tint::Color(color) => Accent::hex(color).to_ascii_lowercase(),
-        }
-    }
-}
-
-/// Background of the dark theme: near-black (since 0.5), the gray of Arke 0.4 and earlier, or pure
-/// black for OLED screens (#2402).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum DarkShade {
-    #[default]
-    Black,
-    Gray,
-    Pure,
+/// `#RRGGBB`.
+pub(crate) fn hex(color: u32) -> String {
+    format!("#{:06X}", color & 0x00ff_ffff)
 }
 
 /// Whose icons files, folders and drives have (#500).
@@ -439,19 +330,6 @@ impl CopyPathStyle {
             Self::Slash => path.replace('\\', "/"),
         }
     }
-}
-
-/// Window background material. Mica, Mica Alt and Acrylic need Windows 11; everything else is
-/// solid.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Material {
-    #[default]
-    Mica,
-    MicaAlt,
-    /// The desktop and the windows behind, blurred (`DWMSBT_TRANSIENTWINDOW`).
-    Acrylic,
-    Solid,
 }
 
 /// Where a new window opens when no path is given.
@@ -1152,9 +1030,6 @@ pub(crate) struct Settings {
     /// The pictures the user chose as favorites' icons (#1205), by the key their names have
     /// (`media/chosen.rs`).
     pub(crate) favorite_icons: std::collections::BTreeMap<String, PathBuf>,
-    pub(crate) theme: ThemeMode,
-    /// Background of the dark theme.
-    pub(crate) dark_shade: DarkShade,
     /// Whose icons files, folders and drives have.
     pub(crate) file_icons: FileIcons,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
@@ -1206,10 +1081,6 @@ pub(crate) struct Settings {
     pub(crate) nav_pane_bar: Vec<String>,
     /// The layout editor has shown, once, the tip on how it works (`workspace/edit_layout.rs`).
     pub(crate) layout_tip_seen: bool,
-    pub(crate) accent: Accent,
-    pub(crate) tint: Tint,
-    /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
-    pub(crate) material: Material,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// The weight of ordinary text (400 is regular), one the font has.
@@ -1542,11 +1413,6 @@ impl Default for Settings {
             favorite_icons: std::collections::BTreeMap::new(),
             favorite_files: Vec::new(),
             favorite_groups: Vec::new(),
-            theme: ThemeMode::default(),
-            accent: Accent::default(),
-            tint: Tint::default(),
-            material: Material::default(),
-            dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
@@ -2315,22 +2181,6 @@ mod tests {
     use super::migrate::MIGRATIONS;
     use super::*;
 
-    /// 0.10's enum: three variants, same rename rule. It must read what this version saves.
-    #[derive(Deserialize)]
-    #[serde(rename_all = "snake_case")]
-    enum Material010 {
-        Mica,
-        MicaAlt,
-        Solid,
-    }
-
-    /// The part of 0.10's settings that a file it can't read would fail on. Like 0.10's, it
-    /// ignores keys it doesn't know, such as `version` and the keys kept unread.
-    #[derive(Deserialize)]
-    struct Look010 {
-        material: Material010,
-    }
-
     /// The language setting is written as it was when the languages were enum variants, for
     /// every language of the list, and each name reads back as the same language; a name the
     /// version doesn't know is an error, which the lenient read turns into the default.
@@ -2561,18 +2411,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(slash.copy_path_style, CopyPathStyle::Slash);
-    }
-
-    /// Settings from before 0.5 get the new near-black dark theme; the gray one is a choice.
-    #[test]
-    fn dark_shade_defaults_to_black() {
-        let old = parse_settings(br#"{"theme": "dark"}"#, Path::new("settings.json")).unwrap();
-        assert_eq!(old.dark_shade, DarkShade::Black);
-        for (written, shade) in [("gray", DarkShade::Gray), ("pure", DarkShade::Pure)] {
-            let file = format!(r#"{{"dark_shade": "{written}"}}"#);
-            let read = parse_settings(file.as_bytes(), Path::new("settings.json")).unwrap();
-            assert_eq!(read.dark_shade, shade);
-        }
     }
 
     /// The recent folders, the last session and the window places an older version kept in the
@@ -3357,62 +3195,6 @@ mod tests {
         assert_eq!(full.pinned, [p(FAVORITES_MAX - 1), p(50)]);
     }
 
-    /// Acrylic saves so 0.10 still reads the file: `material` keeps a value 0.10 knows and the
-    /// backdrop goes in a field 0.10 ignores.
-    #[test]
-    fn acrylic_saves_so_0_10_can_read_the_file() {
-        let tmp_dir = tempfile::tempdir().unwrap();
-        let path = tmp_dir.path().join("settings.json");
-        let acrylic = Settings {
-            material: Material::Acrylic,
-            ..Settings::default()
-        };
-        save(&path, &acrylic).unwrap();
-        let json: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(json["material"], "mica");
-        assert_eq!(json["backdrop"], "acrylic");
-        assert_eq!(load(&path).unwrap().material, Material::Acrylic);
-        for material in [
-            Material::Mica,
-            Material::MicaAlt,
-            Material::Acrylic,
-            Material::Solid,
-        ] {
-            let saved = Settings {
-                material,
-                ..Settings::default()
-            };
-            save(&path, &saved).unwrap();
-            let bytes = std::fs::read(&path).unwrap();
-            let old: Look010 = serde_json::from_slice(&bytes).unwrap();
-            let read_as_expected = match material {
-                Material::Mica | Material::Acrylic => matches!(old.material, Material010::Mica),
-                Material::MicaAlt => matches!(old.material, Material010::MicaAlt),
-                Material::Solid => matches!(old.material, Material010::Solid),
-            };
-            assert!(read_as_expected, "0.10 reads {material:?}");
-            let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(
-                json.get("backdrop").is_some(),
-                material == Material::Acrylic,
-                "backdrop only for Acrylic"
-            );
-            assert_eq!(load(&path).unwrap().material, material);
-        }
-        // A pre-release that wrote `acrylic` into `material`, and a name nobody knows.
-        std::fs::write(&path, br#"{"material":"acrylic"}"#).unwrap();
-        assert_eq!(load(&path).unwrap().material, Material::Acrylic);
-        std::fs::write(&path, br#"{"material":"glass","tint":"accent"}"#).unwrap();
-        let odd = load(&path).unwrap();
-        assert_eq!(
-            (odd.material, odd.tint),
-            (Material::default(), Tint::Accent)
-        );
-        std::fs::write(&path, br#"{"material":"solid","backdrop":"vibrant"}"#).unwrap();
-        assert_eq!(load(&path).unwrap().material, Material::Solid);
-    }
-
     /// `--restore-explorer` flips only that switch in the file.
     #[test]
     fn restoring_explorer_flips_only_its_switch() {
@@ -3476,47 +3258,20 @@ mod tests {
             !old.open_folders_in_arke,
             "taking over Explorer is opt-in, never on by default"
         );
-        // Accent is a string; unknown values fall back to the default and other settings still load.
-        std::fs::write(&path, br##"{"accent":"#0078D4","density":"compact"}"##).unwrap();
-        let blue = load(&path).unwrap();
-        assert_eq!(blue.accent, Accent::Color(0x0078d4));
-        assert_eq!(blue.density, Density::Compact);
-        std::fs::write(&path, br#"{"accent":"sparkly","density":"compact"}"#).unwrap();
-        let odd = load(&path).unwrap();
-        assert_eq!(odd.accent, Accent::Arke);
-        assert_eq!(odd.density, Density::Compact);
-        let windows = Settings {
-            accent: Accent::Windows,
-            ..Settings::default()
-        };
-        save(&path, &windows).unwrap();
-        assert_eq!(load(&path).unwrap().accent, Accent::Windows);
-        std::fs::write(&path, br#"{"tint":"accent","material":"mica_alt"}"#).unwrap();
-        let look = load(&path).unwrap();
-        assert_eq!(
-            (look.tint, look.material),
-            (Tint::Accent, Material::MicaAlt)
-        );
-        // Acrylic is stored where 0.10 can read it: `mica` plus a `backdrop`.
-        std::fs::write(&path, br##"{"tint":"#102030"}"##).unwrap();
-        assert_eq!(load(&path).unwrap().tint, Tint::Color(0x10_2030));
-        // The file list's color for the frame (#576) is read back as it was chosen.
-        std::fs::write(&path, br#"{"tint":"paper"}"#).unwrap();
-        assert_eq!(load(&path).unwrap().tint, Tint::Paper);
-        // So is the white file list.
-        save(
+        // The one look is Serene Shell's: a file with a theme, an accent or a tint of its own from
+        // before 0.1.5 loads, and what it said of them is gone with the next save.
+        std::fs::write(
             &path,
-            &Settings {
-                tint: Tint::White,
-                ..Settings::default()
-            },
+            br##"{"accent":"#0078D4","theme":"dark","dark_shade":"pure","tint":"paper","material":"acrylic","density":"compact"}"##,
         )
         .unwrap();
-        assert_eq!(load(&path).unwrap().tint, Tint::White);
-        assert_eq!(Accent::parse_hex("#0af"), Some(0x00aaff));
-        assert_eq!(Accent::parse_hex("0078d4"), Some(0x0078d4));
-        assert_eq!(Accent::parse_hex("#0078d"), None);
-        assert_eq!(Accent::parse_hex("zzzzzz"), None);
+        let old_look = load(&path).unwrap();
+        assert_eq!(old_look.density, Density::Compact);
+        assert!(old_look.other.is_empty(), "{:?}", old_look.other);
+        assert_eq!(parse_hex("#0af"), Some(0x00aaff));
+        assert_eq!(parse_hex("0078d4"), Some(0x0078d4));
+        assert_eq!(parse_hex("#0078d"), None);
+        assert_eq!(parse_hex("zzzzzz"), None);
         // What a drag does with no key: read back, and a later version's value is the default.
         std::fs::write(&path, br#"{"drag_default":"copy","density":"compact"}"#).unwrap();
         let copies = load(&path).unwrap();
@@ -3694,13 +3449,11 @@ mod tests {
     /// structs (kept in their objects) and a higher version.
     const FUTURE: &str = r##"{
         "version": 99,
-        "material": "glass",
-        "theme": "sepia",
+        "drag_default": "glide",
         "update_channel_choice": "beta",
-        "tint": {"gradient": ["#102030", "#405060"]},
+        "copy_path_style": {"quotes": ["<", ">"]},
         "density": "compact",
         "show_hidden": true,
-        "accent": "#0078d4",
         "pinned": ["D:\\work"],
         "hidden_sections": ["shelf", "someday"],
         "column_widths": {"name": 300, "rating": 80},
@@ -3730,7 +3483,7 @@ mod tests {
 
     /// A later version's file loads with every setting this version knows, falls back to the
     /// default only for the values it doesn't know, and saves back with its unknown keys and its
-    /// version, in a file 0.10 still reads.
+    /// version.
     #[test]
     fn a_later_versions_file_loads_and_keeps_what_this_version_does_not_know() {
         let tmp_dir = tempfile::tempdir().unwrap();
@@ -3741,14 +3494,13 @@ mod tests {
             version: 99,
             density: Density::Compact,
             show_hidden: true,
-            accent: Accent::Color(0x0078d4),
             pinned: vec![PathBuf::from(r"D:\work")],
             hidden_sections: vec![SidebarSection::Shelf],
             column_widths: ColumnWidths {
                 other: object(serde_json::json!({"rating": 80})),
                 ..name_width(300)
             },
-            // `material`, `theme`, `update_channel_choice` and `tint`: their defaults.
+            // `drag_default`, `update_channel_choice` and `copy_path_style`: their defaults.
             other: future_keys(),
             kept: [("hidden_sections".to_owned(), vec![(1, "someday".into())])].into(),
             ..Settings::default()
@@ -3764,12 +3516,6 @@ mod tests {
         assert_eq!(saved["column_widths"]["rating"], 80);
         assert_eq!(saved["show_hidden"], true);
         assert_eq!(saved["density"], "compact");
-        assert_eq!(saved["material"], "mica");
-        assert!(saved.get("backdrop").is_none());
-        assert!(
-            serde_json::from_slice::<Look010>(&bytes).is_ok(),
-            "0.10 reads it"
-        );
         assert_eq!(load(&path), Some(loaded), "and it reads back the same");
     }
 
@@ -3822,10 +3568,6 @@ mod tests {
             assert_eq!(saved.pointer(pointer), future.pointer(pointer), "{pointer}");
         }
         assert_eq!(saved["show_hidden"], false);
-        assert!(
-            serde_json::from_slice::<Look010>(&bytes).is_ok(),
-            "0.10 reads it"
-        );
         assert_eq!(load(&path), Some(loaded), "and it reads back the same");
     }
 
@@ -4044,11 +3786,10 @@ mod tests {
         }
     }
 
-    /// The keys read or written by code of their own are not kept unread: `backdrop` is written
-    /// once, for Acrylic only, and doesn't bring Acrylic back after it was turned off; the old
+    /// The keys read or written by code of their own are not kept unread: the old look's, the old
     /// switches the migrations read and the export marker are dropped.
     #[test]
-    fn handled_keys_are_not_kept_or_written_twice() {
+    fn handled_keys_are_not_kept() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("settings.json");
         std::fs::write(
@@ -4061,8 +3802,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let mut s = load(&path).unwrap();
-        assert_eq!(s.material, Material::Acrylic);
+        let s = load(&path).unwrap();
         assert!(!s.single_window);
         assert_eq!(s.collapsed_sections, vec![SidebarSection::ThisPc]);
         assert_eq!(
@@ -4073,21 +3813,9 @@ mod tests {
 
         save(&path, &s).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert_eq!(text.matches("\"backdrop\"").count(), 1, "{text}");
-        for old in HANDLED_KEYS.iter().filter(|k| **k != BACKDROP_KEY) {
-            assert!(!text.contains(old), "{old} in {text}");
+        for old in HANDLED_KEYS {
+            assert!(!text.contains(&format!("\"{old}\"")), "{old} in {text}");
         }
-        assert_eq!(load(&path).unwrap().material, Material::Acrylic);
-
-        s.material = Material::Mica;
-        save(&path, &s).unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert!(!text.contains("backdrop"), "{text}");
-        assert_eq!(
-            load(&path).unwrap().material,
-            Material::Mica,
-            "not brought back"
-        );
     }
 
     /// A file that exists but doesn't parse, even leniently, is copied aside when it is read at
@@ -4148,7 +3876,7 @@ mod tests {
         let (settings, first_run) = read_at_start(&path);
         assert!(first_run, "no file: a first run");
         assert_eq!(settings, Settings::default());
-        std::fs::write(&path, br#"{"show_hidden": true, "material": "glass"}"#).unwrap();
+        std::fs::write(&path, br#"{"show_hidden": true, "density": "airy"}"#).unwrap();
         let (settings, first_run) = read_at_start(&path);
         assert!(settings.show_hidden && !first_run);
         assert!(
@@ -4162,26 +3890,19 @@ mod tests {
     fn as_0_11_0_wrote(settings: &Settings) -> serde_json::Value {
         assert!(settings.other.is_empty());
         let mut value = serde_json::to_value(settings).unwrap();
-        downgrade_material(&mut value);
         value.as_object_mut().unwrap().remove("version");
         // Through text, as a file is read.
         serde_json::from_slice(&serde_json::to_vec_pretty(&value).unwrap()).unwrap()
     }
 
-    /// Files of 0.10 and of 0.11 with Acrylic load as they did, through the migrations of a file
-    /// without a version, and save the same apart from the `version` now written, in a file 0.10
-    /// still reads.
+    /// Files of 0.10 and of 0.11 load as they did, through the migrations of a file
+    /// without a version, and save the same apart from the `version` now written.
     #[test]
     #[cfg_attr(not(windows), ignore = "UNC paths")]
     fn files_of_0_10_and_0_11_load_and_save_as_before() {
         let p = PathBuf::from;
         // Their recent folders and windows: `session_state.rs`'s tests.
         let v0_11 = Settings {
-            material: Material::Acrylic,
-            tint: Tint::Paper,
-            accent: Accent::Color(0x0078d4),
-            theme: ThemeMode::Dark,
-            dark_shade: DarkShade::Gray,
             density: Density::Comfortable,
             tab_layout: TabLayout::Horizontal,
             new_tab: NewTabAction::Home,
@@ -4204,9 +3925,8 @@ mod tests {
             menu_pin_owners: [("Edit".to_owned(), "verb:Edit".to_owned())].into(),
             ..Settings::default()
         };
-        // 0.10: no Acrylic, no Shelf, and none of the fields 0.11 added.
+        // 0.10: no Shelf, and none of the fields 0.11 added.
         let v0_10 = Settings {
-            material: Material::MicaAlt,
             hidden_sections: vec![SidebarSection::Network],
             search_default: crate::explorer::scope::Scope::default(),
             status_chip: true,
@@ -4218,8 +3938,6 @@ mod tests {
             file_0_10.as_object_mut().unwrap().remove(added);
         }
         let file_0_11 = as_0_11_0_wrote(&v0_11);
-        assert_eq!(file_0_11["material"], "mica");
-        assert_eq!(file_0_11["backdrop"], "acrylic");
 
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("settings.json");
@@ -4230,10 +3948,6 @@ mod tests {
             assert_eq!(loaded.version, SETTINGS_VERSION);
             save(&path, &loaded).unwrap();
             let bytes = std::fs::read(&path).unwrap();
-            assert!(
-                serde_json::from_slice::<Look010>(&bytes).is_ok(),
-                "0.10 reads it"
-            );
             let mut saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
             let version = saved.as_object_mut().unwrap().remove("version");
             assert_eq!(version, Some(SETTINGS_VERSION.into()));
@@ -4421,7 +4135,7 @@ mod tests {
     }
 
     /// A backup exported from a later version's settings keeps its unknown keys and version
-    /// through export and import; Acrylic survives a backup too.
+    /// through export and import.
     #[test]
     fn a_backup_of_a_later_versions_settings_keeps_its_unknown_keys() {
         let future = parse_settings(FUTURE.as_bytes(), Path::new("settings.json")).unwrap();
@@ -4439,14 +4153,6 @@ mod tests {
         let applied = Settings::default().imported(back);
         assert_eq!(applied.other, future_keys());
         assert_eq!(applied.version, 99);
-
-        let acrylic = Settings {
-            material: Material::Acrylic,
-            ..Settings::default()
-        };
-        let back = parse_export(&export_json(&acrylic).unwrap()).unwrap();
-        assert_eq!(back.material, Material::Acrylic);
-        assert!(back.other.is_empty());
     }
 
     /// Reads `json` as a settings object, the way the file is read.

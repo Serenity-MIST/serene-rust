@@ -271,11 +271,11 @@ Stop-Process $own -Force -ErrorAction SilentlyContinue; Start-Sleep 2
 # the one look, light and dark with Windows
 $mode = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; $was = (Get-ItemProperty $mode -ErrorAction SilentlyContinue).AppsUseLightTheme
 foreach ($light in 1, 0) {
-    Set-ItemProperty $mode AppsUseLightTheme $light -Type DWord; [K]::StyleChanged(); Start-Sleep 4
-    [K]::Tap(0x5B); Start-Sleep 3; Shot "15-start-$(('dark', 'light')[$light])"; [K]::Tap(0x1B); Start-Sleep 1
+    Set-ItemProperty $mode AppsUseLightTheme $light -Type DWord; [K]::ModeChanged(); Start-Sleep 4
+    [K]::Chord(0x5B); Start-Sleep 3; Shot "15-start-$(('dark', 'light')[$light])"; [K]::Chord(0x1B); Start-Sleep 1
 }
 if ($null -ne $was) { Set-ItemProperty $mode AppsUseLightTheme $was -Type DWord } else { Remove-ItemProperty $mode AppsUseLightTheme -ErrorAction SilentlyContinue }
-[K]::StyleChanged(); Start-Sleep 4
+[K]::ModeChanged(); Start-Sleep 4
 
 # a live wallpaper, attached the way Wallpaper Engine does it: ask "Progman" for a window behind the icons and draw in there
 $live = Join-Path $env:RUNNER_TEMP 'live.ps1'

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The window's look: light or dark, accent, tint, material and the other appearance settings,
-//! applied from settings and the system.
+//! The window's look: Serene Shell's own, light or dark with Windows, in the accent of the suite;
+//! the text size, density and the other display settings come from the settings.
 
 use gpui::{App, Context, Window, WindowAppearance};
 
@@ -12,7 +12,7 @@ use crate::explorer::Explorer;
 use crate::settings::SettingsStore;
 use crate::theme;
 
-/// Serene Shell's blue, until another accent is picked.
+/// Serene Shell's blue, until another accent is picked there.
 const SUITE_ACCENT: u32 = 0x0a_84ff;
 static SUITE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(SUITE_ACCENT);
 
@@ -26,7 +26,7 @@ fn read_suite_accent() -> u32 {
     std::env::var_os("ProgramData")
         .map(|dir| std::path::PathBuf::from(dir).join("Serene").join("accent.txt"))
         .and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| crate::settings::Accent::parse_hex(&text))
+        .and_then(|text| crate::settings::parse_hex(&text))
         .unwrap_or(SUITE_ACCENT)
 }
 
@@ -67,27 +67,7 @@ pub(crate) fn follow_suite(cx: &mut App) {
     .detach();
 }
 
-/// Actual accent color for the setting.
-pub(crate) fn chosen_accent(accent: crate::settings::Accent) -> Option<u32> {
-    match accent {
-        crate::settings::Accent::Arke => Some(suite_accent()),
-        // Fall back to the default if the system color cannot be read.
-        crate::settings::Accent::Windows => crate::platform::sys::system_accent(),
-        crate::settings::Accent::Color(color) => Some(color),
-    }
-}
-
-/// The theme's dark style for the setting.
-pub(super) const fn dark_style(shade: crate::settings::DarkShade) -> theme::DarkStyle {
-    use crate::settings::DarkShade;
-    match shade {
-        DarkShade::Black => theme::DarkStyle::Black,
-        DarkShade::Gray => theme::DarkStyle::Gray,
-        DarkShade::Pure => theme::DarkStyle::Pure,
-    }
-}
-
-/// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
+/// Applies Serene Shell's look: light or dark with Windows (`ARKE_THEME` first), in its accent.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     let forced = std::env::var("ARKE_THEME")
@@ -98,37 +78,16 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             _ => None,
         });
     let look = SettingsStore::global(cx).read(cx).settings.clone();
-    let accent = chosen_accent(look.accent);
-    let chosen = match look.theme {
-        crate::settings::ThemeMode::Light => Some(false),
-        crate::settings::ThemeMode::Dark => Some(true),
-        crate::settings::ThemeMode::System => None,
-    };
-    // Run as another account than the desktop's, "System" is the desktop's (#1118).
+    // Run as another account than the desktop's, the desktop's mode counts (#1118).
     let dark = forced
-        .or(chosen)
         .or_else(|| crate::platform::sys::desktop_user_light_theme().map(|light| !light))
         .unwrap_or_else(|| is_dark(window.appearance()));
-    // First: whether there is a material depends on both, and the accent and tint are worked out
-    // against the dark palette.
     if dark != theme::is_dark() {
         theme::set_dark(dark);
         window.refresh();
     }
-    theme::set_dark_style(dark_style(look.dark_shade));
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
-    theme::set_accent(accent);
-    theme::set_tint(match look.tint {
-        crate::settings::Tint::None
-        | crate::settings::Tint::Paper
-        | crate::settings::Tint::White => None,
-        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ARKE_ACCENT)),
-        crate::settings::Tint::Color(color) => Some(color),
-    });
-    // The sidebar and top bar in the file list's color (#576).
-    theme::set_frame_paper(look.tint == crate::settings::Tint::Paper);
-    // The file list in pure white in the light theme.
-    theme::set_white_paper(look.tint == crate::settings::Tint::White);
+    theme::set_accent(Some(suite_accent()));
     crate::prefs::apply(&look, cx);
     crate::system_look::set(look.file_icons == crate::settings::FileIcons::System, cx);
     theme::set_font(&look.font);
@@ -143,17 +102,10 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
         )
     }));
-    // Material follows the setting; machines without Mica always get solid (Acrylic included).
-    theme::set_mica(look.material != crate::settings::Material::Solid);
-    theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
+    // Machines without Mica always get solid.
+    theme::set_mica(true);
     window.set_background_appearance(if theme::mica() {
-        match look.material {
-            crate::settings::Material::MicaAlt => gpui::WindowBackgroundAppearance::MicaAltBackdrop,
-            crate::settings::Material::Acrylic => gpui::WindowBackgroundAppearance::AcrylicBackdrop,
-            crate::settings::Material::Mica | crate::settings::Material::Solid => {
-                gpui::WindowBackgroundAppearance::MicaBackdrop
-            }
-        }
+        gpui::WindowBackgroundAppearance::MicaBackdrop
     } else {
         gpui::WindowBackgroundAppearance::Opaque
     });

@@ -611,60 +611,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["defaults", "factory"]),
     // Appearance.
     Row::new(
-        (P::Appearance, G::Colors, 10),
-        "theme",
-        "settings.theme",
-        appearance::theme,
-    )
-    .words(&["dark mode", "light mode"])
-    .holds(plain!(theme, |s| appearance::theme_label(s.theme))),
-    // Which dark theme Dark and System use; a setting of its own, reset on its own.
-    Row::new(
-        (P::Appearance, G::Colors, 20),
-        "dark-style",
-        "settings.dark_style",
-        appearance::dark_style,
-    )
-    .sub()
-    .words(&["dark gray", "pure black", "oled"])
-    .holds(plain!(dark_shade, |s| label_of(
-        &appearance::dark_style_options(),
-        &s.dark_shade
-    ))),
-    Row::new(
-        (P::Appearance, G::Colors, 30),
-        "accent",
-        "settings.accent",
-        appearance::accent,
-    )
-    .words(&["color", "colour", "custom"])
-    .holds(plain!(accent, |s| Cow::Owned(appearance::accent_label(
-        s.accent
-    )))),
-    // The window background: the material (Windows 11), and the tint as its line, or the card's
-    // own row where there is no material.
-    Row::new(
-        (P::Appearance, G::Colors, 40),
-        "material",
-        "settings.material",
-        appearance::material,
-    )
-    .when(appearance::material_shown)
-    .words(&["mica", "acrylic", "material", "transparency"])
-    .holds(plain!(material, |s| label_of(
-        &appearance::material_options(),
-        &s.material
-    ))),
-    Row::new(
-        (P::Appearance, G::Colors, 50),
-        "tint",
-        "settings.tint",
-        appearance::tint,
-    )
-    .sub()
-    .words(&["sidebar color"])
-    .holds(plain!(tint, |s| Cow::Owned(appearance::tint_label(s.tint)))),
-    Row::new(
         (P::Appearance, G::Colors, 60),
         "background",
         "settings.background",
@@ -1665,8 +1611,6 @@ pub(super) fn changed(s: &Settings, page: Option<PageId>) -> Vec<&'static Row> {
 /// like, how a folder opens and what the first window shows.
 const IN_EVERY_REPORT: &[&str] = &[
     "language",
-    "theme",
-    "material",
     "file-icons",
     "density",
     "default-view",
@@ -1888,7 +1832,7 @@ mod tests {
         let mut s = Settings {
             show_hidden: true,
             sort_by: arke_core::SortColumn::Size,
-            theme: crate::settings::ThemeMode::Dark,
+            density: crate::settings::Density::Compact,
             show_created: true,
             external_copy: "copy.exe".to_owned(),
             ..Settings::default()
@@ -1898,7 +1842,7 @@ mod tests {
         assert_eq!(
             keys,
             [
-                "theme",
+                "density",
                 "show-hidden",
                 "sort-by",
                 "columns",
@@ -1939,7 +1883,7 @@ mod tests {
         };
         let report = report_summary(&s);
         for said in [
-            "- language zh-TW, theme System,",
+            "- language zh-TW, file-icons Arke,",
             ", default-view Icons ",
             "- changed from the defaults: text-size Some(125), show-hidden true, columns ",
         ] {
@@ -1947,31 +1891,6 @@ mod tests {
         }
         assert!(report.contains(" Created"), "the columns shown: {report}");
         assert!(!report.contains("show-extensions"), "as it was: {report}");
-    }
-
-    /// The theme and the dark style are rows of their own: each is marked and reset on its own,
-    /// and resetting one leaves the other.
-    #[test]
-    fn theme_and_dark_style_reset_apart() {
-        use crate::settings::{DarkShade, ThemeMode};
-        let defaults = Settings::default();
-        let mut s = Settings {
-            theme: ThemeMode::Dark,
-            dark_shade: DarkShade::Gray,
-            ..Settings::default()
-        };
-        let keys = |s: &Settings| {
-            changed(s, Some(PageId::Appearance))
-                .iter()
-                .map(|r| r.key)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(keys(&s), ["theme", "dark-style"]);
-        let dark_style = find("dark-style").expect("the dark style is a row");
-        copy_rows(&[dark_style], &mut s, &defaults);
-        assert_eq!(s.theme, ThemeMode::Dark, "the theme stays");
-        assert_eq!(s.dark_shade, DarkShade::Black);
-        assert_eq!(keys(&s), ["theme"]);
     }
 
     /// The parts of Home are marked and reset one by one (#1551), by the user's own choice: what

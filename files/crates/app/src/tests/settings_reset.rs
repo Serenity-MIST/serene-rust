@@ -8,7 +8,7 @@
 
 use super::kit::press;
 use super::*;
-use crate::settings::{Settings, SettingsStore, ThemeMode};
+use crate::settings::{Density, Settings, SettingsStore};
 
 /// A window on `C:\r` with `change` made to the settings and Settings open, tall enough for the
 /// longest page.
@@ -182,7 +182,7 @@ fn reset_all_asks_keeps_the_users_lists_and_can_be_undone(cx: &mut TestAppContex
     let (_ws, cx) = settings_with(cx, move |s| {
         s.show_hidden = true;
         s.sort_by = SortColumn::Size;
-        s.theme = ThemeMode::Dark;
+        s.density = Density::Compact;
         s.favorites = kept;
         s.shortcuts
             .insert("go_up".to_owned(), vec!["alt-u".to_owned()]);
@@ -204,8 +204,8 @@ fn reset_all_asks_keeps_the_users_lists_and_can_be_undone(cx: &mut TestAppContex
     let s = settings(cx);
     let defaults = Settings::default();
     assert_eq!(
-        (s.show_hidden, s.sort_by, s.theme),
-        (defaults.show_hidden, defaults.sort_by, defaults.theme),
+        (s.show_hidden, s.sort_by, s.density),
+        (defaults.show_hidden, defaults.sort_by, defaults.density),
         "every setting is back to its default"
     );
     assert_eq!(s.favorites, favorites, "the favorites stay");
@@ -219,8 +219,8 @@ fn reset_all_asks_keeps_the_users_lists_and_can_be_undone(cx: &mut TestAppContex
     press(cx, "enter");
     let s = settings(cx);
     assert_eq!(
-        (s.show_hidden, s.sort_by, s.theme),
-        (true, SortColumn::Size, ThemeMode::Dark),
+        (s.show_hidden, s.sort_by, s.density),
+        (true, SortColumn::Size, Density::Compact),
         "Undo brings them back"
     );
     assert_eq!(s.favorites, favorites);
@@ -233,7 +233,7 @@ fn reset_this_page_resets_only_its_settings(cx: &mut TestAppContext) {
     let (_ws, cx) = settings_with(cx, |s| {
         s.show_hidden = true;
         s.sort_by = SortColumn::Size;
-        s.theme = ThemeMode::Dark;
+        s.density = Density::Compact;
     });
     assert!(
         cx.debug_bounds("settings-reset-page").is_none(),
@@ -253,7 +253,7 @@ fn reset_this_page_resets_only_its_settings(cx: &mut TestAppContext) {
     click_at(cx, "settings-reset-confirm".to_owned());
     let s = settings(cx);
     assert!(!s.show_hidden && s.sort_by == Settings::default().sort_by);
-    assert_eq!(s.theme, ThemeMode::Dark, "another page's setting stays");
+    assert_eq!(s.density, Density::Compact, "another page's setting stays");
     assert!(
         cx.debug_bounds("settings-reset-page").is_none(),
         "nothing left to reset here"

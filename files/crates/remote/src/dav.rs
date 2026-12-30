@@ -316,6 +316,7 @@ impl DavClient {
             404 | 410 => Err(RemoteError::NotFound),
             405 if method == "MKCOL" => Err(RemoteError::Exists),
             412 if method == "MOVE" => Err(RemoteError::Exists),
+            503 => Err(RemoteError::Away),
             507 => Err(RemoteError::Server("insufficient storage".into())),
             other => Err(RemoteError::Server(format!("HTTP {other}"))),
         }
@@ -773,12 +774,14 @@ mod tests {
     /// it is the name in use.
     #[test]
     fn only_requests_that_create_something_answer_405_with_exists() {
-        let t = script(vec![(405, b""), (405, b""), (405, b"")]);
+        let t = script(vec![(405, b""), (405, b""), (405, b""), (503, b"")]);
         let url = RemoteUrl::from_path(std::path::Path::new("http://nas/")).unwrap();
         let dav = DavClient::new(&url, None, t as Arc<dyn Transport>, false);
         assert!(matches!(dav.stat("/dav"), Err(RemoteError::Server(_))));
         assert!(matches!(dav.list("/dav"), Err(RemoteError::Server(_))));
         assert!(matches!(dav.mkdir("/dav/a"), Err(RemoteError::Exists)));
+        let away = dav.list("/dav").unwrap_err();
+        assert_eq!(away.fail_kind(), arke_core::net::FailKind::Offline);
     }
 
     /// How long the answer for a folder of 10,000 files takes to read. Run in release.

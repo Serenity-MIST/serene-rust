@@ -24,11 +24,13 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.MediaStore
 import org.json.JSONObject
 import java.io.IOException
@@ -61,7 +63,7 @@ class LinkService : Service() {
         // no internet needed: a home network counts without it, too
         net.registerNetworkCallback(NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addTransportType(NetworkCapabilities.TRANSPORT_WIFI).addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build(), network)
         if (App.prefs(this).getBoolean("any-network", false)) wifi = true // for the emulator, which has no Wi-Fi of its own
-        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED) }
+        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(Intent.ACTION_SCREEN_ON); addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED) }
         registerReceiver(battery, filter)
         contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, pictures)
         contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, pictures)
@@ -90,6 +92,9 @@ class LinkService : Service() {
         server?.stop()
         ring(false)
         unregisterReceiver(battery)
+        main.removeCallbacks(rest)
+        if (awake.isHeld) awake.release()
+        if (fast.isHeld) fast.release()
         contentResolver.unregisterContentObserver(pictures)
         contentResolver.unregisterContentObserver(anyFile)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
@@ -100,11 +105,32 @@ class LinkService : Service() {
     /** The files are open once the owner allowed this app to read them. */
     private fun startServer() {
         if (server != null || !App.mayReadFiles(this)) return
-        try { server = Server(this, Tree.of(this), { Computer.paired(this)?.print }).also { it.start() } } catch (e: IOException) { App.log("server: $e") }
+        try { server = Server(this, Tree.of(this), { Computer.paired(this)?.print }, ::asked).also { it.start() } } catch (e: IOException) { App.log("server: $e") }
     }
 
+    /** The computer wants something of this phone, which stays awake for it. `knock`: it has no connection, whatever this phone believes. */
+    private fun asked(knock: Boolean) {
+        stayAwake(60_000)
+        if (knock) events?.close()
+        if (knock || events == null) wake.offer(Unit)
+    }
+
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "serene:link").apply { setReferenceCounted(false) } }
+    /** Wi-Fi at full speed, for a copy while the screen is off. */
+    @Suppress("DEPRECATION")
+    private val fast by lazy { getSystemService(WifiManager::class.java).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "serene:link").apply { setReferenceCounted(false) } }
+    private val rest = Runnable { if (fast.isHeld) fast.release() }
+
+    /** For this long and no longer, so that nothing is held for good. */
+    private fun stayAwake(ms: Long) = try {
+        awake.acquire(ms)
+        if (!fast.isHeld) fast.acquire()
+        main.removeCallbacks(rest)
+        main.postDelayed(rest, ms)
+    } catch (e: Exception) { App.log("awake: $e") }
+
     private val network = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(n: Network) { wifi = true; wake.offer(Unit) }
+        override fun onAvailable(n: Network) { wifi = true; stayAwake(20_000); wake.offer(Unit) }
         override fun onLost(n: Network) { if (!App.prefs(this@LinkService).getBoolean("any-network", false)) wifi = false; events?.close() }
     }
 
@@ -130,10 +156,10 @@ class LinkService : Service() {
             events = null
             online(false)
             if (!running) return
-            // soon again at first, seldom later; at once when a network comes
+            // soon again at first, seldom later; at once when a network comes, the screen goes on or the computer knocks
             wake.clear()
             wake.poll(if (wifi) wait else 3600, TimeUnit.SECONDS)
-            wait = minOf(wait * 2, 120)
+            wait = minOf(wait * 2, 60)
         }
     }
 
@@ -199,6 +225,8 @@ class LinkService : Service() {
     @Volatile private var said = ""
     private val battery = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            // somebody took the phone: no waiting for the next try
+            if (i.action == Intent.ACTION_SCREEN_ON) { if (events == null) wake.offer(Unit); return }
             if (i.action == NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED && Now.online && getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
                 val on = isQuiet()
                 work.execute { try { Computer.call(c, "POST /do", JSONObject().put("what", "quiet").put("value", on)) } catch (e: IOException) { App.log("quiet: $e") } }

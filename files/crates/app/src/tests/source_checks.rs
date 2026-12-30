@@ -2437,7 +2437,7 @@ const TEST_HOOKS: &[(&str, &str)] = &[
     ("app/workspace/requests.rs api_publish_for_test", OUTSIDE),
     ("app/workspace/requests.rs api_state_for_test", OUTSIDE),
     (
-        "app/workspace/settings_panel.rs accent_input_for_test",
+        "app/workspace/settings_panel.rs image_input_for_test",
         REACHES,
     ),
     (

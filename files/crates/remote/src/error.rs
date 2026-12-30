@@ -116,6 +116,10 @@ pub enum RemoteError {
     /// transfer was cut off answers no program until then.
     #[error("{}", t!("remote.device_silent"))]
     DeviceSilent,
+    /// The server has nothing behind it at the moment (503): a phone that isn't in the network, a
+    /// server being looked after.
+    #[error("{}", t!("remote.away"))]
+    Away,
     /// The server answered with an error of its own.
     #[error("{}", t!("remote.server", reason = .0))]
     Server(String),
@@ -131,7 +135,7 @@ impl RemoteError {
     /// The button the UI offers for this failure.
     pub const fn fail_kind(&self) -> FailKind {
         match self {
-            Self::NoSuchHost(_) | Self::Unreachable(_) | Self::Timeout | Self::Lost => {
+            Self::NoSuchHost(_) | Self::Unreachable(_) | Self::Timeout | Self::Lost | Self::Away => {
                 FailKind::Offline
             }
             Self::NeedsLogin

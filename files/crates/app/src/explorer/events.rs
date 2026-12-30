@@ -621,7 +621,15 @@ impl Explorer {
             _ => refused_action(&path, kind),
         };
         let offline = kind == FailKind::Offline;
-        if offline && let Some(failed) = self.failed.as_mut() {
+        if offline && crate::suite_phone::is_on_it(&path) {
+            // The phone of Serene Link: not "the server", and what helps is said at once.
+            let away = t!("suite.phone_away").into_owned();
+            if let Some(failed) = self.failed.as_mut() {
+                failed.reason = away;
+            } else if let Some(error) = self.error.as_mut() {
+                *error = away;
+            }
+        } else if offline && let Some(failed) = self.failed.as_mut() {
             failed.reason.push_str(&t!("error.auto_retry"));
         } else if offline && let Some(error) = self.error.as_mut() {
             error.push_str(&t!("error.auto_retry"));

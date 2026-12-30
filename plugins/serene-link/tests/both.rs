@@ -150,10 +150,23 @@ fn a_phone_and_a_computer() {
     for _ in 0..100 { if kept.is_file() { break; } std::thread::sleep(Duration::from_millis(50)); }
     assert_eq!(fs::read_to_string(&kept).unwrap(), "7\ni\t5\t10\t9\t/DCIM/a.jpg\n");
 
+    // the connection that stays breaks off, which the phone does not notice: its files are there all the same
+    drop(e);
+    for _ in 0..100 { if link.phone.at().is_none() { break; } sent("ring", json!({})); std::thread::sleep(Duration::from_millis(50)); }
+    assert!(link.phone.at().is_none(), "gone");
+    assert_eq!(ask("PROPFIND /DCIM", b""), (207, b"PROPFIND /DCIM HTTP/1.1".to_vec()));
+    assert_eq!(pc.paired().unwrap().address.as_deref(), Some("127.0.0.1"), "where to knock after a restart");
+    let mut e = connect();
+    Head { first: "GET /events HTTP/1.1".into(), fields: vec![] }.write(&mut e.from).unwrap();
+    e.from.flush().unwrap();
+    assert!(e.head().unwrap().unwrap().status() == 200 && e.line().unwrap().unwrap().contains("volume"));
+
     // over
     link.unpair();
     assert!(!kept.exists());
-    assert_eq!(e.line().unwrap().unwrap(), r#"{"t":"unpaired"}"#);
+    let mut last = e.line().unwrap().unwrap();
+    while last.contains("ring") { last = e.line().unwrap().unwrap(); } // what the broken connection may have lost is said again
+    assert_eq!(last, r#"{"t":"unpaired"}"#);
     assert_eq!(call(&mut connect(), "GET /state", b"").0, 403);
     let n = notes.lock().unwrap().clone();
     assert!(["files 1", "online false", "clip hello", "online true"].iter().all(|w| n.iter().any(|l| l == w)) && n.iter().any(|l| l == "arrived .._x.txt false"), "{n:?}");

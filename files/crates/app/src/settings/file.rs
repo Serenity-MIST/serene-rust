@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use super::migrate::{MIGRATIONS, SETTINGS_VERSION};
-use super::{Settings, downgrade_material, read};
+use super::{Settings, read};
 use crate::json_store::{self, Parsed};
 
 /// What writing the settings has to know of the file.
@@ -182,8 +182,6 @@ pub(super) fn decode(bytes: &[u8]) -> serde_json::Result<Settings> {
 /// [`decode`], and the keys of the settings that can't be read.
 fn decode_noting(bytes: &[u8]) -> serde_json::Result<(Settings, Vec<String>)> {
     let (mut settings, unread) = read::from_slice(bytes)?;
-    // Not a migration: every version writes Acrylic this way, for 0.10's sake.
-    settings.read_backdrop(bytes);
     settings.keep_folders_opening(bytes);
     let from = usize::try_from(settings.version).unwrap_or(usize::MAX);
     for migrate in MIGRATIONS.iter().skip(from) {
@@ -222,6 +220,5 @@ pub(super) fn to_file(settings: &Settings) -> serde_json::Result<serde_json::Val
             }
         }
     }
-    downgrade_material(&mut value);
     Ok(value)
 }

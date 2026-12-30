@@ -82,6 +82,8 @@ impl Link {
     /// The connection that stays: lines from here to the phone, until one of them is gone.
     fn events(&self, mut r: Reader<Server>, ip: IpAddr) -> io::Result<()> {
         let name = self.store.paired().map(|p| p.name).unwrap_or_default();
+        // where to knock after the next start of this computer
+        if let Some(p) = self.store.paired() { let _ = self.store.pair(Some(Paired { address: Some(ip.to_string()), ..p })); }
         let (which, news) = self.phone.came(&name, ip);
         self.computer.phone_changed(&self.phone.about());
         let mut tell = || -> io::Result<()> {

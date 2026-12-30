@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{BACKDROP_ACRYLIC, BACKDROP_KEY, Material, Settings, SidebarSection};
+use super::{Settings, SidebarSection};
 
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
@@ -136,18 +136,6 @@ impl Settings {
             && let Some(old) = map.get(OLD).and_then(serde_json::Value::as_bool)
         {
             self.single_window = old;
-        }
-    }
-
-    /// `backdrop: "acrylic"` wins over `material` (written as `mica` for 0.10's sake). Read for
-    /// every version's file, not as a migration: it is how Acrylic is stored.
-    pub(super) fn read_backdrop(&mut self, bytes: &[u8]) {
-        let Ok(serde_json::Value::Object(map)) = serde_json::from_slice::<serde_json::Value>(bytes)
-        else {
-            return;
-        };
-        if map.get(BACKDROP_KEY).and_then(serde_json::Value::as_str) == Some(BACKDROP_ACRYLIC) {
-            self.material = Material::Acrylic;
         }
     }
 

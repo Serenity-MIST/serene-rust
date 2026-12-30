@@ -13,7 +13,6 @@ use gpui::{App, FocusHandle, KeyDownEvent, Pixels, Window, div, prelude::*};
 use crate::a11y::A11yExt as _;
 use crate::components::{hue_strip, hues, swatch_dot, swatch_ring};
 use crate::keynav::{KeyStop as _, step_around};
-use crate::settings::Accent;
 use crate::theme;
 
 /// What a click on the row asks for.
@@ -47,7 +46,7 @@ pub(in crate::explorer) fn color_name(color: TagColor) -> String {
         TagColor::Blue => t!("accent.blue"),
         TagColor::Purple => t!("accent.purple"),
         TagColor::Gray => t!("tag.gray"),
-        TagColor::Custom(rgb) => return Accent::hex(rgb),
+        TagColor::Custom(rgb) => return crate::settings::hex(rgb),
     }
     .into_owned()
 }

@@ -312,11 +312,6 @@ pub(crate) fn mouse_hover_time() -> std::time::Duration {
     arke_platform::linux::system::mouse_hover_time()
 }
 
-/// The desktop's accent color as 0xRRGGBB.
-pub(crate) fn system_accent() -> Option<u32> {
-    arke_platform::linux::system::system_accent()
-}
-
 // Arke's own socket: the resident process serves it, later launches send it what to open
 // (`linux/instance.rs`); and the processes it deals with
 pub(crate) use super::instance::{
