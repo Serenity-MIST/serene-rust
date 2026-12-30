@@ -59,6 +59,15 @@ fn exe() -> PathBuf { PathBuf::from(crate::launch::program_files_dir()).join(r"s
 /// Starts Serene Link with these words (`--pair`, `--ring`, `--send <file>`, ...), with the user's own rights.
 pub fn ask(args: &[&str]) -> bool { let e = exe(); e.is_file() && crate::launch::executable_args(&e, args) }
 
+/// Lets the phone go when Serene Link does not do it: whatever is wrong with it, nothing of the phone stays here. True: so it is.
+pub fn forget() -> bool {
+    let at = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"Serene\link");
+    for f in ["phone.json", "phone-files.txt"] { let _ = std::fs::remove_file(at.join(f)); }
+    let _ = reg::delete_tree(KEY);
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(windows_sys::Win32::UI::WindowsAndMessaging::HWND_BROADCAST, msg(), 0, 0) };
+    !at.join("phone.json").exists()
+}
+
 /// Sees that the connection runs as long as there is a phone. For a thread of the taskbar.
 pub fn keep() {
     let paired = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"Serene\link\phone.json");

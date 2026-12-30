@@ -207,10 +207,10 @@ class LinkService : Service() {
         getSystemService(NotificationManager::class.java).notify(2, note(App.NEWS, "Carry on here", address).setContentIntent(go).setAutoCancel(true).build())
     }
 
-    /** The computer wants to show this phone's screen, for which its owner has to switch something on. */
+    /** The computer starts the clipboard helper, for which its owner has to switch something on. */
     private fun debugging() {
         val go = PendingIntent.getActivity(this, 4, Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        getSystemService(NotificationManager::class.java).notify(4, note(App.NEWS, "Show this screen on the PC", "Tap, then switch on Wireless debugging").setContentIntent(go).setAutoCancel(true).build())
+        getSystemService(NotificationManager::class.java).notify(4, note(App.NEWS, "Copied text to the PC by itself", "Tap, then switch on Wireless debugging").setContentIntent(go).setAutoCancel(true).build())
     }
 
     // ---- quiet on one is quiet on both

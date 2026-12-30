@@ -19,6 +19,7 @@ function Build([string]$dir, [string[]]$a) {
         if ($LASTEXITCODE) { throw "cargo build failed in $dir" }
     } finally { Pop-Location }
 }
+& "$PSScriptRoot\fetch-adb.ps1"; $env:SERENE_WHOLE = '1' # adb goes into serene-link.exe
 $built = @(Build $root '--workspace', '--exclude', 'serene-setup' # plugins before the launcher
     Build "$root\plugins\serene-search" @()) # separate workspace (panic = unwind)
 # Serene Files, the file manager: a workspace of its own. CI builds it beside this, in a job of its own.

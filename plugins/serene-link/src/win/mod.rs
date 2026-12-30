@@ -1,14 +1,14 @@
 //! Serene Link on Windows. It runs only when there is a phone (the taskbar starts it), or while the code for a new one is on screen.
 //!
-//! `serene-link` stays and serves; the others ask the one that stays: `--pair`, `--unpair`, `--ring`, `--send <files>`, `--open <address>`,
-//! `--screen`.
+//! `serene-link` stays and serves; the others ask the one that stays: `--pair`, `--unpair`, `--ring`, `--send <files>`, `--open <address>`.
+mod adb;
 mod clip;
 mod code;
 mod computer;
+mod helper;
 mod input;
 mod notices;
 mod reply;
-mod screen;
 mod sound;
 
 use serde_json::json;
@@ -60,16 +60,31 @@ pub fn main() {
     match a.first().map(String::as_str) {
         None => stay(false),
         Some("--pair") => if ask("pair", &json!({})) != Some(200) { stay(true) },
-        Some("--unpair") => { if ask("unpair", &json!({})).is_none() && let Ok(s) = Store::open(&folder()) { let _ = s.pair(None); notices::show_state(&Default::default()); } }
+        Some("--unpair") => let_go(),
         Some("--ring") => if ask("ring", &json!({})) != Some(200) { not_there() },
         Some("--send") => if ask("send", &json!({ "files": &a[1..] })) != Some(200) { not_there() },
         Some("--open") => if ask("open", &json!({ "address": a.get(1) })) != Some(200) { not_there() },
         Some("--reply") => { let t = |i: usize| a.get(i).cloned().unwrap_or_default(); if ask("reply", &json!({ "key": t(1), "who": t(2), "text": t(3) })) != Some(200) { not_there() } }
         Some("--helper") => if ask("helper", &json!({})) != Some(200) { not_there() },
         Some("--helper-off") => if ask("helper-off", &json!({})).is_none() { serene_common::phone::set_helper(false) },
-        Some("--screen") => if ask("screen", &json!({})) != Some(200) { not_there() },
         Some(_) => {}
     }
+}
+
+/// The phone is forgotten, whatever happens: when the one that runs does not do it, it ends, and what is kept goes from here.
+fn let_go() {
+    if ask("unpair", &json!({})) != Some(200) {
+        unsafe {
+            let running = FindWindowW(wide("SereneLink").as_ptr(), null());
+            if !running.is_null() { PostMessageW(running, WM_CLOSE, 0, 0); std::thread::sleep(std::time::Duration::from_millis(800)); }
+        }
+        serene_common::story::tell("phone link", "the running one did not let the phone go: forgotten without it");
+    }
+    // also after a yes: that one tells the phone first
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    if let Ok(s) = Store::open(&folder()) { let _ = s.pair(None); }
+    computer::drop_password();
+    serene_common::phone::forget();
 }
 
 fn stay(pair: bool) {
@@ -109,7 +124,7 @@ fn stay(pair: bool) {
     let mut msg: MSG = unsafe { zeroed() };
     while serene_common::msg::next(&mut msg) {
         unsafe {
-            if reply::key(&msg) || screen::key(&msg) { continue; }
+            if reply::key(&msg) || helper::key(&msg) { continue; }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -143,6 +158,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESU
         }
         WM_CLIPBOARDUPDATE => { clip::changed(); 0 }
         notices::WM_NOTICE => { notices::clicked(lp as u32 & 0xffff); 0 }
+        WM_CLOSE => { unsafe { PostQuitMessage(0) }; 0 }
         WM_ENDSESSION if wp != 0 => { notices::end(); 0 }
         _ => unsafe { DefWindowProcW(h, m, wp, lp) },
     }

@@ -1036,6 +1036,7 @@ name = "serene-link"
 version = "0.0.0"
 dependencies = [
  "embed-resource",
+ "lzma-rust2",
  "qrcodegen",
  "rcgen",
  "rustls",

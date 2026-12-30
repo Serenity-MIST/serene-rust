@@ -221,7 +221,11 @@ fn own(link: &Arc<Link>, what: &str, v: &Value) -> (u16, Value) {
         "open" => yes(link.phone.tell("open", json!({ "address": v["address"] }))),
         "answer" => yes(link.phone.tell("answer", v.clone())),
         "tell" => yes(link.phone.tell(v["t"].as_str().unwrap_or("nothing"), v.clone())),
-        "unpair" => { link.unpair(); (200, json!({})) }
+        "unpair" => { // the answer goes first: without a phone this program ends
+            let link = link.clone();
+            std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(100)); link.unpair() });
+            (200, json!({}))
+        }
         "send" => {
             let files: Vec<String> = v["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(Into::into)).collect();
             if link.phone.at().is_none() && !knock(link) { return yes(false); }
@@ -233,7 +237,7 @@ fn own(link: &Arc<Link>, what: &str, v: &Value) -> (u16, Value) {
             });
             (200, json!({}))
         }
-        "screen" | "helper" => match link.phone.at() { Some(_) => (200, { link.computer.asked(what, v); json!({}) }), None => yes(false) },
+        "helper" => match link.phone.at() { Some(_) => (200, { link.computer.asked(what, v); json!({}) }), None => yes(false) },
         w => if link.computer.asked(w, v) { (200, json!({})) } else { (404, Value::Null) },
     }
 }
