@@ -27,12 +27,14 @@ Whatever the owner finds in 0.1.2 comes first. When they ask for the list, show 
             a restart, and the question Android asks once for each Wi-Fi ("Always allow on this network")
       - [ ] When it is off or breaks, the one tap (tile, notification, app) works as before
       Not tried on a real phone yet. Other ways are worse: our own keyboard, or reading Android's log (asks again from Android 13).
-- [ ] **0f. For 0.1.5, decided by the owner (2026-12-30): the phone's pictures.** They expected all of them on the PC; only what is taken after
-      pairing comes (camera, screenshots), so only a screenshot was there.
-      - [ ] "Bring all my pictures over": the old ones once, without those that are here already; goes on after a break
-      - [ ] The owner chooses the folders, WhatsApp's pictures too
-      - [ ] A photo page: small previews of all pictures of the phone on the PC, nothing copied
+- [ ] **0f. For 0.1.5, decided by the owner (2026-12-30, changed the same day): the phone's pictures and videos, without copies.** They are in
+      their Google Photos already; a third copy on the PC is a waste of storage. So nothing is brought over by itself:
+      - [ ] The phone's folders with pictures show with those of the PC in Pictures, its videos in Videos: from the index, with small previews. A
+            file is fetched when it is opened or copied, not before
+      - [ ] A Gallery as in Windows 11's File Explorer: all pictures and videos, the newest first, of the PC and the phone together
       - [ ] An index of the phone on the PC: search at once, names are found while the phone is away too
+      - [ ] To settle: new photos are copied to the PC today, which is on by default; off by default fits this better
+      Dropped: "Bring all my pictures over" and choosing its folders.
 - [ ] **0i. For 0.1.5: files from the phone onto the desktop** (the owner, 2026-12-30, with a picture). Dragged from Serene Files to the desktop:
       both stood still, Windows' old "Copying..." window came, and a white block (the picture at the pointer) stayed until it was done.
       Cause: `sh/drop.rs` let Windows write them and waited. Now the desktop tells Serene Files the folder, which copies with its own progress.
