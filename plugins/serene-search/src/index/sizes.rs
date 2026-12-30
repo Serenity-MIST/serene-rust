@@ -19,9 +19,9 @@ const NONE: u32 = u32::MAX;
 const DIR: u32 = u32::MAX - 1;
 const LARGE: u32 = 1 << 31;
 
-/// A size in four bytes: exact below 2 GB, to the KB above.
-fn pack(n: u64) -> u32 { if n < u64::from(LARGE) { n as u32 } else { (n >> 10).min(u64::from(LARGE) - 3) as u32 | LARGE } }
-fn unpack(n: u32) -> u64 { if n & LARGE == 0 { u64::from(n) } else { u64::from(n & !LARGE) << 10 } }
+/// A size in four bytes: exact below 2 GB, to 4 KB above, up to 8 TB.
+fn pack(n: u64) -> u32 { if n < u64::from(LARGE) { n as u32 } else { (n >> 12).min(u64::from(LARGE) - 3) as u32 | LARGE } }
+fn unpack(n: u32) -> u64 { if n & LARGE == 0 { u64::from(n) } else { u64::from(n & !LARGE) << 12 } }
 
 #[derive(Default)]
 pub(crate) struct Sizes {
