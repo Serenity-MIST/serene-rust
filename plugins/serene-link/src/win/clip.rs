@@ -25,7 +25,14 @@ pub fn changed() {
     if n == OWN.load(SeqCst) || unsafe { IsClipboardFormatAvailable(CF_UNICODETEXT) } == 0 { return; }
     if ["ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore", "CanIncludeInClipboardHistory"].iter().any(|f| has(f)) { return; }
     if link().is_none_or(|l| !l.phone.about().online) || !serene_common::phone::wants("Clipboard") { return; }
-    std::thread::spawn(|| if let Some(t) = read().filter(|t| !t.trim().is_empty()) && let Some(l) = link() { l.phone.tell("clip", json!({ "text": t })); });
+    std::thread::spawn(|| if let Some(t) = read().filter(|t| !t.trim().is_empty()) && let Some(l) = link() {
+        // a program that writes several formats one after the other says so each time
+        static LAST: std::sync::Mutex<Option<(std::time::Instant, String)>> = std::sync::Mutex::new(None);
+        let mut last = LAST.lock().unwrap();
+        if last.as_ref().is_some_and(|l| l.0.elapsed().as_secs() < 2 && l.1 == t) { return; }
+        l.phone.tell("clip", json!({ "text": &t }));
+        *last = Some((std::time::Instant::now(), t));
+    });
 }
 
 fn read() -> Option<String> {
