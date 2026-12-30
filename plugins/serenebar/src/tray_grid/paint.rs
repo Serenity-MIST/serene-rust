@@ -6,7 +6,6 @@ use super::*;
 pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot: i32, f_txt: HFONT, f_bold: HFONT) {
     let g = metrics();
     let cell = |x: i32, len: i32| RECT { left: x, top, right: x + len, bottom: bot };
-    let mid = (top + bot) / 2;
     let tb = RECT { left: l.sys.0, top, right: l.sys.1, bottom: bot };
     let lw = sc(lang_slot());
     if lw > 0 {
@@ -28,21 +27,15 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
         SelectObject(dc, f_bold);
         paint_language(dc, cell(tb.left, lw), pal().text);
     }
-    let themed = opt(Opt::SystemIcons) != 0;
-    let icon_side = glyph_px_for_dpi(display_scale(), g.icon);
     let mut x = tb.left + lw;
     if nw > 0 {
-        if !(themed && crate::status::themes::network(dc, x + nw / 2, mid, icon_side, pal().text)) {
-            let (ng, nc) = net_glyph(net());
-            ink_glyph(dc, ng, cell(x, nw), nc.unwrap_or(pal().text));
-        }
+        let (ng, nc) = net_glyph(net());
+        ink_glyph(dc, ng, cell(x, nw), nc.unwrap_or(pal().text));
         x += nw;
     }
     if vw > 0 {
-        if !(themed && crate::status::themes::speaker(dc, x + vw / 2, mid, icon_side, pal().text)) {
-            let (vol, muted) = VOL.get();
-            ink_glyph(dc, vol_glyph(vol, muted), cell(x, vw), if muted { BAD } else { pal().text });
-        }
+        let (vol, muted) = VOL.get();
+        ink_glyph(dc, vol_glyph(vol, muted), cell(x, vw), if muted { BAD } else { pal().text });
         x += vw;
     }
     let slot_px = sc(g.slot);
@@ -50,9 +43,7 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
     let pct_px = sc(g.pct);
     if pct >= 0 {
         let col = battery_color(pct, ac, SAVER.load(Relaxed), pal().text);
-        if !(themed && crate::status::themes::battery(dc, x + slot_px / 2, mid, icon_side, col)) {
-            ink_glyph(dc, bat_glyph(pct, ac), cell(x, slot_px), col);
-        }
+        ink_glyph(dc, bat_glyph(pct, ac), cell(x, slot_px), col);
         if opt(Opt::NoBatteryPct) == 0 {
             SelectObject(dc, f_txt);
             ink_text(dc, &format!("{pct}%"), cell(x + slot_px + gap_px, pct_px), pal().text, DT_LEFT);
@@ -70,7 +61,6 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
 /// Paints the vertical side-bar system status group (language, network, volume, PC battery) on the same grid.
 pub(crate) unsafe fn paint_system_v(dc: HDC, sys: (i32, i32), hot: i32, lft: i32, rgt: i32, f_small: HFONT, f_bold: HFONT) {
     let g = metrics();
-    let cx = (lft + rgt) / 2;
     let cell = |y: i32, len: i32| RECT { left: lft, top: y, right: rgt, bottom: y + len };
     let lw = sc(lang_slot());
     if lw > 0 {
@@ -92,29 +82,21 @@ pub(crate) unsafe fn paint_system_v(dc: HDC, sys: (i32, i32), hot: i32, lft: i32
         SelectObject(dc, f_bold);
         paint_language(dc, cell(sys.0, lw), pal().text);
     }
-    let themed = opt(Opt::SystemIcons) != 0;
-    let icon_side = glyph_px_for_dpi(display_scale(), g.icon);
     let mut y = sys.0 + lw;
     if nw > 0 {
-        if !(themed && crate::status::themes::network(dc, cx, y + nw / 2, icon_side, pal().text)) {
-            let (ng, nc) = net_glyph(net());
-            ink_glyph(dc, ng, cell(y, nw), nc.unwrap_or(pal().text));
-        }
+        let (ng, nc) = net_glyph(net());
+        ink_glyph(dc, ng, cell(y, nw), nc.unwrap_or(pal().text));
         y += nw;
     }
     if vw > 0 {
-        if !(themed && crate::status::themes::speaker(dc, cx, y + vw / 2, icon_side, pal().text)) {
-            let (vol, muted) = VOL.get();
-            ink_glyph(dc, vol_glyph(vol, muted), cell(y, vw), if muted { BAD } else { pal().text });
-        }
+        let (vol, muted) = VOL.get();
+        ink_glyph(dc, vol_glyph(vol, muted), cell(y, vw), if muted { BAD } else { pal().text });
         y += vw;
     }
     if pct >= 0 {
         let slot_px = sc(g.slot);
         let col = battery_color(pct, ac, SAVER.load(Relaxed), pal().text);
-        if !(themed && crate::status::themes::battery(dc, cx, y + slot_px / 2, icon_side, col)) {
-            ink_glyph(dc, bat_glyph(pct, ac), cell(y, slot_px), col);
-        }
+        ink_glyph(dc, bat_glyph(pct, ac), cell(y, slot_px), col);
         if opt(Opt::NoBatteryPct) == 0 {
             SelectObject(dc, f_small);
             ink_text(dc, &format!("{pct}%"), cell(y + slot_px, sc(VERT_BAT_PCT_H)), pal().text, DT_CENTER);

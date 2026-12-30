@@ -31,15 +31,13 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     let of = SelectObject(dc, f_txt);
     let p = pal();
     fill(dc, cr, p.bg, 0);
-    if crate::opt(crate::Opt::FlatBar) == 0 {
-        let line = match current_edge() {
-            workarea::Edge::Top => RECT { left: 0, top: cr.bottom - 1, right: cr.right, bottom: cr.bottom },
-            workarea::Edge::Bottom => RECT { left: 0, top: 0, right: cr.right, bottom: 1 },
-            workarea::Edge::Left => RECT { left: cr.right - 1, top: 0, right: cr.right, bottom: cr.bottom },
-            workarea::Edge::Right => RECT { left: 0, top: 0, right: 1, bottom: cr.bottom },
-        };
-        fill(dc, line, p.line, 0);
-    }
+    let line = match current_edge() {
+        workarea::Edge::Top => RECT { left: 0, top: cr.bottom - 1, right: cr.right, bottom: cr.bottom },
+        workarea::Edge::Bottom => RECT { left: 0, top: 0, right: cr.right, bottom: 1 },
+        workarea::Edge::Left => RECT { left: cr.right - 1, top: 0, right: cr.right, bottom: cr.bottom },
+        workarea::Edge::Right => RECT { left: 0, top: 0, right: 1, bottom: cr.bottom },
+    };
+    fill(dc, line, p.line, 0);
     serene_common::dwrite::begin_text_frame(dc, cr.right, cr.bottom);
     let bg = if per_pixel { take_background(bits, cr.right, cr.bottom) } else { Vec::new() };
 

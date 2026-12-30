@@ -13,9 +13,8 @@ their authors.
   installer. Its licences are in [credits/winrust](credits/winrust).
 
 Third-party material inside them keeps its own licence: [files/THIRD_PARTY_NOTICES.md](files/THIRD_PARTY_NOTICES.md),
-[files/THIRD_PARTY_LICENSES.md](files/THIRD_PARTY_LICENSES.md),
-[plugins/serenebar/LICENSE-UNICODE](plugins/serenebar/LICENSE-UNICODE) and
-[plugins/serenebar/src/status/system-icons-NOTICES.txt](plugins/serenebar/src/status/system-icons-NOTICES.txt).
+[files/THIRD_PARTY_LICENSES.md](files/THIRD_PARTY_LICENSES.md) and
+[plugins/serenebar/LICENSE-UNICODE](plugins/serenebar/LICENSE-UNICODE).
 
 Not part of the installer: to show a phone's screen, Serene Link downloads **scrcpy** (https://github.com/Genymobile/scrcpy,
 Apache-2.0, with its own copies of adb, FFmpeg and SDL) from its authors' releases when the owner asks for it.

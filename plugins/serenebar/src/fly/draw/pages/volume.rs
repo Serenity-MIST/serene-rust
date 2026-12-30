@@ -53,7 +53,7 @@ pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: 
         text(dc, label, RECT { left: out_rc.left + sc(10), right: out_rc.right - sc(32), ..out_rc }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
     });
     SelectObject(dc, f_gs);
-    crate::status::themes::control(dc, "\u{E76C}", RECT { left: out_rc.right - sc(32), ..out_rc }, pal().dim, DT_CENTER);
+    crate::status::controls::control(dc, "\u{E76C}", RECT { left: out_rc.right - sc(32), ..out_rc }, pal().dim, DT_CENTER);
 
     // Subtle divider between device header and slider row
     fill(dc, r(16, 51, w - 16, 52), pal().line, 0);
@@ -61,7 +61,7 @@ pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: 
     // Mute speaker button
     g(Act::Mute, RECT { top: mute_rc.top + sc(2), bottom: mute_rc.bottom - sc(2), ..mute_rc }, pal().bg, mix(card, pal().text, 0.08), sc(36));
     SelectObject(dc, f_glyph);
-    crate::status::themes::control(dc, if muted || vol == 0 { "\u{E74F}" } else { "\u{E767}" }, mute_rc, if muted { BAD } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
+    crate::status::controls::control(dc, if muted || vol == 0 { "\u{E74F}" } else { "\u{E767}" }, mute_rc, if muted { BAD } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
 
     // Interactive volume track + percentage readout
     track(dc, vol_rc, vpct as f32 / 100.0);

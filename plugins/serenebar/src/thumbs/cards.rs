@@ -15,7 +15,7 @@ unsafe fn paint_cards(host: HWND, wins: &[HWND], rects: &[RECT], ids: &[Option<T
     let dc = BeginPaint(host, &mut ps);
     let mut r: RECT = zeroed();
     GetClientRect(host, &mut r);
-    paint_cards_region(host, dc, r, ps.rcPaint, opt(Opt::PreviewGlass) != 0, wins, rects, ids, sel, hover, media, media_hot, |_, c| close_hot(host, c));
+    paint_cards_region(host, dc, r, ps.rcPaint, wins, rects, ids, sel, hover, media, media_hot, |_, c| close_hot(host, c));
     EndPaint(host, &ps);
 }
 
@@ -25,7 +25,6 @@ pub(super) unsafe fn paint_cards_region(
     dc: HDC,
     r: RECT,
     rc_paint: RECT,
-    glass: bool,
     wins: &[HWND],
     rects: &[RECT],
     ids: &[Option<Thumbnail>],
@@ -35,7 +34,7 @@ pub(super) unsafe fn paint_cards_region(
     media_hot: Option<(usize, u8)>,
     is_close_hot: impl Fn(usize, &RECT) -> bool,
 ) {
-    let Some(frame) = preview_material::Frame::new(host, dc, r, rc_paint, glass) else {
+    let Some(frame) = preview_material::Frame::new(host, dc, r, rc_paint) else {
         return;
     };
     let mem = frame.dc();
@@ -59,9 +58,6 @@ pub(super) unsafe fn paint_cards_region(
             fill(mem, *c, pal().accent, sc(12));
         } else if pointed {
             fill(mem, *c, mix(pal().hover, pal().text, 0.25), sc(12));
-            frame.opaque(*c, sc(12));
-        } else {
-            frame.opaque(inner, sc(10));
         }
         fill(mem, inner, if on { pal().active } else { pal().hover }, sc(10));
         let ic = card_icon(host, k);
@@ -75,7 +71,6 @@ pub(super) unsafe fn paint_cards_region(
             let hot = is_close_hot(k, c);
             if hot {
                 fill(mem, x, 0x001C_2BC4, sc(4));
-                frame.opaque(x, sc(4));
             }
             close_glyph(mem, x, paint, if hot { 0x00FF_FFFF } else { pal().text });
         }

@@ -69,7 +69,6 @@ fn open_notepad(name: &str, template: &str) {
 
 pub(crate) fn extra_flag_state(id: u8) -> Option<bool> {
     Some(match id {
-        60 => read_opt("serenebar-preview-glass.txt") != 0,
         61 => read_opt("serenebar-dim-idle.txt") != 0,
         62 => st::tray_all(),
         63 => st::alttab_per_monitor(),
@@ -85,7 +84,6 @@ pub(crate) fn extra_flag_state(id: u8) -> Option<bool> {
 
 pub(crate) fn extra_toggle_flag(id: u8) {
     match id {
-        60 => write_opt("serenebar-preview-glass.txt", (read_opt("serenebar-preview-glass.txt") == 0) as u32, 0),
         61 => write_opt("serenebar-dim-idle.txt", (read_opt("serenebar-dim-idle.txt") == 0) as u32, 0),
         62 => st::set_tray_all(!st::tray_all()),
         63 => st::set_alttab_per_monitor(!st::alttab_per_monitor()),
@@ -184,10 +182,10 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
                     "serenebar-preview-delay.txt", "serenebar-group-click.txt", "serenebar-mid-click.txt", "serenebar-drag-cancel.txt",
                     "serenebar-shot-color-rgb.txt", "serenebar-shot-hint.txt", "serenebar-shot-format.txt", "serenebar-shot-quality.txt",
                     "serenebar-prtsc-region.txt", "serenebar-shot-no-clipboard.txt", "serenebar-shot-no-file.txt", "bar-clock.txt",
-                    "serenebar-barmenu.txt", "serenebar-preview-glass.txt", "serenebar-dim-idle.txt", "serenebar-dim-strength.txt",
+                    "serenebar-barmenu.txt", "serenebar-dim-idle.txt", "serenebar-dim-strength.txt",
                     "serenebar-dim-delay.txt", "serenebar-no-power.txt", "serenebar-primary-only.txt", "serenebar-stick.txt",
                     "serenebar-second-no-widgets.txt", "serenebar-island-all-screens.txt", "serenebar-alttab-pointer.txt",
-                    "serenebar-record-mic.txt", "serenebar-start-program.txt", "serenebar-flat.txt", "serenebar-hide-start-power.txt", "serenebar-start-icon.txt",
+                    "serenebar-record-mic.txt", "serenebar-hide-start-power.txt",
                     "serenebar-island-no-open.txt", BAR_MONITOR_FILE, "serenebar-no-toasts.txt", "serenebar-notify-side.txt",
                 ] {
                     let _ = std::fs::remove_file(d.join(f));

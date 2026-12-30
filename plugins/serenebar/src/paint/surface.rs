@@ -44,8 +44,7 @@ pub(super) unsafe fn replace_dc_bitmap(dc: HDC, old: HBITMAP, next: HBITMAP) -> 
 pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
     let h = cr.bottom;
     let p = pal();
-    let flat = crate::opt(Opt::FlatBar) != 0;
-    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, light(), [p.bg, p.text, p.line, p.accent], SCALE.get().to_bits(), flat));
+    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, light(), [p.bg, p.text, p.line, p.accent], SCALE.get().to_bits()));
     let (mut dc, mut bmp, k) = BG.get();
     if k == key && !dc.is_null() {
         return dc;
@@ -58,7 +57,7 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
         bmp = replace_dc_bitmap(dc, bmp, next);
         BG.set((dc, bmp, key));
     }
-    super::frosted::frosted_layer(dc, cr, flat);
+    super::frosted::frosted_layer(dc, cr);
     dc
 }
 

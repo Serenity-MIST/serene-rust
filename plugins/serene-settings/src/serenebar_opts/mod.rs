@@ -216,7 +216,7 @@ pub(super) fn flag_state(id: u8) -> Option<bool> {
         56 => clock_format().date_first,
         57 => clock_format().inline,
         70..=76 => return enhancements::flag(id),
-        60..=69 => return editors::extra_flag_state(id),
+        61..=69 => return editors::extra_flag_state(id),
         START_POWER_FLAG_BASE..=96 => appdata_dir().is_none_or(|d| start_power_shown_in(&d, id - START_POWER_FLAG_BASE)),
         _ => {
             let &(_, file, inv) = FLAGS.iter().find(|f| f.0 == id as usize)?;
@@ -257,7 +257,7 @@ pub(crate) fn toggle_flag(id: u8) {
             set_clock_format(f);
         }
         70..=76 => enhancements::toggle(id),
-        60..=69 => editors::extra_toggle_flag(id),
+        61..=69 => editors::extra_toggle_flag(id),
         START_POWER_FLAG_BASE..=96 => {
             if let Some(d) = appdata_dir() {
                 toggle_start_power_in(&d, id - START_POWER_FLAG_BASE);
@@ -458,27 +458,6 @@ mod tests {
             assert!(!(START_POWER_FLAG_BASE..=96).contains(&id) && id != tiler::FLAG, "{file}: {id} is taken");
         }
         assert!(FLAGS.contains(&(99, "serenebar-join-copies.txt", false)));
-    }
-
-    #[test]
-    fn start_logo_choices_match_persisted_values() {
-        let (labels, _) = choices(30);
-        assert_eq!(labels, vec!["Как в теме", "Windows 10", "Windows 11"]);
-        assert_eq!(sections::start_logo_index(0), 0);
-        assert_eq!(sections::start_logo_index(1), 1);
-        assert_eq!(sections::start_logo_index(2), 2);
-        assert_eq!(sections::start_logo_index(3), 0);
-        assert_eq!(sections::start_logo_index(u32::MAX), 0);
-        let dir = std::env::temp_dir().join(format!("wr_start_logo_test_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        write_opt_in(&dir, "serenebar-start-icon.txt", 1);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), Some(1));
-        write_opt_in(&dir, "serenebar-start-icon.txt", 2);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), Some(2));
-        write_opt_in(&dir, "serenebar-start-icon.txt", 0);
-        assert_eq!(read_opt_in(&dir, "serenebar-start-icon.txt"), None);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

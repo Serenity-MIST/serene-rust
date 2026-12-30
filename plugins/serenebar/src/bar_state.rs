@@ -128,8 +128,8 @@ pub(crate) struct Cds {
 }
 /// The bar's small settings: a number in a file of its own, 0 = the default. Read once, the paint code asks for them all the time.
 #[derive(Clone, Copy)]
-pub(crate) enum Opt { NoSearch, NoTaskView, NoGear, StartFirst, Keyboard, BigAltTab, HideDelay, SearchPill, FontPct, NoToasts, CpuWidget, MemWidget, NoStore, NoAltHover, MenuClick, OwnMonitor, PrtScRegion, NoKill, NeverCombine, PreviewGlass, AppIconPx, Island, IslandNotch, IslandSlim, NetWidget, NoSnip, FitContent, IslandKeepOpen, IndicatorStyle, StartGrid, NoDiscordCount, IslandRest, IslandQuiet, StartAll, ShotAlways, ShotNoClip, ShotNoFile, ShotFormat, ShotQuality, ShotKey, GroupClick, NoDragSnap, TrayIconPx, GpuWidget, RecycleBin, NoLang, NoStartPins, NoIconContrast, Spacing, PowerOrder, MidNew, CompactStats, IslandStats, IslandSpeed, IslandDelay, IslandFullscreen, FloatDock, StartRecent, NoMenuHints, DragCancel, NavigationIconPx, RecNoSound, SecondNoStart, SecondNoPins, SecondNoTray, SecondNoClock, SecondNoWidgets, HideTrayIcons, Attention, NoStartSearch, ShotLens, ColorRgb, ShotHint, IslandAlertSize, DimIdle, DimStrength, DimDelay, NoNet, NoSound, NoClock, WheelWindow, NoChargeAnim, PrtScWindows, PreviewDelay, DockSpace, SideTitles, NoLowBattery, RecMic, IslandAllScreens, AltTabPointer, NoEmoji, FlatBar, SystemIcons, HideStartPower, NoDeviceBattery, NoVolKeys, WheelVolIcon, HideSlide, SecondNoSearch, NoPowerConfirm, StartLogo, ClassicFlyouts, CalClock, CalNoReminders, CalNoNotifs, ShotAutoCopy, NoBarHibernate, OpenHere, JoinCopies, NoWinNum, IslandOpacity, IslandNoOpen, CalJump, WheelBright, NotifySide, NoBatteryPct, WinSnap, VramWidget, NoAlwaysOnTopBorder, NoTrayLine }
-pub(crate) const OPTS: [(Opt, &str); 120] = [
+pub(crate) enum Opt { NoSearch, NoTaskView, NoGear, StartFirst, Keyboard, BigAltTab, HideDelay, SearchPill, FontPct, NoToasts, CpuWidget, MemWidget, NoStore, NoAltHover, MenuClick, OwnMonitor, PrtScRegion, NoKill, NeverCombine, AppIconPx, Island, IslandNotch, IslandSlim, NetWidget, NoSnip, FitContent, IslandKeepOpen, IndicatorStyle, StartGrid, NoDiscordCount, IslandRest, IslandQuiet, StartAll, ShotAlways, ShotNoClip, ShotNoFile, ShotFormat, ShotQuality, ShotKey, GroupClick, NoDragSnap, TrayIconPx, GpuWidget, RecycleBin, NoLang, NoStartPins, NoIconContrast, Spacing, PowerOrder, MidNew, CompactStats, IslandStats, IslandSpeed, IslandDelay, IslandFullscreen, FloatDock, StartRecent, NoMenuHints, DragCancel, NavigationIconPx, RecNoSound, SecondNoStart, SecondNoPins, SecondNoTray, SecondNoClock, SecondNoWidgets, HideTrayIcons, Attention, NoStartSearch, ShotLens, ColorRgb, ShotHint, IslandAlertSize, DimIdle, DimStrength, DimDelay, NoNet, NoSound, NoClock, WheelWindow, NoChargeAnim, PrtScWindows, PreviewDelay, DockSpace, SideTitles, NoLowBattery, RecMic, IslandAllScreens, AltTabPointer, NoEmoji, HideStartPower, NoDeviceBattery, NoVolKeys, WheelVolIcon, HideSlide, SecondNoSearch, NoPowerConfirm, ClassicFlyouts, CalClock, CalNoReminders, CalNoNotifs, ShotAutoCopy, NoBarHibernate, OpenHere, JoinCopies, NoWinNum, IslandOpacity, IslandNoOpen, CalJump, WheelBright, NotifySide, NoBatteryPct, WinSnap, VramWidget, NoAlwaysOnTopBorder, NoTrayLine }
+pub(crate) const OPTS: [(Opt, &str); 116] = [
     (Opt::NoSearch, "serenebar-no-search.txt"),
     (Opt::NoTaskView, "serenebar-no-taskview.txt"),
     (Opt::NoGear, "serenebar-no-gear.txt"),
@@ -149,7 +149,6 @@ pub(crate) const OPTS: [(Opt, &str); 120] = [
     (Opt::PrtScRegion, "serenebar-prtsc-region.txt"),
     (Opt::NoKill, "serenebar-no-kill.txt"),
     (Opt::NeverCombine, "serenebar-never-combine.txt"),
-    (Opt::PreviewGlass, "serenebar-preview-glass.txt"),
     (Opt::AppIconPx, "serenebar-app-icon-px.txt"), // 0: follow the Icons size; else the app icons' size in logical px
     (Opt::Island, "serenebar-island.txt"), // the Dynamic Island at the top of the screen
     (Opt::IslandNotch, "serenebar-island-notch.txt"), // 1: hangs from the top edge like a notch instead of floating
@@ -219,15 +218,12 @@ pub(crate) const OPTS: [(Opt, &str); 120] = [
     (Opt::IslandAllScreens, "serenebar-island-all-screens.txt"),
     (Opt::AltTabPointer, "serenebar-alttab-pointer.txt"), // 1: per-monitor Alt+Tab takes the mouse pointer's monitor, not the active window's
     (Opt::NoEmoji, "serenebar-no-emoji.txt"), // 1: Win+. / Win+; reach Windows' own emoji picker instead of ours (#2775)
-    (Opt::FlatBar, "serenebar-flat.txt"), // 1: a plain bar, no edge line or glow (the frosted look off)
-    (Opt::SystemIcons, "serenebar-system-icons.txt"),
     (Opt::HideStartPower, "serenebar-hide-start-power.txt"), // bitmask (1 << id) of hidden Start menu power/session buttons
     (Opt::NoDeviceBattery, "serenebar-no-device-battery.txt"), // 1: hide Bluetooth and wireless device battery icons from the taskbar
     (Opt::NoVolKeys, "serenebar-no-volume-keys.txt"), // 1: the volume keys reach Volume2 and the like first (#3235)
     (Opt::WheelVolIcon, "serenebar-wheel-volume-icon.txt"), // 1: the wheel changes the volume only over the sound icon (#3244)
     (Opt::HideSlide, "serenebar-hide-slide.txt"), (Opt::SecondNoSearch, "serenebar-second-no-search.txt"), // auto-hide slide animation: 0 normal, 1 fast, 2 off; 1: no Search on the second screens' bars
     (Opt::NoPowerConfirm, "serenebar-no-power-confirm.txt"), // 1: skip confirmation before power actions (#2905)
-    (Opt::StartLogo, "serenebar-start-icon.txt"),
     (Opt::ClassicFlyouts, "serenebar-classic-flyouts.txt"), // 1: separate Windows 10-style volume and network flyouts (#2709)
     (Opt::CalClock, "serenebar-cal-clock.txt"), // 1: large live digital clock with seconds in Calendar flyout (#2709)
     (Opt::CalNoReminders, "serenebar-cal-no-reminders.txt"), // 1: hide Reminders section in Calendar flyout (#2709)

@@ -98,7 +98,7 @@ pub(crate) unsafe fn chevron(dc: HDC, cx: i32, cy: i32, s: i32, deg: f32, c: u32
     GdipDeleteGraphics(g);
 }
 
-pub(crate) mod themes;
+pub(crate) mod controls;
 mod volume;
 mod wifi;
 
