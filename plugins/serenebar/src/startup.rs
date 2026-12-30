@@ -191,7 +191,7 @@ pub(super) fn run() {
         load_pins();
         fly::init(GetModuleHandleW(null()));
         // Speed-page helpers: efficiency mode (Game profile, minimized programs), auto standby purge, packaged shell-process block guard
-        for f in [serene_common::eco::auto_loop as fn(), || serene_common::calm::auto_loop(serene_common::audio::playing), serene_common::mem::auto_loop, serene_common::shell_block::guard_loop, crate::wall_accent::watch] { thread::spawn(f); }
+        for f in [serene_common::eco::auto_loop as fn(), || serene_common::calm::auto_loop(serene_common::audio::playing), serene_common::mem::auto_loop, serene_common::shell_block::guard_loop, crate::wall_accent::watch, serene_common::phone::keep] { thread::spawn(f); }
         let hi = GetModuleHandleW(null());
         let class = wide("serenebar");
         let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: hi, hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: class.as_ptr(), ..zeroed() };

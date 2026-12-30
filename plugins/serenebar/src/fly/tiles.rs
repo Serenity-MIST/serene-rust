@@ -26,6 +26,7 @@ pub(super) struct TileCaps {
     pub airplane: bool,
     pub hotspot: bool,
     pub vpn: bool,
+    pub phone: bool,
 }
 
 pub(super) fn tile_caps() -> TileCaps {
@@ -36,6 +37,7 @@ pub(super) fn tile_caps() -> TileCaps {
         hotspot: crate::quick::has_hotspot(),
         // not on the glass panel: its row of round switches has room for five
         vpn: crate::quick::has_vpn() && !crate::mac(),
+        phone: serene_common::phone::get().is_some(),
     }
 }
 
@@ -47,6 +49,7 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
         2 => caps.airplane,
         6 => caps.hotspot,
         9 => caps.vpn,
+        12 => caps.phone,
         _ => true,
     }).collect()
 }
@@ -95,7 +98,7 @@ const Q_ROUND_Y: i32 = QM + 2 * (60 + 8) + 2;
 const Q_OUT: i32 = 40; // the sound output's row under the volume slider
 /// The order when nothing was moved: Wi-Fi, Bluetooth, the hotspot and airplane mode wide; then energy saver, night
 /// light, accessibility, live captions and projecting.
-const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11];
+const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11, 12];
 
 /// The sound output's capsule in the glass panel: `y` is the top of its row, right under the volume slider.
 pub(super) fn out_row(w: i32, y: i32) -> RECT {

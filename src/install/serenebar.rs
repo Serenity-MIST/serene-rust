@@ -145,8 +145,16 @@ pub(crate) fn bar_install() -> Result<(), String> {
     Ok(())
 }
 
+/// Lets the phone reach Serene Link, from the home network and nowhere else; None takes that back.
+fn phone_rule(exe: Option<&Path>) -> Result<(), String> {
+    const NAME: &str = "name=Serene Link";
+    let _ = run("netsh", &["advfirewall", "firewall", "delete", "rule", NAME]);
+    let Some(exe) = exe else { return Ok(()) };
+    run("netsh", &["advfirewall", "firewall", "add", "rule", NAME, "dir=in", "action=allow", &format!("program={}", exe.display()), "remoteip=localsubnet", "profile=any"])
+}
+
 fn bar_files() -> Result<(), String> {
-    with_payload(&["serenebar.exe", "serene-clean.exe", "serenekeys.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
+    with_payload(&["serenebar.exe", "serene-clean.exe", "serenekeys.exe", "serene-link.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
         put(&d.join("oxid-settings.exe"), &bar_dir().join("oxid-settings.exe"))?;
@@ -156,6 +164,11 @@ fn bar_files() -> Result<(), String> {
         put(&d.join("serenebar.exe"), &dst)?;
         fs::create_dir_all(tm_dir()).map_err(|e| e.to_string())?;
         put(&d.join("serene-clean.exe"), &tm_dir().join("serene-clean.exe"))?; // serenebar menu "Чистильщик диска"
+        // the connection to the phone: the taskbar starts it when there is a phone
+        let link = bar_dir().join("serene-link.exe");
+        let _ = run("taskkill", &["/f", "/im", "serene-link.exe"]);
+        put(&d.join("serene-link.exe"), &link)?;
+        soft("firewall", phone_rule(Some(&link)));
         let rsh = bar_dir().join("serenekeys.exe"); // Win+1/2/3 desktop hotkeys, no args = hotkeys
         let _ = run("taskkill", &["/f", "/im", "serenekeys.exe"]);
         put(&d.join("serenekeys.exe"), &rsh)?;
@@ -260,6 +273,8 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
     let _ = crate::task::delete("serenekeys");
     let _ = run("taskkill", &["/f", "/im", "serenekeys.exe"]);
     let _ = run("taskkill", &["/f", "/im", "serenebar.exe"]);
+    let _ = run("taskkill", &["/f", "/im", "serene-link.exe"]); // after the bar, which would start it again
+    let _ = phone_rule(None);
     if start_was_blocked { fresh_shell_host(); } // after our taskbar is gone, see rollback_with
     serene_common::calm::wake_all(); // the bar was the one to wake the programs it had slowed
     let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);

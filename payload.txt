@@ -6,6 +6,7 @@ Task manager.exe = target/release/serene-tasks.exe
 serene-clean.exe = target/release/serene-clean.exe
 serenebar.exe = target/release/serenebar.exe
 serenekeys.exe = target/release/serenekeys.exe
+serene-link.exe = target/release/serene-link.exe
 oxid-settings.exe = target/release/oxid-settings.exe
 serene-desktop.exe = target/release/serene-desktop.exe
 serene-files.exe = files/target/release/serene-files.exe

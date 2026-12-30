@@ -210,6 +210,11 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
                     close();
                 }
             }
+            12 => {
+                AllowSetForegroundWindow(u32::MAX); // ASFW_ANY: the window comes to the front
+                serene_common::phone::open_files();
+                close();
+            }
                 10 => {
                     if crate::quick::toggle_windows_theme() {
                         quick_changed();
@@ -221,6 +226,18 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             11 => crate::quiet::toggle(),
             _ => {}
         },
+        Act::PhoneMenu => {
+            let items = vec![
+                MItem::new(t!("Открыть файлы", "Open its files", de: "Dateien öffnen", fr: "Ouvrir ses fichiers", es: "Abrir sus archivos")),
+                MItem::new(t!("Найти телефон", "Find my phone", de: "Handy finden", fr: "Trouver mon téléphone", es: "Buscar mi teléfono")),
+                MItem::new(t!("Экран телефона", "Its screen on this PC", de: "Bildschirm hier zeigen", fr: "Son écran sur ce PC", es: "Su pantalla en este PC")),
+            ];
+            tile_menu(None, items, |i| match i {
+                0 => _ = serene_common::phone::open_files(),
+                1 => _ = serene_common::phone::ask(&["--ring"]),
+                _ => _ = serene_common::phone::ask(&["--screen"]),
+            });
+        }
         Act::NightMenu => {
             let now = if crate::quick::night_light() == Some(true) { crate::quick::night_kelvin() } else { 0 };
             let mut items = vec![MItem::new(t!("Выкл.", "Off", ar: "إيقاف", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉", uk: "Вимк.", pl: "Wył.")).on(now == 0)];

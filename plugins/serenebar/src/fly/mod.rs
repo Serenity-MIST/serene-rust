@@ -109,6 +109,7 @@ enum Act {
     WifiScan, // look for networks again
     Tile(u8),
     WifiMore,
+    PhoneMenu, // the phone tile's arrow: ring it, its screen
     NightMenu, // the night light tile's arrow: a menu of the filter's strengths
     VpnApp,  // the VPN tile's corner button: Mullvad's window, else Windows' VPN page
     VpnQuit, // the VPN tile's cross: closes Mullvad and its service while the VPN is off

@@ -11,7 +11,7 @@ pub(super) fn targets(name: &str) -> Vec<PathBuf> {
         "Task manager.exe" => vec![tm_dir().join("serene-tasks.exe")],
         "serene-clean.exe" => vec![tm_dir().join(name)],
         "debloat.exe" => vec![tm_dir().join(name)],
-        "serenebar.exe" | "serenekeys.exe" | "oxid-settings.exe" | "rusty-lyrics.exe" => vec![bar_dir().join(name)],
+        "serenebar.exe" | "serenekeys.exe" | "serene-link.exe" | "oxid-settings.exe" | "rusty-lyrics.exe" => vec![bar_dir().join(name)],
         "serene-desktop.exe" => vec![rx_dir().join(name)],
         FILES_EXE | FILES_INDEXD => vec![files_dir().join(name)],
         "serene-session.exe" => vec![rx_dir().join(name)],
@@ -28,7 +28,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
         "serene-search" => vec![("serene-index.exe", prog_dir().join("serene-index.exe")), ("serene-launcher.exe", prog_dir().join("serene-launcher.exe"))],
         "serene-tasks" => vec![("Task manager.exe", tm_dir().join("serene-tasks.exe")), ("serene-clean.exe", tm_dir().join("serene-clean.exe")), ("debloat.exe", tm_dir().join("debloat.exe"))],
         "serenebar" => {
-            let mut v = vec![("serenebar.exe", bar_dir().join("serenebar.exe")), ("serenekeys.exe", bar_dir().join("serenekeys.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rusty-lyrics.exe", bar_dir().join("rusty-lyrics.exe")), ("serene-clean.exe", tm_dir().join("serene-clean.exe"))];
+            let mut v = vec![("serenebar.exe", bar_dir().join("serenebar.exe")), ("serenekeys.exe", bar_dir().join("serenekeys.exe")), ("serene-link.exe", bar_dir().join("serene-link.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rusty-lyrics.exe", bar_dir().join("rusty-lyrics.exe")), ("serene-clean.exe", tm_dir().join("serene-clean.exe"))];
             v.extend(crate::install::vbs_exe().map(|p| ("view-bar-spotify.exe", p)));
             v
         }
