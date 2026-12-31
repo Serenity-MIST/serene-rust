@@ -140,7 +140,10 @@ Added by the owner on 2026-12-29:
       if wanted.
       Decided (the owner, 2026-12-31): it stays an app of its own (`Serenity-MIST/Serene-Music`) with its own updates, and Serene connects to
       the one that is installed. Not packed into Serene. A small fixed language between them (what plays, its colour, pause, next), so that
-      either can be older; the library, playlists and settings somebody has stay untouched. To look at first: how it updates itself today.
+      either can be older; the library, playlists and settings somebody has stay untouched.
+      Looked at (its code, not run): it asks GitHub at the start, on phone and PC, and takes the whole new version (goes on after a break,
+      checked). On the PC the library is `serene.db` in the app's data folder, apart from the program folder an update replaces.
+      On the phone it is in the app's own storage: updates keep it, uninstalling deletes it. Its repository is changed only when the owner says so.
 - [ ] For 0.1.7: small updates, for the PC and the phone (the owner, 2026-12-31: the network is slow, and an update is the whole app, 25 MB
       and 38 MB). The release also has a patch from the version before; measure 0.1.5 to 0.1.6 first.
       - The phone puts the new APK together from its own and the patch, byte for byte the released one, so the signature stays right.
@@ -148,6 +151,14 @@ Added by the owner on 2026-12-29:
         change are copied, the others get their changes and are packed again to the same bytes.
       - Checked: the old file, the patch, the finished file (SHA-256). Does something not match, or was a version skipped: the whole file.
       - A download that broke goes on where it stopped. Nothing is installed before everything is there and checked.
+      - Measured 0.1.5 to 0.1.6 (bsdiff, the parts packed with xz, applied and compared): phone 25.4 MB to 1.8 MB; PC 38.3 MB to about 10 MB,
+        3 of them adb, which came in with 0.1.6. Serene Files is 4.6 MB of it, Settings 1.0, serenebar 0.6. Not checked yet: that packing
+        a program again on the PC gives the same bytes. The whole APK packed with xz is 6.2 MB: for when a patch cannot be used.
+      - The first small update is from 0.1.7 to the version after it.
+
+      Order, approved by the owner (2026-12-31), to start on Sunday 2027-01-03 at 23:00 (UTC+2): 1. small updates and the packed whole APK;
+      2. song, colour, pause and next, from what Serene Music already shares with Windows (to be tested first); 3. last, music that moves
+      between PC and phone. Merging and releasing is asked for when it is ready.
 
 Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
