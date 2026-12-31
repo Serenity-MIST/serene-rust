@@ -138,6 +138,13 @@ Added by the owner on 2026-12-29:
 - [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
 - [ ] For 0.1.7: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
+- [ ] For 0.1.7: small updates, for the PC and the phone (the owner, 2026-12-31: the network is slow, and an update is the whole app, 25 MB
+      and 38 MB). The release also has a patch from the version before; measure 0.1.5 to 0.1.6 first.
+      - The phone puts the new APK together from its own and the patch, byte for byte the released one, so the signature stays right.
+      - The PC: the programs in `Serene.exe` are packed one by one (`build.rs`), so a patch works on the unpacked ones: those that did not
+        change are copied, the others get their changes and are packed again to the same bytes.
+      - Checked: the old file, the patch, the finished file (SHA-256). Does something not match, or was a version skipped: the whole file.
+      - A download that broke goes on where it stopped. Nothing is installed before everything is there and checked.
 
 Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
@@ -180,7 +187,7 @@ Not to do: hooks into Explorer, web views, programs kept loaded, web results in 
 Parked by the owner: signed updates (their own key as the secret `SERENE_UPDATE_KEY`, when their PC is ready; no SignPath).
 
 Order of the versions (set by the owner, 2026-12-29): 0.1.2 solid, light and together; 0.1.3 a smarter search and file work; 0.1.4
-devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 PC care and a readable see-through bar; 0.1.7 Serene Music in
+devices in the hive; 0.1.5 the phone without a tap, and what was left over (0, 0c, 0d, 0e, 0f above); 0.1.6 PC care and a readable see-through bar; 0.1.7 small updates and Serene Music in
 the hive (moved by the owner, 2026-12-30); 0.2.0 a browser of our own.
 
 - [ ] For 0.2.0: a browser of our own, built from scratch, not Chromium and not somebody else's with our name on it (the owner, 2026-12-29).
