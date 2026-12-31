@@ -138,6 +138,9 @@ Added by the owner on 2026-12-29:
 - [ ] "Rest Serene": one switch that makes every part quiet at once, as a full screen game does by itself.
 - [ ] For 0.1.7: Serene Music as a part of the hive. Its song and colour in the taskbar and the panels, the accent from the album cover
       if wanted.
+      Decided (the owner, 2026-12-31): it stays an app of its own (`Serenity-MIST/Serene-Music`) with its own updates, and Serene connects to
+      the one that is installed. Not packed into Serene. A small fixed language between them (what plays, its colour, pause, next), so that
+      either can be older; the library, playlists and settings somebody has stay untouched. To look at first: how it updates itself today.
 - [ ] For 0.1.7: small updates, for the PC and the phone (the owner, 2026-12-31: the network is slow, and an update is the whole app, 25 MB
       and 38 MB). The release also has a patch from the version before; measure 0.1.5 to 0.1.6 first.
       - The phone puts the new APK together from its own and the patch, byte for byte the released one, so the signature stays right.
