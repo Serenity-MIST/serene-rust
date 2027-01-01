@@ -158,7 +158,8 @@ Added by the owner on 2026-12-29:
 
       Order, approved by the owner (2026-12-31), to start on Sunday 2027-01-03 at 23:00 (UTC+2): 1. small updates and the packed whole APK;
       2. song, colour, pause and next, from what Serene Music already shares with Windows (to be tested first); 3. last, music that moves
-      between PC and phone. Merging and releasing is asked for when it is ready.
+      between PC and phone. 0.1.7 is released without asking once the full build and every test passed (the owner, 2027-01-01); what is
+      not finished is left out and named.
 
 Ideas of 2026-12-30, with what the owner said. No version set yet but for the first:
 
